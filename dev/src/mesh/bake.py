@@ -159,7 +159,7 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
     big = (IW > 2.2) & (IH > 2.2)
     f1 = N1.fbm(P * 0.7); f2 = N2.fbm(P * 1.3); f3 = N3.fbm(P * 4.0, 3); f4 = N4.fbm(P * [0.6, 2.2, 0.6] * 3, 3)
     down = np.clip(-N[:, 1], 0, 1); up = np.clip(N[:, 1], 0, 1)
-    if mat in ('metal', 'metal2', 'dark', 'hazard', 'bolt', 'servo'):
+    if mat in ('metal', 'metal2', 'dark', 'hazard', 'bolt', 'servo', 'brass', 'filter'):
         c = base * (0.9 + 0.22 * f1)[:, None]
         if mat == 'hazard':   # жёлто-чёрные полосы
             stripe = ((UV[:, 0] + UV[:, 1]) / 0.55).astype(int) % 2 == 0

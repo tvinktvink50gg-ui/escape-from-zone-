@@ -10,7 +10,7 @@
   - `launcher` — url+sha1 свежего `ZoneLauncher.jar`: загрузчик `StalkerZone.exe` сам обновляет лаунчер при запуске.
 - `files/<sha1>` — файлы сборки (большие режутся на `.0 .1 …` по 90 МБ). Имена = sha1 содержимого.
 - `StalkerZone.exe` — лаунчер для раздачи: https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/StalkerZone.exe
-- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
+- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `neck` (stalneck — тянущаяся «шея» маскхалатов, только клиент), `mesh/suits_scout2.py` + `export_glb.py` (костюм milscout → glb для GltfSuitsImpl), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
 
 ## Тестовая сборка — для правок (сейчас все играют на ней)
 Менять тест можно точечно, без копии всего инстанса — скриптом `dev/testpack.py`:
@@ -44,7 +44,7 @@
 - В лаунчере у админа: ⚙ Настройки → «Сервер exaroton…» (нужен API-ключ exaroton): «Обновить сервер» сам заливает моды/конфиги (клиентские моды пропускает, файлы >90 МБ без `assets/`), «Скачать лог», whitelist.
 - Мост для Claude: галочка «Разрешить Claude работать с сервером». Лаунчер выполняет JSON-запросы из `%APPDATA%\.stalker-zone\claude\in\*.json`
   (`{"method":"GET|PUT|POST|DELETE","path":"servers/<id>/...","body":"...","file":"локальный путь","save":"имя"}`), ответы — в `claude\out\`, живая консоль — `claude\console.log`.
-- Только для клиента (на сервер не ставить): oculus, embeddium, entityculling, immediatelyfast, dynamic-fps, mousetweaks, notenoughanimations, sound-physics, ambientsounds, chamber_clarity, xaeroworldmap, gltf_renderer_api, stalload.
+- Только для клиента (на сервер не ставить): oculus, embeddium, entityculling, immediatelyfast, dynamic-fps, mousetweaks, notenoughanimations, sound-physics, ambientsounds, chamber_clarity, xaeroworldmap, gltf_renderer_api, stalload, stalneck.
 
 ## Мир сервера
 Карта 1800×1800 («Зона v3») вокруг 0,0; тестовый участок сдвинут на X≈3072…5119 и поднят на 128 блоков (`/tp 4096 80 0`).
