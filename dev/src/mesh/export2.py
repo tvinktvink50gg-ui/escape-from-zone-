@@ -30,3 +30,4 @@ if __name__ == '__main__':
     tex, prims = export('bastion', suits_lp.bastion(), sys.argv[1])
     print('quads', sum(len(p.Q) for p in prims))
     import render2; render2.sheet(prims, tex, '/mnt/user-data/outputs/bastion_preview.png')
+

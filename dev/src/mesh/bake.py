@@ -217,6 +217,26 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
         stitch = (dedge > 0.2) & (dedge < 0.26) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)
         c = np.where(stitch[:, None], c * 1.35, c)
         c *= (1 - 0.25 * np.clip(f2 - 0.45, 0, 1) - 0.15 * down)[:, None]
+    elif mat.startswith('shag'):
+        # мешковина маскхалата: волокна вдоль полосы, бахрома и тень под верхним слоем
+        fib = (N3.fbm(P * [2.2, 0.25, 2.2], 3) - 0.5) * 0.3 + (N4(P * [7.0, 0.5, 7.0]) - 0.5) * 0.12
+        weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.22) * np.sin(UV[:, 1] * 2 * np.pi / 0.22)) * 0.05
+        c = base * (0.86 + 0.22 * f1 + fib + weave)[:, None]
+        vrel = np.clip(UV[:, 1] / np.maximum(IH, 0.1), 0, 1)
+        c *= (0.62 + 0.38 * np.clip(vrel * 1.6, 0, 1))[:, None]                  # тень под перекрытием
+        fringe = (vrel > 0.82) & (N2(P * [9, 1, 9]) > 0.55)
+        c = np.where(fringe[:, None], c * 0.7, c)
+        moss = np.clip((N1.fbm(P * 0.5 + 77) - 0.6) * 3, 0, 1)
+        c = c * (1 - moss[:, None] * 0.35) + hexc('#3e4128') * moss[:, None] * 0.35
+        c *= (1 - 0.2 * np.clip(f2 - 0.5, 0, 1) - 0.2 * down)[:, None]
+        c = c + (up * np.clip(f2 - 0.55, 0, 1) * 0.12)[:, None] * hexc('#8a8260')
+    elif mat == 'leather':
+        c = base * (0.85 + 0.25 * f1 + 0.1 * f3)[:, None]
+        worn = (dedge < 0.18) & (f3 > 0.45)
+        c = np.where(worn[:, None], c * 1.25, c)
+        stitch = (dedge > 0.16) & (dedge < 0.22) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)
+        c = np.where(stitch[:, None], c * 0.65, c)
+        c *= (1 - 0.2 * np.clip(f2 - 0.45, 0, 1) - 0.12 * down)[:, None]
     elif mat == 'armband':
         weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.18) * np.sin(UV[:, 1] * 2 * np.pi / 0.18)) * 0.04
         c = base * (0.9 + 0.1 * f1 + weave)[:, None]
