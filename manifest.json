@@ -106,10 +106,9 @@
     },
     {
      "path": "config/stalflora-client.properties",
-     "sha1": "21c603076072a89a7abdfefda4d79ccaf279b86a",
-     "size": 1046,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21c603076072a89a7abdfefda4d79ccaf279b86a",
-     "keep": true
+     "sha1": "df1593eb068010c464fb2f25fe096f8dcc57b675",
+     "size": 1045,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df1593eb068010c464fb2f25fe096f8dcc57b675"
     },
     {
      "path": "config/stalhud.properties",
@@ -613,9 +612,9 @@
     },
     {
      "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
-     "sha1": "8f6b83c56332bd4fda9e5527fcc3b559a78531ca",
-     "size": 43957431,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8f6b83c56332bd4fda9e5527fcc3b559a78531ca"
+     "sha1": "bc77728ca5d344299eab63e45630a026ae6be80c",
+     "size": 43956748,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
     },
     {
      "path": "mods/stalmut-1.20.1-1.0.0.jar",
@@ -1114,10 +1113,9 @@
     },
     {
      "path": "config/stalflora-client.properties",
-     "sha1": "21c603076072a89a7abdfefda4d79ccaf279b86a",
-     "size": 1046,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21c603076072a89a7abdfefda4d79ccaf279b86a",
-     "keep": true
+     "sha1": "df1593eb068010c464fb2f25fe096f8dcc57b675",
+     "size": 1045,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df1593eb068010c464fb2f25fe096f8dcc57b675"
     },
     {
      "path": "config/stalhud.properties",
@@ -1621,9 +1619,9 @@
     },
     {
      "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
-     "sha1": "8f6b83c56332bd4fda9e5527fcc3b559a78531ca",
-     "size": 43957431,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8f6b83c56332bd4fda9e5527fcc3b559a78531ca"
+     "sha1": "bc77728ca5d344299eab63e45630a026ae6be80c",
+     "size": 43956748,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
     },
     {
      "path": "mods/stalmut-1.20.1-1.0.0.jar",
