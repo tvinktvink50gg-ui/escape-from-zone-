@@ -1,0 +1,2028 @@
+{
+ "name": "Сталкер: Зона",
+ "minecraft": "1.20.1",
+ "forge": "47.1.106",
+ "forgeInstaller": "https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar",
+ "news": "Добро пожаловать в Зону!\nЛаунчер сам скачает и обновит сборку.\nНажми «ИГРАТЬ».",
+ "admins": [
+  "4d77f9f899a74709579f0fa06642aad99d45a289a011dab2f2ef850a2c1e84a5"
+ ],
+ "channels": {
+  "release": {
+   "server": "",
+   "managed": [
+    "mods"
+   ],
+   "files": [
+    {
+     "path": "config/BerezkaAPI.toml",
+     "sha1": "75ffd9417d06cfb0a22325e52ad85945a1f36b78",
+     "size": 1297,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/75ffd9417d06cfb0a22325e52ad85945a1f36b78"
+    },
+    {
+     "path": "config/DoomsdayStructures.toml",
+     "sha1": "bdf721b3af78741c6d2f7c4fe2c6f0d63ca5c43f",
+     "size": 59,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bdf721b3af78741c6d2f7c4fe2c6f0d63ca5c43f"
+    },
+    {
+     "path": "config/curios-common.toml",
+     "sha1": "71b3af0db517d1651174a40732633899cbabc927",
+     "size": 161,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/71b3af0db517d1651174a40732633899cbabc927"
+    },
+    {
+     "path": "config/doomsday_decoration-common.toml",
+     "sha1": "bcf7f715d6961e59b042af1c90b658967a1d15ec",
+     "size": 342,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bcf7f715d6961e59b042af1c90b658967a1d15ec"
+    },
+    {
+     "path": "config/littletiles.json",
+     "sha1": "f5d11d305c437c26b06f295a885df94590c4d625",
+     "size": 2444,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f5d11d305c437c26b06f295a885df94590c4d625"
+    },
+    {
+     "path": "config/lrtactical-common.toml",
+     "sha1": "24b510867e05d2f4f97fcfb774446058c085a88b",
+     "size": 360,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/24b510867e05d2f4f97fcfb774446058c085a88b"
+    },
+    {
+     "path": "config/med_use.toml",
+     "sha1": "89a7197dd5e255c8d12d70efe27802b2dd1d6ff7",
+     "size": 31,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89a7197dd5e255c8d12d70efe27802b2dd1d6ff7"
+    },
+    {
+     "path": "config/playerrevive.json",
+     "sha1": "25e270bf7e2c9ce613e1ebd565189e121ad18105",
+     "size": 1767,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/25e270bf7e2c9ce613e1ebd565189e121ad18105"
+    },
+    {
+     "path": "config/playerrevive_compat-common.toml",
+     "sha1": "f593cb615dc8590504eb5b355e6346875078d15d",
+     "size": 402,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f593cb615dc8590504eb5b355e6346875078d15d"
+    },
+    {
+     "path": "config/primalwinter.toml",
+     "sha1": "5a3537bde4d02ac8c54c21e14c28dfde8c6c7ed0",
+     "size": 2507,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5a3537bde4d02ac8c54c21e14c28dfde8c6c7ed0"
+    },
+    {
+     "path": "config/stalarts/anomalies.json",
+     "sha1": "fe47d03c1696dae68d6c6a27571ffb10bf7d0b43",
+     "size": 685,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fe47d03c1696dae68d6c6a27571ffb10bf7d0b43"
+    },
+    {
+     "path": "config/stalarts/artifacts.json",
+     "sha1": "17e8600eeea15854405cef7d635d919e7f934d62",
+     "size": 462,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/17e8600eeea15854405cef7d635d919e7f934d62"
+    },
+    {
+     "path": "config/stalarts/suits.json",
+     "sha1": "3bc39f67f49b7c70847be6ba182b059b3f81db37",
+     "size": 21074,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3bc39f67f49b7c70847be6ba182b059b3f81db37"
+    },
+    {
+     "path": "config/stalcases/legendary.dat",
+     "sha1": "27e254db465b5fed704fd426728440a1cbade972",
+     "size": 826,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/27e254db465b5fed704fd426728440a1cbade972"
+    },
+    {
+     "path": "config/stalcases/settings.json",
+     "sha1": "811e0e69b7215b43c5c1e780626e11211aaceef0",
+     "size": 476,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/811e0e69b7215b43c5c1e780626e11211aaceef0"
+    },
+    {
+     "path": "config/stalflora-client.properties",
+     "sha1": "21c603076072a89a7abdfefda4d79ccaf279b86a",
+     "size": 1046,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21c603076072a89a7abdfefda4d79ccaf279b86a",
+     "keep": true
+    },
+    {
+     "path": "config/stalhud.properties",
+     "sha1": "c3b41f407f9390db5570156cc3c13ce3d0990f90",
+     "size": 41,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c3b41f407f9390db5570156cc3c13ce3d0990f90",
+     "keep": true
+    },
+    {
+     "path": "config/stalinv.json",
+     "sha1": "c9f9f76be4eed61895ba25b3cb8df4ad82c3497a",
+     "size": 1674,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c9f9f76be4eed61895ba25b3cb8df4ad82c3497a"
+    },
+    {
+     "path": "config/stalnpc-ai.properties",
+     "sha1": "f83c5df832a87ff8b2fbbf54da413278da9e6e6f",
+     "size": 447,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f83c5df832a87ff8b2fbbf54da413278da9e6e6f"
+    },
+    {
+     "path": "config/stalzone-volume-init-v2.txt",
+     "sha1": "610bec2c16dd6e1b780c2bdaeb5e124022a8fc11",
+     "size": 163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/610bec2c16dd6e1b780c2bdaeb5e124022a8fc11"
+    },
+    {
+     "path": "config/stalzone-volume-init.txt",
+     "sha1": "610bec2c16dd6e1b780c2bdaeb5e124022a8fc11",
+     "size": 163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/610bec2c16dd6e1b780c2bdaeb5e124022a8fc11"
+    },
+    {
+     "path": "config/stalzone.properties",
+     "sha1": "7088815d4803e7d687e5f204ab4ea6967a2ec57a",
+     "size": 781,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/7088815d4803e7d687e5f204ab4ea6967a2ec57a"
+    },
+    {
+     "path": "config/tacz-client.toml",
+     "sha1": "149d2b7e7f7c9636454a8e37989c2bf6881cf052",
+     "size": 6077,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/149d2b7e7f7c9636454a8e37989c2bf6881cf052",
+     "keep": true
+    },
+    {
+     "path": "config/tacz-common.toml",
+     "sha1": "d63fbf8a65310c2a3e9aebf2bb4964e573368426",
+     "size": 3730,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d63fbf8a65310c2a3e9aebf2bb4964e573368426"
+    },
+    {
+     "path": "config/tacznpc_factions.json",
+     "sha1": "1ad1a209c8685f4009ad5794092199dcb02e12d7",
+     "size": 281,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1ad1a209c8685f4009ad5794092199dcb02e12d7"
+    },
+    {
+     "path": "config/tacznpc_loadouts.json",
+     "sha1": "208036f88a09394b5f3190d949af7171e71dcba1",
+     "size": 1206,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/208036f88a09394b5f3190d949af7171e71dcba1"
+    },
+    {
+     "path": "config/tacznpc_structures.json",
+     "sha1": "d1455888b1e280bb25981140f4ea5520b8009292",
+     "size": 1385,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d1455888b1e280bb25981140f4ea5520b8009292"
+    },
+    {
+     "path": "config/tacztweaks.json",
+     "sha1": "8c417cde99df2ba1512d7ad6dc357b79bc61ea59",
+     "size": 4778,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8c417cde99df2ba1512d7ad6dc357b79bc61ea59"
+    },
+    {
+     "path": "config/thirst/common.toml",
+     "sha1": "31dfba8f29c6370a76287962a8cdb520ff379231",
+     "size": 3900,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/31dfba8f29c6370a76287962a8cdb520ff379231"
+    },
+    {
+     "path": "config/thirst/container.toml",
+     "sha1": "4997e72561c456616014003d080f47b6ae017051",
+     "size": 247,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4997e72561c456616014003d080f47b6ae017051"
+    },
+    {
+     "path": "config/thirst/item_settings.toml",
+     "sha1": "e4dea57b5a8859702f0cb9888f01d85eb08f43aa",
+     "size": 2270,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e4dea57b5a8859702f0cb9888f01d85eb08f43aa"
+    },
+    {
+     "path": "config/thirst/keyword.toml",
+     "sha1": "b5dbd4ab586ad3ffdd555fdcf755bb45092096fa",
+     "size": 2123,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b5dbd4ab586ad3ffdd555fdcf755bb45092096fa"
+    },
+    {
+     "path": "config/worldedit/worldedit.properties",
+     "sha1": "8d20aa87c8396acf1ffddbc32a737a630641e6c3",
+     "size": 2541,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8d20aa87c8396acf1ffddbc32a737a630641e6c3"
+    },
+    {
+     "path": "config/zcraft_decorations-common.toml",
+     "sha1": "a95b25cdeddc9f72ccf72202ed3dbe421398318c",
+     "size": 1578,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a95b25cdeddc9f72ccf72202ed3dbe421398318c"
+    },
+    {
+     "path": "config/zerocontact/override.toml",
+     "sha1": "4169c20c8ba26a910a5e9297f998e2f0e9a2e0f3",
+     "size": 43,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4169c20c8ba26a910a5e9297f998e2f0e9a2e0f3"
+    },
+    {
+     "path": "ltmodels/README.txt",
+     "sha1": "0615f0e09c2ab4156b611fc1bc794b99c2dfa945",
+     "size": 383,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0615f0e09c2ab4156b611fc1bc794b99c2dfa945"
+    },
+    {
+     "path": "ltmodels/kaban.mtl",
+     "sha1": "5ab03c253ac10087a45aa3588deb061ddb2906e2",
+     "size": 39,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5ab03c253ac10087a45aa3588deb061ddb2906e2"
+    },
+    {
+     "path": "ltmodels/kaban.obj",
+     "sha1": "3adca09e219bf1d27c154a892f86336f14e83373",
+     "size": 4931049,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3adca09e219bf1d27c154a892f86336f14e83373"
+    },
+    {
+     "path": "ltmodels/kaban.png",
+     "sha1": "97618720aa1a6a1818620141fe3124f2888131e5",
+     "size": 2328387,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/97618720aa1a6a1818620141fe3124f2888131e5"
+    },
+    {
+     "path": "ltmodels/shkaf.mtl",
+     "sha1": "a6f937e8f68f86e72e51023fc5668d61f53ad0c7",
+     "size": 35,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a6f937e8f68f86e72e51023fc5668d61f53ad0c7"
+    },
+    {
+     "path": "ltmodels/shkaf.obj",
+     "sha1": "a25ceb704e7dbe8fe17df323345511285d00dfa4",
+     "size": 10007,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a25ceb704e7dbe8fe17df323345511285d00dfa4"
+    },
+    {
+     "path": "ltmodels/shkaf.png",
+     "sha1": "89dd82e3d821e23cdfa290cb3cb52dd7bd5e3942",
+     "size": 38330,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89dd82e3d821e23cdfa290cb3cb52dd7bd5e3942"
+    },
+    {
+     "path": "mods/AmbientSounds_FORGE_v6.3.11_mc1.20.1.jar",
+     "sha1": "61f0bcbfd404de4aeb0627b5b83a72d069fb1825",
+     "size": 53432741,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/61f0bcbfd404de4aeb0627b5b83a72d069fb1825"
+    },
+    {
+     "path": "mods/Connector-1.0.0-beta.49+1.20.1.jar",
+     "sha1": "2b167110353c0622939a674b80ae35b1ed6b5625",
+     "size": 5046109,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2b167110353c0622939a674b80ae35b1ed6b5625"
+    },
+    {
+     "path": "mods/CreativeCore_FORGE_v2.12.42_mc1.20.1.jar",
+     "sha1": "1df289c0ac3ffb4b924eb73dc3d673af961479a8",
+     "size": 1144767,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1df289c0ac3ffb4b924eb73dc3d673af961479a8"
+    },
+    {
+     "path": "mods/ImmediatelyFast-Forge-1.5.5+1.20.4.jar",
+     "sha1": "9eacd407b7dea636d375dc47335d92f616484ea2",
+     "size": 532063,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9eacd407b7dea636d375dc47335d92f616484ea2"
+    },
+    {
+     "path": "mods/LittleTiles_BETA_v1.6.0-pre161_mc1.20.1.jar",
+     "sha1": "858d2de167f660c491632ed9727292b418ca804a",
+     "size": 2623590,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/858d2de167f660c491632ed9727292b418ca804a"
+    },
+    {
+     "path": "mods/MouseTweaks-forge-mc1.20.1-2.25.1.jar",
+     "sha1": "d751153e722a4e014691c83f39f5b07c6ec5333c",
+     "size": 76237,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d751153e722a4e014691c83f39f5b07c6ec5333c"
+    },
+    {
+     "path": "mods/PlayerRevive_FORGE_v2.0.31_mc1.20.1.jar",
+     "sha1": "84c039f20b8f048c835c429c2c4a9fd82a5e65f6",
+     "size": 5298162,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/84c039f20b8f048c835c429c2c4a9fd82a5e65f6"
+    },
+    {
+     "path": "mods/Pretty Rain-1.20.1-Forge-1.1.3.jar",
+     "sha1": "9b787b001c0b573927e21fd7b04254f0170e8157",
+     "size": 601125,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9b787b001c0b573927e21fd7b04254f0170e8157"
+    },
+    {
+     "path": "mods/SBM 3.0.4.jar",
+     "sha1": "df89bc35f5d1883d14b2cdf94aeba7d0cc4435af",
+     "size": 136526881,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.1"
+    },
+    {
+     "path": "mods/SmartBrainLib-forge-1.20.1-1.15.jar",
+     "sha1": "d278b6ca36075c4d097677345a25751f9aeed3c1",
+     "size": 362338,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d278b6ca36075c4d097677345a25751f9aeed3c1"
+    },
+    {
+     "path": "mods/ThirstWasTaken-1.20.1-1.4.0.jar",
+     "sha1": "be551e83bcf6b4200c9e9a7f364704218246c72a",
+     "size": 217010,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/be551e83bcf6b4200c9e9a7f364704218246c72a"
+    },
+    {
+     "path": "mods/Zcraft_Decorations-1.0.4.jar",
+     "sha1": "dde6def8855540201fb895a3203e01c3afdfb829",
+     "size": 76616419,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/dde6def8855540201fb895a3203e01c3afdfb829"
+    },
+    {
+     "path": "mods/ZeroContact-main-build-79-60f5e95.jar",
+     "sha1": "1716fa410e37aeb7896f9fc5959fc8516f1b090a",
+     "size": 3494303,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1716fa410e37aeb7896f9fc5959fc8516f1b090a"
+    },
+    {
+     "path": "mods/architectury-9.2.14-forge.jar",
+     "sha1": "a52918a500ff421180a1cbd1a0cabee712134ec4",
+     "size": 580602,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a52918a500ff421180a1cbd1a0cabee712134ec4"
+    },
+    {
+     "path": "mods/berezka_api-1.2.9.7.1-forge-1.20.1.jar",
+     "sha1": "e61b687c1ccd665f1293537de6d2c49ea6ae6d29",
+     "size": 192472,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e61b687c1ccd665f1293537de6d2c49ea6ae6d29"
+    },
+    {
+     "path": "mods/campchat-1.0.0.jar",
+     "sha1": "c40f4d61172094abfb733d0eb79574560e642a13",
+     "size": 731718,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c40f4d61172094abfb733d0eb79574560e642a13"
+    },
+    {
+     "path": "mods/canary-mc1.20.1-0.3.3.jar",
+     "sha1": "898abd9e337ef1c677ce93f5589497a09c7e9850",
+     "size": 594191,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/898abd9e337ef1c677ce93f5589497a09c7e9850"
+    },
+    {
+     "path": "mods/chamber_clarity-4.0.0-1.20.1.jar",
+     "sha1": "ef664eb5ef9289b18f4b7d9a243ce57726afa54d",
+     "size": 14304,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef664eb5ef9289b18f4b7d9a243ce57726afa54d"
+    },
+    {
+     "path": "mods/cloth-config-11.1.136-forge.jar",
+     "sha1": "c65d07748acc57ceb45d53b3964368b84f34d54f",
+     "size": 1181413,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c65d07748acc57ceb45d53b3964368b84f34d54f"
+    },
+    {
+     "path": "mods/corpse-forge-1.20.1-1.0.23.jar",
+     "sha1": "78a776f057588a84a86c57dbe376b9b26f69f2c4",
+     "size": 245643,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78a776f057588a84a86c57dbe376b9b26f69f2c4"
+    },
+    {
+     "path": "mods/curios-forge-5.14.1+1.20.1.jar",
+     "sha1": "452175b95ad3db6ff58bb8968f6bf7a9d1e0f480",
+     "size": 398066,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/452175b95ad3db6ff58bb8968f6bf7a9d1e0f480"
+    },
+    {
+     "path": "mods/daffas_arsenal-3.8.0.2-1.20.1.jar",
+     "sha1": "2de94a88f05f1b37648829e77d21d174fa3ab84b",
+     "size": 23707601,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2de94a88f05f1b37648829e77d21d174fa3ab84b"
+    },
+    {
+     "path": "mods/doomsday_decoration-forge-1.20.1-1.2.2.jar",
+     "sha1": "a04c43a7e0b78e6cf732e73f7310e857086dd45c",
+     "size": 6528702,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a04c43a7e0b78e6cf732e73f7310e857086dd45c"
+    },
+    {
+     "path": "mods/doomsday_structures-1.0.0-forge-1.20.1.jar",
+     "sha1": "4fbb944c4290ec01d74b749fc8addd3c3cdf580b",
+     "size": 58217,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4fbb944c4290ec01d74b749fc8addd3c3cdf580b"
+    },
+    {
+     "path": "mods/doomsday_translations-1.0.7.jar",
+     "sha1": "0369e4846be45903a045339f354ff657b2983267",
+     "size": 77882,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0369e4846be45903a045339f354ff657b2983267"
+    },
+    {
+     "path": "mods/dynamic-fps-3.11.4+minecraft-1.20.0-forge.jar",
+     "sha1": "43b3e0766a9e7a30651cc01756476657b865b7a2",
+     "size": 402345,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/43b3e0766a9e7a30651cc01756476657b865b7a2"
+    },
+    {
+     "path": "mods/embeddium-0.3.31+mc1.20.1.jar",
+     "sha1": "3909d3976860d7c85766a2680201a2b8d7406e77",
+     "size": 1307762,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3909d3976860d7c85766a2680201a2b8d7406e77"
+    },
+    {
+     "path": "mods/entityculling-forge-1.12.2-mc1.20.1.jar",
+     "sha1": "f8f6564ad5a3861fbf6751438e8fd830c3da88d9",
+     "size": 1529393,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f8f6564ad5a3861fbf6751438e8fd830c3da88d9"
+    },
+    {
+     "path": "mods/fabric-api-0.92.6+1.11.15+1.20.1.jar",
+     "sha1": "a37689ff8da8a32f82304ea4a1011873bb4c7eca",
+     "size": 3065833,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a37689ff8da8a32f82304ea4a1011873bb4c7eca"
+    },
+    {
+     "path": "mods/ferritecore-6.0.1-forge.jar",
+     "sha1": "417fb6ce8f52abf40bd9d0390371790f9576f8ba",
+     "size": 123034,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/417fb6ce8f52abf40bd9d0390371790f9576f8ba"
+    },
+    {
+     "path": "mods/geckolib-forge-1.20.1-4.8.4.jar",
+     "sha1": "50e1407869ef0e909e3bdda9328b8bd7db03fdc0",
+     "size": 1038209,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/50e1407869ef0e909e3bdda9328b8bd7db03fdc0"
+    },
+    {
+     "path": "mods/gltf_renderer_api-1.0.0-beta.6.jar",
+     "sha1": "2e4c829c1853db805c01ac20e9e9f0f045803c8f",
+     "size": 8509854,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2e4c829c1853db805c01ac20e9e9f0f045803c8f"
+    },
+    {
+     "path": "mods/ismah-6.1.1-forge+1.20.1.jar",
+     "sha1": "0286f4ca18d657ce9a36905c4eee51aaa0985bb5",
+     "size": 682635,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0286f4ca18d657ce9a36905c4eee51aaa0985bb5"
+    },
+    {
+     "path": "mods/kotlinforforge-4.12.0-all.jar",
+     "sha1": "962fdb760409d6d71cbf079235f1ca94e3863a22",
+     "size": 7442998,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/962fdb760409d6d71cbf079235f1ca94e3863a22"
+    },
+    {
+     "path": "mods/lradd-1.20.1-0.3.0.jar",
+     "sha1": "3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e",
+     "size": 42492650,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e"
+    },
+    {
+     "path": "mods/lrtactical-forge-1.20.1-0.4.4.jar",
+     "sha1": "d70294302315d94c71b245f88d3e46b6ecab1c83",
+     "size": 6623446,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d70294302315d94c71b245f88d3e46b6ecab1c83"
+    },
+    {
+     "path": "mods/memoryleakfix-forge-1.17+-1.1.5.jar",
+     "sha1": "9f60142dd94631800386a16a4ad70ad9e84cd78a",
+     "size": 227925,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9f60142dd94631800386a16a4ad70ad9e84cd78a"
+    },
+    {
+     "path": "mods/modernfix-forge-5.28.9+mc1.20.1.jar",
+     "sha1": "3bc9424f39067142bea6852c33cd6e88d8e9adf9",
+     "size": 1045690,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3bc9424f39067142bea6852c33cd6e88d8e9adf9"
+    },
+    {
+     "path": "mods/notenoughanimations-forge-1.12.7-mc1.20.1.jar",
+     "sha1": "94b051bda7fd0e7f8e8b119db779d3a9c8730f80",
+     "size": 1872910,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/94b051bda7fd0e7f8e8b119db779d3a9c8730f80"
+    },
+    {
+     "path": "mods/oculus-mc1.20.1-1.8.0.jar",
+     "sha1": "984f774e71790deaec674c7587bd24e0711871b2",
+     "size": 2851119,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/984f774e71790deaec674c7587bd24e0711871b2"
+    },
+    {
+     "path": "mods/player-animation-lib-forge-1.0.2-rc1+1.20.jar",
+     "sha1": "16808f94a41d45d8e986b4e4ea6b02ba57fa058a",
+     "size": 181437,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/16808f94a41d45d8e986b4e4ea6b02ba57fa058a"
+    },
+    {
+     "path": "mods/playerrevive_compat-1.0.4-daf51f2.jar",
+     "sha1": "bd7596d7a225dd4d1cc10a020431b51cc1e21de4",
+     "size": 208385,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bd7596d7a225dd4d1cc10a020431b51cc1e21de4"
+    },
+    {
+     "path": "mods/primalwinter-forge-1.20-5.0.0.jar",
+     "sha1": "01cad7c930e1608fa4903b2605d903965c124367",
+     "size": 489443,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/01cad7c930e1608fa4903b2605d903965c124367"
+    },
+    {
+     "path": "mods/quantified api-omni-2.2.4.jar",
+     "sha1": "b0da726a7b5d6729102d26c219b2187945df0d4c",
+     "size": 9578100,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0da726a7b5d6729102d26c219b2187945df0d4c"
+    },
+    {
+     "path": "mods/sound-physics-remastered-forge-1.20.1-1.5.1.jar",
+     "sha1": "944b4673bcab118f411d050b2cd6b693262bb664",
+     "size": 206984,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/944b4673bcab118f411d050b2cd6b693262bb664"
+    },
+    {
+     "path": "mods/spark-1.10.53-forge.jar",
+     "sha1": "231fb325368c0660954f47bfb03493f5246fa4d1",
+     "size": 3114590,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/231fb325368c0660954f47bfb03493f5246fa4d1"
+    },
+    {
+     "path": "mods/stalarts-1.20.1-1.3.0.jar",
+     "sha1": "0dc0661d10d735982b7d4ee90ac744fd76f0a161",
+     "size": 99930497,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.1"
+    },
+    {
+     "path": "mods/stalbuild-1.0.0.jar",
+     "sha1": "5e35189c1a83fedc47cb59809c1a249991cd8e67",
+     "size": 43878,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5e35189c1a83fedc47cb59809c1a249991cd8e67"
+    },
+    {
+     "path": "mods/stalcases-1.20.1-1.0.2.jar",
+     "sha1": "1ee13a09e039a0618283f0c0ddebfdc769c4477c",
+     "size": 14680901,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1ee13a09e039a0618283f0c0ddebfdc769c4477c"
+    },
+    {
+     "path": "mods/stalcrys-1.0.0.jar",
+     "sha1": "110bffbf78c04750b45271c8b1a598d86873d443",
+     "size": 10399443,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/110bffbf78c04750b45271c8b1a598d86873d443"
+    },
+    {
+     "path": "mods/staldialog-1.0.0.jar",
+     "sha1": "b0359082b82d0b2b8a896d17a0f2373a9968b14e",
+     "size": 150112,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0359082b82d0b2b8a896d17a0f2373a9968b14e"
+    },
+    {
+     "path": "mods/stalegg-1.0.0.jar",
+     "sha1": "4b509674c5b9e4c86d425503b764e451b815b036",
+     "size": 9554545,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4b509674c5b9e4c86d425503b764e451b815b036"
+    },
+    {
+     "path": "mods/stalfix-1.20.1-1.0.0.jar",
+     "sha1": "f7b2b580a7770fd93afdcef02283626acd4e395a",
+     "size": 80466,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f7b2b580a7770fd93afdcef02283626acd4e395a"
+    },
+    {
+     "path": "mods/stalflora-1.20.1-0.1.0.jar",
+     "sha1": "c7f43000c1c72399342b170d865692c200e427c7",
+     "size": 12926259,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c7f43000c1c72399342b170d865692c200e427c7"
+    },
+    {
+     "path": "mods/stalhud-1.0.0.jar",
+     "sha1": "4859df999ec8fb1d04044ce103192f61b127c3ec",
+     "size": 8761,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4859df999ec8fb1d04044ce103192f61b127c3ec"
+    },
+    {
+     "path": "mods/stalinterior-1.0.0.jar",
+     "sha1": "0c124167a35e8466acb3069ccfcc0af7367d92f8",
+     "size": 466646,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0c124167a35e8466acb3069ccfcc0af7367d92f8"
+    },
+    {
+     "path": "mods/stalinv-2.0.0.jar",
+     "sha1": "a51a6b48fa335e24f3d67bb9f4b2d44db24b14e5",
+     "size": 107871,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a51a6b48fa335e24f3d67bb9f4b2d44db24b14e5"
+    },
+    {
+     "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
+     "sha1": "8f6b83c56332bd4fda9e5527fcc3b559a78531ca",
+     "size": 43957431,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8f6b83c56332bd4fda9e5527fcc3b559a78531ca"
+    },
+    {
+     "path": "mods/stalmut-1.20.1-1.0.0.jar",
+     "sha1": "68e0e7136e3c90d16c4e773ac27d5586d47f630d",
+     "size": 12955292,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/68e0e7136e3c90d16c4e773ac27d5586d47f630d"
+    },
+    {
+     "path": "mods/stalnpc-1.20.1-1.0.0.jar",
+     "sha1": "764ffb44676ca827bb05139ed9caaabbc7f28545",
+     "size": 112800,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/764ffb44676ca827bb05139ed9caaabbc7f28545"
+    },
+    {
+     "path": "mods/stalsuits-1.0.0.jar",
+     "sha1": "5608b1008666c6fa6c0a1f0fa6c50a38220f5a15",
+     "size": 3559699,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5608b1008666c6fa6c0a1f0fa6c50a38220f5a15"
+    },
+    {
+     "path": "mods/stalvest-1.0.0.jar",
+     "sha1": "798d484ef8778e29ea0ecbf4a4675848e8073af7",
+     "size": 12224,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/798d484ef8778e29ea0ecbf4a4675848e8073af7"
+    },
+    {
+     "path": "mods/stalwind-1.0.0.jar",
+     "sha1": "0688c1a4411c900b54376baa42b94af5009948d2",
+     "size": 1870163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0688c1a4411c900b54376baa42b94af5009948d2"
+    },
+    {
+     "path": "mods/stalzone-1.20.1-1.0.0.jar",
+     "sha1": "6ee3c930c03a218b0eb687790e41909e34352006",
+     "size": 116363165,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.1"
+    },
+    {
+     "path": "mods/tacz-forge-1.20.1-1.2.0-hotfix.jar",
+     "sha1": "32af2ec6ca6d30678e29fa8e632c35123a2971ac",
+     "size": 68740249,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/32af2ec6ca6d30678e29fa8e632c35123a2971ac"
+    },
+    {
+     "path": "mods/tacz-mesh-loader-forge-1.20.1-0.2.1-hotfix.jar",
+     "sha1": "607e8da78b2175f632943292ded7c2fa6a1eae58",
+     "size": 817403,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/607e8da78b2175f632943292ded7c2fa6a1eae58"
+    },
+    {
+     "path": "mods/tacz-tweaks-3.0.0-alpha.11+1.20.1-forge.jar",
+     "sha1": "48210bba83f2a04c23b4fc8dc25e46e5b059b0ee",
+     "size": 4092461,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/48210bba83f2a04c23b4fc8dc25e46e5b059b0ee"
+    },
+    {
+     "path": "mods/tacz_presence-1.4.jar",
+     "sha1": "63a7c63dfaaa6c92e60e97d73f0108a7c58f8091",
+     "size": 3867278,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/63a7c63dfaaa6c92e60e97d73f0108a7c58f8091"
+    },
+    {
+     "path": "mods/tacz_x_guns_lights_addon-2.9.0.jar",
+     "sha1": "14d7b6605734c9e26ed6aa57ea30f1eb4572a06e",
+     "size": 136716,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/14d7b6605734c9e26ed6aa57ea30f1eb4572a06e"
+    },
+    {
+     "path": "mods/tarkovdayz-1.0.2-forge-1.20.1.jar",
+     "sha1": "2f566669f23c715061292cced6f94a8ededf0807",
+     "size": 52965573,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2f566669f23c715061292cced6f94a8ededf0807"
+    },
+    {
+     "path": "mods/worldedit-mod-7.2.15.jar",
+     "sha1": "9c52765ca56f917ef8cbafc20e9a4f45c346508f",
+     "size": 5825402,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9c52765ca56f917ef8cbafc20e9a4f45c346508f"
+    },
+    {
+     "path": "mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
+     "sha1": "f1d08d2170a4cb7420aff7c5f27a2e7d2b437276",
+     "size": 1422291,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f1d08d2170a4cb7420aff7c5f27a2e7d2b437276"
+    },
+    {
+     "path": "mods/yet_another_config_lib_v3-3.6.6+1.20.1-forge.jar",
+     "sha1": "644731e321c53a35a0b3177a3cc6347fe38002f4",
+     "size": 1105891,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/644731e321c53a35a0b3177a3cc6347fe38002f4"
+    },
+    {
+     "path": "options.txt",
+     "sha1": "fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "size": 6134,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "keep": true
+    },
+    {
+     "path": "resourcepacks/Zona_A_64px.zip",
+     "sha1": "4c1a5bc2479bd8c9f86fff505b9cea5c33d6911c",
+     "size": 45293,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4c1a5bc2479bd8c9f86fff505b9cea5c33d6911c"
+    },
+    {
+     "path": "resourcepacks/Zona_B_64px.zip",
+     "sha1": "5c1d66c6720bc1703ff3c59a870df465fa193cf9",
+     "size": 262661,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5c1d66c6720bc1703ff3c59a870df465fa193cf9"
+    },
+    {
+     "path": "resourcepacks/stalzone_fix.zip",
+     "sha1": "830c6d0372dc7577c87d414b7ae0108de8ae5ba8",
+     "size": 201550,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/830c6d0372dc7577c87d414b7ae0108de8ae5ba8"
+    },
+    {
+     "path": "stalnpc_skins/bandit_1.png",
+     "sha1": "3161de6346d425c23e692a8d02484da69eb8d3fa",
+     "size": 42252,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3161de6346d425c23e692a8d02484da69eb8d3fa"
+    },
+    {
+     "path": "stalnpc_skins/bandit_2.png",
+     "sha1": "9249726a75686e82bc2a159bddec2106922a752c",
+     "size": 42884,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9249726a75686e82bc2a159bddec2106922a752c"
+    },
+    {
+     "path": "stalnpc_skins/bandit_3.png",
+     "sha1": "6368d820b44cf4bd9f6cb44c7a52f37a0350b870",
+     "size": 42839,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6368d820b44cf4bd9f6cb44c7a52f37a0350b870"
+    },
+    {
+     "path": "stalnpc_skins/bandit_4.png",
+     "sha1": "c9b0c6c6b92c6c563ff93353f3721363e2dcd0bc",
+     "size": 46421,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c9b0c6c6b92c6c563ff93353f3721363e2dcd0bc"
+    },
+    {
+     "path": "stalnpc_skins/bandit_5.png",
+     "sha1": "e1ec3b5727074bb4d7659f4fa704a39b21a0889a",
+     "size": 43276,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e1ec3b5727074bb4d7659f4fa704a39b21a0889a"
+    },
+    {
+     "path": "stalnpc_skins/bandit_6.png",
+     "sha1": "5faf72ccfdc79b98ae7b6d42b5731a52c17c970f",
+     "size": 41878,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5faf72ccfdc79b98ae7b6d42b5731a52c17c970f"
+    },
+    {
+     "path": "stalnpc_skins/civ_1.png",
+     "sha1": "28c2d1ae9c85878f27f7f4f0c8917853fffd8297",
+     "size": 37704,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/28c2d1ae9c85878f27f7f4f0c8917853fffd8297"
+    },
+    {
+     "path": "stalnpc_skins/civ_2.png",
+     "sha1": "eda3657dedee0260bf8d1d2bd290f08e34194b43",
+     "size": 42869,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/eda3657dedee0260bf8d1d2bd290f08e34194b43"
+    },
+    {
+     "path": "stalnpc_skins/duty_1.png",
+     "sha1": "a2524988c34a43f3076879404b9511dba50cce13",
+     "size": 49112,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a2524988c34a43f3076879404b9511dba50cce13"
+    },
+    {
+     "path": "stalnpc_skins/duty_2.png",
+     "sha1": "04faff1ccd2d2e7eca45006173b13afae774aefe",
+     "size": 45003,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/04faff1ccd2d2e7eca45006173b13afae774aefe"
+    },
+    {
+     "path": "stalnpc_skins/duty_3.png",
+     "sha1": "26f91ebe460b68a44a638451049e88bae5a0481f",
+     "size": 45525,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/26f91ebe460b68a44a638451049e88bae5a0481f"
+    },
+    {
+     "path": "stalnpc_skins/duty_4.png",
+     "sha1": "468cddec9da34e760c3946368419e55cb5bc8651",
+     "size": 49649,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/468cddec9da34e760c3946368419e55cb5bc8651"
+    },
+    {
+     "path": "stalnpc_skins/duty_officer.png",
+     "sha1": "5647424efa5e5870418bd083349ed5409334670e",
+     "size": 42835,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5647424efa5e5870418bd083349ed5409334670e"
+    },
+    {
+     "path": "stalnpc_skins/heavy_1.png",
+     "sha1": "9426148797c72a509aeb9bf837e39de580f5e3fb",
+     "size": 47986,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9426148797c72a509aeb9bf837e39de580f5e3fb"
+    },
+    {
+     "path": "stalnpc_skins/loner_1.png",
+     "sha1": "21238e1089af5d51d021df01b864d2d12264bbfc",
+     "size": 45297,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21238e1089af5d51d021df01b864d2d12264bbfc"
+    },
+    {
+     "path": "stalnpc_skins/loner_2.png",
+     "sha1": "0fcc63b06082f23472ad1d28ecd00d70e6a08feb",
+     "size": 50274,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0fcc63b06082f23472ad1d28ecd00d70e6a08feb"
+    },
+    {
+     "path": "stalnpc_skins/loner_3.png",
+     "sha1": "79ffd227a56d45dc0ea0b88a36e2f0ef9f50a931",
+     "size": 47355,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/79ffd227a56d45dc0ea0b88a36e2f0ef9f50a931"
+    },
+    {
+     "path": "stalnpc_skins/loner_4.png",
+     "sha1": "9142351ffbd75f0d7d22dbc6d8311c5b610f6d41",
+     "size": 45946,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9142351ffbd75f0d7d22dbc6d8311c5b610f6d41"
+    },
+    {
+     "path": "stalnpc_skins/loner_5.png",
+     "sha1": "eeb314fd1214b19792ef8e0d48579c55fec13cfa",
+     "size": 51105,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/eeb314fd1214b19792ef8e0d48579c55fec13cfa"
+    },
+    {
+     "path": "stalnpc_skins/loner_6.png",
+     "sha1": "3f7b40ca661f225dec002be4bc5595ab889f5085",
+     "size": 50927,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3f7b40ca661f225dec002be4bc5595ab889f5085"
+    },
+    {
+     "path": "stalnpc_skins/loner_7.png",
+     "sha1": "e51170bb2ea7c9c88dae57f0d3b67be7cd205d2e",
+     "size": 46101,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e51170bb2ea7c9c88dae57f0d3b67be7cd205d2e"
+    },
+    {
+     "path": "stalnpc_skins/merc_1.png",
+     "sha1": "0d4c258c1a62ea6bd3eacfcb3442cd2183bc3e57",
+     "size": 47616,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0d4c258c1a62ea6bd3eacfcb3442cd2183bc3e57"
+    },
+    {
+     "path": "stalnpc_skins/merc_2.png",
+     "sha1": "b0527275326dd8528a4301f28330a8243873af07",
+     "size": 46400,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0527275326dd8528a4301f28330a8243873af07"
+    },
+    {
+     "path": "stalnpc_skins/merc_3.png",
+     "sha1": "e2e8b707acc9a6f3fd01c916a24887beb3573d3e",
+     "size": 46494,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e2e8b707acc9a6f3fd01c916a24887beb3573d3e"
+    },
+    {
+     "path": "stalnpc_skins/merc_4.png",
+     "sha1": "03ccc8e3469d5163bd3b09a0fdcac8eaf8d69ddd",
+     "size": 49388,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/03ccc8e3469d5163bd3b09a0fdcac8eaf8d69ddd"
+    },
+    {
+     "path": "stalnpc_skins/military_1.png",
+     "sha1": "bff9b158e7be2743a8c1c936c0690347d7bb2192",
+     "size": 46117,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bff9b158e7be2743a8c1c936c0690347d7bb2192"
+    },
+    {
+     "path": "stalnpc_skins/military_2.png",
+     "sha1": "392b2ce878c4f28fbe2bede13c8b5e10e1448089",
+     "size": 49449,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/392b2ce878c4f28fbe2bede13c8b5e10e1448089"
+    },
+    {
+     "path": "stalnpc_skins/military_3.png",
+     "sha1": "2697ee98de44fab2aa9dee2512988c660077006e",
+     "size": 49390,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2697ee98de44fab2aa9dee2512988c660077006e"
+    },
+    {
+     "path": "stalnpc_skins/military_4.png",
+     "sha1": "0f937ab49d5dd0efa4a95425f6836ddf3ffa2e32",
+     "size": 50344,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0f937ab49d5dd0efa4a95425f6836ddf3ffa2e32"
+    },
+    {
+     "path": "stalnpc_skins/monolith_1.png",
+     "sha1": "b1d588a792cd869439f96e31a1791c389f7a097b",
+     "size": 48382,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b1d588a792cd869439f96e31a1791c389f7a097b"
+    },
+    {
+     "path": "stalnpc_skins/monolith_officer.png",
+     "sha1": "31058d3cd6a50a4be75d5eccac1c6a747a1ccdd9",
+     "size": 42614,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/31058d3cd6a50a4be75d5eccac1c6a747a1ccdd9"
+    },
+    {
+     "path": "stalnpc_skins/monolith_priest.png",
+     "sha1": "6b31631649704dec030695657b6fbdf98064adc3",
+     "size": 43239,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6b31631649704dec030695657b6fbdf98064adc3"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_1.png",
+     "sha1": "d1c40c8679c29ed2b9ffe605b7af69c243542beb",
+     "size": 49181,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d1c40c8679c29ed2b9ffe605b7af69c243542beb"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_2.png",
+     "sha1": "494d87bbdfef0d6bef9ccfd9f3881df91207a5ba",
+     "size": 49000,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/494d87bbdfef0d6bef9ccfd9f3881df91207a5ba"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_3.png",
+     "sha1": "93e01300cbeda82b0583c4cfeb0d013efe4eef90",
+     "size": 48465,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/93e01300cbeda82b0583c4cfeb0d013efe4eef90"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_4.png",
+     "sha1": "cc90d483e6d7f52e8a6f4285f6395a3067cc514c",
+     "size": 49403,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc90d483e6d7f52e8a6f4285f6395a3067cc514c"
+    },
+    {
+     "path": "stalnpc_skins/scientist_1.png",
+     "sha1": "b2bd4fd65405f86d64660a258ca7ff9e6210ff2e",
+     "size": 42105,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b2bd4fd65405f86d64660a258ca7ff9e6210ff2e"
+    },
+    {
+     "path": "stalnpc_skins/scientist_2.png",
+     "sha1": "58bcbc1b42f4d65899af920069d09359821cfe3c",
+     "size": 42267,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/58bcbc1b42f4d65899af920069d09359821cfe3c"
+    },
+    {
+     "path": "stalnpc_skins/ssp_blue.png",
+     "sha1": "d9ff0b9085788c322a6d09dd43bfec7fdb8bfe0f",
+     "size": 41795,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d9ff0b9085788c322a6d09dd43bfec7fdb8bfe0f"
+    },
+    {
+     "path": "stalnpc_skins/ssp_green.png",
+     "sha1": "4d9ec47a5824ac2b8cb73978ad9466e2c3d7f550",
+     "size": 42828,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4d9ec47a5824ac2b8cb73978ad9466e2c3d7f550"
+    },
+    {
+     "path": "stalnpc_skins/ssp_grey.png",
+     "sha1": "c5898ac848d08655e869e1f626437b8268ce8f2c",
+     "size": 45820,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c5898ac848d08655e869e1f626437b8268ce8f2c"
+    },
+    {
+     "path": "stalnpc_skins/ssp_orange.png",
+     "sha1": "1fbb5b8d083593c6787d3be72443be2ed74fd5ef",
+     "size": 42567,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1fbb5b8d083593c6787d3be72443be2ed74fd5ef"
+    },
+    {
+     "path": "stalnpc_skins/ПРОЧТИ.txt",
+     "sha1": "308b6ca620061520049407a67a741b5761957a31",
+     "size": 278,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/308b6ca620061520049407a67a741b5761957a31"
+    },
+    {
+     "path": "tacz/Gamma-Beta1.0.2.zip",
+     "sha1": "ef65f3e28514bac814ae79606069f29ee240f552",
+     "size": 263141426,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.1 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.2"
+    },
+    {
+     "path": "tacz/TaczBulletImpact.zip",
+     "sha1": "24d340ddbd427236af5eab015be194925acb60c1",
+     "size": 485694,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/24d340ddbd427236af5eab015be194925acb60c1"
+    },
+    {
+     "path": "tacz/tacz-pre.toml",
+     "sha1": "6664d0af70c448a1ce749678c38b7ecdc25ad9f4",
+     "size": 293,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6664d0af70c448a1ce749678c38b7ecdc25ad9f4"
+    },
+    {
+     "path": "zcraft_decorations/shape_cache_v1.json.gz",
+     "sha1": "89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa",
+     "size": 3837475,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa"
+    }
+   ]
+  },
+  "test": {
+   "server": "",
+   "managed": [
+    "mods"
+   ],
+   "files": [
+    {
+     "path": "config/BerezkaAPI.toml",
+     "sha1": "75ffd9417d06cfb0a22325e52ad85945a1f36b78",
+     "size": 1297,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/75ffd9417d06cfb0a22325e52ad85945a1f36b78"
+    },
+    {
+     "path": "config/DoomsdayStructures.toml",
+     "sha1": "bdf721b3af78741c6d2f7c4fe2c6f0d63ca5c43f",
+     "size": 59,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bdf721b3af78741c6d2f7c4fe2c6f0d63ca5c43f"
+    },
+    {
+     "path": "config/curios-common.toml",
+     "sha1": "71b3af0db517d1651174a40732633899cbabc927",
+     "size": 161,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/71b3af0db517d1651174a40732633899cbabc927"
+    },
+    {
+     "path": "config/doomsday_decoration-common.toml",
+     "sha1": "bcf7f715d6961e59b042af1c90b658967a1d15ec",
+     "size": 342,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bcf7f715d6961e59b042af1c90b658967a1d15ec"
+    },
+    {
+     "path": "config/littletiles.json",
+     "sha1": "f5d11d305c437c26b06f295a885df94590c4d625",
+     "size": 2444,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f5d11d305c437c26b06f295a885df94590c4d625"
+    },
+    {
+     "path": "config/lrtactical-common.toml",
+     "sha1": "24b510867e05d2f4f97fcfb774446058c085a88b",
+     "size": 360,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/24b510867e05d2f4f97fcfb774446058c085a88b"
+    },
+    {
+     "path": "config/med_use.toml",
+     "sha1": "89a7197dd5e255c8d12d70efe27802b2dd1d6ff7",
+     "size": 31,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89a7197dd5e255c8d12d70efe27802b2dd1d6ff7"
+    },
+    {
+     "path": "config/playerrevive.json",
+     "sha1": "25e270bf7e2c9ce613e1ebd565189e121ad18105",
+     "size": 1767,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/25e270bf7e2c9ce613e1ebd565189e121ad18105"
+    },
+    {
+     "path": "config/playerrevive_compat-common.toml",
+     "sha1": "f593cb615dc8590504eb5b355e6346875078d15d",
+     "size": 402,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f593cb615dc8590504eb5b355e6346875078d15d"
+    },
+    {
+     "path": "config/primalwinter.toml",
+     "sha1": "5a3537bde4d02ac8c54c21e14c28dfde8c6c7ed0",
+     "size": 2507,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5a3537bde4d02ac8c54c21e14c28dfde8c6c7ed0"
+    },
+    {
+     "path": "config/stalarts/anomalies.json",
+     "sha1": "fe47d03c1696dae68d6c6a27571ffb10bf7d0b43",
+     "size": 685,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fe47d03c1696dae68d6c6a27571ffb10bf7d0b43"
+    },
+    {
+     "path": "config/stalarts/artifacts.json",
+     "sha1": "17e8600eeea15854405cef7d635d919e7f934d62",
+     "size": 462,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/17e8600eeea15854405cef7d635d919e7f934d62"
+    },
+    {
+     "path": "config/stalarts/suits.json",
+     "sha1": "3bc39f67f49b7c70847be6ba182b059b3f81db37",
+     "size": 21074,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3bc39f67f49b7c70847be6ba182b059b3f81db37"
+    },
+    {
+     "path": "config/stalcases/legendary.dat",
+     "sha1": "27e254db465b5fed704fd426728440a1cbade972",
+     "size": 826,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/27e254db465b5fed704fd426728440a1cbade972"
+    },
+    {
+     "path": "config/stalcases/settings.json",
+     "sha1": "811e0e69b7215b43c5c1e780626e11211aaceef0",
+     "size": 476,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/811e0e69b7215b43c5c1e780626e11211aaceef0"
+    },
+    {
+     "path": "config/stalflora-client.properties",
+     "sha1": "21c603076072a89a7abdfefda4d79ccaf279b86a",
+     "size": 1046,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21c603076072a89a7abdfefda4d79ccaf279b86a",
+     "keep": true
+    },
+    {
+     "path": "config/stalhud.properties",
+     "sha1": "c3b41f407f9390db5570156cc3c13ce3d0990f90",
+     "size": 41,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c3b41f407f9390db5570156cc3c13ce3d0990f90",
+     "keep": true
+    },
+    {
+     "path": "config/stalinv.json",
+     "sha1": "c9f9f76be4eed61895ba25b3cb8df4ad82c3497a",
+     "size": 1674,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c9f9f76be4eed61895ba25b3cb8df4ad82c3497a"
+    },
+    {
+     "path": "config/stalnpc-ai.properties",
+     "sha1": "f83c5df832a87ff8b2fbbf54da413278da9e6e6f",
+     "size": 447,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f83c5df832a87ff8b2fbbf54da413278da9e6e6f"
+    },
+    {
+     "path": "config/stalzone-volume-init-v2.txt",
+     "sha1": "610bec2c16dd6e1b780c2bdaeb5e124022a8fc11",
+     "size": 163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/610bec2c16dd6e1b780c2bdaeb5e124022a8fc11"
+    },
+    {
+     "path": "config/stalzone-volume-init.txt",
+     "sha1": "610bec2c16dd6e1b780c2bdaeb5e124022a8fc11",
+     "size": 163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/610bec2c16dd6e1b780c2bdaeb5e124022a8fc11"
+    },
+    {
+     "path": "config/stalzone.properties",
+     "sha1": "7088815d4803e7d687e5f204ab4ea6967a2ec57a",
+     "size": 781,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/7088815d4803e7d687e5f204ab4ea6967a2ec57a"
+    },
+    {
+     "path": "config/tacz-client.toml",
+     "sha1": "149d2b7e7f7c9636454a8e37989c2bf6881cf052",
+     "size": 6077,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/149d2b7e7f7c9636454a8e37989c2bf6881cf052",
+     "keep": true
+    },
+    {
+     "path": "config/tacz-common.toml",
+     "sha1": "d63fbf8a65310c2a3e9aebf2bb4964e573368426",
+     "size": 3730,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d63fbf8a65310c2a3e9aebf2bb4964e573368426"
+    },
+    {
+     "path": "config/tacznpc_factions.json",
+     "sha1": "1ad1a209c8685f4009ad5794092199dcb02e12d7",
+     "size": 281,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1ad1a209c8685f4009ad5794092199dcb02e12d7"
+    },
+    {
+     "path": "config/tacznpc_loadouts.json",
+     "sha1": "208036f88a09394b5f3190d949af7171e71dcba1",
+     "size": 1206,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/208036f88a09394b5f3190d949af7171e71dcba1"
+    },
+    {
+     "path": "config/tacznpc_structures.json",
+     "sha1": "d1455888b1e280bb25981140f4ea5520b8009292",
+     "size": 1385,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d1455888b1e280bb25981140f4ea5520b8009292"
+    },
+    {
+     "path": "config/tacztweaks.json",
+     "sha1": "8c417cde99df2ba1512d7ad6dc357b79bc61ea59",
+     "size": 4778,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8c417cde99df2ba1512d7ad6dc357b79bc61ea59"
+    },
+    {
+     "path": "config/thirst/common.toml",
+     "sha1": "31dfba8f29c6370a76287962a8cdb520ff379231",
+     "size": 3900,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/31dfba8f29c6370a76287962a8cdb520ff379231"
+    },
+    {
+     "path": "config/thirst/container.toml",
+     "sha1": "4997e72561c456616014003d080f47b6ae017051",
+     "size": 247,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4997e72561c456616014003d080f47b6ae017051"
+    },
+    {
+     "path": "config/thirst/item_settings.toml",
+     "sha1": "e4dea57b5a8859702f0cb9888f01d85eb08f43aa",
+     "size": 2270,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e4dea57b5a8859702f0cb9888f01d85eb08f43aa"
+    },
+    {
+     "path": "config/thirst/keyword.toml",
+     "sha1": "b5dbd4ab586ad3ffdd555fdcf755bb45092096fa",
+     "size": 2123,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b5dbd4ab586ad3ffdd555fdcf755bb45092096fa"
+    },
+    {
+     "path": "config/worldedit/worldedit.properties",
+     "sha1": "8d20aa87c8396acf1ffddbc32a737a630641e6c3",
+     "size": 2541,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8d20aa87c8396acf1ffddbc32a737a630641e6c3"
+    },
+    {
+     "path": "config/zcraft_decorations-common.toml",
+     "sha1": "a95b25cdeddc9f72ccf72202ed3dbe421398318c",
+     "size": 1578,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a95b25cdeddc9f72ccf72202ed3dbe421398318c"
+    },
+    {
+     "path": "config/zerocontact/override.toml",
+     "sha1": "4169c20c8ba26a910a5e9297f998e2f0e9a2e0f3",
+     "size": 43,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4169c20c8ba26a910a5e9297f998e2f0e9a2e0f3"
+    },
+    {
+     "path": "ltmodels/README.txt",
+     "sha1": "0615f0e09c2ab4156b611fc1bc794b99c2dfa945",
+     "size": 383,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0615f0e09c2ab4156b611fc1bc794b99c2dfa945"
+    },
+    {
+     "path": "ltmodels/kaban.mtl",
+     "sha1": "5ab03c253ac10087a45aa3588deb061ddb2906e2",
+     "size": 39,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5ab03c253ac10087a45aa3588deb061ddb2906e2"
+    },
+    {
+     "path": "ltmodels/kaban.obj",
+     "sha1": "3adca09e219bf1d27c154a892f86336f14e83373",
+     "size": 4931049,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3adca09e219bf1d27c154a892f86336f14e83373"
+    },
+    {
+     "path": "ltmodels/kaban.png",
+     "sha1": "97618720aa1a6a1818620141fe3124f2888131e5",
+     "size": 2328387,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/97618720aa1a6a1818620141fe3124f2888131e5"
+    },
+    {
+     "path": "ltmodels/shkaf.mtl",
+     "sha1": "a6f937e8f68f86e72e51023fc5668d61f53ad0c7",
+     "size": 35,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a6f937e8f68f86e72e51023fc5668d61f53ad0c7"
+    },
+    {
+     "path": "ltmodels/shkaf.obj",
+     "sha1": "a25ceb704e7dbe8fe17df323345511285d00dfa4",
+     "size": 10007,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a25ceb704e7dbe8fe17df323345511285d00dfa4"
+    },
+    {
+     "path": "ltmodels/shkaf.png",
+     "sha1": "89dd82e3d821e23cdfa290cb3cb52dd7bd5e3942",
+     "size": 38330,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89dd82e3d821e23cdfa290cb3cb52dd7bd5e3942"
+    },
+    {
+     "path": "mods/AmbientSounds_FORGE_v6.3.11_mc1.20.1.jar",
+     "sha1": "61f0bcbfd404de4aeb0627b5b83a72d069fb1825",
+     "size": 53432741,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/61f0bcbfd404de4aeb0627b5b83a72d069fb1825"
+    },
+    {
+     "path": "mods/Connector-1.0.0-beta.49+1.20.1.jar",
+     "sha1": "2b167110353c0622939a674b80ae35b1ed6b5625",
+     "size": 5046109,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2b167110353c0622939a674b80ae35b1ed6b5625"
+    },
+    {
+     "path": "mods/CreativeCore_FORGE_v2.12.42_mc1.20.1.jar",
+     "sha1": "1df289c0ac3ffb4b924eb73dc3d673af961479a8",
+     "size": 1144767,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1df289c0ac3ffb4b924eb73dc3d673af961479a8"
+    },
+    {
+     "path": "mods/ImmediatelyFast-Forge-1.5.5+1.20.4.jar",
+     "sha1": "9eacd407b7dea636d375dc47335d92f616484ea2",
+     "size": 532063,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9eacd407b7dea636d375dc47335d92f616484ea2"
+    },
+    {
+     "path": "mods/LittleTiles_BETA_v1.6.0-pre161_mc1.20.1.jar",
+     "sha1": "858d2de167f660c491632ed9727292b418ca804a",
+     "size": 2623590,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/858d2de167f660c491632ed9727292b418ca804a"
+    },
+    {
+     "path": "mods/MouseTweaks-forge-mc1.20.1-2.25.1.jar",
+     "sha1": "d751153e722a4e014691c83f39f5b07c6ec5333c",
+     "size": 76237,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d751153e722a4e014691c83f39f5b07c6ec5333c"
+    },
+    {
+     "path": "mods/PlayerRevive_FORGE_v2.0.31_mc1.20.1.jar",
+     "sha1": "84c039f20b8f048c835c429c2c4a9fd82a5e65f6",
+     "size": 5298162,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/84c039f20b8f048c835c429c2c4a9fd82a5e65f6"
+    },
+    {
+     "path": "mods/Pretty Rain-1.20.1-Forge-1.1.3.jar",
+     "sha1": "9b787b001c0b573927e21fd7b04254f0170e8157",
+     "size": 601125,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9b787b001c0b573927e21fd7b04254f0170e8157"
+    },
+    {
+     "path": "mods/SBM 3.0.4.jar",
+     "sha1": "df89bc35f5d1883d14b2cdf94aeba7d0cc4435af",
+     "size": 136526881,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.1"
+    },
+    {
+     "path": "mods/SmartBrainLib-forge-1.20.1-1.15.jar",
+     "sha1": "d278b6ca36075c4d097677345a25751f9aeed3c1",
+     "size": 362338,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d278b6ca36075c4d097677345a25751f9aeed3c1"
+    },
+    {
+     "path": "mods/ThirstWasTaken-1.20.1-1.4.0.jar",
+     "sha1": "be551e83bcf6b4200c9e9a7f364704218246c72a",
+     "size": 217010,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/be551e83bcf6b4200c9e9a7f364704218246c72a"
+    },
+    {
+     "path": "mods/Zcraft_Decorations-1.0.4.jar",
+     "sha1": "dde6def8855540201fb895a3203e01c3afdfb829",
+     "size": 76616419,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/dde6def8855540201fb895a3203e01c3afdfb829"
+    },
+    {
+     "path": "mods/ZeroContact-main-build-79-60f5e95.jar",
+     "sha1": "1716fa410e37aeb7896f9fc5959fc8516f1b090a",
+     "size": 3494303,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1716fa410e37aeb7896f9fc5959fc8516f1b090a"
+    },
+    {
+     "path": "mods/architectury-9.2.14-forge.jar",
+     "sha1": "a52918a500ff421180a1cbd1a0cabee712134ec4",
+     "size": 580602,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a52918a500ff421180a1cbd1a0cabee712134ec4"
+    },
+    {
+     "path": "mods/berezka_api-1.2.9.7.1-forge-1.20.1.jar",
+     "sha1": "e61b687c1ccd665f1293537de6d2c49ea6ae6d29",
+     "size": 192472,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e61b687c1ccd665f1293537de6d2c49ea6ae6d29"
+    },
+    {
+     "path": "mods/campchat-1.0.0.jar",
+     "sha1": "c40f4d61172094abfb733d0eb79574560e642a13",
+     "size": 731718,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c40f4d61172094abfb733d0eb79574560e642a13"
+    },
+    {
+     "path": "mods/canary-mc1.20.1-0.3.3.jar",
+     "sha1": "898abd9e337ef1c677ce93f5589497a09c7e9850",
+     "size": 594191,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/898abd9e337ef1c677ce93f5589497a09c7e9850"
+    },
+    {
+     "path": "mods/chamber_clarity-4.0.0-1.20.1.jar",
+     "sha1": "ef664eb5ef9289b18f4b7d9a243ce57726afa54d",
+     "size": 14304,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef664eb5ef9289b18f4b7d9a243ce57726afa54d"
+    },
+    {
+     "path": "mods/cloth-config-11.1.136-forge.jar",
+     "sha1": "c65d07748acc57ceb45d53b3964368b84f34d54f",
+     "size": 1181413,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c65d07748acc57ceb45d53b3964368b84f34d54f"
+    },
+    {
+     "path": "mods/corpse-forge-1.20.1-1.0.23.jar",
+     "sha1": "78a776f057588a84a86c57dbe376b9b26f69f2c4",
+     "size": 245643,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78a776f057588a84a86c57dbe376b9b26f69f2c4"
+    },
+    {
+     "path": "mods/curios-forge-5.14.1+1.20.1.jar",
+     "sha1": "452175b95ad3db6ff58bb8968f6bf7a9d1e0f480",
+     "size": 398066,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/452175b95ad3db6ff58bb8968f6bf7a9d1e0f480"
+    },
+    {
+     "path": "mods/daffas_arsenal-3.8.0.2-1.20.1.jar",
+     "sha1": "2de94a88f05f1b37648829e77d21d174fa3ab84b",
+     "size": 23707601,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2de94a88f05f1b37648829e77d21d174fa3ab84b"
+    },
+    {
+     "path": "mods/doomsday_decoration-forge-1.20.1-1.2.2.jar",
+     "sha1": "a04c43a7e0b78e6cf732e73f7310e857086dd45c",
+     "size": 6528702,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a04c43a7e0b78e6cf732e73f7310e857086dd45c"
+    },
+    {
+     "path": "mods/doomsday_structures-1.0.0-forge-1.20.1.jar",
+     "sha1": "4fbb944c4290ec01d74b749fc8addd3c3cdf580b",
+     "size": 58217,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4fbb944c4290ec01d74b749fc8addd3c3cdf580b"
+    },
+    {
+     "path": "mods/doomsday_translations-1.0.7.jar",
+     "sha1": "0369e4846be45903a045339f354ff657b2983267",
+     "size": 77882,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0369e4846be45903a045339f354ff657b2983267"
+    },
+    {
+     "path": "mods/dynamic-fps-3.11.4+minecraft-1.20.0-forge.jar",
+     "sha1": "43b3e0766a9e7a30651cc01756476657b865b7a2",
+     "size": 402345,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/43b3e0766a9e7a30651cc01756476657b865b7a2"
+    },
+    {
+     "path": "mods/embeddium-0.3.31+mc1.20.1.jar",
+     "sha1": "3909d3976860d7c85766a2680201a2b8d7406e77",
+     "size": 1307762,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3909d3976860d7c85766a2680201a2b8d7406e77"
+    },
+    {
+     "path": "mods/entityculling-forge-1.12.2-mc1.20.1.jar",
+     "sha1": "f8f6564ad5a3861fbf6751438e8fd830c3da88d9",
+     "size": 1529393,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f8f6564ad5a3861fbf6751438e8fd830c3da88d9"
+    },
+    {
+     "path": "mods/fabric-api-0.92.6+1.11.15+1.20.1.jar",
+     "sha1": "a37689ff8da8a32f82304ea4a1011873bb4c7eca",
+     "size": 3065833,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a37689ff8da8a32f82304ea4a1011873bb4c7eca"
+    },
+    {
+     "path": "mods/ferritecore-6.0.1-forge.jar",
+     "sha1": "417fb6ce8f52abf40bd9d0390371790f9576f8ba",
+     "size": 123034,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/417fb6ce8f52abf40bd9d0390371790f9576f8ba"
+    },
+    {
+     "path": "mods/geckolib-forge-1.20.1-4.8.4.jar",
+     "sha1": "50e1407869ef0e909e3bdda9328b8bd7db03fdc0",
+     "size": 1038209,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/50e1407869ef0e909e3bdda9328b8bd7db03fdc0"
+    },
+    {
+     "path": "mods/gltf_renderer_api-1.0.0-beta.6.jar",
+     "sha1": "2e4c829c1853db805c01ac20e9e9f0f045803c8f",
+     "size": 8509854,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2e4c829c1853db805c01ac20e9e9f0f045803c8f"
+    },
+    {
+     "path": "mods/ismah-6.1.1-forge+1.20.1.jar",
+     "sha1": "0286f4ca18d657ce9a36905c4eee51aaa0985bb5",
+     "size": 682635,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0286f4ca18d657ce9a36905c4eee51aaa0985bb5"
+    },
+    {
+     "path": "mods/kotlinforforge-4.12.0-all.jar",
+     "sha1": "962fdb760409d6d71cbf079235f1ca94e3863a22",
+     "size": 7442998,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/962fdb760409d6d71cbf079235f1ca94e3863a22"
+    },
+    {
+     "path": "mods/lradd-1.20.1-0.3.0.jar",
+     "sha1": "3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e",
+     "size": 42492650,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e"
+    },
+    {
+     "path": "mods/lrtactical-forge-1.20.1-0.4.4.jar",
+     "sha1": "d70294302315d94c71b245f88d3e46b6ecab1c83",
+     "size": 6623446,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d70294302315d94c71b245f88d3e46b6ecab1c83"
+    },
+    {
+     "path": "mods/memoryleakfix-forge-1.17+-1.1.5.jar",
+     "sha1": "9f60142dd94631800386a16a4ad70ad9e84cd78a",
+     "size": 227925,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9f60142dd94631800386a16a4ad70ad9e84cd78a"
+    },
+    {
+     "path": "mods/modernfix-forge-5.28.9+mc1.20.1.jar",
+     "sha1": "3bc9424f39067142bea6852c33cd6e88d8e9adf9",
+     "size": 1045690,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3bc9424f39067142bea6852c33cd6e88d8e9adf9"
+    },
+    {
+     "path": "mods/notenoughanimations-forge-1.12.7-mc1.20.1.jar",
+     "sha1": "94b051bda7fd0e7f8e8b119db779d3a9c8730f80",
+     "size": 1872910,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/94b051bda7fd0e7f8e8b119db779d3a9c8730f80"
+    },
+    {
+     "path": "mods/oculus-mc1.20.1-1.8.0.jar",
+     "sha1": "984f774e71790deaec674c7587bd24e0711871b2",
+     "size": 2851119,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/984f774e71790deaec674c7587bd24e0711871b2"
+    },
+    {
+     "path": "mods/player-animation-lib-forge-1.0.2-rc1+1.20.jar",
+     "sha1": "16808f94a41d45d8e986b4e4ea6b02ba57fa058a",
+     "size": 181437,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/16808f94a41d45d8e986b4e4ea6b02ba57fa058a"
+    },
+    {
+     "path": "mods/playerrevive_compat-1.0.4-daf51f2.jar",
+     "sha1": "bd7596d7a225dd4d1cc10a020431b51cc1e21de4",
+     "size": 208385,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bd7596d7a225dd4d1cc10a020431b51cc1e21de4"
+    },
+    {
+     "path": "mods/primalwinter-forge-1.20-5.0.0.jar",
+     "sha1": "01cad7c930e1608fa4903b2605d903965c124367",
+     "size": 489443,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/01cad7c930e1608fa4903b2605d903965c124367"
+    },
+    {
+     "path": "mods/quantified api-omni-2.2.4.jar",
+     "sha1": "b0da726a7b5d6729102d26c219b2187945df0d4c",
+     "size": 9578100,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0da726a7b5d6729102d26c219b2187945df0d4c"
+    },
+    {
+     "path": "mods/sound-physics-remastered-forge-1.20.1-1.5.1.jar",
+     "sha1": "944b4673bcab118f411d050b2cd6b693262bb664",
+     "size": 206984,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/944b4673bcab118f411d050b2cd6b693262bb664"
+    },
+    {
+     "path": "mods/spark-1.10.53-forge.jar",
+     "sha1": "231fb325368c0660954f47bfb03493f5246fa4d1",
+     "size": 3114590,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/231fb325368c0660954f47bfb03493f5246fa4d1"
+    },
+    {
+     "path": "mods/stalarts-1.20.1-1.3.0.jar",
+     "sha1": "0dc0661d10d735982b7d4ee90ac744fd76f0a161",
+     "size": 99930497,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.1"
+    },
+    {
+     "path": "mods/stalbuild-1.0.0.jar",
+     "sha1": "5e35189c1a83fedc47cb59809c1a249991cd8e67",
+     "size": 43878,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5e35189c1a83fedc47cb59809c1a249991cd8e67"
+    },
+    {
+     "path": "mods/stalcases-1.20.1-1.0.2.jar",
+     "sha1": "1ee13a09e039a0618283f0c0ddebfdc769c4477c",
+     "size": 14680901,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1ee13a09e039a0618283f0c0ddebfdc769c4477c"
+    },
+    {
+     "path": "mods/stalcrys-1.0.0.jar",
+     "sha1": "110bffbf78c04750b45271c8b1a598d86873d443",
+     "size": 10399443,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/110bffbf78c04750b45271c8b1a598d86873d443"
+    },
+    {
+     "path": "mods/staldialog-1.0.0.jar",
+     "sha1": "b0359082b82d0b2b8a896d17a0f2373a9968b14e",
+     "size": 150112,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0359082b82d0b2b8a896d17a0f2373a9968b14e"
+    },
+    {
+     "path": "mods/stalegg-1.0.0.jar",
+     "sha1": "4b509674c5b9e4c86d425503b764e451b815b036",
+     "size": 9554545,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4b509674c5b9e4c86d425503b764e451b815b036"
+    },
+    {
+     "path": "mods/stalfix-1.20.1-1.0.0.jar",
+     "sha1": "f7b2b580a7770fd93afdcef02283626acd4e395a",
+     "size": 80466,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f7b2b580a7770fd93afdcef02283626acd4e395a"
+    },
+    {
+     "path": "mods/stalflora-1.20.1-0.1.0.jar",
+     "sha1": "c7f43000c1c72399342b170d865692c200e427c7",
+     "size": 12926259,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c7f43000c1c72399342b170d865692c200e427c7"
+    },
+    {
+     "path": "mods/stalhud-1.0.0.jar",
+     "sha1": "4859df999ec8fb1d04044ce103192f61b127c3ec",
+     "size": 8761,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4859df999ec8fb1d04044ce103192f61b127c3ec"
+    },
+    {
+     "path": "mods/stalinterior-1.0.0.jar",
+     "sha1": "0c124167a35e8466acb3069ccfcc0af7367d92f8",
+     "size": 466646,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0c124167a35e8466acb3069ccfcc0af7367d92f8"
+    },
+    {
+     "path": "mods/stalinv-2.0.0.jar",
+     "sha1": "a51a6b48fa335e24f3d67bb9f4b2d44db24b14e5",
+     "size": 107871,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a51a6b48fa335e24f3d67bb9f4b2d44db24b14e5"
+    },
+    {
+     "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
+     "sha1": "8f6b83c56332bd4fda9e5527fcc3b559a78531ca",
+     "size": 43957431,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/8f6b83c56332bd4fda9e5527fcc3b559a78531ca"
+    },
+    {
+     "path": "mods/stalmut-1.20.1-1.0.0.jar",
+     "sha1": "68e0e7136e3c90d16c4e773ac27d5586d47f630d",
+     "size": 12955292,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/68e0e7136e3c90d16c4e773ac27d5586d47f630d"
+    },
+    {
+     "path": "mods/stalnpc-1.20.1-1.0.0.jar",
+     "sha1": "764ffb44676ca827bb05139ed9caaabbc7f28545",
+     "size": 112800,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/764ffb44676ca827bb05139ed9caaabbc7f28545"
+    },
+    {
+     "path": "mods/stalsuits-1.0.0.jar",
+     "sha1": "5608b1008666c6fa6c0a1f0fa6c50a38220f5a15",
+     "size": 3559699,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5608b1008666c6fa6c0a1f0fa6c50a38220f5a15"
+    },
+    {
+     "path": "mods/stalvest-1.0.0.jar",
+     "sha1": "798d484ef8778e29ea0ecbf4a4675848e8073af7",
+     "size": 12224,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/798d484ef8778e29ea0ecbf4a4675848e8073af7"
+    },
+    {
+     "path": "mods/stalwind-1.0.0.jar",
+     "sha1": "0688c1a4411c900b54376baa42b94af5009948d2",
+     "size": 1870163,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0688c1a4411c900b54376baa42b94af5009948d2"
+    },
+    {
+     "path": "mods/stalzone-1.20.1-1.0.0.jar",
+     "sha1": "6ee3c930c03a218b0eb687790e41909e34352006",
+     "size": 116363165,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.1"
+    },
+    {
+     "path": "mods/tacz-forge-1.20.1-1.2.0-hotfix.jar",
+     "sha1": "32af2ec6ca6d30678e29fa8e632c35123a2971ac",
+     "size": 68740249,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/32af2ec6ca6d30678e29fa8e632c35123a2971ac"
+    },
+    {
+     "path": "mods/tacz-mesh-loader-forge-1.20.1-0.2.1-hotfix.jar",
+     "sha1": "607e8da78b2175f632943292ded7c2fa6a1eae58",
+     "size": 817403,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/607e8da78b2175f632943292ded7c2fa6a1eae58"
+    },
+    {
+     "path": "mods/tacz-tweaks-3.0.0-alpha.11+1.20.1-forge.jar",
+     "sha1": "48210bba83f2a04c23b4fc8dc25e46e5b059b0ee",
+     "size": 4092461,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/48210bba83f2a04c23b4fc8dc25e46e5b059b0ee"
+    },
+    {
+     "path": "mods/tacz_presence-1.4.jar",
+     "sha1": "63a7c63dfaaa6c92e60e97d73f0108a7c58f8091",
+     "size": 3867278,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/63a7c63dfaaa6c92e60e97d73f0108a7c58f8091"
+    },
+    {
+     "path": "mods/tacz_x_guns_lights_addon-2.9.0.jar",
+     "sha1": "14d7b6605734c9e26ed6aa57ea30f1eb4572a06e",
+     "size": 136716,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/14d7b6605734c9e26ed6aa57ea30f1eb4572a06e"
+    },
+    {
+     "path": "mods/tarkovdayz-1.0.2-forge-1.20.1.jar",
+     "sha1": "2f566669f23c715061292cced6f94a8ededf0807",
+     "size": 52965573,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2f566669f23c715061292cced6f94a8ededf0807"
+    },
+    {
+     "path": "mods/worldedit-mod-7.2.15.jar",
+     "sha1": "9c52765ca56f917ef8cbafc20e9a4f45c346508f",
+     "size": 5825402,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9c52765ca56f917ef8cbafc20e9a4f45c346508f"
+    },
+    {
+     "path": "mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
+     "sha1": "f1d08d2170a4cb7420aff7c5f27a2e7d2b437276",
+     "size": 1422291,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f1d08d2170a4cb7420aff7c5f27a2e7d2b437276"
+    },
+    {
+     "path": "mods/yet_another_config_lib_v3-3.6.6+1.20.1-forge.jar",
+     "sha1": "644731e321c53a35a0b3177a3cc6347fe38002f4",
+     "size": 1105891,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/644731e321c53a35a0b3177a3cc6347fe38002f4"
+    },
+    {
+     "path": "options.txt",
+     "sha1": "fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "size": 6134,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "keep": true
+    },
+    {
+     "path": "resourcepacks/Zona_A_64px.zip",
+     "sha1": "4c1a5bc2479bd8c9f86fff505b9cea5c33d6911c",
+     "size": 45293,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4c1a5bc2479bd8c9f86fff505b9cea5c33d6911c"
+    },
+    {
+     "path": "resourcepacks/Zona_B_64px.zip",
+     "sha1": "5c1d66c6720bc1703ff3c59a870df465fa193cf9",
+     "size": 262661,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5c1d66c6720bc1703ff3c59a870df465fa193cf9"
+    },
+    {
+     "path": "resourcepacks/stalzone_fix.zip",
+     "sha1": "830c6d0372dc7577c87d414b7ae0108de8ae5ba8",
+     "size": 201550,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/830c6d0372dc7577c87d414b7ae0108de8ae5ba8"
+    },
+    {
+     "path": "stalnpc_skins/bandit_1.png",
+     "sha1": "3161de6346d425c23e692a8d02484da69eb8d3fa",
+     "size": 42252,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3161de6346d425c23e692a8d02484da69eb8d3fa"
+    },
+    {
+     "path": "stalnpc_skins/bandit_2.png",
+     "sha1": "9249726a75686e82bc2a159bddec2106922a752c",
+     "size": 42884,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9249726a75686e82bc2a159bddec2106922a752c"
+    },
+    {
+     "path": "stalnpc_skins/bandit_3.png",
+     "sha1": "6368d820b44cf4bd9f6cb44c7a52f37a0350b870",
+     "size": 42839,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6368d820b44cf4bd9f6cb44c7a52f37a0350b870"
+    },
+    {
+     "path": "stalnpc_skins/bandit_4.png",
+     "sha1": "c9b0c6c6b92c6c563ff93353f3721363e2dcd0bc",
+     "size": 46421,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c9b0c6c6b92c6c563ff93353f3721363e2dcd0bc"
+    },
+    {
+     "path": "stalnpc_skins/bandit_5.png",
+     "sha1": "e1ec3b5727074bb4d7659f4fa704a39b21a0889a",
+     "size": 43276,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e1ec3b5727074bb4d7659f4fa704a39b21a0889a"
+    },
+    {
+     "path": "stalnpc_skins/bandit_6.png",
+     "sha1": "5faf72ccfdc79b98ae7b6d42b5731a52c17c970f",
+     "size": 41878,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5faf72ccfdc79b98ae7b6d42b5731a52c17c970f"
+    },
+    {
+     "path": "stalnpc_skins/civ_1.png",
+     "sha1": "28c2d1ae9c85878f27f7f4f0c8917853fffd8297",
+     "size": 37704,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/28c2d1ae9c85878f27f7f4f0c8917853fffd8297"
+    },
+    {
+     "path": "stalnpc_skins/civ_2.png",
+     "sha1": "eda3657dedee0260bf8d1d2bd290f08e34194b43",
+     "size": 42869,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/eda3657dedee0260bf8d1d2bd290f08e34194b43"
+    },
+    {
+     "path": "stalnpc_skins/duty_1.png",
+     "sha1": "a2524988c34a43f3076879404b9511dba50cce13",
+     "size": 49112,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a2524988c34a43f3076879404b9511dba50cce13"
+    },
+    {
+     "path": "stalnpc_skins/duty_2.png",
+     "sha1": "04faff1ccd2d2e7eca45006173b13afae774aefe",
+     "size": 45003,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/04faff1ccd2d2e7eca45006173b13afae774aefe"
+    },
+    {
+     "path": "stalnpc_skins/duty_3.png",
+     "sha1": "26f91ebe460b68a44a638451049e88bae5a0481f",
+     "size": 45525,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/26f91ebe460b68a44a638451049e88bae5a0481f"
+    },
+    {
+     "path": "stalnpc_skins/duty_4.png",
+     "sha1": "468cddec9da34e760c3946368419e55cb5bc8651",
+     "size": 49649,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/468cddec9da34e760c3946368419e55cb5bc8651"
+    },
+    {
+     "path": "stalnpc_skins/duty_officer.png",
+     "sha1": "5647424efa5e5870418bd083349ed5409334670e",
+     "size": 42835,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5647424efa5e5870418bd083349ed5409334670e"
+    },
+    {
+     "path": "stalnpc_skins/heavy_1.png",
+     "sha1": "9426148797c72a509aeb9bf837e39de580f5e3fb",
+     "size": 47986,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9426148797c72a509aeb9bf837e39de580f5e3fb"
+    },
+    {
+     "path": "stalnpc_skins/loner_1.png",
+     "sha1": "21238e1089af5d51d021df01b864d2d12264bbfc",
+     "size": 45297,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/21238e1089af5d51d021df01b864d2d12264bbfc"
+    },
+    {
+     "path": "stalnpc_skins/loner_2.png",
+     "sha1": "0fcc63b06082f23472ad1d28ecd00d70e6a08feb",
+     "size": 50274,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0fcc63b06082f23472ad1d28ecd00d70e6a08feb"
+    },
+    {
+     "path": "stalnpc_skins/loner_3.png",
+     "sha1": "79ffd227a56d45dc0ea0b88a36e2f0ef9f50a931",
+     "size": 47355,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/79ffd227a56d45dc0ea0b88a36e2f0ef9f50a931"
+    },
+    {
+     "path": "stalnpc_skins/loner_4.png",
+     "sha1": "9142351ffbd75f0d7d22dbc6d8311c5b610f6d41",
+     "size": 45946,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9142351ffbd75f0d7d22dbc6d8311c5b610f6d41"
+    },
+    {
+     "path": "stalnpc_skins/loner_5.png",
+     "sha1": "eeb314fd1214b19792ef8e0d48579c55fec13cfa",
+     "size": 51105,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/eeb314fd1214b19792ef8e0d48579c55fec13cfa"
+    },
+    {
+     "path": "stalnpc_skins/loner_6.png",
+     "sha1": "3f7b40ca661f225dec002be4bc5595ab889f5085",
+     "size": 50927,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3f7b40ca661f225dec002be4bc5595ab889f5085"
+    },
+    {
+     "path": "stalnpc_skins/loner_7.png",
+     "sha1": "e51170bb2ea7c9c88dae57f0d3b67be7cd205d2e",
+     "size": 46101,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e51170bb2ea7c9c88dae57f0d3b67be7cd205d2e"
+    },
+    {
+     "path": "stalnpc_skins/merc_1.png",
+     "sha1": "0d4c258c1a62ea6bd3eacfcb3442cd2183bc3e57",
+     "size": 47616,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0d4c258c1a62ea6bd3eacfcb3442cd2183bc3e57"
+    },
+    {
+     "path": "stalnpc_skins/merc_2.png",
+     "sha1": "b0527275326dd8528a4301f28330a8243873af07",
+     "size": 46400,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b0527275326dd8528a4301f28330a8243873af07"
+    },
+    {
+     "path": "stalnpc_skins/merc_3.png",
+     "sha1": "e2e8b707acc9a6f3fd01c916a24887beb3573d3e",
+     "size": 46494,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e2e8b707acc9a6f3fd01c916a24887beb3573d3e"
+    },
+    {
+     "path": "stalnpc_skins/merc_4.png",
+     "sha1": "03ccc8e3469d5163bd3b09a0fdcac8eaf8d69ddd",
+     "size": 49388,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/03ccc8e3469d5163bd3b09a0fdcac8eaf8d69ddd"
+    },
+    {
+     "path": "stalnpc_skins/military_1.png",
+     "sha1": "bff9b158e7be2743a8c1c936c0690347d7bb2192",
+     "size": 46117,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bff9b158e7be2743a8c1c936c0690347d7bb2192"
+    },
+    {
+     "path": "stalnpc_skins/military_2.png",
+     "sha1": "392b2ce878c4f28fbe2bede13c8b5e10e1448089",
+     "size": 49449,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/392b2ce878c4f28fbe2bede13c8b5e10e1448089"
+    },
+    {
+     "path": "stalnpc_skins/military_3.png",
+     "sha1": "2697ee98de44fab2aa9dee2512988c660077006e",
+     "size": 49390,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2697ee98de44fab2aa9dee2512988c660077006e"
+    },
+    {
+     "path": "stalnpc_skins/military_4.png",
+     "sha1": "0f937ab49d5dd0efa4a95425f6836ddf3ffa2e32",
+     "size": 50344,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0f937ab49d5dd0efa4a95425f6836ddf3ffa2e32"
+    },
+    {
+     "path": "stalnpc_skins/monolith_1.png",
+     "sha1": "b1d588a792cd869439f96e31a1791c389f7a097b",
+     "size": 48382,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b1d588a792cd869439f96e31a1791c389f7a097b"
+    },
+    {
+     "path": "stalnpc_skins/monolith_officer.png",
+     "sha1": "31058d3cd6a50a4be75d5eccac1c6a747a1ccdd9",
+     "size": 42614,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/31058d3cd6a50a4be75d5eccac1c6a747a1ccdd9"
+    },
+    {
+     "path": "stalnpc_skins/monolith_priest.png",
+     "sha1": "6b31631649704dec030695657b6fbdf98064adc3",
+     "size": 43239,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6b31631649704dec030695657b6fbdf98064adc3"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_1.png",
+     "sha1": "d1c40c8679c29ed2b9ffe605b7af69c243542beb",
+     "size": 49181,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d1c40c8679c29ed2b9ffe605b7af69c243542beb"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_2.png",
+     "sha1": "494d87bbdfef0d6bef9ccfd9f3881df91207a5ba",
+     "size": 49000,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/494d87bbdfef0d6bef9ccfd9f3881df91207a5ba"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_3.png",
+     "sha1": "93e01300cbeda82b0583c4cfeb0d013efe4eef90",
+     "size": 48465,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/93e01300cbeda82b0583c4cfeb0d013efe4eef90"
+    },
+    {
+     "path": "stalnpc_skins/sci_guard_4.png",
+     "sha1": "cc90d483e6d7f52e8a6f4285f6395a3067cc514c",
+     "size": 49403,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc90d483e6d7f52e8a6f4285f6395a3067cc514c"
+    },
+    {
+     "path": "stalnpc_skins/scientist_1.png",
+     "sha1": "b2bd4fd65405f86d64660a258ca7ff9e6210ff2e",
+     "size": 42105,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/b2bd4fd65405f86d64660a258ca7ff9e6210ff2e"
+    },
+    {
+     "path": "stalnpc_skins/scientist_2.png",
+     "sha1": "58bcbc1b42f4d65899af920069d09359821cfe3c",
+     "size": 42267,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/58bcbc1b42f4d65899af920069d09359821cfe3c"
+    },
+    {
+     "path": "stalnpc_skins/ssp_blue.png",
+     "sha1": "d9ff0b9085788c322a6d09dd43bfec7fdb8bfe0f",
+     "size": 41795,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d9ff0b9085788c322a6d09dd43bfec7fdb8bfe0f"
+    },
+    {
+     "path": "stalnpc_skins/ssp_green.png",
+     "sha1": "4d9ec47a5824ac2b8cb73978ad9466e2c3d7f550",
+     "size": 42828,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4d9ec47a5824ac2b8cb73978ad9466e2c3d7f550"
+    },
+    {
+     "path": "stalnpc_skins/ssp_grey.png",
+     "sha1": "c5898ac848d08655e869e1f626437b8268ce8f2c",
+     "size": 45820,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c5898ac848d08655e869e1f626437b8268ce8f2c"
+    },
+    {
+     "path": "stalnpc_skins/ssp_orange.png",
+     "sha1": "1fbb5b8d083593c6787d3be72443be2ed74fd5ef",
+     "size": 42567,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1fbb5b8d083593c6787d3be72443be2ed74fd5ef"
+    },
+    {
+     "path": "stalnpc_skins/ПРОЧТИ.txt",
+     "sha1": "308b6ca620061520049407a67a741b5761957a31",
+     "size": 278,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/308b6ca620061520049407a67a741b5761957a31"
+    },
+    {
+     "path": "tacz/Gamma-Beta1.0.2.zip",
+     "sha1": "ef65f3e28514bac814ae79606069f29ee240f552",
+     "size": 263141426,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.1 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.2"
+    },
+    {
+     "path": "tacz/TaczBulletImpact.zip",
+     "sha1": "24d340ddbd427236af5eab015be194925acb60c1",
+     "size": 485694,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/24d340ddbd427236af5eab015be194925acb60c1"
+    },
+    {
+     "path": "tacz/tacz-pre.toml",
+     "sha1": "6664d0af70c448a1ce749678c38b7ecdc25ad9f4",
+     "size": 293,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6664d0af70c448a1ce749678c38b7ecdc25ad9f4"
+    },
+    {
+     "path": "zcraft_decorations/shape_cache_v1.json.gz",
+     "sha1": "89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa",
+     "size": 3837475,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa"
+    }
+   ]
+  }
+ }
+}
