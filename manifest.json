@@ -551,6 +551,12 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5e35189c1a83fedc47cb59809c1a249991cd8e67"
     },
     {
+     "path": "mods/stalbuilder-1.0.0.jar",
+     "sha1": "c782de0420af966e74a666d47185859ef7f7bcf4",
+     "size": 194109,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c782de0420af966e74a666d47185859ef7f7bcf4"
+    },
+    {
      "path": "mods/stalcases-1.20.1-1.0.2.jar",
      "sha1": "1ee13a09e039a0618283f0c0ddebfdc769c4477c",
      "size": 14680901,
@@ -708,9 +714,9 @@
     },
     {
      "path": "options.txt",
-     "sha1": "fc8fc666fdc9823679dd33d60a4add35bb0968cf",
-     "size": 6134,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "sha1": "6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
+     "size": 6160,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
      "keep": true
     },
     {
@@ -730,6 +736,12 @@
      "sha1": "830c6d0372dc7577c87d414b7ae0108de8ae5ba8",
      "size": 201550,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/830c6d0372dc7577c87d414b7ae0108de8ae5ba8"
+    },
+    {
+     "path": "resourcepacks/zone_atlas_fix.zip",
+     "sha1": "ab85b305a4504cb11da765f8e86b9869bedf9e4e",
+     "size": 19429025,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ab85b305a4504cb11da765f8e86b9869bedf9e4e"
     },
     {
      "path": "stalnpc_skins/bandit_1.png",
@@ -1560,6 +1572,12 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/5e35189c1a83fedc47cb59809c1a249991cd8e67"
     },
     {
+     "path": "mods/stalbuilder-1.0.0.jar",
+     "sha1": "c782de0420af966e74a666d47185859ef7f7bcf4",
+     "size": 194109,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c782de0420af966e74a666d47185859ef7f7bcf4"
+    },
+    {
      "path": "mods/stalcases-1.20.1-1.0.2.jar",
      "sha1": "1ee13a09e039a0618283f0c0ddebfdc769c4477c",
      "size": 14680901,
@@ -1717,9 +1735,9 @@
     },
     {
      "path": "options.txt",
-     "sha1": "fc8fc666fdc9823679dd33d60a4add35bb0968cf",
-     "size": 6134,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fc8fc666fdc9823679dd33d60a4add35bb0968cf",
+     "sha1": "6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
+     "size": 6160,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
      "keep": true
     },
     {
@@ -1739,6 +1757,12 @@
      "sha1": "830c6d0372dc7577c87d414b7ae0108de8ae5ba8",
      "size": 201550,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/830c6d0372dc7577c87d414b7ae0108de8ae5ba8"
+    },
+    {
+     "path": "resourcepacks/zone_atlas_fix.zip",
+     "sha1": "ab85b305a4504cb11da765f8e86b9869bedf9e4e",
+     "size": 19429025,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ab85b305a4504cb11da765f8e86b9869bedf9e4e"
     },
     {
      "path": "stalnpc_skins/bandit_1.png",
