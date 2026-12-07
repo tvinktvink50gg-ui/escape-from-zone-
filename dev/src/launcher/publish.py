@@ -70,6 +70,10 @@ for c in (["release", "test"] if CH == "both" else [CH]):
 lj = open(os.path.expanduser("~/w/launcher/ZoneLauncher.jar"), "rb").read(); lh = hashlib.sha1(lj).hexdigest()
 open(os.path.join(REPO, "files", lh + ".jar"), "wb").write(lj)
 m["launcher"] = {"url": BASE + "files/" + lh + ".jar", "sha1": lh}
+m["name"] = "Escape from Zone"
+bx = open(os.path.expanduser("~/w/zboot/StalkerZone.exe"), "rb").read(); bh = hashlib.sha1(bx).hexdigest()
+open(os.path.join(REPO, "files", bh + ".jar"), "wb").write(bx)   # .jar — чтобы чистка не удалила
+m["bootstrap"] = {"url": BASE + "files/" + bh + ".jar", "sha1": bh}
 json.dump(m, open(mp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 used = {u.split(BASE)[1] for e in out for u in e["url"].split(" ")}
 for c in m["channels"].values():

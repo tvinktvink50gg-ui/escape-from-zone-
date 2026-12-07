@@ -92,7 +92,7 @@ public class StalLoad {
         g.fillGradient(0, 0, w, h / 3, 0xB0000000, 0x00000000);
         g.fillGradient(0, h / 2, w, h, 0x00000000, 0xE0000000);
         int x0 = w / 12, barY = h - h / 9, barW = w - 2 * x0;
-        g.drawString(mc.font, "СТАЛКЕР: ЗОНА", x0, h / 14, 0xC4A03C, true);
+        g.drawString(mc.font, "ESCAPE FROM ZONE", x0, h / 14, 0xC4A03C, true);
         g.drawString(mc.font, "§7" + HINTS[hint], x0, barY - 34, 0xD6CEAA, true);
         g.drawString(mc.font, status, x0, barY - 18, 0xE8E0C0, true);
         if (attempt > 1) { String a = "попытка " + attempt; g.drawString(mc.font, a, x0 + barW - mc.font.width(a), barY - 18, 0x8A8670, true); }

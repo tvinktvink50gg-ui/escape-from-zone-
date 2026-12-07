@@ -38,7 +38,7 @@ public final class Main {
     static final Color BG = new Color(18, 20, 16), FG = new Color(214, 206, 170), ACC = new Color(196, 160, 60), DIM = new Color(120, 118, 96);
 
     static void ui() {
-        frame = new JFrame("Сталкер: Зона");
+        frame = new JFrame("Escape from Zone");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         try { frame.setIconImage(javax.imageio.ImageIO.read(Main.class.getResourceAsStream("/icon.png"))); } catch (Exception ignored) {}
         JPanel root = new JPanel(new BorderLayout()) {
@@ -53,7 +53,7 @@ public final class Main {
             }
         };
         root.setBorder(BorderFactory.createEmptyBorder(24, 28, 22, 28));
-        JLabel title = new JLabel("СТАЛКЕР: ЗОНА"); title.setFont(new Font("Dialog", Font.BOLD, 40)); title.setForeground(ACC);
+        JLabel title = new JLabel("ESCAPE FROM ZONE"); title.setFont(new Font("Dialog", Font.BOLD, 40)); title.setForeground(ACC);
         JLabel sub = new JLabel("Добро пожаловать в Зону, сталкер."); sub.setForeground(DIM); sub.setFont(new Font("Dialog", Font.PLAIN, 14));
         JPanel top = new JPanel(new GridLayout(2, 1)); top.setOpaque(false); top.add(title); top.add(sub);
         news = new JTextArea("Загрузка новостей…"); news.setEditable(false); news.setLineWrap(true); news.setWrapStyleWord(true);
@@ -98,6 +98,7 @@ public final class Main {
             ui(() -> { news.setText(n == null || n.isBlank() ? "Новостей пока нет." : n); play.setEnabled(true); upd.setEnabled(true); refreshAdmin(); say("Готов к запуску"); closedCheck(); });
             new Thread(Main::checkUpdates, "check").start();
             autoBridge();
+            new Thread(Main::selfUpdateExe, "exe").start();
         } catch (Exception e) { ui(() -> news.setText("Не удалось получить обновления: " + e.getMessage() + "\nПроверь интернет и перезапусти лаунчер.")); say("Нет связи с сервером обновлений"); }
     }
 
@@ -293,7 +294,7 @@ public final class Main {
         if (GAME != null) { for (int i = 0; i < paths.size(); i++) if (GAME.equals(paths.get(i))) box.setSelectedIndex(i); }
         else if (!DATA.toString().matches("\\p{ASCII}*") && paths.size() > 2) box.setSelectedIndex(1);   // русские буквы в пути ломают некоторые библиотеки игры
         JPanel p = new JPanel(new BorderLayout(0, 8)); p.add(new JLabel("<html>Куда установить игру? Нужно около <b>3 ГБ</b>.<br>Ярлык лаунчера всё равно будет на рабочем столе.</html>"), BorderLayout.NORTH); p.add(box, BorderLayout.CENTER);
-        int r = JOptionPane.showConfirmDialog(frame, p, first ? "Установка «Сталкер: Зона»" : "Папка игры", first ? JOptionPane.DEFAULT_OPTION : JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        int r = JOptionPane.showConfirmDialog(frame, p, first ? "Установка Escape from Zone" : "Папка игры", first ? JOptionPane.DEFAULT_OPTION : JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (r != JOptionPane.OK_OPTION && !first) return;
         Path sel = paths.get(Math.max(0, box.getSelectedIndex()));
         if (sel == null) {
@@ -348,7 +349,7 @@ public final class Main {
             frame.setVisible(true); frame.setState(Frame.NORMAL); frame.toFront();
             Object[] opts = {"Отправить отчёт", "Закрыть"};
             int r = JOptionPane.showOptionDialog(frame, "Игра вылетела (код " + code + ").\nНажми «Отправить отчёт» — лаунчер выложит лог и скопирует ссылку.\nПерешли её админу.",
-                    "Сталкер: Зона", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null, opts, opts[0]);
+                    "Escape from Zone", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null, opts, opts[0]);
             if (r != 0) return;
             new Thread(() -> {
                 try {
@@ -374,5 +375,30 @@ public final class Main {
                 }
             }, "report").start();
         });
+    }
+
+    /** Обновляет загрузчик StalkerZone.exe в папке игры и переименовывает старый ярлык (лаунчер теперь «Escape from Zone»). */
+    static void selfUpdateExe() {
+        try {
+            if (!Mc.os().equals("windows")) return;
+            Object b = MAN.get("bootstrap");
+            Path exe = DATA.resolve("StalkerZone.exe");
+            if (b != null && Files.exists(exe)) {
+                String url = Json.str(b, "url"), sha = Json.str(b, "sha1");
+                if (url != null && sha != null && !sha.equalsIgnoreCase(Net.sha1(exe))) {
+                    Path tmp = DATA.resolve("StalkerZone.exe.new"); Net.get(url, tmp, sha);
+                    Files.move(tmp, exe, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            Path mark = DATA.resolve("launcher").resolve("rename.done");
+            if (!Files.exists(mark)) {
+                String ps = "$d=[Environment]::GetFolderPath('Desktop');$o=[IO.Path]::Combine($d,'Сталкер Зона.lnk');if(Test-Path -LiteralPath $o){"
+                        + "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine($d,'Escape from Zone.lnk'));$s.TargetPath='" + exe + "';$s.WorkingDirectory='" + DATA
+                        + "';$s.IconLocation='" + exe + ",0';$s.Description='Escape from Zone';$s.Save();Remove-Item -LiteralPath $o}";
+                String enc = java.util.Base64.getEncoder().encodeToString(ps.getBytes(java.nio.charset.StandardCharsets.UTF_16LE));
+                Process p = new ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", enc).start();
+                if (p.waitFor() == 0) Files.writeString(mark, "ok");
+            }
+        } catch (Exception ignored) {}
     }
 }

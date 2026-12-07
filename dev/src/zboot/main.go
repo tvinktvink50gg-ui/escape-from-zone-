@@ -35,7 +35,7 @@ var (
 
 func msg(text string, flags uintptr) {
 	t, _ := syscall.UTF16PtrFromString(text)
-	c, _ := syscall.UTF16PtrFromString("Сталкер: Зона")
+	c, _ := syscall.UTF16PtrFromString("Escape from Zone")
 	messageBox.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), flags)
 }
 
@@ -188,14 +188,15 @@ func installSelf(data string) {
 			writeIfChanged(inst, b)
 		}
 	}
-	marker := filepath.Join(data, "launcher", "shortcut.done")
+	marker := filepath.Join(data, "launcher", "shortcut2.done")
 	if b, err := os.ReadFile(marker); err == nil {
 		if _, err := os.Stat(strings.TrimSpace(string(b))); err == nil {
 			return // ярлык на месте
 		}
 	}
-	ps := "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'Сталкер Зона.lnk'));" +
-		"$s.TargetPath='" + inst + "';$s.WorkingDirectory='" + data + "';$s.IconLocation='" + inst + ",0';$s.Description='Сталкер: Зона';$s.Save();Write-Output $s.FullName"
+	ps := "$d=[Environment]::GetFolderPath('Desktop');Remove-Item -LiteralPath ([IO.Path]::Combine($d,'Сталкер Зона.lnk')) -ErrorAction SilentlyContinue;" +
+		"$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine($d,'Escape from Zone.lnk'));" +
+		"$s.TargetPath='" + inst + "';$s.WorkingDirectory='" + data + "';$s.IconLocation='" + inst + ",0';$s.Description='Escape from Zone';$s.Save();Write-Output $s.FullName"
 	u := utf16.Encode([]rune(ps))
 	b := make([]byte, len(u)*2)
 	for i, c := range u {
