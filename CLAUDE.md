@@ -1,0 +1,35 @@
+# Сталкер: Зона — памятка для Claude
+
+Сборка Minecraft 1.20.1 / Forge 47.1.106 в стиле S.T.A.L.K.E.R. Свой лаунчер, сервер на exaroton, раздача через этот репозиторий.
+
+## Где что лежит
+- `manifest.json` — что скачивает лаунчер. Каналы `release` (кнопка «ИГРАТЬ») и `test` (кнопка «ТЕСТ-СЕРВЕР», видна только с кодом администратора).
+  - `release.closed = true` — основной сервер закрыт, «ИГРАТЬ» неактивна, показывается `closedMessage`. Чтобы открыть — удалить `closed`.
+  - `server` — адрес, к которому игра подключается сама (мод `stalload`). Сейчас оба канала → `escapefrom.exaroton.me`.
+  - `admins` — sha256 кодов администратора (сам код в репозиторий не кладём).
+  - `launcher` — url+sha1 свежего `ZoneLauncher.jar`: загрузчик `StalkerZone.exe` сам обновляет лаунчер при запуске.
+- `files/<sha1>` — файлы сборки (большие режутся на `.0 .1 …` по 90 МБ). Имена = sha1 содержимого.
+- `StalkerZone.exe` — лаунчер для раздачи: https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/StalkerZone.exe
+- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
+
+## Как выпустить обновление сборки
+1. Положить файлы инстанса в папку (моды/конфиги из Prism `…\instances\1.20.1-neoforge\minecraft`).
+2. `python3 dev/src/launcher/publish.py <папка minecraft> <клон репо> both` — пересчитает `manifest.json`, добавит новые `files/`, удалит неиспользуемые. Флаги `closed`/`server` сохраняются.
+   (в скрипте пути `~/w/...` — поправь под себя; список папок и исключений — в начале файла)
+3. Закоммитить и запушить. Пуши делать частями до ~300 МБ.
+4. Игроки получат изменения при следующем «ИГРАТЬ»/«Обновить сборку».
+
+## Сборка модов (без Gradle)
+Компилировать против mojmap-джарников MC/Forge 1.20.1, затем переименовать в SRG:
+`java -cp tools/rm:<asm jars> Remap obf srg2moj.txt out.jar <classes> <client-1.20.1-20230612.114412-srg.jar> <forge-1.20.1-47.1.106-universal.jar>`.
+В jar обязательно `META-INF/MANIFEST.MF` первым (у модов с миксинами — с `MixinConfigs`).
+
+## Сервер exaroton
+- `escapefrom.exaroton.me`, id `8zzOk66MuOJ7sNay`. Автостарт при входе включён, авто-стоп 3 мин, зал ожидания выключен, cracked (online-mode=false).
+- В лаунчере у админа: ⚙ Настройки → «Сервер exaroton…» (нужен API-ключ exaroton): «Обновить сервер» сам заливает моды/конфиги (клиентские моды пропускает, файлы >90 МБ без `assets/`), «Скачать лог», whitelist.
+- Мост для Claude: галочка «Разрешить Claude работать с сервером». Лаунчер выполняет JSON-запросы из `%APPDATA%\.stalker-zone\claude\in\*.json`
+  (`{"method":"GET|PUT|POST|DELETE","path":"servers/<id>/...","body":"...","file":"локальный путь","save":"имя"}`), ответы — в `claude\out\`, живая консоль — `claude\console.log`.
+- Только для клиента (на сервер не ставить): oculus, embeddium, entityculling, immediatelyfast, dynamic-fps, mousetweaks, notenoughanimations, sound-physics, ambientsounds, chamber_clarity, xaeroworldmap, gltf_renderer_api, stalload.
+
+## Мир сервера
+Карта 1800×1800 («Зона v3») вокруг 0,0; тестовый участок сдвинут на X≈3072…5119 и поднят на 128 блоков (`/tp 4096 80 0`).

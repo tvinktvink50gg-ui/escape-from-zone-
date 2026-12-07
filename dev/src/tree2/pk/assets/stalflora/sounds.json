@@ -1,0 +1,142 @@
+{
+ "zone.wind": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/wind_loop",
+    "stream": true
+   }
+  ]
+ },
+ "zone.forest": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/forest_loop",
+    "stream": true
+   }
+  ]
+ },
+ "zone.night": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/night_loop",
+    "stream": true
+   }
+  ]
+ },
+ "zone.swamp": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/swamp_loop",
+    "stream": true
+   }
+  ]
+ },
+ "zone.howl": {
+  "replace": true,
+  "sounds": []
+ },
+ "zone.bark": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/bark_0"
+   },
+   {
+    "name": "stalflora:zone/bark_1"
+   },
+   {
+    "name": "stalflora:zone/bark_2"
+   }
+  ]
+ },
+ "zone.shot": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/shot_0"
+   },
+   {
+    "name": "stalflora:zone/shot_1"
+   },
+   {
+    "name": "stalflora:zone/shot_2"
+   }
+  ]
+ },
+ "zone.burst": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/burst_0"
+   },
+   {
+    "name": "stalflora:zone/burst_1"
+   },
+   {
+    "name": "stalflora:zone/burst_2"
+   }
+  ]
+ },
+ "zone.crow": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/crow_0"
+   },
+   {
+    "name": "stalflora:zone/crow_1"
+   },
+   {
+    "name": "stalflora:zone/crow_2"
+   }
+  ]
+ },
+ "zone.creak": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/creak_0"
+   },
+   {
+    "name": "stalflora:zone/creak_1"
+   },
+   {
+    "name": "stalflora:zone/creak_2"
+   },
+   {
+    "name": "stalflora:zone/creak_3"
+   }
+  ]
+ },
+ "zone.metal": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/metal_0"
+   },
+   {
+    "name": "stalflora:zone/metal_1"
+   },
+   {
+    "name": "stalflora:zone/metal_2"
+   }
+  ]
+ },
+ "zone.drone": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/drone_0"
+   },
+   {
+    "name": "stalflora:zone/drone_1"
+   },
+   {
+    "name": "stalflora:zone/drone_2"
+   }
+  ]
+ },
+ "zone.thunder": {
+  "sounds": [
+   {
+    "name": "stalflora:zone/thunder_0"
+   },
+   {
+    "name": "stalflora:zone/thunder_1"
+   }
+  ]
+ }
+}

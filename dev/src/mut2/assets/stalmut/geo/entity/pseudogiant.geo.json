@@ -1,0 +1,150 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.pseudogiant",
+    "texture_width": 512,
+    "texture_height": 512,
+    "visible_bounds_width": 5,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "root",
+     "cubes": []
+    },
+    {
+     "name": "chest",
+     "pivot": [
+      0,
+      14,
+      0
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0,
+      20,
+      -9.5
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "jaw",
+     "pivot": [
+      0,
+      17.4,
+      -11
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "armR",
+     "pivot": [
+      12.5,
+      22,
+      0
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "armR2",
+     "pivot": [
+      15.2,
+      13.2,
+      0
+     ],
+     "parent": "armR",
+     "cubes": []
+    },
+    {
+     "name": "armL",
+     "pivot": [
+      -11.5,
+      19,
+      0
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "armL2",
+     "pivot": [
+      -13,
+      13.6,
+      0
+     ],
+     "parent": "armL",
+     "cubes": []
+    },
+    {
+     "name": "legL",
+     "pivot": [
+      6.5,
+      9,
+      0
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legL2",
+     "pivot": [
+      6.5,
+      4.4,
+      0
+     ],
+     "parent": "legL",
+     "cubes": []
+    },
+    {
+     "name": "legR",
+     "pivot": [
+      -6.5,
+      9,
+      0
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legR2",
+     "pivot": [
+      -6.5,
+      4.4,
+      0
+     ],
+     "parent": "legR",
+     "cubes": []
+    }
+   ]
+  }
+ ]
+}

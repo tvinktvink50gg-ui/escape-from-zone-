@@ -1,0 +1,22 @@
+{
+ "structures": [
+  {
+   "structure": "stalbuild:izba_1",
+   "weight": 3
+  },
+  {
+   "structure": "stalbuild:izba_2",
+   "weight": 3
+  },
+  {
+   "structure": "stalbuild:izba_3",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 14,
+  "separation": 5,
+  "salt": 51877
+ }
+}

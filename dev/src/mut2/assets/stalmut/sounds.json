@@ -1,0 +1,649 @@
+{
+ "blind_dog.idle": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_3",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_2",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.hurt": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_groan_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_3",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.death": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_die_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_die_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_die_2",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.attack": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_attack_hit_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_3",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.special": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_howl_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_howl_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_howl_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.idle": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_3",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_4",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.hurt": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_panic_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_panic_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_panic_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.death": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_3",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.attack": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.special": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_2",
+    "stream": false
+   }
+  ]
+ },
+ "boar.idle": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.hurt": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_anomaly_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_anomaly_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_anomaly_2",
+    "stream": false
+   }
+  ]
+ },
+ "boar.death": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.attack": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.special": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "snork.idle": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_idle_2",
+    "stream": false
+   }
+  ]
+ },
+ "snork.hurt": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.death": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.attack": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_hit_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_hit_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.special": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.idle": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_sucker_breath_0",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.hurt": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_2",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.death": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_die_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_3",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.attack": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_2",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.special": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_invisible_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.idle": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.hurt": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_hurt_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hurt_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hurt_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.death": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_death_1",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.attack": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hit",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.special": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_threaten_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_threaten_1",
+    "stream": false
+   }
+  ]
+ },
+ "tushkan.idle": {
+  "subtitle": "subtitles.stalmut.tushkan",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkano_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_idle_3",
+    "stream": false
+   }
+  ]
+ },
+ "tushkan.hurt": {
+  "subtitle": "subtitles.stalmut.tushkan",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkano_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "tushkan.death": {
+  "subtitle": "subtitles.stalmut.tushkan",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkano_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_death_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_death_2",
+    "stream": false
+   }
+  ]
+ },
+ "tushkan.attack": {
+  "subtitle": "subtitles.stalmut.tushkan",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkano_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "tushkan.special": {
+  "subtitle": "subtitles.stalmut.tushkan",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkano_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:tushkano_aggressive_3",
+    "stream": false
+   }
+  ]
+ }
+}

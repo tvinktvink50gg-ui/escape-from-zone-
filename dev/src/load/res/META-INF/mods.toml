@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalload"
+version="1.0.0"
+displayName="Загрузка Зоны"
+description="Автоподключение к серверу Зоны и экран загрузки в стиле S.T.A.L.K.E.R."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.stalload]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"

@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="stalflora"
+version="0.16.1"
+displayName="Сталкер: деревья Зоны"
+authors="tvink"
+description='''
+Деревья и растения Зоны: берёзы, сосны, ели, сухие деревья, камыш. Модели запекаются в чанк, поэтому почти не влияют на FPS.
+'''
+
+[[dependencies.stalflora]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.stalflora]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"

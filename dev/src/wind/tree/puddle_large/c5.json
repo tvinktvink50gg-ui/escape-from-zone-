@@ -1,0 +1,1 @@
+{"loader": "forge:obj", "model": "stalflora:models/block/tree/puddle_large/c5.obj", "flip_v": true, "automatic_culling": false, "shade_quads": true, "emissive_ambient": true, "render_type": "minecraft:translucent", "ambientocclusion": false, "textures": {"particle": "stalflora:block/puddle_large"}}

@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="stalzone"
+version="1.5.1"
+displayName="Мир Зоны"
+authors="tvink"
+description='''
+Заброшенные деревни и НИИ, аномальные поля по биомам, невидимые очаги радиации, био-, термо- и пси-заражения.
+'''
+
+[[dependencies.stalzone]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.stalzone]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.stalzone]]
+    modId="stalarts"
+    mandatory=true
+    versionRange="[1.0,)"
+    ordering="AFTER"
+    side="BOTH"

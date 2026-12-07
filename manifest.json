@@ -540,9 +540,15 @@
     },
     {
      "path": "mods/stalarts-1.20.1-1.3.0.jar",
-     "sha1": "0dc0661d10d735982b7d4ee90ac744fd76f0a161",
-     "size": 99930497,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.1"
+     "sha1": "cc03a08b257c7b3edb09257d76dc3927685d0554",
+     "size": 99926374,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc03a08b257c7b3edb09257d76dc3927685d0554.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc03a08b257c7b3edb09257d76dc3927685d0554.1"
+    },
+    {
+     "path": "mods/stalbleed-1.0.0.jar",
+     "sha1": "091a8feb1fc3a418e4bd755ddddf6c2ddec46487",
+     "size": 9225,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/091a8feb1fc3a418e4bd755ddddf6c2ddec46487"
     },
     {
      "path": "mods/stalbuild-1.0.0.jar",
@@ -588,9 +594,9 @@
     },
     {
      "path": "mods/stalhud-1.0.0.jar",
-     "sha1": "4859df999ec8fb1d04044ce103192f61b127c3ec",
-     "size": 8761,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4859df999ec8fb1d04044ce103192f61b127c3ec"
+     "sha1": "4887a0b7f4a4094bb591dd039fe0e101d2717ac4",
+     "size": 10284,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4887a0b7f4a4094bb591dd039fe0e101d2717ac4"
     },
     {
      "path": "mods/stalinterior-1.0.0.jar",
@@ -606,9 +612,9 @@
     },
     {
      "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
-     "sha1": "bc77728ca5d344299eab63e45630a026ae6be80c",
-     "size": 43956748,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
+     "sha1": "0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5",
+     "size": 43944300,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5"
     },
     {
      "path": "mods/stalload-1.0.0.jar",
@@ -1013,10 +1019,12 @@
      "size": 3837475,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa"
     }
-   ]
+   ],
+   "closed": true,
+   "closedMessage": "Основной сервер пока закрыт. Мы играем на тестовом: введи код в ⚙ Настройки → «Код администратора» и жми «ТЕСТ-СЕРВЕР»."
   },
   "test": {
-   "server": "",
+   "server": "escapefrom.exaroton.me",
    "managed": [
     "mods"
    ],
@@ -1547,9 +1555,15 @@
     },
     {
      "path": "mods/stalarts-1.20.1-1.3.0.jar",
-     "sha1": "0dc0661d10d735982b7d4ee90ac744fd76f0a161",
-     "size": 99930497,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0dc0661d10d735982b7d4ee90ac744fd76f0a161.1"
+     "sha1": "cc03a08b257c7b3edb09257d76dc3927685d0554",
+     "size": 99926374,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc03a08b257c7b3edb09257d76dc3927685d0554.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc03a08b257c7b3edb09257d76dc3927685d0554.1"
+    },
+    {
+     "path": "mods/stalbleed-1.0.0.jar",
+     "sha1": "091a8feb1fc3a418e4bd755ddddf6c2ddec46487",
+     "size": 9225,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/091a8feb1fc3a418e4bd755ddddf6c2ddec46487"
     },
     {
      "path": "mods/stalbuild-1.0.0.jar",
@@ -1595,9 +1609,9 @@
     },
     {
      "path": "mods/stalhud-1.0.0.jar",
-     "sha1": "4859df999ec8fb1d04044ce103192f61b127c3ec",
-     "size": 8761,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4859df999ec8fb1d04044ce103192f61b127c3ec"
+     "sha1": "4887a0b7f4a4094bb591dd039fe0e101d2717ac4",
+     "size": 10284,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/4887a0b7f4a4094bb591dd039fe0e101d2717ac4"
     },
     {
      "path": "mods/stalinterior-1.0.0.jar",
@@ -1613,9 +1627,9 @@
     },
     {
      "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
-     "sha1": "bc77728ca5d344299eab63e45630a026ae6be80c",
-     "size": 43956748,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
+     "sha1": "0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5",
+     "size": 43944300,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5"
     },
     {
      "path": "mods/stalload-1.0.0.jar",
@@ -2024,7 +2038,7 @@
   }
  },
  "launcher": {
-  "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c0163187763f2c5bb7dfbdf48d21160755994fd8.jar",
-  "sha1": "c0163187763f2c5bb7dfbdf48d21160755994fd8"
+  "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/724f0fbfe9e4b7a85e04bb2673f48b091279a618.jar",
+  "sha1": "724f0fbfe9e4b7a85e04bb2673f48b091279a618"
  }
 }

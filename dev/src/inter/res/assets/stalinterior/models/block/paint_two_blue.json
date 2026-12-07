@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "stalinterior:block/paint_two_blue"
+ }
+}

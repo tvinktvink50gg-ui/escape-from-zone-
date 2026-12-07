@@ -1,0 +1,62 @@
+{
+ "gust.grass": {
+  "sounds": [
+   {
+    "name": "stalwind:grass_gust",
+    "stream": true
+   }
+  ]
+ },
+ "gust.leaves": {
+  "sounds": [
+   {
+    "name": "stalwind:leaves_gust",
+    "stream": true
+   }
+  ]
+ },
+ "rain.light": {
+  "sounds": [
+   {
+    "name": "stalwind:rain_light",
+    "stream": true
+   }
+  ]
+ },
+ "rain.heavy": {
+  "sounds": [
+   {
+    "name": "stalwind:rain_heavy",
+    "stream": true
+   }
+  ]
+ },
+ "rain.roof": {
+  "sounds": [
+   {
+    "name": "stalwind:rain_roof",
+    "stream": true
+   }
+  ]
+ },
+ "rain.drip": {
+  "sounds": [
+   "stalwind:drip_0",
+   "stalwind:drip_1",
+   "stalwind:drip_2",
+   "stalwind:drip_3",
+   "stalwind:drip_4",
+   "stalwind:drip_5",
+   "stalwind:drip_6",
+   "stalwind:drip_7"
+  ]
+ },
+ "rain.wind": {
+  "sounds": [
+   {
+    "name": "stalwind:wind_rain",
+    "stream": true
+   }
+  ]
+ }
+}

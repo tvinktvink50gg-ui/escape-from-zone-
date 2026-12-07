@@ -1,0 +1,6 @@
+{
+ "block.stalzone.contam_rad": "Radiation source",
+ "block.stalzone.contam_bio": "Biohazard source",
+ "block.stalzone.contam_thermo": "Thermal source",
+ "block.stalzone.contam_psy": "Psy source"
+}

@@ -1,0 +1,283 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 6
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:glass_bottle",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 4
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:paper",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:redstone",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:glowstone_dust",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 4
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_nugget",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:science_medkit",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:antirad",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:antidote",
+     "weight": 7,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:psy_block",
+     "weight": 6
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:medusa",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:stone_flower",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:flash",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:battery",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:droplets",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:fireball",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:slime",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:thorn",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:spring",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:kolobok",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:urchin",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:mica",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:night_star",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:gravi",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:moonlight",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:crystal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:soul",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:flame",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bubble",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:snowflake",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:shell",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:firefly",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:wrenched",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:moms_beads",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:meat_chunk",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 58
+    }
+   ]
+  }
+ ]
+}

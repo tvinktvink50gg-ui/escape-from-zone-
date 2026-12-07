@@ -1,0 +1,10 @@
+{
+  "geiger": {
+    "category": "player",
+    "subtitle": "subtitles.stalarts.geiger",
+    "sounds": [
+      {"name": "stalarts:geiger1"}, {"name": "stalarts:geiger2"},
+      {"name": "stalarts:geiger3"}, {"name": "stalarts:geiger4"}
+    ]
+  }
+}

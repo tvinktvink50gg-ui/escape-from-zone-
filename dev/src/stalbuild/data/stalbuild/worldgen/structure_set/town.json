@@ -1,0 +1,38 @@
+{
+ "structures": [
+  {
+   "structure": "stalbuild:panel_5",
+   "weight": 3
+  },
+  {
+   "structure": "stalbuild:panel_5b",
+   "weight": 3
+  },
+  {
+   "structure": "stalbuild:panel_4_ruin",
+   "weight": 4
+  },
+  {
+   "structure": "stalbuild:shop",
+   "weight": 2
+  },
+  {
+   "structure": "stalbuild:garages",
+   "weight": 3
+  },
+  {
+   "structure": "stalbuild:transformer",
+   "weight": 2
+  },
+  {
+   "structure": "stalbuild:bus_stop",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 22,
+  "separation": 8,
+  "salt": 73191
+ }
+}

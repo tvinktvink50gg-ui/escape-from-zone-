@@ -1,0 +1,28 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:translucent",
+ "textures": {
+  "t": "stalinterior:block/decal_0",
+  "particle": "stalinterior:block/decal_0"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0.05
+   ],
+   "to": [
+    16,
+    16,
+    0.12
+   ],
+   "faces": {
+    "south": {
+     "texture": "#t"
+    }
+   },
+   "shade": false
+  }
+ ]
+}

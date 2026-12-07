@@ -1,0 +1,230 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.bloodsucker",
+    "texture_width": 512,
+    "texture_height": 512,
+    "visible_bounds_width": 5,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0,
+      17,
+      0
+     ],
+     "parent": "root",
+     "cubes": []
+    },
+    {
+     "name": "chest",
+     "pivot": [
+      0,
+      22,
+      0
+     ],
+     "parent": "body",
+     "rotation": [
+      12,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0,
+      28.4,
+      -0.4
+     ],
+     "parent": "chest",
+     "rotation": [
+      -12,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "tent0",
+     "pivot": [
+      -1.6,
+      29.8,
+      -3.7
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "tent0b",
+     "pivot": [
+      -1.6,
+      27.05,
+      -3.7
+     ],
+     "parent": "tent0",
+     "cubes": []
+    },
+    {
+     "name": "tent1",
+     "pivot": [
+      -0.55,
+      29.8,
+      -3.7
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "tent1b",
+     "pivot": [
+      -0.55,
+      26.39,
+      -3.7
+     ],
+     "parent": "tent1",
+     "cubes": []
+    },
+    {
+     "name": "tent2",
+     "pivot": [
+      0.55,
+      29.8,
+      -3.7
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "tent2b",
+     "pivot": [
+      0.55,
+      26.5,
+      -3.7
+     ],
+     "parent": "tent2",
+     "cubes": []
+    },
+    {
+     "name": "tent3",
+     "pivot": [
+      1.6,
+      29.8,
+      -3.7
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "tent3b",
+     "pivot": [
+      1.6,
+      27.16,
+      -3.7
+     ],
+     "parent": "tent3",
+     "cubes": []
+    },
+    {
+     "name": "armL",
+     "pivot": [
+      6.6,
+      27.0,
+      0
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "armL2",
+     "pivot": [
+      6.6,
+      19.8,
+      0
+     ],
+     "parent": "armL",
+     "cubes": []
+    },
+    {
+     "name": "armR",
+     "pivot": [
+      -6.6,
+      27.0,
+      0
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "armR2",
+     "pivot": [
+      -6.6,
+      19.8,
+      0
+     ],
+     "parent": "armR",
+     "cubes": []
+    },
+    {
+     "name": "legL",
+     "pivot": [
+      2.5,
+      15.4,
+      0
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legL2",
+     "pivot": [
+      2.5,
+      8.4,
+      0
+     ],
+     "parent": "legL",
+     "cubes": []
+    },
+    {
+     "name": "legR",
+     "pivot": [
+      -2.5,
+      15.4,
+      0
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legR2",
+     "pivot": [
+      -2.5,
+      8.4,
+      0
+     ],
+     "parent": "legR",
+     "cubes": []
+    }
+   ]
+  }
+ ]
+}

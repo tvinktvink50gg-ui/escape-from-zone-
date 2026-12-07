@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalbubble"
+version="1.0.0"
+displayName="Гравитационный пузырь"
+description="Аномалия-пузырь с преломлением пространства и настраиваемой телепортацией."
+[[dependencies.stalbubble]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

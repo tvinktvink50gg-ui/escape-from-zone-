@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "stalinterior:block/window", "y": 0}, "facing=east": {"model": "stalinterior:block/window", "y": 90}, "facing=south": {"model": "stalinterior:block/window", "y": 180}, "facing=west": {"model": "stalinterior:block/window", "y": 270}}}

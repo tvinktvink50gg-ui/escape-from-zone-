@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.tvink.stalflora.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "StateBaseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "SkyColorMixin"
+  ]
+}

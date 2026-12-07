@@ -1,0 +1,160 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.boar",
+    "texture_width": 512,
+    "texture_height": 512,
+    "visible_bounds_width": 5,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": []
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0,
+      14.4,
+      0
+     ],
+     "parent": "root",
+     "cubes": []
+    },
+    {
+     "name": "chest",
+     "pivot": [
+      0,
+      14.4,
+      -1.152
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0,
+      14.4,
+      -12.672
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "jaw",
+     "pivot": [
+      0,
+      10.656,
+      -18.24
+     ],
+     "parent": "head",
+     "cubes": []
+    },
+    {
+     "name": "legFL",
+     "pivot": [
+      3.072,
+      10.752,
+      -9.792
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "legFL2",
+     "pivot": [
+      3.072,
+      5.28,
+      -9.792
+     ],
+     "parent": "legFL",
+     "cubes": []
+    },
+    {
+     "name": "legFR",
+     "pivot": [
+      -3.072,
+      10.752,
+      -9.792
+     ],
+     "parent": "chest",
+     "cubes": []
+    },
+    {
+     "name": "legFR2",
+     "pivot": [
+      -3.072,
+      5.28,
+      -9.792
+     ],
+     "parent": "legFR",
+     "cubes": []
+    },
+    {
+     "name": "legBL",
+     "pivot": [
+      2.918,
+      10.752,
+      8.736
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legBL2",
+     "pivot": [
+      2.918,
+      5.28,
+      8.736
+     ],
+     "parent": "legBL",
+     "cubes": []
+    },
+    {
+     "name": "legBR",
+     "pivot": [
+      -2.918,
+      10.752,
+      8.736
+     ],
+     "parent": "body",
+     "cubes": []
+    },
+    {
+     "name": "legBR2",
+     "pivot": [
+      -2.918,
+      5.28,
+      8.736
+     ],
+     "parent": "legBR",
+     "cubes": []
+    },
+    {
+     "name": "tail",
+     "pivot": [
+      -0.0,
+      14.592,
+      10.368
+     ],
+     "parent": "body",
+     "cubes": []
+    }
+   ]
+  }
+ ]
+}

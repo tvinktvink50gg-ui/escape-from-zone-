@@ -1,0 +1,223 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 6
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:potato",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 6
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:carrot",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 5
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:beetroot",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 5
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bread",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gunpowder",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:antirad",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:medkit",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bandage",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bolt",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 6,
+        "max": 16
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:medusa",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:stone_flower",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:flash",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:battery",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:droplets",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:fireball",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:slime",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:thorn",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:spring",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:kolobok",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:urchin",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:mica",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 22
+    }
+   ]
+  }
+ ]
+}

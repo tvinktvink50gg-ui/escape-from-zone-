@@ -1,0 +1,15 @@
+{
+ "name": "stalbuild:panel_4_ruin",
+ "fallback": "minecraft:empty",
+ "elements": [
+  {
+   "weight": 1,
+   "element": {
+    "element_type": "minecraft:single_pool_element",
+    "location": "stalbuild:panel_4_ruin",
+    "projection": "rigid",
+    "processors": "minecraft:empty"
+   }
+  }
+ ]
+}

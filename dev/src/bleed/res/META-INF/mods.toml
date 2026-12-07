@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalbleed"
+version="1.0.0"
+displayName="Кровотечение Зоны"
+description="Кровотечение от ранений, лечится бинтом. Медицина в отдельной вкладке."
+[[dependencies.stalbleed]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

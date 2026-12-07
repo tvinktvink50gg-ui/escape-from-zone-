@@ -1,0 +1,14 @@
+modLoader="lowcodefml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalbuild"
+version="1.0.0"
+displayName="Постройки Зоны"
+description="Хрущёвки, деревенские дома, магазин, гаражи, остановки и трансформаторные будки с мебелью и декором."
+[[dependencies.stalbuild]]
+    modId="sbm"
+    mandatory=true
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"

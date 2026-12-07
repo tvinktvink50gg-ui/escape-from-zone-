@@ -1,0 +1,1 @@
+{"loader": "forge:obj", "model": "stalflora:models/block/tree/linden_2/c196.obj", "flip_v": true, "automatic_culling": false, "shade_quads": true, "emissive_ambient": true, "render_type": "minecraft:cutout_mipped", "ambientocclusion": false, "textures": {"particle": "stalflora:block/linden_bark"}}

@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalinterior"
+version="1.2.0"
+displayName="Интерьеры Зоны"
+description="Реалистичная отделка стен, накладки и набор отделочника."
+[[dependencies.stalinterior]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

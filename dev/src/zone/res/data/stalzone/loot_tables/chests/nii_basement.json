@@ -1,0 +1,168 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 6
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:redstone",
+     "weight": 8,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 12
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 5
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_ingot",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:echo_shard",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:psy_block",
+     "weight": 10,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:science_medkit",
+     "weight": 6
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:antirad",
+     "weight": 6
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:night_star",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:gravi",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:moonlight",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:crystal",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:soul",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:flame",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bubble",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:snowflake",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:shell",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:firefly",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:wrenched",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:moms_beads",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:meat_chunk",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 5
+    }
+   ]
+  }
+ ]
+}

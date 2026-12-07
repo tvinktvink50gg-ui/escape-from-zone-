@@ -1,0 +1,132 @@
+{
+ "variants": {
+  "facing=south,v=0": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=1": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=2": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=3": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=4": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=5": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=6": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=south,v=7": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 0
+  },
+  "facing=west,v=0": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=1": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=2": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=3": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=4": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=5": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=6": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=west,v=7": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 90
+  },
+  "facing=north,v=0": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=1": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=2": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=3": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=4": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=5": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=6": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=north,v=7": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 180
+  },
+  "facing=east,v=0": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=1": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=2": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=3": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=4": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=5": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=6": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  },
+  "facing=east,v=7": {
+   "model": "stalinterior:block/plinth_outer",
+   "y": 270
+  }
+ }
+}

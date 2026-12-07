@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalvest"
+version="1.0.0"
+displayName="Бронежилеты Зоны"
+description="Сталкерский самодельный бронежилет и штурмовой «Гранит»."
+[[dependencies.stalvest]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

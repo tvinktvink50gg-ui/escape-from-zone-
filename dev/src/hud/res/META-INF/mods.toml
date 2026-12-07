@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalhud"
+version="1.0.0"
+displayName="HUD Зоны"
+description="Интерфейс в стиле STALCRAFT: здоровье, заражения, пояс артефактов, компас."
+[[dependencies.stalhud]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"

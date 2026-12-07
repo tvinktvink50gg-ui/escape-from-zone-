@@ -1,0 +1,161 @@
+{
+ "loader": "forge:separate_transforms",
+ "gui_light": "front",
+ "base": {
+  "parent": "builtin/entity",
+  "gui_light": "front",
+  "textures": {
+   "particle": "stalarts:item/battery"
+  },
+  "display": {
+   "gui": {
+    "rotation": [
+     20,
+     -30,
+     0
+    ],
+    "translation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.15,
+     1.15,
+     1.15
+    ]
+   },
+   "ground": {
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "translation": [
+     0,
+     2.5,
+     0
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ]
+   },
+   "fixed": {
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "translation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "head": {
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "translation": [
+     0,
+     10,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thirdperson_righthand": {
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "translation": [
+     0,
+     2,
+     1
+    ],
+    "scale": [
+     0.367,
+     0.367,
+     0.367
+    ]
+   },
+   "thirdperson_lefthand": {
+    "rotation": [
+     0,
+     0,
+     0
+    ],
+    "translation": [
+     0,
+     2,
+     1
+    ],
+    "scale": [
+     0.367,
+     0.367,
+     0.367
+    ]
+   },
+   "firstperson_righthand": {
+    "rotation": [
+     0,
+     -20,
+     0
+    ],
+    "translation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.38,
+     0.38,
+     0.38
+    ]
+   },
+   "firstperson_lefthand": {
+    "rotation": [
+     0,
+     -20,
+     0
+    ],
+    "translation": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.38,
+     0.38,
+     0.38
+    ]
+   }
+  }
+ },
+ "perspectives": {
+  "gui": {
+   "parent": "minecraft:item/generated",
+   "gui_light": "front",
+   "textures": {
+    "layer0": "stalarts:item/battery"
+   }
+  }
+ },
+ "textures": {
+  "particle": "stalarts:item/battery"
+ }
+}

@@ -1,0 +1,153 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 2,
+    "max": 5
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:paper",
+     "weight": 14,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 8
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 8
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:writable_book",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:map",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:compass",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:clock",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:glass_bottle",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bandage",
+     "weight": 8
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:medkit",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:bolt",
+     "weight": 5,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 10
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:medusa",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:stone_flower",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:flash",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:battery",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:droplets",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:fireball",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:slime",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:thorn",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:spring",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:kolobok",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:urchin",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "stalarts:mica",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 108
+    }
+   ]
+  }
+ ]
+}

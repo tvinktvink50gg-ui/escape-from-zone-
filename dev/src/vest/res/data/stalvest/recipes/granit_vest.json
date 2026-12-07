@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["I I", "IVI", "IBI"], "key": {"I": {"item": "minecraft:iron_block"}, "V": {"item": "stalvest:stalker_vest"}, "B": {"item": "minecraft:leather"}}, "result": {"item": "stalvest:granit_vest"}}

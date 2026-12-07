@@ -1,0 +1,6 @@
+{
+ "block.stalzone.contam_rad": "Очаг радиации",
+ "block.stalzone.contam_bio": "Очаг биозаражения",
+ "block.stalzone.contam_thermo": "Очаг термозаражения",
+ "block.stalzone.contam_psy": "Очаг пси-излучения"
+}
