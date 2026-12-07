@@ -281,12 +281,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/61f0bcbfd404de4aeb0627b5b83a72d069fb1825"
     },
     {
-     "path": "mods/Connector-1.0.0-beta.49+1.20.1.jar",
-     "sha1": "2b167110353c0622939a674b80ae35b1ed6b5625",
-     "size": 5046109,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2b167110353c0622939a674b80ae35b1ed6b5625"
-    },
-    {
      "path": "mods/CreativeCore_FORGE_v2.12.42_mc1.20.1.jar",
      "sha1": "1df289c0ac3ffb4b924eb73dc3d673af961479a8",
      "size": 1144767,
@@ -441,12 +435,6 @@
      "sha1": "f8f6564ad5a3861fbf6751438e8fd830c3da88d9",
      "size": 1529393,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f8f6564ad5a3861fbf6751438e8fd830c3da88d9"
-    },
-    {
-     "path": "mods/fabric-api-0.92.6+1.11.15+1.20.1.jar",
-     "sha1": "a37689ff8da8a32f82304ea4a1011873bb4c7eca",
-     "size": 3065833,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a37689ff8da8a32f82304ea4a1011873bb4c7eca"
     },
     {
      "path": "mods/ferritecore-6.0.1-forge.jar",
@@ -1294,12 +1282,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/61f0bcbfd404de4aeb0627b5b83a72d069fb1825"
     },
     {
-     "path": "mods/Connector-1.0.0-beta.49+1.20.1.jar",
-     "sha1": "2b167110353c0622939a674b80ae35b1ed6b5625",
-     "size": 5046109,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2b167110353c0622939a674b80ae35b1ed6b5625"
-    },
-    {
      "path": "mods/CreativeCore_FORGE_v2.12.42_mc1.20.1.jar",
      "sha1": "1df289c0ac3ffb4b924eb73dc3d673af961479a8",
      "size": 1144767,
@@ -1454,12 +1436,6 @@
      "sha1": "f8f6564ad5a3861fbf6751438e8fd830c3da88d9",
      "size": 1529393,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f8f6564ad5a3861fbf6751438e8fd830c3da88d9"
-    },
-    {
-     "path": "mods/fabric-api-0.92.6+1.11.15+1.20.1.jar",
-     "sha1": "a37689ff8da8a32f82304ea4a1011873bb4c7eca",
-     "size": 3065833,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a37689ff8da8a32f82304ea4a1011873bb4c7eca"
     },
     {
      "path": "mods/ferritecore-6.0.1-forge.jar",
