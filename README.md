@@ -1,1 +1,2 @@
-# escape-from-zone-
+# Escape from Zone
+Сборка и лаунчер.
