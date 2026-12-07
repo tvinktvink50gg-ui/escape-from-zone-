@@ -1674,12 +1674,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0688c1a4411c900b54376baa42b94af5009948d2"
     },
     {
-     "path": "mods/stalzone-1.20.1-1.0.0.jar",
-     "sha1": "6ee3c930c03a218b0eb687790e41909e34352006",
-     "size": 116363165,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6ee3c930c03a218b0eb687790e41909e34352006.1"
-    },
-    {
      "path": "mods/tacz-forge-1.20.1-1.2.0-hotfix.jar",
      "sha1": "32af2ec6ca6d30678e29fa8e632c35123a2971ac",
      "size": 68740249,
@@ -1732,13 +1726,6 @@
      "sha1": "644731e321c53a35a0b3177a3cc6347fe38002f4",
      "size": 1105891,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/644731e321c53a35a0b3177a3cc6347fe38002f4"
-    },
-    {
-     "path": "options.txt",
-     "sha1": "fc8fc666fdc9823679dd33d60a4add35bb0968cf",
-     "size": 6134,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/fc8fc666fdc9823679dd33d60a4add35bb0968cf",
-     "keep": true
     },
     {
      "path": "resourcepacks/Zona_A_64px.zip",
@@ -2045,6 +2032,19 @@
      "sha1": "89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa",
      "size": 3837475,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa"
+    },
+    {
+     "path": "mods/stalzone-1.20.1-1.0.0.jar",
+     "sha1": "ce944787ea5d0cbe7027d892b4804546f5b0857d",
+     "size": 117076229,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ce944787ea5d0cbe7027d892b4804546f5b0857d.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ce944787ea5d0cbe7027d892b4804546f5b0857d.1"
+    },
+    {
+     "path": "options.txt",
+     "sha1": "6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
+     "size": 6160,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6f2a02aa4a7b0d3d77524c7795ec6a1e0ef03e90",
+     "keep": true
     }
    ]
   }
