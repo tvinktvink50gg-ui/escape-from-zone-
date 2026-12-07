@@ -2022,5 +2022,9 @@
     }
    ]
   }
+ },
+ "launcher": {
+  "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/6a9cea1f11b12791a205d670766ea539045a2c0f.jar",
+  "sha1": "6a9cea1f11b12791a205d670766ea539045a2c0f"
  }
 }
