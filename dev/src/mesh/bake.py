@@ -217,6 +217,17 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
         stitch = (dedge > 0.2) & (dedge < 0.26) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)
         c = np.where(stitch[:, None], c * 1.35, c)
         c *= (1 - 0.25 * np.clip(f2 - 0.45, 0, 1) - 0.15 * down)[:, None]
+    elif mat == 'cloak':
+        # цельная мешковина маскхалата: пятна трёх тонов, волокна, плетение, пыль сверху
+        cA, cB, cC = hexc(pal.get('shag', '#6b6a47')), hexc(pal.get('shag2', '#5c5d3e')), hexc(pal.get('shag3', '#4c4f35'))
+        m1 = N1.fbm(P * 0.45 + 9, 3); m2 = N2.fbm(P * 0.8 + 3, 3)
+        c = np.where((m1 > 0.55)[:, None], cA, cB)
+        c = np.where((m2 > 0.62)[:, None], cC, c)
+        fib = (N3.fbm(P * [2.4, 0.5, 2.4], 3) - 0.5) * 0.22 + (N4(P * [8.0, 1.2, 8.0]) - 0.5) * 0.1
+        weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.2) * np.sin(UV[:, 1] * 2 * np.pi / 0.2)) * 0.04
+        c = c * (0.88 + 0.18 * f1 + fib + weave)[:, None]
+        c *= (1 - 0.18 * np.clip(f2 - 0.5, 0, 1) - 0.25 * down)[:, None]
+        c = c + (up * np.clip(f2 - 0.5, 0, 1) * 0.14)[:, None] * hexc('#8a8262')
     elif mat.startswith('shag'):
         # мешковина маскхалата: волокна вдоль полосы, бахрома и тень под верхним слоем
         fib = (N3.fbm(P * [2.2, 0.25, 2.2], 3) - 0.5) * 0.3 + (N4(P * [7.0, 0.5, 7.0]) - 0.5) * 0.12

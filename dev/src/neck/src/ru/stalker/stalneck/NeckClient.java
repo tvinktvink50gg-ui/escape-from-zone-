@@ -44,7 +44,7 @@ public final class NeckClient {
     static final Map<String, Neck> NECKS = new HashMap<>();
     static {
         NECKS.put("stalarts:milscout", new Neck(new ResourceLocation(StalNeck.MODID, "textures/neck/milscout.png"),
-                25.4f, 0.35f, 4.35f, 4.05f, 22.8f, 0.4f, 6.1f, 3.3f, 0.35f));
+                25.0f, 0.3f, 4.5f, 4.1f, 23.6f, 0.3f, 4.6f, 2.7f, 0.3f));
     }
 
     static final Map<Integer, Neck> ACTIVE = new HashMap<>();
@@ -125,12 +125,17 @@ public final class NeckClient {
             }
             VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(n.tex()));
             Vector3f e1 = new Vector3f(), e2 = new Vector3f(), nr = new Vector3f();
+            Vector3f[] cen = new Vector3f[LV];
+            for (int k = 0; k < LV; k++) { cen[k] = new Vector3f(); for (int i = 0; i < SEG; i++) cen[k].add(P[k][i]); cen[k].div(SEG); }
+            Vector3f out = new Vector3f();
             for (int k = 0; k < LV - 1; k++) {
                 float v0 = k / (float) (LV - 1), v1 = (k + 1) / (float) (LV - 1);
                 for (int i = 0; i < SEG; i++) {
                     Vector3f p00 = P[k][i], p01 = P[k][i + 1], p11 = P[k + 1][i + 1], p10 = P[k + 1][i];
                     p01.sub(p00, e1); p10.sub(p00, e2); e1.cross(e2, nr);
                     if (nr.lengthSquared() < 1e-12f) nr.set(0, 1, 0); else nr.normalize();
+                    p00.sub(cen[k], out);                               // нормаль — наружу от оси шеи
+                    if (nr.dot(out) < 0) nr.negate();
                     float u0 = (float) i / SEG, u1 = (float) (i + 1) / SEG;
                     put(vc, p00, u0, v0, overlay, light, nr); put(vc, p01, u1, v0, overlay, light, nr);
                     put(vc, p11, u1, v1, overlay, light, nr); put(vc, p10, u0, v1, overlay, light, nr);

@@ -7,7 +7,7 @@ from suits_lp import servo
 
 PAL_SCOUT2 = dict(
     camo=['#4b4e3b', '#3c3f30', '#5a5a46', '#2f3228'],
-    shag='#6b6a47', shag2='#5c5d3e', shag3='#4c4f35',          # мешковина: светлая / средняя / тёмная
+    shag='#6b6a47', shag2='#5c5d3e', shag3='#4c4f35', cloak='#626243',          # мешковина: светлая / средняя / тёмная
     fabric='#3d4033', strap='#443d31', leather='#4f4134', dark='#222420', rubber='#2c2d29',
     metal='#46493f', metal2='#393c34', servo='#33352f', steel='#77766c', boot='#3f352b',
     hose='#56543f', brass='#6a5c34', filter='#55573a', glow='#c43a2c', glass='#2f3a37', lens='#262c2a', mask='#35362f', bolt='#6e6c64')
@@ -44,6 +44,65 @@ def band(b, bone, c, rx, rz, y, h, flare, a0, a1, mat, n=16, wav=0.0, seed=0, ti
     b._mirror(p, 1, bone)
 
 
+def _se(t, a, b, n=4.0):
+    """Суперэллипс (скруглённый прямоугольник) — точка на контуре по углу t (0 — спина +z, ±pi — лицо)."""
+    st, ct = np.sin(t), np.cos(t)
+    return a * np.sign(st) * np.abs(st) ** (2 / n), b * np.sign(ct) * np.abs(ct) ** (2 / n)
+
+
+def shell(b, bone, cx, cz, a, bb, prof, t0, t1, mat, nt=40, ridge=(0.22, 1.5), noise=0.16, seed=0, n=4.0,
+          edge_wave=0.35, closed=False):
+    """Цельная ткань вокруг кости: контур — суперэллипс a×bb, профиль prof = [(y, масштаб, отступ), …] сверху вниз.
+    Мягкие горизонтальные складки (ridge), неровности (noise), волнистый нижний край. Двусторонняя."""
+    rng = np.random.default_rng(seed)
+    from bake import VNoise
+    nz = VNoise(seed + 101)
+    prof = np.array(prof, float)
+    # плотнее по профилю: интерполяция по длине
+    seglen = np.hypot(np.diff(prof[:, 0]), np.diff(prof[:, 1] * max(a, bb)))
+    L = np.concatenate([[0], np.cumsum(seglen)])
+    nv = max(4, int(L[-1] / 0.5) + 1)
+    sl = np.linspace(0, L[-1], nv)
+    ys = np.interp(sl, L, prof[:, 0]); sc = np.interp(sl, L, prof[:, 1]); off = np.interp(sl, L, prof[:, 2])
+    ts = np.linspace(t0, t1, nt + 1)
+    G = np.zeros((nv, nt + 1, 3))
+    for j, t in enumerate(ts):
+        ex, ez = _se(t, a, bb, n)
+        d = np.array([ex, ez]); dl = np.linalg.norm(d); d = d / dl if dl > 1e-6 else np.array([np.sin(t), np.cos(t)])
+        for i in range(nv):
+            y = ys[i]
+            r_add = off[i] + ridge[0] * (0.5 + 0.5 * np.sin(2 * np.pi * y / ridge[1] + 0.7 * np.sin(t * 3 + seed)))
+            r_add += noise * (nz(np.array([[np.sin(t) * 2.2 + 5, y * 0.55, np.cos(t) * 2.2]]))[0] - 0.5) * 2
+            if i == nv - 1:
+                r_add += 0.15
+                y = y - edge_wave * (0.5 + 0.5 * np.sin(t * 7 + seed)) * rng.uniform(0.6, 1.0)
+            G[i, j] = (cx + ex * sc[i] + d[0] * r_add, y + b.yoff, cz + ez * sc[i] + d[1] * r_add)
+    if closed: G[:, -1] = G[:, 0]
+    p = Prim(bone, b._mat(mat, False), 0, 0.0)
+    # нормали из сетки
+    du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0)
+    N = np.cross(dv, du)
+    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    cen = np.array([cx, 0, cz])
+    radial = G - cen; radial[..., 1] = (G[..., 1] - (ys.max() - 1.5))[..., None][..., 0] * 0.3
+    flip = np.sum(N * radial, axis=2) < 0
+    N[flip] *= -1
+    # развёртка: u — длина по контуру (средняя), v — по профилю
+    uu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=1), axis=2).mean(0))])
+    vv = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))])
+    isl = p.island(uu[-1], vv[-1])
+    for side in (1, -1):
+        ids = np.zeros((nv, nt + 1), int)
+        for i in range(nv):
+            for j in range(nt + 1):
+                ids[i, j] = p.vert(G[i, j] + N[i, j] * (0.0 if side > 0 else -0.05), N[i, j] * side, (uu[j], vv[i]), isl)
+        for i in range(nv - 1):
+            for j in range(nt):
+                q = (ids[i, j], ids[i, j + 1], ids[i + 1, j + 1], ids[i + 1, j])
+                p.Q.append(q if side > 0 else q[::-1])
+    b._mirror(p, 1, bone)
+
+
 def shingles(b, bone, c, rx0, rz0, ys, h, grow, flare, a0, a1, seed, mats=('shag', 'shag2'), n=16, wav=0.1):
     """Ряды перекрывающихся полос сверху вниз — «чешуя» маскхалата."""
     rng = np.random.default_rng(seed)
@@ -70,53 +129,54 @@ def fringe(b, bone, c, rx, rz, y, a0, a1, count, length, seed, mats=('shag', 'sh
 def scout2():
     b = Builder(PAL_SCOUT2)
     PI = np.pi
-    # ================= голова: противогаз — резиновая маска, наклонные окуляры в латунных обоймах,
-    # клапанная коробка по центру, фильтр на правой щеке, клапан вдоха слева, оголовье
-    b.box('head', (-3.9, 24.0, -3.9), (3.9, 31.8, 3.9), 1.5, 'fabric', soft=True)                    # подкапюшонник
-    b.box('head', (-3.7, 24.3, -4.3), (3.7, 30.6, -3.3), 1.1, 'rubber', soft=True)                   # лицевая часть
-    b.box('head', (-3.2, 24.7, -4.5), (3.2, 30.0, -4.0), 0.9, 'rubber', soft=True)                   # рельеф маски
-    b.box('head', (-1.9, 23.7, -4.45), (1.9, 25.0, -3.4), 0.5, 'rubber', soft=True)                  # подбородок
-    b.box('head', (-0.4, 27.0, -4.72), (0.4, 28.9, -4.35), 0.3, 'rubber', soft=True)                 # переносица
+    # ================= голова: противогаз — резиновая маска (утоплена в капюшон), наклонные окуляры в латунных
+    # обоймах, клапанная коробка по центру, фильтр на правой щеке, клапан вдоха слева, оголовье
+    Z = 0.5                                                                                             # насколько маска утоплена
+    b.box('head', (-3.9, 24.0, -3.9), (3.9, 31.8, 3.9), 1.5, 'fabric', soft=True)                      # подкапюшонник
+    b.box('head', (-3.7, 24.3, -4.3 + Z), (3.7, 30.6, -3.3), 1.1, 'rubber', soft=True)                 # лицевая часть
+    b.box('head', (-3.2, 24.7, -4.5 + Z), (3.2, 30.0, -3.6), 0.9, 'rubber', soft=True)                 # рельеф маски
+    b.box('head', (-1.9, 23.7, -4.45 + Z), (1.9, 25.0, -3.4), 0.5, 'rubber', soft=True)                # подбородок
+    b.box('head', (-0.4, 27.0, -4.72 + Z), (0.4, 28.9, -4.35 + Z), 0.3, 'rubber', soft=True)           # переносица
     for sx in (-1, 1):                                                                                 # окуляры
         cx, cy = sx * 1.75, 28.55
-        rot = (0, sx * 10, sx * -9)
-        b.box('head', (cx - 1.3, cy - 1.0, -4.95), (cx + 1.3, cy + 1.0, -4.3), 0.3, 'brass', rot=rot, pivot=(cx, cy, -4.6))
-        b.box('head', (cx - 0.98, cy - 0.7, -5.0), (cx + 0.98, cy + 0.7, -4.85), 0.08, 'lens', rot=rot, pivot=(cx, cy, -4.6))
-        b.box('head', (cx - 0.95, cy - 0.67, -5.04), (cx + 0.95, cy + 0.67, -4.98), 0.05, 'glass', emit='glass', rot=rot, pivot=(cx, cy, -4.6))
+        rot = (0, sx * 10, sx * -9); pv = (cx, cy, -4.6 + Z)
+        b.box('head', (cx - 1.3, cy - 1.0, -4.95 + Z), (cx + 1.3, cy + 1.0, -4.3 + Z), 0.3, 'brass', rot=rot, pivot=pv)
+        b.box('head', (cx - 0.98, cy - 0.7, -5.0 + Z), (cx + 0.98, cy + 0.7, -4.85 + Z), 0.08, 'lens', rot=rot, pivot=pv)
+        b.box('head', (cx - 0.95, cy - 0.67, -5.04 + Z), (cx + 0.95, cy + 0.67, -4.98 + Z), 0.05, 'glass', emit='glass', rot=rot, pivot=pv)
         for dx in (-1.05, 1.05):                                                                       # заклёпки обоймы
-            b.box('head', (cx + dx - 0.12, cy - 0.12, -5.02), (cx + dx + 0.12, cy + 0.12, -4.9), 0.04, 'steel', rot=rot, pivot=(cx, cy, -4.6))
+            b.box('head', (cx + dx - 0.12, cy - 0.12, -5.02 + Z), (cx + dx + 0.12, cy + 0.12, -4.9 + Z), 0.04, 'steel', rot=rot, pivot=pv)
     # клапанная коробка: усечённая пирамида из двух ступеней
-    b.box('head', (-1.0, 24.9, -5.0), (1.0, 26.9, -4.3), 0.35, 'metal2', rot=(12, 0, 0), pivot=(0, 25.9, -4.6))
-    b.box('head', (-0.62, 25.25, -5.45), (0.62, 26.55, -4.9), 0.25, 'steel', rot=(12, 0, 0), pivot=(0, 25.9, -4.6))
+    pv = (0, 25.9, -4.6 + Z)
+    b.box('head', (-1.0, 24.9, -5.0 + Z), (1.0, 26.9, -4.3 + Z), 0.35, 'metal2', rot=(12, 0, 0), pivot=pv)
+    b.box('head', (-0.62, 25.25, -5.35 + Z), (0.62, 26.55, -4.9 + Z), 0.25, 'steel', rot=(12, 0, 0), pivot=pv)
     for yy in (25.5, 25.85, 26.2):
-        b.box('head', (-0.45, yy, -5.52), (0.45, yy + 0.16, -5.4), 0.03, 'dark', rot=(12, 0, 0), pivot=(0, 25.9, -4.6))
-    b.box('head', (-0.65, 23.6, -4.75), (0.65, 24.5, -4.0), 0.2, 'dark')                              # клапан под подбородком
-    # фильтр на правой щеке (смотрит вперёд-вбок)
-    b.cyl('head', (-2.3, 25.9, -4.25), (-2.8, 25.7, -4.85), 0.7, 'metal2', seg=12)                    # горловина с резьбой
-    b.cyl('head', (-2.75, 25.72, -4.78), (-3.75, 25.3, -5.95), 1.15, 'filter', seg=16, bevel=0.15)   # коробка фильтра
+        b.box('head', (-0.45, yy, -5.42 + Z), (0.45, yy + 0.16, -5.3 + Z), 0.03, 'dark', rot=(12, 0, 0), pivot=pv)
+    b.box('head', (-0.65, 23.6, -4.75 + Z), (0.65, 24.5, -4.0 + Z), 0.2, 'dark')                       # клапан под подбородком
+    # фильтр на правой щеке (смотрит вперёд-вбок, короткий)
+    f0, f1 = np.array((-2.7, 25.72, -4.25 + Z)), np.array((-3.35, 25.42, -4.95 + Z))
+    b.cyl('head', (-2.3, 25.9, -4.0 + Z), (-2.75, 25.7, -4.35 + Z), 0.7, 'metal2', seg=12)              # горловина с резьбой
+    b.cyl('head', f0, f1, 1.0, 'filter', seg=16, bevel=0.15)                                           # коробка фильтра
     for t in (0.3, 0.65):
-        p0 = np.array((-2.75, 25.72, -4.78)) + (np.array((-3.75, 25.3, -5.95)) - np.array((-2.75, 25.72, -4.78))) * t
-        p1 = p0 + (np.array((-3.75, 25.3, -5.95)) - np.array((-2.75, 25.72, -4.78))) * 0.06
-        b.cyl('head', p0, p1, 1.2, 'metal2', seg=16)                                                    # рёбра
-    b.cyl('head', (-3.72, 25.31, -5.92), (-3.8, 25.28, -6.02), 0.48, 'dark', seg=10)                  # входное отверстие
+        b.cyl('head', f0 + (f1 - f0) * t, f0 + (f1 - f0) * (t + 0.07), 1.05, 'metal2', seg=16)        # рёбра
+    b.cyl('head', f1 - (f1 - f0) * 0.03, f1 + (f1 - f0) * 0.08, 0.42, 'dark', seg=10)                # входное отверстие
     # клапан вдоха на левой щеке
-    b.box('head', (1.7, 25.1, -4.85), (3.0, 26.5, -4.1), 0.3, 'dark', rot=(0, -25, 0), pivot=(2.35, 25.8, -4.45))
-    b.box('head', (1.95, 25.35, -5.0), (2.75, 26.25, -4.8), 0.1, 'metal2', rot=(0, -25, 0), pivot=(2.35, 25.8, -4.45))
+    pv = (2.35, 25.8, -4.45 + Z)
+    b.box('head', (1.7, 25.1, -4.85 + Z), (3.0, 26.5, -4.1 + Z), 0.3, 'dark', rot=(0, -25, 0), pivot=pv)
+    b.box('head', (1.95, 25.35, -5.0 + Z), (2.75, 26.25, -4.8 + Z), 0.1, 'metal2', rot=(0, -25, 0), pivot=pv)
     # оголовье: ремни по вискам и щекам с пряжками
     for y0 in (29.4, 25.8):
         b.box('head', (-4.05, y0, -3.4), (-3.75, y0 + 0.5, 1.6), 0.08, 'rubber', mirror=True)
         b.box('head', (-4.1, y0 - 0.05, -2.6), (-3.85, y0 + 0.55, -2.0), 0.05, 'steel', mirror=True)
-    # ================= маскхалат: капюшон по голове (плотнее), подложка без щелей, закрытая макушка
-    band(b, 'head', (0, 0, 0.35), 4.3, 4.15, 33.1, 8.9, 0.15, -PI * 0.82, PI * 0.82, 'shag3', n=24, wav=0.0, seed=60)   # подложка
-    band(b, 'head', (0, 0, 0.3), 0.05, 0.05, 34.15, 0.5, 3.0, -PI, PI, 'shag3', n=18, wav=0.0, seed=61)                # макушка
-    band(b, 'head', (0, 0, 0.3), 1.6, 1.6, 34.1, 1.1, 1.3, -PI, PI, 'shag', n=18, wav=0.05, seed=1)
-    shingles(b, 'head', (0, 0, 0.35), 3.0, 3.1, [33.6, 33.0], 1.2, 0.55, 0.7, -PI, PI, seed=2, n=24, wav=0.05)
-    shingles(b, 'head', (0, 0, 0.35), 4.42, 4.27, [32.4, 31.4, 30.4, 29.4, 28.4, 27.4, 26.4, 25.4], 1.4, 0.07, 0.45,
-             -PI * 0.81, PI * 0.81, seed=3, n=26, wav=0.12)
-    for i, y in enumerate([31.4, 29.4, 27.4]):
-        r = 4.42 + 0.07 * (2 + 2 * i) + 0.4
-        fringe(b, 'head', (0, 0, 0.35), r, r * 0.966, y - 1.25, -PI * 0.8, PI * 0.8, 24, 0.8, seed=40 + i)
-    fringe(b, 'head', (0, 0, 0.35), 5.4, 5.2, 24.3, -PI * 0.8, PI * 0.8, 36, 1.0, seed=8)
+    # ================= маскхалат: цельный капюшон с мягкими складками, открыт только овал лица
+    shell(b, 'head', 0, 0.2, 4.35, 4.3, [(34.3, 0.02, 0.0), (34.15, 0.45, 0.1), (33.6, 0.82, 0.2), (32.7, 1.0, 0.3), (30.6, 1.0, 0.35)],
+          -np.pi, np.pi, 'cloak', nt=44, ridge=(0.28, 1.45), seed=1, closed=True, edge_wave=0.0)
+    shell(b, 'head', 0, 0.2, 4.35, 4.3, [(31.2, 1.0, 0.35), (28.0, 1.0, 0.42), (25.6, 1.02, 0.5), (24.0, 1.06, 0.7)],
+          -np.pi * 0.80, np.pi * 0.80, 'cloak', nt=40, ridge=(0.32, 1.45), seed=2, edge_wave=0.3)
+    for sx in (-1, 1):                                                                                   # валик-кромка вокруг лица
+        t = sx * np.pi * 0.80
+        ex, ez = _se(t, 4.35, 4.3)
+        b.tube('head', [(ex * 1.0 + sx * 0.05, yy, 0.2 + ez - 0.05) for yy in np.linspace(24.4, 31.0, 8)], 0.42, 'cloak', seg=7)
+    b.tube('head', [(x, 31.0 + 0.25 * np.cos(x / 3.6 * np.pi / 2), -4.2 + 0.0 * x) for x in np.linspace(-3.0, 3.0, 9)], 0.42, 'cloak', seg=7)
     # ================= корпус
     b.box('body', (-4.2, 12.0, -2.3), (4.2, 24.0, 2.3), 1.2, 'camo', soft=True)                       # куртка
     # плитник
@@ -137,23 +197,16 @@ def scout2():
     b.box('body', (1.6, 10.1, -3.25), (3.9, 12.6, -2.2), 0.4, 'strap', soft=True)                      # сухарка
     b.box('body', (-3.9, 10.3, -3.1), (-2.2, 12.4, -2.2), 0.3, 'leather', soft=True)
     # ================= маскхалат: накидка — плечи, грудь сверху, спина до колен
-    band(b, 'body', (0, 0, 0.4), 6.3, 3.4, 25.3, 3.6, 0.6, -PI * 0.86, PI * 0.86, 'shag3', n=26, wav=0.0, seed=70)   # подложка плеч
-    band(b, 'body', (0, 0, 1.3), 5.95, 2.2, 23.0, 15.6, 0.45, -PI * 0.42, PI * 0.42, 'shag3', n=22, wav=0.0, seed=71)  # подложка спины
-    shingles(b, 'body', (0, 0, 0.4), 6.6, 3.6, [25.2, 24.3, 23.4], 1.5, 0.35, 1.3, -PI * 0.86, PI * 0.86, seed=11, n=28, wav=0.14)
-    fringe(b, 'body', (0, 0, 0.4), 8.6, 5.0, 21.9, -PI * 0.86, PI * 0.86, 70, 1.4, seed=13)
-    shingles(b, 'body', (0, 0, 1.3), 6.2, 2.4, [22.4, 21.2, 20.0, 18.8, 17.6, 16.4, 15.2, 14.0, 12.8, 11.6, 10.4, 9.2, 8.0],
-             1.6, 0.05, 0.75, -PI * 0.42, PI * 0.42, seed=12, n=24, wav=0.16)
-    for i, y in enumerate([20.0, 16.4, 12.8, 9.2]):
-        fringe(b, 'body', (0, 0, 1.3), 6.6 + 0.1 * i * 3, 2.8 + 0.04 * i * 3, y - 1.5, -PI * 0.42, PI * 0.42, 22, 1.1, seed=50 + i)
-    fringe(b, 'body', (0, 0, 1.3), 6.9, 3.1, 6.6, -PI * 0.42, PI * 0.42, 45, 1.8, seed=14)
+    shell(b, 'body', 0, 0.2, 4.55, 2.75, [(25.0, 0.55, 0.15), (24.75, 0.85, 0.25), (24.3, 1.0, 0.3), (23.2, 1.0, 0.38), (21.4, 1.02, 0.45)],
+          -np.pi, np.pi, 'cloak', nt=48, ridge=(0.18, 1.5), seed=11, closed=True, edge_wave=0.45)
+    shell(b, 'body', 0, 0.4, 4.6, 2.8, [(23.0, 1.0, 0.42), (16.0, 1.02, 0.5), (11.0, 1.06, 0.6), (7.6, 1.12, 0.75)],
+          -np.pi * 0.36, np.pi * 0.36, 'cloak', nt=22, ridge=(0.22, 1.6), seed=12, edge_wave=0.5)
     # ================= руки: наплечный слой маскхалата, рукав, наруч, перчатка
     for mx in (1, -1):
         bone = 'right_arm' if mx > 0 else 'left_arm'
         cx = -6.0 * mx
-        a0, a1 = (-PI, 0.0) if mx > 0 else (0.0, PI)
-        band(b, bone, (cx, 0, 0), 2.3, 2.3, 24.1, 4.8, 0.2, a0, a1, 'shag3', n=14, wav=0.0, seed=72 + mx)   # подложка
-        shingles(b, bone, (cx, 0, 0), 2.45, 2.45, [23.8, 22.8, 21.8, 20.8, 19.8], 1.3, 0.06, 0.55, a0, a1, seed=20 + mx, n=14, wav=0.06)
-        fringe(b, bone, (cx, 0, 0), 3.0, 3.0, 18.6, a0, a1, 18, 1.2, seed=26 + mx)
+        shell(b, bone, cx, 0, 2.05, 2.05, [(24.45, 0.3, 0.1), (24.25, 0.75, 0.2), (23.8, 1.0, 0.26), (21.5, 1.0, 0.32), (19.6, 1.04, 0.4)],
+              -np.pi, np.pi, 'cloak', nt=28, ridge=(0.16, 1.4), seed=20 + mx, closed=True, edge_wave=0.35)
     b.box('right_arm', (-8.0, 13.6, -2.0), (-4.0, 24.0, 2.0), 1.0, 'camo', mirror=True, soft=True)
     b.box('right_arm', (-8.4, 12.6, -2.3), (-3.6, 16.0, 2.3), 0.55, 'metal2', mirror=True, soft=True)   # наруч
     b.box('right_arm', (-8.5, 13.4, -1.0), (-8.3, 15.2, 1.0), 0.08, 'steel', mirror=True)
