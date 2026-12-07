@@ -69,6 +69,12 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f593cb615dc8590504eb5b355e6346875078d15d"
     },
     {
+     "path": "config/prettyrain.json5",
+     "sha1": "62b02bba681ecb4898a835b90cef4bf8562025f5",
+     "size": 1624,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/62b02bba681ecb4898a835b90cef4bf8562025f5"
+    },
+    {
      "path": "config/primalwinter.toml",
      "sha1": "5a3537bde4d02ac8c54c21e14c28dfde8c6c7ed0",
      "size": 2507,
@@ -1074,6 +1080,12 @@
      "sha1": "f593cb615dc8590504eb5b355e6346875078d15d",
      "size": 402,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f593cb615dc8590504eb5b355e6346875078d15d"
+    },
+    {
+     "path": "config/prettyrain.json5",
+     "sha1": "62b02bba681ecb4898a835b90cef4bf8562025f5",
+     "size": 1624,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/62b02bba681ecb4898a835b90cef4bf8562025f5"
     },
     {
      "path": "config/primalwinter.toml",
