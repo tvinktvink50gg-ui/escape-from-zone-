@@ -1,0 +1,15 @@
+{
+  "_help": "Артефакты появляются у аномалий после выброса. Выброс: /vybros start (или stop, status). everyMinutes — примерно раз во сколько минут выброс случается сам (±30%), auto\u003dfalse — только по команде. worldgenEnabled — появляются ли аномалии сами в новых чанках.",
+  "worldgenEnabled": false,
+  "chunkChance": 0.05,
+  "emission": {
+    "auto": true,
+    "everyMinutes": 60.0,
+    "warningSeconds": 60,
+    "emissionSeconds": 40,
+    "damage": true,
+    "artifactsMin": 1,
+    "artifactsMax": 2,
+    "artifactsCap": 3
+  }
+}

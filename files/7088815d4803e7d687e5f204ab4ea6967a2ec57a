@@ -1,0 +1,15 @@
+# Мир Зоны (stalzone)
+# Заброшенные деревни и НИИ
+villages=true
+nii=true
+# Среднее расстояние между деревнями / НИИ в чанках и шанс, что в ячейке сетки что-то будет
+villageSpacingChunks=36
+villageChance=0.8
+niiSpacingChunks=60
+niiChance=0.75
+# Аномальные поля по биомам и скрытые радиационные пятна (шанс на каждый новый чанк)
+anomalyFields=true
+anomalyFieldChancePerChunk=0.045
+radHotspotChancePerChunk=0.03
+# Отключать случайную расстановку аномалий из «Артефактов Зоны» (вместо неё — поля по биомам)
+replaceArtsRandomAnomalies=true

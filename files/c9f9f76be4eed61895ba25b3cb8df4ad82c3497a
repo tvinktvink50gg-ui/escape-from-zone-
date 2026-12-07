@@ -1,0 +1,51 @@
+{
+  "_info": "Вес в кг за 1 предмет. maxWeight - переносимый вес, slowdown - замедление при перегрузе. items: точные id, namespaces: вес по умолчанию для всех предметов мода",
+  "maxWeight": 60.0,
+  "slowdown": true,
+  "items": {
+    "minecraft:totem_of_undying": 0.5,
+    "minecraft:arrow": 0.05,
+    "tacz:ammo": 0.02,
+    "tacz:ammo_box": 1.5,
+    "tacz:attachment": 0.3
+  },
+  "namespaces": {
+    "stalarts": 0.5
+  },
+  "currency": {
+    "stalkercubedr:moneyrouble": 1,
+    "stalkercubedr:money_10": 10,
+    "stalkercubedr:money_50": 50,
+    "stalkercubedr:money_100": 100,
+    "stalkercubedr:money_500": 500,
+    "stalkercubedr:money_1000": 1000,
+    "stalkercubedr:money_5000": 5000,
+    "stalkercubedr:money_10000": 10000,
+    "stalkercubedr:money_50000": 50000,
+    "stalkercubedr:money_100000": 100000
+  },
+  "currencySymbol": "₽",
+  "factions": {
+    "loner": "Одиночки",
+    "stalker": "Одиночки",
+    "stalkers": "Одиночки",
+    "duty": "Долг",
+    "dolg": "Долг",
+    "freedom": "Свобода",
+    "svoboda": "Свобода",
+    "bandit": "Бандиты",
+    "bandits": "Бандиты",
+    "military": "Военные",
+    "army": "Военные",
+    "monolith": "Монолит",
+    "scientist": "Учёные",
+    "scientists": "Учёные",
+    "ecologist": "Учёные",
+    "mercenary": "Наёмники",
+    "mercenaries": "Наёмники",
+    "clear_sky": "Чистое небо",
+    "clearsky": "Чистое небо",
+    "renegade": "Ренегаты",
+    "zombie": "Зомбированные"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_help": "Наполнение кейсов меняется в игре: Shift+ПКМ по кейсу в творческом режиме (или /case edit <уровень>). Здесь — настройки аирдропа. После правки: /case reload",
+  "airdrop": {
+    "rolls": [
+      4,
+      7
+    ],
+    "hackSeconds": 180,
+    "hackRadius": 20,
+    "resetOnInterrupt": false,
+    "minDistance": 20,
+    "maxDistance": 40,
+    "hudRadius": 40
+  }
+}
