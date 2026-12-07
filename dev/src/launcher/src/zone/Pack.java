@@ -35,6 +35,25 @@ public final class Pack {
         return changed;
     }
 
+    /**
+     * Одиночная сборка (папка game-solo): файлы берутся из канала, но ничего лишнего не удаляется
+     * и мод автоподключения к серверу (stalload) не ставится. overwrite=false — только недостающее,
+     * чтобы не затереть то, что игрок поменял сам; overwrite=true — привести к каналу файлы с теми же именами.
+     */
+    static int fill(Map<String, Object> ch, Path gameDir, boolean overwrite, Consumer<String> st, BiConsumer<Long, Long> pr) throws Exception {
+        List<Net.Job> jobs = new ArrayList<>();
+        for (Object f : Json.arr(ch.get("files"))) {
+            Map<String, Object> m = Json.obj(f); String rel = Json.str(m, "path");
+            if (rel.startsWith("mods/stalload")) continue;
+            Path p = gameDir.resolve(rel).normalize();
+            if (!p.startsWith(gameDir)) continue;
+            if (Files.exists(p) && (!overwrite || Boolean.TRUE.equals(m.get("keep")))) continue;
+            jobs.add(new Net.Job(Json.str(m, "url"), p, Json.str(m, "sha1"), ((Number) m.getOrDefault("size", 0)).longValue()));
+        }
+        st.accept("Проверка файлов одиночной сборки");
+        return Net.all(jobs, 6, s -> st.accept("Загрузка: " + s), pr);
+    }
+
     /** Сколько файлов канала отличается от папки игры (без загрузки). */
     static int pending(Map<String, Object> ch, Path gameDir) {
         int n = 0; Set<Path> want = new HashSet<>();

@@ -10,7 +10,7 @@ import java.util.List;
 /** Лаунчер «Сталкер: Зона». */
 public final class Main {
     static Bridge BRIDGE; static Path DATA, GAME; static Properties CFG = new Properties(); static Map<String, Object> MAN;
-    static JLabel status; static JProgressBar bar; static JButton play, test, upd; static JTextField nick; static JSpinner ram; static JTextArea news; static JFrame frame;
+    static JLabel status; static JProgressBar bar; static JButton play, test, solo, upd; static JTextField nick; static JSpinner ram; static JTextArea news; static JFrame frame;
 
     public static void main(String[] a) throws Exception {
         if (a.length > 0 && a[0].equals("publish")) { Pack.publish(a); return; }
@@ -66,6 +66,8 @@ public final class Main {
         bar = new JProgressBar(0, 1000); bar.setStringPainted(false); bar.setForeground(ACC); bar.setBackground(new Color(30, 32, 26)); bar.setBorderPainted(false);
         play = btn("ИГРАТЬ"); play.setEnabled(false); play.addActionListener(e -> start("release"));
         test = btn("ТЕСТ-СЕРВЕР"); test.setVisible(false); test.addActionListener(e -> start("test"));
+        solo = btn("ОДИНОЧНАЯ"); solo.setVisible(false); solo.setToolTipText("Тестовая сборка в отдельной папке game-solo: одиночная игра, без сервера, свои правки не стираются");
+        solo.addActionListener(e -> start("solo"));
         JButton admin = new JButton("⚙ Настройки"); admin.setFocusPainted(false); admin.setForeground(FG); admin.setBackground(new Color(40, 42, 34)); admin.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
         admin.addActionListener(e -> settings());
         upd = new JButton("⟳ Обновить сборку"); upd.setFocusPainted(false); upd.setForeground(FG); upd.setBackground(new Color(40, 42, 34)); upd.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
@@ -73,7 +75,7 @@ public final class Main {
 
         JPanel form = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0)); form.setOpaque(false);
         form.add(lbl("Ник:")); form.add(nick); form.add(admin); form.add(upd);
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0)); btns.setOpaque(false); btns.add(test); btns.add(play);
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0)); btns.setOpaque(false); btns.add(solo); btns.add(test); btns.add(play);
         JPanel south = new JPanel(new BorderLayout(0, 8)); south.setOpaque(false);
         JPanel row = new JPanel(new BorderLayout()); row.setOpaque(false); row.add(form, BorderLayout.WEST); row.add(btns, BorderLayout.EAST);
         south.add(status, BorderLayout.NORTH); south.add(bar, BorderLayout.CENTER); south.add(row, BorderLayout.SOUTH);
@@ -118,9 +120,12 @@ public final class Main {
         JButton where = new JButton("Папка игры: " + GAME + " — изменить…"); where.addActionListener(e -> { d.dispose(); chooseRoot(false); });
         JButton code = new JButton("Код администратора…"); code.addActionListener(e -> adminCode());
         JButton srv = new JButton("Сервер exaroton…"); srv.setVisible(isAdmin()); srv.addActionListener(e -> { d.dispose(); serverPanel(); });
+        JButton soloDir = new JButton("Папка одиночной сборки"); soloDir.setVisible(isAdmin());
+        soloDir.addActionListener(e -> { try { Files.createDirectories(GAME.resolve("game-solo")); Desktop.getDesktop().open(GAME.resolve("game-solo").toFile()); } catch (Exception ignored) {} });
+        JButton soloUpd = new JButton("Одиночная: обновить из теста…"); soloUpd.setVisible(isAdmin()); soloUpd.addActionListener(e -> { d.dispose(); soloUpdate(); });
         JButton ok = btn("Сохранить"); ok.addActionListener(e -> { ram.setValue(sl.getValue()); CFG.setProperty("ram", String.valueOf(sl.getValue())); CFG.setProperty("fullscreen", String.valueOf(fs.isSelected())); save(); d.dispose(); });
         c.gridx = 0; c.gridy = 0; c.gridwidth = 2; p.add(rl, c); c.gridy++; p.add(sl, c); c.gridy++; c.gridwidth = 1; p.add(rec, c); c.gridx = 1; p.add(fs, c);
-        c.gridx = 0; c.gridy++; p.add(folder, c); c.gridx = 1; p.add(code, c); c.gridx = 0; c.gridy++; p.add(srv, c); c.gridy++; c.gridwidth = 2; p.add(where, c); c.gridwidth = 1; c.gridy++; c.gridwidth = 2; c.anchor = GridBagConstraints.EAST; c.fill = GridBagConstraints.NONE; p.add(ok, c);
+        c.gridx = 0; c.gridy++; p.add(folder, c); c.gridx = 1; p.add(code, c); c.gridx = 0; c.gridy++; p.add(srv, c); c.gridx = 1; p.add(soloDir, c); c.gridx = 0; c.gridy++; p.add(soloUpd, c); c.gridy++; c.gridwidth = 2; p.add(where, c); c.gridwidth = 1; c.gridy++; c.gridwidth = 2; c.anchor = GridBagConstraints.EAST; c.fill = GridBagConstraints.NONE; p.add(ok, c);
         d.setContentPane(p); d.pack(); d.setLocationRelativeTo(frame); d.setVisible(true);
     }
 
@@ -141,7 +146,8 @@ public final class Main {
         } catch (Exception ignored) {}
     }
 
-    static void refreshAdmin() { test.setVisible(isAdmin() && MAN != null && Json.obj(MAN.getOrDefault("channels", Map.of())).containsKey("test")); frame.revalidate(); }
+    static void refreshAdmin() { boolean t = isAdmin() && MAN != null && Json.obj(MAN.getOrDefault("channels", Map.of())).containsKey("test");
+        test.setVisible(t); solo.setVisible(t); frame.revalidate(); }
     static void adminCode() {
         String c = JOptionPane.showInputDialog(frame, "Код администратора:", CFG.getProperty("admin", ""));
         if (c == null) return; CFG.setProperty("admin", c.trim()); save(); refreshAdmin();
@@ -153,11 +159,12 @@ public final class Main {
         String n = nick.getText().trim();
         if (!n.matches("[A-Za-z0-9_]{3,16}")) { JOptionPane.showMessageDialog(frame, "Ник: 3–16 символов, латиница, цифры и _"); return; }
         CFG.setProperty("nick", n); CFG.setProperty("ram", ram.getValue().toString()); save();
-        play.setEnabled(false); test.setEnabled(false);
+        play.setEnabled(false); test.setEnabled(false); solo.setEnabled(false);
+        boolean single = chan.equals("solo");
         new Thread(() -> {
             try {
-                Map<String, Object> ch = Json.obj(Json.obj(MAN.get("channels")).get(chan));
-                Path mc = GAME.resolve("minecraft"), game = GAME.resolve(chan.equals("release") ? "game" : "game-test");
+                Map<String, Object> ch = Json.obj(Json.obj(MAN.get("channels")).get(single ? "test" : chan));
+                Path mc = GAME.resolve("minecraft"), game = GAME.resolve(single ? "game-solo" : chan.equals("release") ? "game" : "game-test");
                 Files.createDirectories(game);
                 Path java = Paths.get(System.getProperty("java.home"), "bin", Mc.os().equals("windows") ? "javaw.exe" : "java");
                 Path javaCli = Paths.get(System.getProperty("java.home"), "bin", Mc.os().equals("windows") ? "java.exe" : "java");
@@ -165,24 +172,41 @@ public final class Main {
                 String ver = Json.str(MAN, "minecraft");
                 m.vanilla(ver);
                 String id = m.forge(ver, Json.str(MAN, "forge"), Json.str(MAN, "forgeInstaller"), javaCli);
-                Pack.sync(ch, game, Main::say, Main::prog);
+                if (single) Pack.fill(ch, game, false, Main::say, Main::prog); else Pack.sync(ch, game, Main::say, Main::prog);
                 say("Запуск игры…"); prog(1, 1);
-                List<String> cmd = m.command(id, java, game, n, ((Number) ram.getValue()).intValue() * 1024, Json.str(ch, "server"));
+                List<String> cmd = m.command(id, java, game, n, ((Number) ram.getValue()).intValue() * 1024, single ? null : Json.str(ch, "server"));
                 if (Boolean.parseBoolean(CFG.getProperty("fullscreen", "false"))) cmd.add("--fullscreen");
                 long t0 = System.currentTimeMillis();
                 Process proc = new ProcessBuilder(cmd).directory(game.toFile()).redirectErrorStream(true).redirectOutput(game.resolve("launcher-game.log").toFile()).start();
                 Thread.sleep(3000);
-                ui(() -> { frame.setVisible(BRIDGE != null); frame.setState(Frame.ICONIFIED); play.setEnabled(true); test.setEnabled(true); closedCheck(); say("Игра запущена."); });
+                ui(() -> { frame.setVisible(BRIDGE != null); frame.setState(Frame.ICONIFIED); play.setEnabled(true); test.setEnabled(true); solo.setEnabled(true); closedCheck(); say(single ? "Одиночная игра запущена (папка game-solo)." : "Игра запущена."); });
                 int code = proc.waitFor();
                 if (code == 0 && BRIDGE == null) System.exit(0);
                 if (code != 0) crashed(game, t0, code);
             } catch (Throwable e) {
                 e.printStackTrace();
                 try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(DATA.resolve("launcher-error.log")))) { e.printStackTrace(w); } catch (IOException ignored) {}
-                ui(() -> { JOptionPane.showMessageDialog(frame, "Ошибка: " + e + "\nПодробности: " + DATA.resolve("launcher-error.log")); play.setEnabled(true); test.setEnabled(true); closedCheck(); });
+                ui(() -> { JOptionPane.showMessageDialog(frame, "Ошибка: " + e + "\nПодробности: " + DATA.resolve("launcher-error.log")); play.setEnabled(true); test.setEnabled(true); solo.setEnabled(true); closedCheck(); });
                 say("Ошибка");
             }
         }, "start").start();
+    }
+
+    /** Одиночная сборка: подтянуть свежие файлы тестовой сборки (лишнее и свои моды не трогаем). */
+    static void soloUpdate() {
+        int r = JOptionPane.showConfirmDialog(frame, "<html>Скачать в одиночную сборку (папка game-solo) свежие файлы тестовой сборки?<br>"
+                + "Файлы с теми же именами заменятся версиями из теста.<br>Добавленные тобой моды, миры и настройки останутся.</html>", "Одиночная сборка", JOptionPane.OK_CANCEL_OPTION);
+        if (r != JOptionPane.OK_OPTION) return;
+        solo.setEnabled(false);
+        new Thread(() -> {
+            try {
+                MAN = Json.obj(Json.parse(Net.text(manifestUrl())));
+                Path game = GAME.resolve("game-solo"); Files.createDirectories(game);
+                int n = Pack.fill(Json.obj(Json.obj(MAN.get("channels")).get("test")), game, true, Main::say, Main::prog); prog(1, 1);
+                say("Одиночная сборка обновлена: файлов — " + n + ".");
+            } catch (Throwable e) { ui(() -> JOptionPane.showMessageDialog(frame, "Не удалось обновить: " + e.getMessage())); say("Ошибка обновления"); }
+            ui(() -> solo.setEnabled(true));
+        }, "solo-update").start();
     }
 
     /** Админ: обновление сервера exaroton из лаунчера. */
