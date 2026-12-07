@@ -390,6 +390,12 @@ public final class Main {
                     Files.move(tmp, exe, StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+            // старые копии лаунчера: StalkerZone*.exe в «Загрузках» и на рабочем столе, старый набор ZoneLauncher (Play.bat)
+            String clean = "$dl=Join-Path $env:USERPROFILE 'Downloads';$d=[Environment]::GetFolderPath('Desktop');"
+                    + "foreach($f in @($dl,$d)){Get-ChildItem -LiteralPath $f -Filter 'StalkerZone*.exe' -ErrorAction SilentlyContinue|Remove-Item -Force -ErrorAction SilentlyContinue};"
+                    + "$k=Join-Path $dl 'ZoneLauncher';if(Test-Path (Join-Path $k 'Play.bat')){Remove-Item -LiteralPath $k -Recurse -Force -ErrorAction SilentlyContinue}";
+            new ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand",
+                    java.util.Base64.getEncoder().encodeToString(clean.getBytes(java.nio.charset.StandardCharsets.UTF_16LE))).start().waitFor();
             Path mark = DATA.resolve("launcher").resolve("rename.done");
             if (!Files.exists(mark)) {
                 String ps = "$d=[Environment]::GetFolderPath('Desktop');$o=[IO.Path]::Combine($d,'Сталкер Зона.lnk');if(Test-Path -LiteralPath $o){"
