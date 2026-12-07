@@ -12,6 +12,16 @@
 - `StalkerZone.exe` — лаунчер для раздачи: https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/StalkerZone.exe
 - `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
 
+## Тестовая сборка — для правок (сейчас все играют на ней)
+Менять тест можно точечно, без копии всего инстанса — скриптом `dev/testpack.py`:
+- `python3 dev/testpack.py add <файл> mods/<имя>.jar` — добавить/заменить мод (так же для `config/...`, `resourcepacks/...`);
+- `python3 dev/testpack.py remove mods/<имя>.jar` — убрать (у игроков удалится сам);
+- `python3 dev/testpack.py list [фильтр]` — посмотреть;
+- `python3 dev/testpack.py copy-to-release <путь>` — перенести готовое в основную сборку.
+Потом `git add -A && git commit -m "..." && git pull --rebase && git push`. Перед работой всегда `git pull`.
+Полный `publish.py ... both` не затирает тестовые добавления: в канал `test` он только добавляет/обновляет свои файлы.
+После мода, который нужен и серверу, админ (tvink) жмёт в лаунчере «Обновить сервер» с выбором «Тестовая сборка».
+
 ## Как выпустить обновление сборки
 1. Положить файлы инстанса в папку (моды/конфиги из Prism `…\instances\1.20.1-neoforge\minecraft`).
 2. `python3 dev/src/launcher/publish.py <папка minecraft> <клон репо> both` — пересчитает `manifest.json`, добавит новые `files/`, удалит неиспользуемые. Флаги `closed`/`server` сохраняются.

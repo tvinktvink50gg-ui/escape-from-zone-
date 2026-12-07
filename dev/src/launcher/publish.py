@@ -63,7 +63,11 @@ if m is None:
     m["channels"] = {}
 for c in (["release", "test"] if CH == "both" else [CH]):
     old = m["channels"].get(c, {})
-    ch = {"server": SERVER if SERVER is not None else old.get("server", ""), "managed": ["mods"], "files": out}
+    files = out
+    if c == "test" and old.get("files"):   # тест ведёт и друг: его добавления сохраняем, наши файлы — поверх
+        mine = {e["path"] for e in out}
+        files = out + [e for e in old["files"] if e["path"] not in mine]
+    ch = {"server": SERVER if SERVER is not None else old.get("server", ""), "managed": ["mods"], "files": files}
     for k in ("closed", "closedMessage"):
         if k in old: ch[k] = old[k]
     m["channels"][c] = ch
