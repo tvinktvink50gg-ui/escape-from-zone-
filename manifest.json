@@ -611,6 +611,12 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
     },
     {
+     "path": "mods/stalload-1.0.0.jar",
+     "sha1": "1439b93b1ff303c5c27a6a7c2f06e8d99e399885",
+     "size": 1724198,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1439b93b1ff303c5c27a6a7c2f06e8d99e399885"
+    },
+    {
      "path": "mods/stalmut-1.20.1-1.0.0.jar",
      "sha1": "68e0e7136e3c90d16c4e773ac27d5586d47f630d",
      "size": 12955292,
@@ -1610,6 +1616,12 @@
      "sha1": "bc77728ca5d344299eab63e45630a026ae6be80c",
      "size": 43956748,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bc77728ca5d344299eab63e45630a026ae6be80c"
+    },
+    {
+     "path": "mods/stalload-1.0.0.jar",
+     "sha1": "1439b93b1ff303c5c27a6a7c2f06e8d99e399885",
+     "size": 1724198,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/1439b93b1ff303c5c27a6a7c2f06e8d99e399885"
     },
     {
      "path": "mods/stalmut-1.20.1-1.0.0.jar",
