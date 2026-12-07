@@ -9,7 +9,7 @@
  ],
  "channels": {
   "release": {
-   "server": "",
+   "server": "escapefrom.exaroton.me",
    "managed": [
     "mods"
    ],
