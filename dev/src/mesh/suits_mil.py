@@ -200,27 +200,27 @@ def gp5(b):
 def m40(b):
     """М40: чёрная лицевая маска с крупными наклонными стёклами, переговорное устройство спереди,
     фильтр сбоку на левой щеке, трубка для питья, оголовье из трёх ремней."""
-    b.box('head', (-3.75, 24.2, -4.4), (3.75, 30.8, -3.3), 1.2, 'rubber', soft=True)
-    b.box('head', (-3.2, 24.6, -4.65), (3.2, 30.2, -4.1), 1.0, 'rubber', soft=True)
+    b.box('head', (-3.75, 24.2, -3.8), (3.75, 30.8, -2.9), 1.0, 'rubber', soft=True)
+    b.box('head', (-3.2, 24.6, -4.05), (3.2, 30.2, -3.5), 1.0, 'rubber', soft=True)
     for sx in (-1, 1):                                                                                 # стёкла-«капли»
         cx, cy = sx * 1.7, 28.2
-        rot = (0, sx * 16, sx * 14); pv = (cx, cy, -4.6)
-        b.box('head', (cx - 1.35, cy - 1.25, -5.0), (cx + 1.35, cy + 1.25, -4.4), 0.6, 'rubber', rot=rot, pivot=pv, soft=True)
-        b.box('head', (cx - 1.1, cy - 1.0, -5.05), (cx + 1.1, cy + 1.0, -4.95), 0.45, 'lens', rot=rot, pivot=pv, soft=True)
-        b.box('head', (cx - 1.05, cy - 0.95, -5.09), (cx + 1.05, cy + 0.95, -5.04), 0.42, 'glass', emit='glass', rot=rot, pivot=pv, soft=True)
-    b.cyl('head', (0, 25.6, -4.55), (0, 25.6, -5.35), 0.95, 'rubber', seg=16, bevel=0.15)            # переговорное устройство
-    b.cyl('head', (0, 25.6, -5.3), (0, 25.6, -5.55), 0.72, 'steel', seg=14)
+        rot = (0, sx * 16, sx * 14); pv = (cx, cy, -4)
+        b.box('head', (cx - 1.35, cy - 1.25, -4.4), (cx + 1.35, cy + 1.25, -3.8), 0.6, 'rubber', rot=rot, pivot=pv, soft=True)
+        b.box('head', (cx - 1.1, cy - 1.0, -4.45), (cx + 1.1, cy + 1.0, -4.35), 0.45, 'lens', rot=rot, pivot=pv, soft=True)
+        b.box('head', (cx - 1.05, cy - 0.95, -4.49), (cx + 1.05, cy + 0.95, -4.44), 0.42, 'glass', emit='glass', rot=rot, pivot=pv, soft=True)
+    b.cyl('head', (0, 25.6, -3.95), (0, 25.6, -4.75), 0.95, 'rubber', seg=16, bevel=0.15)            # переговорное устройство
+    b.cyl('head', (0, 25.6, -4.7), (0, 25.6, -4.95), 0.72, 'steel', seg=14)
     for yy in (25.35, 25.6, 25.85):
-        b.box('head', (-0.5, yy - 0.05, -5.6), (0.5, yy + 0.05, -5.5), 0.02, 'dark')
-    f0, f1 = np.array((2.7, 25.8, -4.0)), np.array((3.9, 25.3, -5.0))                                  # фильтр на левой щеке
-    b.cyl('head', (2.3, 25.9, -3.9), f0, 0.75, 'rubber', seg=12)
+        b.box('head', (-0.5, yy - 0.05, -5), (0.5, yy + 0.05, -4.9), 0.02, 'dark')
+    f0, f1 = np.array((2.7, 25.8, -3.4)), np.array((3.9, 25.3, -4.4))                                  # фильтр на левой щеке
+    b.cyl('head', (2.3, 25.9, -3.3), f0, 0.75, 'rubber', seg=12)
     b.cyl('head', f0, f1, 1.35, 'filter', seg=18, bevel=0.2)
     for t in (0.3, 0.65):
         b.cyl('head', f0 + (f1 - f0) * t, f0 + (f1 - f0) * (t + 0.06), 1.4, 'dark', seg=18)
     b.cyl('head', f1, f1 + (f1 - f0) * 0.06, 0.55, 'steel', seg=12)
-    b.tube('head', bez((-1.2, 24.9, -4.7), (-2.4, 24.4, -4.7), (-3.4, 24.6, -3.8), (-3.8, 25.4, -2.6)), 0.12, 'rubber', seg=5)  # трубка
+    b.tube('head', bez((-1.2, 24.9, -4.1), (-2.4, 24.4, -4.1), (-3.4, 24.6, -3.2), (-3.8, 25.4, -2.6)), 0.12, 'rubber', seg=5)  # трубка
     for y0 in (30.2, 27.8, 25.4):                                                                       # оголовье
-        b.box('head', (-4.05, y0, -3.5), (-3.8, y0 + 0.45, 2.6), 0.08, 'rubber', mirror=True)
+        b.box('head', (-4.05, y0, -2.9), (-3.8, y0 + 0.45, 2.6), 0.08, 'rubber', mirror=True)
         b.box('head', (-4.1, y0 - 0.05, -2.9), (-3.85, y0 + 0.5, -2.3), 0.05, 'steel', mirror=True)
 
 
