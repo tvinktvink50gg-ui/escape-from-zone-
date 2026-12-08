@@ -148,6 +148,51 @@ def leaves(b, bone, cx, cz, a, bb, y0, y1, off, t0, t1, count, seed, size=(0.5, 
                (rng.uniform(-22, -6), 180 - ang, rng.uniform(-25, 25)))
 
 
+def closer(b, bone, cx, cz, ao, bo, offo, ai, bi, y, t0, t1, mat='cloak', nt=32, cz_in=None, n=4.0):
+    """Перегородка-кольцо цвета маскхалата: от края накидки внутрь до поверхности костюма, чтобы снизу не было щелей."""
+    czi = cz if cz_in is None else cz_in
+    p = Prim(bone, b._mat(mat, False), 0, 0.0)
+    ts = np.linspace(t0, t1, nt + 1)
+    outer, inner = [], []
+    for t in ts:
+        ex, ez = _se(t, ao, bo, n); d = np.array([ex, ez]); d = d / max(np.linalg.norm(d), 1e-6)
+        outer.append((cx + ex + d[0] * offo, y + b.yoff, cz + ez + d[1] * offo))
+        ix, iz = _se(t, ai, bi, n)
+        inner.append((cx + ix, y + b.yoff, czi + iz))
+    outer, inner = np.array(outer), np.array(inner)
+    Lw = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(outer, axis=0), axis=1))])
+    W = float(np.mean(np.linalg.norm(outer - inner, axis=1)))
+    isl = p.island(Lw[-1], max(W, 0.2))
+    for side in (1, -1):
+        nrm = np.array([0, -side, 0], float)
+        io = [p.vert(outer[i] + nrm * 0.0, nrm, (Lw[i], 0.0), isl) for i in range(nt + 1)]
+        ii = [p.vert(inner[i], nrm, (Lw[i], W), isl) for i in range(nt + 1)]
+        for i in range(nt):
+            q = (io[i], io[i + 1], ii[i + 1], ii[i])
+            p.Q.append(q if side < 0 else q[::-1])
+    b._mirror(p, 1, bone)
+
+
+def wall(b, bone, pts_out, pts_in, mat='cloak'):
+    """Вертикальная перегородка между краем накидки и телом (списки точек сверху вниз)."""
+    p = Prim(bone, b._mat(mat, False), 0, 0.0)
+    po, pi = np.array(pts_out, float), np.array(pts_in, float)
+    po[:, 1] += b.yoff; pi[:, 1] += b.yoff
+    H = float(np.sum(np.linalg.norm(np.diff(po, axis=0), axis=1)))
+    W = float(np.mean(np.linalg.norm(po - pi, axis=1)))
+    isl = p.island(max(W, 0.2), max(H, 0.2))
+    vs = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(po, axis=0), axis=1))])
+    e1 = po[-1] - po[0]; e2 = pi[0] - po[0]
+    nrm = np.cross(e1, e2); nrm = nrm / max(np.linalg.norm(nrm), 1e-6)
+    for side in (1, -1):
+        a = [p.vert(po[i], nrm * side, (0.0, vs[i]), isl) for i in range(len(po))]
+        c = [p.vert(pi[i], nrm * side, (W, vs[i]), isl) for i in range(len(pi))]
+        for i in range(len(po) - 1):
+            q = (a[i], c[i], c[i + 1], a[i + 1])
+            p.Q.append(q if side > 0 else q[::-1])
+    b._mirror(p, 1, bone)
+
+
 def shingles(b, bone, c, rx0, rz0, ys, h, grow, flare, a0, a1, seed, mats=('shag', 'shag2'), n=16, wav=0.1):
     """Ряды перекрывающихся полос сверху вниз — «чешуя» маскхалата."""
     rng = np.random.default_rng(seed)
@@ -217,6 +262,7 @@ def scout2():
           -np.pi, np.pi, 'cloak', nt=44, ridge=(0.28, 1.45), seed=1, closed=True, edge_wave=0.0)
     shell(b, 'head', 0, 0.2, 4.35, 4.3, [(31.2, 1.0, 0.35), (28.0, 1.0, 0.42), (25.6, 1.02, 0.5), (24.0, 1.06, 0.7)],
           -np.pi * 0.80, np.pi * 0.80, 'cloak', nt=40, ridge=(0.32, 1.45), seed=2, edge_wave=0.3)
+    closer(b, 'head', 0, 0.2, 4.35 * 1.06, 4.3 * 1.06, 1.1, 3.95, 3.95, 24.25, -np.pi * 0.8, np.pi * 0.8, cz_in=0.0)
     # «чешуя» прошлого маскхалата поверх цельного капюшона
     for i, y in enumerate([34.0, 33.3]):
         sband(b, 'head', 0, 0.2, 4.35 * (0.55 + 0.25 * i), 4.3 * (0.55 + 0.25 * i), y, 1.0, 0.25, 0.45, -np.pi, np.pi, 'shag', nt=30, seed=80 + i)
@@ -254,6 +300,18 @@ def scout2():
           -np.pi, np.pi, 'cloak', nt=48, ridge=(0.18, 1.5), seed=11, closed=True, edge_wave=0.45)
     shell(b, 'body', 0, 0.4, 4.6, 2.8, [(23.0, 1.0, 0.42), (16.0, 1.02, 0.5), (11.0, 1.06, 0.6), (7.6, 1.12, 0.75)],
           -np.pi * 0.36, np.pi * 0.36, 'cloak', nt=22, ridge=(0.22, 1.6), seed=12, edge_wave=0.5)
+    closer(b, 'body', 0, 0.2, 4.55 * 1.02, 2.75 * 1.02, 0.85, 4.25, 2.35, 21.5, -np.pi, np.pi, nt=48, cz_in=0.0)
+    for sx in (-1, 1):                                                                                   # боковые стенки спинной накидки
+        t = sx * np.pi * 0.36
+        ys = np.linspace(23.0, 11.6, 9)
+        outs, ins = [], []
+        for y in ys:
+            k = (23.0 - y) / (23.0 - 7.6); sc = 1.0 + 0.12 * k; off = 0.42 + 0.33 * k
+            ex, ez = _se(t, 4.6 * sc, 2.8 * sc); d = np.array([ex, ez]); d /= np.linalg.norm(d)
+            outs.append((ex + d[0] * (off + 0.3), y, 0.4 + ez + d[1] * (off + 0.3)))
+            ins.append((ex * 0.85, y, 2.3))
+        wall(b, 'body', outs, ins)
+    closer(b, 'body', 0, 0.4, 4.6 * 1.03, 2.8 * 1.03, 0.85, 4.15, 2.0, 12.2, -np.pi * 0.36, np.pi * 0.36, nt=20, cz_in=0.4)
     for i, y in enumerate([24.7, 23.7, 22.7]):
         sband(b, 'body', 0, 0.2, 4.55, 2.75, y, 1.3, 0.45 + 0.05 * i, 0.4, -np.pi, np.pi, ('shag', 'shag2')[i % 2], nt=40, seed=110 + i)
     for i, y in enumerate([21.6, 20.3, 19.0, 17.7, 16.4, 15.1, 13.8, 12.5, 11.2, 9.9, 8.6]):
@@ -266,6 +324,7 @@ def scout2():
         cx = -6.0 * mx
         shell(b, bone, cx, 0, 2.05, 2.05, [(24.45, 0.3, 0.1), (24.25, 0.75, 0.2), (23.8, 1.0, 0.26), (21.5, 1.0, 0.32), (19.6, 1.04, 0.4)],
               -np.pi, np.pi, 'cloak', nt=28, ridge=(0.16, 1.4), seed=20 + mx, closed=True, edge_wave=0.35)
+        closer(b, bone, cx, 0, 2.05 * 1.04, 2.05 * 1.04, 0.85, 2.0, 2.0, 19.75, -np.pi, np.pi, nt=28)
         for i, y in enumerate([24.1, 23.0, 21.9, 20.8]):
             sband(b, bone, cx, 0, 2.05, 2.05, y, 1.25, 0.36 + 0.03 * i, 0.3, -np.pi, np.pi, ('shag', 'shag2')[i % 2], nt=24, seed=140 + i + 10 * mx)
         leaves(b, bone, cx, 0, 2.05, 2.05, 24.0, 19.8, 0.75, -np.pi, np.pi, 26, seed=150 + mx, size=(0.5, 1.2))
