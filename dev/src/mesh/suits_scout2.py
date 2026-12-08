@@ -216,7 +216,8 @@ def fringe(b, bone, c, rx, rz, y, a0, a1, count, length, seed, mats=('shag', 'sh
                (rng.uniform(-14, -4), 180 - ang, rng.uniform(-10, 10)))
 
 
-def scout2():
+def scout2(cape=False):
+    """cape=False — спинной плащ рисует мод stalneck (живая ткань), в модели только плечевая накидка."""
     b = Builder(PAL_SCOUT2)
     PI = np.pi
     # ================= голова: противогаз — резиновая маска (утоплена в капюшон), наклонные окуляры в латунных
@@ -300,26 +301,29 @@ def scout2():
     # ================= маскхалат: накидка — плечи, грудь сверху, спина до колен
     shell(b, 'body', 0, 0.2, 4.55, 2.75, [(25.0, 0.55, 0.15), (24.75, 0.85, 0.25), (24.3, 1.0, 0.3), (23.2, 1.0, 0.38), (21.4, 1.02, 0.45)],
           -np.pi, np.pi, 'cloak', nt=48, ridge=(0.18, 1.5), seed=11, closed=True, edge_wave=0.45)
-    shell(b, 'body', 0, 0.4, 4.6, 2.8, [(23.0, 1.0, 0.42), (16.0, 1.02, 0.5), (11.0, 1.06, 0.6), (7.6, 1.12, 0.75)],
-          -np.pi * 0.36, np.pi * 0.36, 'cloak', nt=22, ridge=(0.22, 1.6), seed=12, edge_wave=0.5)
     closer(b, 'body', 0, 0.2, 4.55 * 1.02, 2.75 * 1.02, 0.85, 4.25, 2.35, 21.5, -np.pi, np.pi, nt=48, cz_in=0.0)
-    for sx in (-1, 1):                                                                                   # боковые стенки спинной накидки
-        t = sx * np.pi * 0.36
-        ys = np.linspace(23.0, 11.6, 9)
-        outs, ins = [], []
-        for y in ys:
-            k = (23.0 - y) / (23.0 - 7.6); sc = 1.0 + 0.12 * k; off = 0.42 + 0.33 * k
-            ex, ez = _se(t, 4.6 * sc, 2.8 * sc); d = np.array([ex, ez]); d /= np.linalg.norm(d)
-            outs.append((ex + d[0] * (off + 0.3), y, 0.4 + ez + d[1] * (off + 0.3)))
-            ins.append((ex * 0.85, y, 2.3))
-        wall(b, 'body', outs, ins)
-    closer(b, 'body', 0, 0.4, 4.6 * 1.03, 2.8 * 1.03, 0.85, 4.15, 2.0, 12.2, -np.pi * 0.36, np.pi * 0.36, nt=20, cz_in=0.4)
+    if cape:
+        shell(b, 'body', 0, 0.4, 4.6, 2.8, [(23.0, 1.0, 0.42), (16.0, 1.02, 0.5), (11.0, 1.06, 0.6), (7.6, 1.12, 0.75)],
+              -np.pi * 0.36, np.pi * 0.36, 'cloak', nt=22, ridge=(0.22, 1.6), seed=12, edge_wave=0.5)
+        for sx in (-1, 1):                                                                                   # боковые стенки спинной накидки
+            t = sx * np.pi * 0.36
+            ys = np.linspace(23.0, 11.6, 9)
+            outs, ins = [], []
+            for y in ys:
+                k = (23.0 - y) / (23.0 - 7.6); sc = 1.0 + 0.12 * k; off = 0.42 + 0.33 * k
+                ex, ez = _se(t, 4.6 * sc, 2.8 * sc); d = np.array([ex, ez]); d /= np.linalg.norm(d)
+                outs.append((ex + d[0] * (off + 0.3), y, 0.4 + ez + d[1] * (off + 0.3)))
+                ins.append((ex * 0.85, y, 2.3))
+            wall(b, 'body', outs, ins)
+        closer(b, 'body', 0, 0.4, 4.6 * 1.03, 2.8 * 1.03, 0.85, 4.15, 2.0, 12.2, -np.pi * 0.36, np.pi * 0.36, nt=20, cz_in=0.4)
     for i, y in enumerate([24.7, 23.7, 22.7]):
         sband(b, 'body', 0, 0.2, 4.55, 2.75, y, 1.3, 0.45 + 0.05 * i, 0.4, -np.pi, np.pi, ('shag', 'shag2')[i % 2], nt=40, seed=110 + i)
-    for i, y in enumerate([21.6, 20.3, 19.0, 17.7, 16.4, 15.1, 13.8, 12.5, 11.2, 9.9, 8.6]):
-        sband(b, 'body', 0, 0.4, 4.6, 2.8, y, 1.55, 0.55 + 0.02 * i, 0.35, -np.pi * 0.35, np.pi * 0.35, ('shag', 'shag2', 'shag3')[i % 3], nt=20, seed=120 + i)
+    if cape:
+        for i, y in enumerate([21.6, 20.3, 19.0, 17.7, 16.4, 15.1, 13.8, 12.5, 11.2, 9.9, 8.6]):
+            sband(b, 'body', 0, 0.4, 4.6, 2.8, y, 1.55, 0.55 + 0.02 * i, 0.35, -np.pi * 0.35, np.pi * 0.35, ('shag', 'shag2', 'shag3')[i % 3], nt=20, seed=120 + i)
     leaves(b, 'body', 0, 0.2, 4.55, 2.75, 24.6, 21.6, 1.0, -np.pi, np.pi, 60, seed=130)
-    leaves(b, 'body', 0, 0.4, 4.6, 2.8, 21.5, 8.5, 1.0, -np.pi * 0.34, np.pi * 0.34, 90, seed=131, size=(0.7, 1.8))
+    if cape:
+        leaves(b, 'body', 0, 0.4, 4.6, 2.8, 21.5, 8.5, 1.0, -np.pi * 0.34, np.pi * 0.34, 90, seed=131, size=(0.7, 1.8))
     # ================= руки: наплечный слой маскхалата, рукав, наруч, перчатка
     for mx in (1, -1):
         bone = 'right_arm' if mx > 0 else 'left_arm'
