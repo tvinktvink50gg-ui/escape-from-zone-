@@ -7,7 +7,7 @@ from suits_lp import servo
 
 PAL_SCOUT2 = dict(
     camo=['#4b4e3b', '#3c3f30', '#5a5a46', '#2f3228'],
-    shag='#6b6a47', shag2='#5c5d3e', shag3='#4c4f35', cloak='#626243',          # мешковина: светлая / средняя / тёмная
+    shag='#6b6a47', shag2='#5c5d3e', shag3='#4c4f35', cloak='#626243', leaf='#4f5832', leaf2='#5d6238',          # мешковина: светлая / средняя / тёмная
     fabric='#3d4033', strap='#443d31', leather='#4f4134', dark='#222420', rubber='#2c2d29',
     metal='#46493f', metal2='#393c34', servo='#33352f', steel='#77766c', boot='#3f352b',
     hose='#56543f', brass='#6a5c34', filter='#55573a', glow='#c43a2c', glass='#2f3a37', lens='#262c2a', mask='#35362f', bolt='#6e6c64')
@@ -103,6 +103,51 @@ def shell(b, bone, cx, cz, a, bb, prof, t0, t1, mat, nt=40, ridge=(0.22, 1.5), n
     b._mirror(p, 1, bone)
 
 
+def sband(b, bone, cx, cz, a, bb, y, h, off, flare, t0, t1, mat, nt=26, wav=0.12, seed=0, n=4.0):
+    """Ряд «чешуи» по контуру суперэллипса (как у цельной накидки) — лежит поверх неё, без зазора."""
+    rng = np.random.default_rng(seed)
+    p = Prim(bone, b._mat(mat, False), 0, 0.0)
+    ts = np.linspace(t0, t1, nt + 1)
+    top, bot, nrm = [], [], []
+    for t in ts:
+        ex, ez = _se(t, a, bb, n)
+        d = np.array([ex, ez]); d = d / max(np.linalg.norm(d), 1e-6)
+        dh = h * (1 + wav * (rng.random() - 0.5) * 2)
+        top.append((cx + ex + d[0] * off, y + b.yoff, cz + ez + d[1] * off))
+        bot.append((cx + ex + d[0] * (off + flare), y + b.yoff - dh, cz + ez + d[1] * (off + flare)))
+        nrm.append((d[0], flare / max(h, 0.1) * 0.3, d[1]))
+    top, bot, nrm = np.array(top), np.array(bot), np.array(nrm)
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    Lw = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(top, axis=0), axis=1))])
+    H = float(np.mean(np.linalg.norm(bot - top, axis=1)))
+    isl = p.island(Lw[-1], H)
+    for side in (1, -1):
+        it, ib = [], []
+        for i in range(nt + 1):
+            o = 0.0 if side > 0 else -0.05
+            it.append(p.vert(top[i] + nrm[i] * o, nrm[i] * side, (Lw[i], 0.0), isl))
+            ib.append(p.vert(bot[i] + nrm[i] * o, nrm[i] * side, (Lw[i], H), isl))
+        for i in range(nt):
+            q = (it[i], it[i + 1], ib[i + 1], ib[i])
+            p.Q.append(q if side > 0 else q[::-1])
+    b._mirror(p, 1, bone)
+
+
+def leaves(b, bone, cx, cz, a, bb, y0, y1, off, t0, t1, count, seed, size=(0.5, 1.4), n=4.0,
+           mats=('leaf', 'leaf2', 'shag', 'shag2')):
+    """Листва и лоскуты мешковины, пришитые к накидке: висят по поверхности, чуть отходят наружу."""
+    rng = np.random.default_rng(seed)
+    for k in range(count):
+        t = rng.uniform(t0, t1); y = rng.uniform(y1, y0)
+        ex, ez = _se(t, a, bb, n)
+        d = np.array([ex, ez]); d = d / max(np.linalg.norm(d), 1e-6)
+        x = cx + ex + d[0] * off; z = cz + ez + d[1] * off
+        w = rng.uniform(0.35, 0.75); L = rng.uniform(*size)
+        ang = np.degrees(np.arctan2(d[0], d[1]))
+        b.flap(bone, x, y, z, w, L, mats[int(rng.integers(0, len(mats)))], 'f',
+               (rng.uniform(-22, -6), 180 - ang, rng.uniform(-25, 25)))
+
+
 def shingles(b, bone, c, rx0, rz0, ys, h, grow, flare, a0, a1, seed, mats=('shag', 'shag2'), n=16, wav=0.1):
     """Ряды перекрывающихся полос сверху вниз — «чешуя» маскхалата."""
     rng = np.random.default_rng(seed)
@@ -132,7 +177,7 @@ def scout2():
     # ================= голова: противогаз — резиновая маска (утоплена в капюшон), наклонные окуляры в латунных
     # обоймах, клапанная коробка по центру, фильтр на правой щеке, клапан вдоха слева, оголовье
     Z = 0.5                                                                                             # насколько маска утоплена
-    b.box('head', (-3.9, 24.0, -3.9), (3.9, 31.8, 3.9), 1.5, 'fabric', soft=True)                      # подкапюшонник
+    b.box('head', (-3.9, 24.0, -3.9), (3.9, 31.8, 3.9), 1.5, 'cloak', soft=True)                       # подкапюшонник (цвет маскхалата)
     b.box('head', (-3.7, 24.3, -4.3 + Z), (3.7, 30.6, -3.3), 1.1, 'rubber', soft=True)                 # лицевая часть
     b.box('head', (-3.2, 24.7, -4.5 + Z), (3.2, 30.0, -3.6), 0.9, 'rubber', soft=True)                 # рельеф маски
     b.box('head', (-1.9, 23.7, -4.45 + Z), (1.9, 25.0, -3.4), 0.5, 'rubber', soft=True)                # подбородок
@@ -172,6 +217,14 @@ def scout2():
           -np.pi, np.pi, 'cloak', nt=44, ridge=(0.28, 1.45), seed=1, closed=True, edge_wave=0.0)
     shell(b, 'head', 0, 0.2, 4.35, 4.3, [(31.2, 1.0, 0.35), (28.0, 1.0, 0.42), (25.6, 1.02, 0.5), (24.0, 1.06, 0.7)],
           -np.pi * 0.80, np.pi * 0.80, 'cloak', nt=40, ridge=(0.32, 1.45), seed=2, edge_wave=0.3)
+    # «чешуя» прошлого маскхалата поверх цельного капюшона
+    for i, y in enumerate([34.0, 33.3]):
+        sband(b, 'head', 0, 0.2, 4.35 * (0.55 + 0.25 * i), 4.3 * (0.55 + 0.25 * i), y, 1.0, 0.25, 0.45, -np.pi, np.pi, 'shag', nt=30, seed=80 + i)
+    for i, y in enumerate([32.5, 31.4, 30.3, 29.2, 28.1, 27.0, 25.9, 24.8]):
+        full = y > 31.0
+        sband(b, 'head', 0, 0.2, 4.35, 4.3, y, 1.35, 0.5 + 0.03 * i, 0.4, -np.pi if full else -np.pi * 0.78,
+              np.pi if full else np.pi * 0.78, ('shag', 'shag2')[i % 2], nt=34, seed=90 + i)
+    leaves(b, 'head', 0, 0.2, 4.35, 4.3, 32.2, 24.6, 0.9, -np.pi * 0.77, np.pi * 0.77, 70, seed=95)
     for sx in (-1, 1):                                                                                   # валик-кромка вокруг лица
         t = sx * np.pi * 0.80
         ex, ez = _se(t, 4.35, 4.3)
@@ -201,12 +254,21 @@ def scout2():
           -np.pi, np.pi, 'cloak', nt=48, ridge=(0.18, 1.5), seed=11, closed=True, edge_wave=0.45)
     shell(b, 'body', 0, 0.4, 4.6, 2.8, [(23.0, 1.0, 0.42), (16.0, 1.02, 0.5), (11.0, 1.06, 0.6), (7.6, 1.12, 0.75)],
           -np.pi * 0.36, np.pi * 0.36, 'cloak', nt=22, ridge=(0.22, 1.6), seed=12, edge_wave=0.5)
+    for i, y in enumerate([24.7, 23.7, 22.7]):
+        sband(b, 'body', 0, 0.2, 4.55, 2.75, y, 1.3, 0.45 + 0.05 * i, 0.4, -np.pi, np.pi, ('shag', 'shag2')[i % 2], nt=40, seed=110 + i)
+    for i, y in enumerate([21.6, 20.3, 19.0, 17.7, 16.4, 15.1, 13.8, 12.5, 11.2, 9.9, 8.6]):
+        sband(b, 'body', 0, 0.4, 4.6, 2.8, y, 1.55, 0.55 + 0.02 * i, 0.35, -np.pi * 0.35, np.pi * 0.35, ('shag', 'shag2', 'shag3')[i % 3], nt=20, seed=120 + i)
+    leaves(b, 'body', 0, 0.2, 4.55, 2.75, 24.6, 21.6, 1.0, -np.pi, np.pi, 60, seed=130)
+    leaves(b, 'body', 0, 0.4, 4.6, 2.8, 21.5, 8.5, 1.0, -np.pi * 0.34, np.pi * 0.34, 90, seed=131, size=(0.7, 1.8))
     # ================= руки: наплечный слой маскхалата, рукав, наруч, перчатка
     for mx in (1, -1):
         bone = 'right_arm' if mx > 0 else 'left_arm'
         cx = -6.0 * mx
         shell(b, bone, cx, 0, 2.05, 2.05, [(24.45, 0.3, 0.1), (24.25, 0.75, 0.2), (23.8, 1.0, 0.26), (21.5, 1.0, 0.32), (19.6, 1.04, 0.4)],
               -np.pi, np.pi, 'cloak', nt=28, ridge=(0.16, 1.4), seed=20 + mx, closed=True, edge_wave=0.35)
+        for i, y in enumerate([24.1, 23.0, 21.9, 20.8]):
+            sband(b, bone, cx, 0, 2.05, 2.05, y, 1.25, 0.36 + 0.03 * i, 0.3, -np.pi, np.pi, ('shag', 'shag2')[i % 2], nt=24, seed=140 + i + 10 * mx)
+        leaves(b, bone, cx, 0, 2.05, 2.05, 24.0, 19.8, 0.75, -np.pi, np.pi, 26, seed=150 + mx, size=(0.5, 1.2))
     b.box('right_arm', (-8.0, 13.6, -2.0), (-4.0, 24.0, 2.0), 1.0, 'camo', mirror=True, soft=True)
     b.box('right_arm', (-8.4, 12.6, -2.3), (-3.6, 16.0, 2.3), 0.55, 'metal2', mirror=True, soft=True)   # наруч
     b.box('right_arm', (-8.5, 13.4, -1.0), (-8.3, 15.2, 1.0), 0.08, 'steel', mirror=True)
