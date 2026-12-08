@@ -261,7 +261,7 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
         c = np.where(tri[:, None], hexc('#1c1c1a'), c) * (0.9 + 0.1 * f3)[:, None]
     elif mat == 'skin':
         c = base * (0.92 + 0.1 * f1)[:, None]
-    elif mat in ('rubber', 'hose', 'boot'):
+    elif mat in ('rubber', 'hose', 'boot', 'gp5'):
         c = base * (0.9 + 0.2 * f3)[:, None]
         if mat == 'hose':
             rib = (np.sin(UV[:, 1] * 2 * np.pi / 0.45) > 0.3)
