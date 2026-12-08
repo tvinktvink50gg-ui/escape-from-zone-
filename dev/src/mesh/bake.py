@@ -159,7 +159,7 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
     big = (IW > 2.2) & (IH > 2.2)
     f1 = N1.fbm(P * 0.7); f2 = N2.fbm(P * 1.3); f3 = N3.fbm(P * 4.0, 3); f4 = N4.fbm(P * [0.6, 2.2, 0.6] * 3, 3)
     down = np.clip(-N[:, 1], 0, 1); up = np.clip(N[:, 1], 0, 1)
-    if mat in ('metal', 'metal2', 'dark', 'hazard', 'bolt', 'servo', 'brass', 'filter'):
+    if mat in ('metal', 'metal2', 'dark', 'hazard', 'bolt', 'servo', 'brass', 'filter', 'helmet', 'plate'):
         c = base * (0.9 + 0.22 * f1)[:, None]
         if mat == 'hazard':   # жёлто-чёрные полосы
             stripe = ((UV[:, 0] + UV[:, 1]) / 0.55).astype(int) % 2 == 0
@@ -211,7 +211,7 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
         c = np.where(stitch[:, None], c * 0.7, c)
         c *= (1 - 0.25 * np.clip(f2 - 0.45, 0, 1) - 0.18 * down)[:, None]
         c = c + (up * np.clip(f2 - 0.55, 0, 1) * 0.15)[:, None] * hexc('#7a7058')
-    elif mat in ('fabric', 'strap', 'mask'):
+    elif mat in ('fabric', 'strap', 'mask', 'knit', 'white', 'wool', 'tape', 'red'):
         weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.18) * np.sin(UV[:, 1] * 2 * np.pi / 0.18)) * 0.06
         c = base * (0.88 + 0.25 * f1 + weave)[:, None]
         stitch = (dedge > 0.2) & (dedge < 0.26) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)

@@ -2041,16 +2041,16 @@
      "keep": true
     },
     {
-     "path": "mods/stalzone-1.20.1-1.0.0.jar",
-     "sha1": "c75263d7415535a344167e62a17927a54d9a732c",
-     "size": 115447319,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c75263d7415535a344167e62a17927a54d9a732c.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c75263d7415535a344167e62a17927a54d9a732c.1"
-    },
-    {
      "path": "mods/stalneck-1.0.0.jar",
      "sha1": "9d2665b2facc0e5ceda1cb9d5e2f3f287fd8e671",
      "size": 76231,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9d2665b2facc0e5ceda1cb9d5e2f3f287fd8e671"
+    },
+    {
+     "path": "mods/stalzone-1.20.1-1.0.0.jar",
+     "sha1": "f1afb3a4e7575ab7d9173be0a7fcdc73065607c2",
+     "size": 88272608,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f1afb3a4e7575ab7d9173be0a7fcdc73065607c2"
     }
    ]
   }

@@ -10,7 +10,7 @@
   - `launcher` — url+sha1 свежего `ZoneLauncher.jar`: загрузчик `StalkerZone.exe` сам обновляет лаунчер при запуске.
 - `files/<sha1>` — файлы сборки (большие режутся на `.0 .1 …` по 90 МБ). Имена = sha1 содержимого.
 - `StalkerZone.exe` — лаунчер для раздачи: https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/StalkerZone.exe
-- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `neck` (stalneck — тянущаяся «шея» и живой плащ маскхалатов, только клиент; спинной плащ milscout рисуется им, а не glb), `mesh/suits_scout2.py` + `export_glb.py` (костюм milscout → glb для GltfSuitsImpl), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
+- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `neck` (stalneck — тянущаяся «шея» и живой плащ маскхалатов, только клиент; спинной плащ milscout рисуется им, а не glb), `mesh/suits_scout2.py` (milscout) и `mesh/suits_mil.py` (остальные военные костюмы; сборка `build_mil.py`) + `export_glb.py` → glb для GltfSuitsImpl, `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
 
 ## Тестовая сборка — для правок (сейчас все играют на ней)
 Менять тест можно точечно, без копии всего инстанса — скриптом `dev/testpack.py`:
