@@ -65,20 +65,40 @@ public final class Pda3D {
 
         fbo.setClearColor(0, 0, 0, 0);
         fbo.clear(Minecraft.ON_OSX);
-        fbo.bindWrite(true);
-        double[] m = map(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
-        int mx = (int) m[0], my = (int) m[1];
-        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        s.render(g, mx, my, e.getPartialTick());
-        if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
-            g.pose().pushPose(); g.pose().translate(0, 0, 400);
-            for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
-            g.fill(mx - 1, my - 1, mx, my + 7, 0xFF20251A);
-            g.pose().popPose();
+        // КПК рисует карту через свой буфер и потом снова привязывает «главный» — подменяем главный на наш на время отрисовки
+        RenderTarget main = mc.getMainRenderTarget();
+        swapMain(mc, fbo);
+        try {
+            fbo.bindWrite(true);
+            double[] m = map(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+            int mx = (int) m[0], my = (int) m[1];
+            GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+            s.render(g, mx, my, e.getPartialTick());
+            if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
+                g.pose().pushPose(); g.pose().translate(0, 0, 400);
+                for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
+                g.fill(mx - 1, my - 1, mx, my + 7, 0xFF20251A);
+                g.pose().popPose();
+            }
+            g.flush();
+        } finally {
+            swapMain(mc, main);
+            main.bindWrite(true);
         }
-        g.flush();
-        mc.getMainRenderTarget().bindWrite(true);
-        if (++frames == 3 || (frames > 3 && bw == 0 && frames % 20 == 0)) bounds(w, h);
+        if (++frames == 3 || frames == 30 || (frames > 3 && bw == 0 && frames % 20 == 0)) bounds(w, h);
+    }
+
+    static java.lang.reflect.Field MAIN;
+
+    static void swapMain(Minecraft mc, RenderTarget t) {
+        try {
+            if (MAIN == null) {
+                for (String n : new String[]{"f_91042_", "mainRenderTarget"})
+                    try { MAIN = Minecraft.class.getDeclaredField(n); break; } catch (NoSuchFieldException ignored) {}
+                MAIN.setAccessible(true);
+            }
+            MAIN.set(mc, t);
+        } catch (Exception ignored) {}
     }
 
     /** Где на текстуре сама рамка КПК (непрозрачные пиксели) — затемнение фона вокруг отбрасываем. */

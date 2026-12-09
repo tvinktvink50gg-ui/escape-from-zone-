@@ -124,8 +124,8 @@ public final class PdaClient {
         ps.scale(2.0F, 2.0F, 2.0F);
         ps.mulPose(Axis.YP.rotationDegrees(180.0F)); ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
         if (live) {
-            float big = 1.45f;                                        // экран крупнее — его читают
-            ps.translate(0, 0.03, 0.06);
+            float big = 1.8f;                                        // экран крупнее — его читают
+            ps.translate(0, 0.0, 0.08);
             ps.scale(big, big, big);
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
             body(ps, buf, light, hw, hh);
