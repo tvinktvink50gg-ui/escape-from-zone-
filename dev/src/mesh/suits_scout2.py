@@ -52,6 +52,7 @@ def _se(t, a, b, n=4.0):
 
 def shell(b, bone, cx, cz, a, bb, prof, t0, t1, mat, nt=40, ridge=(0.22, 1.5), noise=0.16, seed=0, n=4.0,
           edge_wave=0.35, closed=False):
+    import lp; nt = max(8, nt // (1, 2, 4)[lp.DETAIL])
     """Цельная ткань вокруг кости: контур — суперэллипс a×bb, профиль prof = [(y, масштаб, отступ), …] сверху вниз.
     Мягкие горизонтальные складки (ridge), неровности (noise), волнистый нижний край. Двусторонняя."""
     rng = np.random.default_rng(seed)
@@ -61,7 +62,7 @@ def shell(b, bone, cx, cz, a, bb, prof, t0, t1, mat, nt=40, ridge=(0.22, 1.5), n
     # плотнее по профилю: интерполяция по длине
     seglen = np.hypot(np.diff(prof[:, 0]), np.diff(prof[:, 1] * max(a, bb)))
     L = np.concatenate([[0], np.cumsum(seglen)])
-    nv = max(4, int(L[-1] / 0.5) + 1)
+    nv = max(4, int(L[-1] / (0.5, 0.9, 1.6)[__import__("lp").DETAIL]) + 1)
     sl = np.linspace(0, L[-1], nv)
     ys = np.interp(sl, L, prof[:, 0]); sc = np.interp(sl, L, prof[:, 1]); off = np.interp(sl, L, prof[:, 2])
     ts = np.linspace(t0, t1, nt + 1)

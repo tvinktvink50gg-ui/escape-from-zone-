@@ -96,6 +96,22 @@ def icon(prims, tex, path):
     rgba = rgba.resize(sz, Image.LANCZOS); out = Image.new('RGBA', (32, 32)); out.paste(rgba, ((32 - sz[0]) // 2, (32 - sz[1]) // 2)); out.save(path)
 
 
+LODS = ((0, 1024, ''), (1, 512, '_l1'), (2, 256, '_l2'))
+
+
+def build_lod(out, name, make):
+    """Варианты одного костюма для stalzone: <name> (вблизи), <name>_l1 (средний), <name>_l2 (дальний)."""
+    import export_glb, lp, bake
+    res = None
+    for d, at, suf in LODS:
+        lp.DETAIL, bake.ATLAS = d, at
+        tex, prims = export_glb.export_glb(name + suf, make(), f'{out}/models/gltf/suits/{name}{suf}.glb', f'{out}/textures/suit/{name}{suf}.png')
+        export_stm2(prims, f'{out}/meshes/{name}{suf}.bin', only=('right_arm', 'left_arm'))
+        if d == 0: res = (tex, prims)
+    lp.DETAIL, bake.ATLAS = 0, 1024
+    return res
+
+
 def build_zone(out, names):
     """Ресурсы в пространстве stalzone — костюм рисует сам stalzone (glb через gltf_renderer_api, как «Разведчика»):
     models/gltf/suits/zm_<id>.glb, textures/suit/zm_<id>.png, meshes/zm_<id>.bin (только руки — для вида от первого лица и запасной отрисовки)."""
@@ -103,14 +119,29 @@ def build_zone(out, names):
     for d in ('models/gltf/suits', 'textures/suit', 'meshes', 'item'): os.makedirs(f'{out}/{d}', exist_ok=True)
     for n in names:
         z = 'zm_' + n
-        tex, prims = export_glb.export_glb(z, SUITS[n](), f'{out}/models/gltf/suits/{z}.glb', f'{out}/textures/suit/{z}.png')
-        export_stm2(prims, f'{out}/meshes/{z}.bin', only=('right_arm', 'left_arm'))
+        tex, prims = build_lod(out, z, SUITS[n])
         icon(prims, tex, f'{out}/item/{n}.png'); print('ok', n, flush=True)
+
+
+def build_friend_lods(out):
+    """Средний и дальний варианты военных костюмов stalzone (сам stalzone рисует только полный, stalmil подменяет по расстоянию)."""
+    import suits_mil, suits_scout2, export_glb, lp, bake
+    for d in ('models/gltf/suits', 'textures/suit', 'meshes'): os.makedirs(f'{out}/{d}', exist_ok=True)
+    makers = dict(suits_mil.SUITS); makers['milscout'] = suits_scout2.scout2
+    for n, mk in makers.items():
+        for d, at, suf in LODS[1:]:
+            lp.DETAIL, bake.ATLAS = d, at
+            tex, prims = export_glb.export_glb(n + suf, mk(), f'{out}/models/gltf/suits/{n}{suf}.glb', f'{out}/textures/suit/{n}{suf}.png')
+            export_stm2(prims, f'{out}/meshes/{n}{suf}.bin', only=('right_arm', 'left_arm'))
+        print('ok', n, flush=True)
+    lp.DETAIL, bake.ATLAS = 0, 1024
 
 
 if __name__ == '__main__':
     if sys.argv[1] == '--zone':
         build_zone(sys.argv[2], sys.argv[3:] or list(SUITS)); sys.exit()
+    if sys.argv[1] == '--friend-lods':
+        build_friend_lods(sys.argv[2]); sys.exit()
     out = sys.argv[1]; names = sys.argv[2:] or list(SUITS)
     for d in ('meshes', 'suit', 'item'): os.makedirs(f'{out}/{d}', exist_ok=True)
     import render2

@@ -28,6 +28,13 @@ def _rot(rot, mx=1):
     Rz = np.array([[np.cos(az), -np.sin(az), 0], [np.sin(az), np.cos(az), 0], [0, 0, 1]])
     return Rz @ Ry @ Rx
 
+DETAIL = 0   # уровень детализации: 0 — полная модель, 1 — средняя (фаски вместо скруглений, вдвое меньше сегментов), 2 — дальняя (простые коробки, мелочь выкинута)
+
+
+def _tseg(seg):
+    return seg if DETAIL == 0 else (max(5, seg // 2 + 1) if DETAIL == 1 else 4)
+
+
 def rbox(p, lo, hi, r, seg=1):
     """Параллелепипед с фаской/скруглением радиуса r: seg=1 — фаска, 2–3 — скругление."""
     lo, hi = np.array(lo, float), np.array(hi, float)
@@ -38,6 +45,7 @@ def rbox(p, lo, hi, r, seg=1):
         for sgn in (-1, 1):
             def ts(hh):
                 e = r / hh
+                if seg <= 0: return np.array([-1.0, 1.0])
                 if seg <= 1: return np.array([-1, -1 + e, 1 - e, 1])
                 inner = [-1 + e * (1 - np.cos(np.pi / 2 * k / seg)) for k in range(seg + 1)]
                 return np.array(inner + [-x for x in inner[::-1]])
@@ -133,7 +141,8 @@ class Builder:
 
     def box(self, bone, lo, hi, r, mat, n=6, emit=False, mirror=False, round_ax=None, soft=False, rot=(0, 0, 0), pivot=None):
         rr = r if soft else max(0.15, r * self.rscale)
-        seg = 2 if soft else 1
+        seg = (2 if soft else 1) if DETAIL == 0 else (1 if DETAIL == 1 else 0)
+        if DETAIL == 2 and max(np.abs(np.array(hi, float) - np.array(lo, float))) < 0.8: return   # мелочь вдали не видна
         for mx in ([1, -1] if mirror else [1]):
             lo2, hi2 = np.array(lo, float), np.array(hi, float)
             lo2[1] += self.yoff; hi2[1] += self.yoff
@@ -150,13 +159,14 @@ class Builder:
     def tube(self, bone, path, rad, mat, seg=8, mirror=False, emit=False):
         for mx in ([1, -1] if mirror else [1]):
             pts = np.array(path, float).copy(); pts[:, 1] += self.yoff
-            p = Prim(bone, self._mat(mat, emit), self._emit(emit)); tube(p, pts, rad, seg)
+            p = Prim(bone, self._mat(mat, emit), self._emit(emit)); tube(p, pts, rad, _tseg(seg))
             self._mirror(p, mx, bone)
 
     def cyl(self, bone, p0, p1, rad, mat, seg=10, bevel=0.0, mirror=False, emit=False):
         p0, p1 = np.array(p0, float), np.array(p1, float)
         seg = max(6, min(seg, 12))
-        if bevel > 0:
+        if DETAIL == 2 and rad < 0.45: return
+        if bevel > 0 and DETAIL < 2:
             d = (p1 - p0) / np.linalg.norm(p1 - p0)
             path = [p0, p0 + d * bevel, p1 - d * bevel, p1]; rads = [rad - bevel * 0.7, rad, rad, rad - bevel * 0.7]
         else:

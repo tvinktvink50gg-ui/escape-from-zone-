@@ -100,6 +100,7 @@ public final class Main {
             ui(() -> { news.setText(n == null || n.isBlank() ? "Новостей пока нет." : n); play.setEnabled(true); upd.setEnabled(true); refreshAdmin(); say("Готов к запуску"); closedCheck(); });
             new Thread(Main::checkUpdates, "check").start();
             autoBridge();
+            new Thread(Main::weakHw, "hw").start();   // видеокарту узнаём заранее, чтобы запуск и настройки не ждали
             new Thread(Main::selfUpdateExe, "exe").start();
         } catch (Exception e) { ui(() -> news.setText("Не удалось получить обновления: " + e.getMessage() + "\nПроверь интернет и перезапусти лаунчер.")); say("Нет связи с сервером обновлений"); }
     }
@@ -108,6 +109,58 @@ public final class Main {
     static int maxRam() { return Math.max(4, totalGb() - 2); }
     /** Рекомендация: сборка тяжёлая, но системе нужно оставить память. */
     static int recRam() { int t = totalGb(); return t >= 32 ? 10 : t >= 24 ? 8 : t >= 16 ? 7 : t >= 12 ? 6 : t >= 8 ? 4 : 3; }
+
+    // ------------------------------------------------------------ «Слабый ПК»
+    static volatile Boolean WEAK;
+
+    /** Слабый компьютер: меньше 8 ГБ памяти, меньше 4 потоков или только встроенная графика. */
+    static boolean weakHw() {
+        if (WEAK != null) return WEAK;
+        String gpu = "";
+        try {
+            if (Mc.os().equals("windows")) {
+                Process p = new ProcessBuilder("powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController).Name").redirectErrorStream(true).start();
+                if (p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) gpu = new String(p.getInputStream().readAllBytes()); else p.destroyForcibly();
+            }
+        } catch (Exception ignored) {}
+        String g = gpu.toLowerCase();
+        boolean discrete = g.matches("(?s).*(nvidia|geforce|quadro|rtx|gtx|radeon rx|radeon pro|arc a|arc b).*");
+        boolean integrated = g.matches("(?s).*(intel|uhd|iris|radeon\\(tm\\) graphics|radeon graphics|vega).*");
+        int cores = Runtime.getRuntime().availableProcessors();
+        WEAK = totalGb() < 7 || cores < 4 || (!discrete && integrated);
+        return WEAK;
+    }
+
+    static boolean lowPc() {
+        String m = CFG.getProperty("lowpc", "auto");
+        return m.equals("on") || (m.equals("auto") && weakHw());
+    }
+
+    /** Один раз на папку игры: лёгкие настройки графики. Потом игрок может менять их сам — лаунчер их больше не трогает. */
+    static void lowSettings(Path game) {
+        Path mark = game.resolve(".lowpc-applied");
+        if (Files.exists(mark)) return;
+        try {
+            Path opt = game.resolve("options.txt");
+            Map<String, String> set = new LinkedHashMap<>();
+            set.put("renderDistance", "8"); set.put("simulationDistance", "6"); set.put("graphicsMode", "0"); set.put("particles", "1");
+            set.put("entityDistanceScaling", "0.75"); set.put("biomeBlendRadius", "1"); set.put("entityShadows", "false"); set.put("mipmapLevels", "2");
+            List<String> lines = Files.exists(opt) ? new ArrayList<>(Files.readAllLines(opt)) : new ArrayList<>();
+            for (int i = 0; i < lines.size(); i++) {
+                int k = lines.get(i).indexOf(':'); if (k < 0) continue;
+                String v = set.remove(lines.get(i).substring(0, k)); if (v != null) lines.set(i, lines.get(i).substring(0, k + 1) + v);
+            }
+            for (var e : set.entrySet()) lines.add(e.getKey() + ":" + e.getValue());
+            Files.write(opt, lines);
+            Path oc = game.resolve("config/oculus.properties");                   // шейдеры выключены
+            Files.createDirectories(oc.getParent());
+            List<String> ol = Files.exists(oc) ? new ArrayList<>(Files.readAllLines(oc)) : new ArrayList<>();
+            ol.removeIf(l -> l.startsWith("enableShaders")); ol.add("enableShaders=false");
+            Files.write(oc, ol);
+            Files.writeString(mark, "applied");
+            say("Слабый ПК: включены лёгкие настройки графики.");
+        } catch (IOException ignored) {}
+    }
 
     static void settings() {
         JDialog d = new JDialog(frame, "Настройки", true); JPanel p = new JPanel(new GridBagLayout()); p.setBackground(BG); p.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
@@ -123,9 +176,13 @@ public final class Main {
         JButton soloDir = new JButton("Папка одиночной сборки"); soloDir.setVisible(isAdmin());
         soloDir.addActionListener(e -> { try { Files.createDirectories(GAME.resolve("game-solo")); Desktop.getDesktop().open(GAME.resolve("game-solo").toFile()); } catch (Exception ignored) {} });
         JButton soloUpd = new JButton("Одиночная: обновить из теста…"); soloUpd.setVisible(isAdmin()); soloUpd.addActionListener(e -> { d.dispose(); soloUpdate(); });
-        JButton ok = btn("Сохранить"); ok.addActionListener(e -> { ram.setValue(sl.getValue()); CFG.setProperty("ram", String.valueOf(sl.getValue())); CFG.setProperty("fullscreen", String.valueOf(fs.isSelected())); save(); d.dispose(); });
+        String[] lpModes = {"auto", "on", "off"};
+        JComboBox<String> lp = new JComboBox<>(new String[]{"Слабый ПК: авто (" + (weakHw() ? "включится" : "не нужен") + ")", "Слабый ПК: всегда", "Слабый ПК: никогда"});
+        lp.setSelectedIndex(Math.max(0, java.util.Arrays.asList(lpModes).indexOf(CFG.getProperty("lowpc", "auto"))));
+        lp.setToolTipText("Упрощённые модели вдали, меньше дальность прорисовки и частиц, шейдеры выключены. Авто — включается сам на слабом компьютере.");
+        JButton ok = btn("Сохранить"); ok.addActionListener(e -> { ram.setValue(sl.getValue()); CFG.setProperty("ram", String.valueOf(sl.getValue())); CFG.setProperty("fullscreen", String.valueOf(fs.isSelected())); CFG.setProperty("lowpc", lpModes[lp.getSelectedIndex()]); save(); d.dispose(); });
         c.gridx = 0; c.gridy = 0; c.gridwidth = 2; p.add(rl, c); c.gridy++; p.add(sl, c); c.gridy++; c.gridwidth = 1; p.add(rec, c); c.gridx = 1; p.add(fs, c);
-        c.gridx = 0; c.gridy++; p.add(folder, c); c.gridx = 1; p.add(code, c); c.gridx = 0; c.gridy++; p.add(srv, c); c.gridx = 1; p.add(soloDir, c); c.gridx = 0; c.gridy++; p.add(soloUpd, c); c.gridy++; c.gridwidth = 2; p.add(where, c); c.gridwidth = 1; c.gridy++; c.gridwidth = 2; c.anchor = GridBagConstraints.EAST; c.fill = GridBagConstraints.NONE; p.add(ok, c);
+        c.gridx = 0; c.gridy++; p.add(folder, c); c.gridx = 1; p.add(code, c); c.gridx = 0; c.gridy++; p.add(srv, c); c.gridx = 1; p.add(soloDir, c); c.gridx = 0; c.gridy++; p.add(soloUpd, c); c.gridy++; c.gridwidth = 2; p.add(lp, c); c.gridy++; p.add(where, c); c.gridwidth = 1; c.gridy++; c.gridwidth = 2; c.anchor = GridBagConstraints.EAST; c.fill = GridBagConstraints.NONE; p.add(ok, c);
         d.setContentPane(p); d.pack(); d.setLocationRelativeTo(frame); d.setVisible(true);
     }
 
@@ -176,6 +233,7 @@ public final class Main {
                 say("Запуск игры…"); prog(1, 1);
                 List<String> cmd = m.command(id, java, game, n, ((Number) ram.getValue()).intValue() * 1024, single ? null : Json.str(ch, "server"));
                 if (Boolean.parseBoolean(CFG.getProperty("fullscreen", "false"))) cmd.add("--fullscreen");
+                if (lowPc()) { cmd.add(1, "-Dzone.lowpc=true"); lowSettings(game); }
                 long t0 = System.currentTimeMillis();
                 Process proc = new ProcessBuilder(cmd).directory(game.toFile()).redirectErrorStream(true).redirectOutput(game.resolve("launcher-game.log").toFile()).start();
                 Thread.sleep(3000);
