@@ -51,29 +51,43 @@ public final class Pda3D {
     static boolean ready() { return fbo != null && frames > 2 && bw > 0; }
 
     // ------------------------------------------------------------ интерфейс в текстуру
+    /** Обычная отрисовка интерфейса поверх мира отменяется — он уже нарисован на КПК. */
     static void render(ScreenEvent.Render.Pre e) {
-        if (!active()) { cursor(false); return; }
-        e.setCanceled(true);
+        if (active()) e.setCanceled(true); else cursor(false);
+    }
+
+    /**
+     * В начале кадра, до мира: рисуем интерфейс КПК в главный буфер (как обычно — так его карта и прочие слои
+     * попадают куда надо), копируем в нашу текстуру и очищаем главный буфер под мир.
+     */
+    static void frame(float partial) {
         Minecraft mc = Minecraft.getInstance();
-        Screen s = e.getScreen();
+        if (!active()) { cursor(false); return; }
+        Screen s = mc.screen;
         int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
-        if (fbo == null) { fbo = new TextureTarget(w, h, true, Minecraft.ON_OSX); fbo.setFilterMode(9729); frames = 0; }
+        if (fbo == null) { fbo = new TextureTarget(w, h, false, Minecraft.ON_OSX); fbo.setFilterMode(9729); frames = 0; }
         else if (fbo.width != w || fbo.height != h) { fbo.resize(w, h, Minecraft.ON_OSX); frames = 0; bw = 0; }
         if (tex == null) { tex = new Tex(); mc.getTextureManager().register(TEX, tex); }
         tex.set(fbo.getColorTextureId());
         cursor(true);
 
-        fbo.setClearColor(0, 0, 0, 0);
-        fbo.clear(Minecraft.ON_OSX);
-        // КПК рисует карту через свой буфер и потом снова привязывает «главный» — подменяем главный на наш на время отрисовки
         RenderTarget main = mc.getMainRenderTarget();
-        swapMain(mc, fbo);
+        main.bindWrite(true);
+        RenderSystem.clearColor(0, 0, 0, 0);
+        RenderSystem.clear(16640, Minecraft.ON_OSX);
+        var win = mc.getWindow();
+        float gw = (float) (w / win.getGuiScale()), gh = (float) (h / win.getGuiScale());
+        Matrix4f oldP = new Matrix4f(RenderSystem.getProjectionMatrix());
+        VertexSorting oldS = RenderSystem.getVertexSorting();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, gw, gh, 0, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose(); mv.setIdentity(); mv.translate(0, 0, -11000); RenderSystem.applyModelViewMatrix();
+        com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
         try {
-            fbo.bindWrite(true);
             double[] m = map(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
             int mx = (int) m[0], my = (int) m[1];
             GuiGraphics g = new NoDim(mc, w, h);
-            s.render(g, mx, my, e.getPartialTick());
+            s.render(g, mx, my, partial);
             if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
                 g.pose().pushPose(); g.pose().translate(0, 0, 400);
                 for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
@@ -81,10 +95,18 @@ public final class Pda3D {
                 g.pose().popPose();
             }
             g.flush();
+        } catch (Exception ex) {
+            org.slf4j.LoggerFactory.getLogger("stalpda").warn("КПК: ошибка отрисовки", ex);
         } finally {
-            swapMain(mc, main);
-            main.bindWrite(true);
+            mv.popPose(); RenderSystem.applyModelViewMatrix();
+            RenderSystem.setProjectionMatrix(oldP, oldS);
         }
+        // главный буфер -> текстура КПК
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(36008, main.frameBufferId);
+        com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(36009, fbo.frameBufferId);
+        com.mojang.blaze3d.platform.GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, 16384, 9728);
+        main.bindWrite(true);
+        RenderSystem.clear(16640, Minecraft.ON_OSX);
         if (++frames == 3 || frames == 30 || (frames > 3 && bw == 0 && frames % 20 == 0)) bounds(w, h);
     }
 
@@ -100,19 +122,6 @@ public final class Pda3D {
             if (x1 <= 0 && y1 <= 0 && x2 >= gw - 1 && y2 >= gh - 1) return;
             super.fillGradient(x1, y1, x2, y2, c1, c2);
         }
-    }
-
-    static java.lang.reflect.Field MAIN;
-
-    static void swapMain(Minecraft mc, RenderTarget t) {
-        try {
-            if (MAIN == null) {
-                for (String n : new String[]{"f_91042_", "mainRenderTarget"})
-                    try { MAIN = Minecraft.class.getDeclaredField(n); break; } catch (NoSuchFieldException ignored) {}
-                MAIN.setAccessible(true);
-            }
-            MAIN.set(mc, t);
-        } catch (Exception ignored) {}
     }
 
     /** Где на текстуре сама рамка КПК (непрозрачные пиксели) — затемнение фона вокруг отбрасываем. */

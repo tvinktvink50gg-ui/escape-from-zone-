@@ -82,6 +82,7 @@ public final class PdaClient {
     static void tick(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && (st == St.DRAWING || st == St.OPEN)) Pda3D.frame(e.renderTickTime);
         if (mc.player == null) { st = St.IDLE; return; }
         float t = (System.currentTimeMillis() - t0) / 1000f;
         if (st == St.DRAWING && t >= DRAW) st = St.OPEN;
@@ -128,7 +129,7 @@ public final class PdaClient {
             ps.translate(0, 0.0, 0.08);
             ps.scale(big, big, big);
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
-            body(ps, buf, light, hw * 0.9f, hh * 0.88f);              // корпус спрятан за рамкой — без тёмной каймы по краям
+            ps.pushPose(); ps.translate(0, 0, 0.004f); caseMesh(ps, buf, light, hw); ps.popPose();   // корпус за рамкой интерфейса
             Pda3D.screen(ps, buf, hw, hh, st == St.OPEN);
         } else device(ps, buf, light);
         ps.popPose();
@@ -159,30 +160,38 @@ public final class PdaClient {
         ps.popPose();
     }
 
-    // ------------------------------------------------------------ сам КПК: корпус с экраном (координаты как у карты)
-    static final float W = 0.19f, H = 0.135f, D = 0.022f;   // полуширина, полувысота, толщина
+    // ------------------------------------------------------------ сам КПК: 3D-корпус (models/pda.bin, ширина 2 единицы)
+    static final float W = 0.19f, H = 0.135f, D = 0.022f;
+    static final ResourceLocation CASE_TEX = new ResourceLocation("stalpda", "textures/pda_case.png");
+    static float[] MESH;
+
+    static float[] mesh() {
+        if (MESH == null) try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(
+                Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation("stalpda", "models/pda.bin")).get().open()))) {
+            int n = in.readInt(); float[] a = new float[n * 8];
+            for (int i = 0; i < a.length; i++) a[i] = in.readFloat();
+            MESH = a;
+        } catch (Exception ex) { MESH = new float[0]; }
+        return MESH;
+    }
+
+    /** Корпус шириной 2·hw; лицевая сторона z=0, корпус уходит назад (+z). */
+    static void caseMesh(PoseStack ps, MultiBufferSource buf, int light, float hw) {
+        float[] v = mesh();
+        if (v.length == 0) return;
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(CASE_TEX));
+        ps.pushPose(); ps.scale(hw, hw, hw);
+        Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
+        org.joml.Vector4f p = new org.joml.Vector4f(); org.joml.Vector3f q = new org.joml.Vector3f();
+        for (int i = 0; i < v.length; i += 8) {
+            m.transform(p.set(v[i], v[i + 1], v[i + 2], 1f)); n.transform(q.set(v[i + 5], v[i + 6], v[i + 7]));
+            vc.vertex(p.x(), p.y(), p.z(), 1, 1, 1, 1, v[i + 3], v[i + 4], OverlayTexture.NO_OVERLAY, light, q.x(), q.y(), q.z());
+        }
+        ps.popPose();
+    }
 
     static void device(PoseStack ps, MultiBufferSource buf, int light) {
-        ps.pushPose();
-        ps.translate(0, 0.02, 0);
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TEX));
-        Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
-        // корпус: перед (рамка), зад, торцы — область «пластик» текстуры
-        quad(vc, m, n, -W, -H, D, W, -H, D, W, H, D, -W, H, D, 0, 0, 1, 0.5f, 0.0f, 1.0f, 0.5f, light);    // зад
-        quad(vc, m, n, -W, -H, 0, -W, H, 0, W, H, 0, W, -H, 0, 0, 0, -1, 0.0f, 0.0f, 0.5f, 0.375f, light);  // лицо (рамка+экран)
-        quad(vc, m, n, -W, -H, 0, W, -H, 0, W, -H, D, -W, -H, D, 0, -1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, -W, H, D, W, H, D, W, H, 0, -W, H, 0, 0, 1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, -W, -H, D, -W, -H, 0, -W, H, 0, -W, H, D, -1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, W, -H, 0, W, -H, D, W, H, D, W, H, 0, 1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        // антенна-штырь
-        float ax = W * 0.7f;
-        quad(vc, m, n, ax - 0.012f, H, 0.006f, ax + 0.012f, H, 0.006f, ax + 0.012f, H + 0.07f, 0.006f, ax - 0.012f, H + 0.07f, 0.006f, 0, 0, -1, 0.5f, 0.6f, 0.55f, 0.7f, light);
-        // светящийся экран поверх рамки — полный свет
-        VertexConsumer g = buf.getBuffer(RenderType.entityTranslucentEmissive(TEX));
-        float sw = W * 0.78f, sh = H * 0.72f;
-        quad(g, m, n, -sw, -sh + 0.012f, -0.0015f, -sw, sh + 0.012f, -0.0015f, sw, sh + 0.012f, -0.0015f, sw, -sh + 0.012f, -0.0015f, 0, 0, -1,
-                0.0f, 0.5f, 0.5f, 0.875f, 0xF000F0);
-        ps.popPose();
+        caseMesh(ps, buf, light, W);
     }
 
     static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float y0, float z0, float x1, float y1, float z1,
