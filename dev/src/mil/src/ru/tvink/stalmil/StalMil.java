@@ -54,8 +54,13 @@ public class StalMil {
     public StalMil() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(bus); TABS.register(bus);
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.addListener(
-                net.minecraftforge.eventbus.api.EventPriority.LOWEST, MilClient::pre));
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.addListener(MilClient::post));
+        // Слушатели подключаем после загрузки всех модов: stalzone вешает свой pre тоже на LOWEST,
+        // а при равном приоритете Forge вызывает в порядке регистрации — наш должен идти последним.
+        bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent e) ->
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                    MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, MilClient::pre);
+                    MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, MilClient::post);
+                    MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, MilClient::arm);
+                }));
     }
 }
