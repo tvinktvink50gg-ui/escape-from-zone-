@@ -346,19 +346,16 @@ def scout2(cape=False):
     b.cyl('right_arm', (-8.3, 17.4, 0.0), (-8.42, 17.4, 0.0), 0.32, 'steel', seg=8, mirror=True)
     b.tube('right_arm', bez((-8.3, 18.6, 1.7), (-8.55, 17.6, 2.05), (-8.55, 16.2, 2.05), (-8.3, 15.4, 1.8)), 0.16, 'hose', seg=6, mirror=True)
     # ================= ноги
-    b.box('right_leg', (-4.1, 3.4, -2.15), (0.1, 12.2, 2.15), 1.0, 'camo', mirror=True, soft=True)
+    b.box('right_leg', (-4.1, 2.4, -2.15), (0.1, 12.2, 2.15), 1.0, 'camo', mirror=True, soft=True)
     b.box('right_leg', (-4.55, 7.6, -1.6), (-3.9, 10.6, 1.6), 0.3, 'strap', mirror=True, soft=True)   # набедренный подсумок
     b.box('right_leg', (-4.25, 8.6, -2.35), (0.25, 9.1, 2.35), 0.12, 'leather', mirror=True)           # стяжка
     b.box('right_leg', (-3.85, 5.0, -2.95), (-0.15, 7.7, -1.9), 0.6, 'metal', mirror=True, soft=True)  # наколенник
     b.box('right_leg', (-3.4, 5.6, -3.05), (-0.6, 7.1, -2.85), 0.15, 'metal2', mirror=True)
     b.cyl('right_leg', (-4.05, 6.4, 0.0), (-4.35, 6.4, 0.0), 0.75, 'metal2', seg=12, mirror=True)      # шарнир колена (вровень)
     b.cyl('right_leg', (-4.3, 6.4, 0.0), (-4.42, 6.4, 0.0), 0.32, 'steel', seg=8, mirror=True)
-    b.box('right_leg', (-4.35, 2.8, -0.45), (-4.05, 5.7, 0.45), 0.1, 'metal2', mirror=True)           # шина
+    b.box('right_leg', (-4.35, 3.5, -0.45), (-4.05, 5.7, 0.45), 0.1, 'metal2', mirror=True)           # шина
     b.box('right_leg', (-4.35, 7.1, -0.45), (-4.05, 10.4, 0.45), 0.1, 'metal2', mirror=True)
     b.tube('right_leg', bez((-4.25, 10.0, 1.3), (-4.45, 8.6, 1.9), (-4.45, 5.0, 1.9), (-4.25, 3.8, 1.4)), 0.14, 'hose', seg=6, mirror=True)
-    b.box('right_leg', (-4.35, 0.0, -3.1), (0.35, 4.3, 2.45), 0.9, 'boot', mirror=True, soft=True)      # ботинок
-    b.box('right_leg', (-4.45, 0.0, -3.2), (0.45, 0.65, 2.55), 0.22, 'rubber', mirror=True)            # подошва
-    for y in (1.4, 2.6, 3.7):
-        b.box('right_leg', (-4.42, y, -3.18), (0.42, y + 0.42, 2.52), 0.1, 'leather', mirror=True)     # ремешки
-        b.box('right_leg', (-2.8, y, -3.26), (-2.2, y + 0.42, -3.14), 0.04, 'steel', mirror=True)
+    from suits_mil import lowboots
+    lowboots(b, 'camo')
     return b

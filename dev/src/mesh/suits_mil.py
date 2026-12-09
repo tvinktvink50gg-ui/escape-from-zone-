@@ -49,17 +49,28 @@ def body(b, sleeves='camo', pants='camo', gloves='rubber', boots=True, knee=True
     b.box('right_arm', (-8.12, 12.5, -2.15), (-3.88, 13.15, 2.15), 0.25, 'strap', mirror=True)
     if elbow:
         b.box('right_arm', (-8.4, 16.4, -1.6), (-7.6, 18.6, 1.6), 0.4, 'plate', mirror=True, soft=True)
-    b.box('right_leg', (-4.1, 3.4, -2.15), (0.1, 12.2, 2.15), 1.0, pants, mirror=True, soft=True)
+    b.box('right_leg', (-4.1, 2.4 if boots else 3.4, -2.15), (0.1, 12.2, 2.15), 1.0, pants, mirror=True, soft=True)
     b.box('right_leg', (-4.55, 7.6, -1.6), (-3.9, 10.6, 1.6), 0.3, 'strap', mirror=True, soft=True)   # набедренный карман
     if knee:
         b.box('right_leg', (-3.85, 5.0, -2.95), (-0.15, 7.7, -1.9), 0.6, 'plate', mirror=True, soft=True)
         b.box('right_leg', (-3.4, 5.6, -3.05), (-0.6, 7.1, -2.85), 0.15, 'metal2', mirror=True)
     if boots:
-        b.box('right_leg', (-4.35, 0.0, -3.1), (0.35, 4.3, 2.45), 0.9, 'boot', mirror=True, soft=True)
-        b.box('right_leg', (-4.45, 0.0, -3.2), (0.45, 0.65, 2.55), 0.22, 'rubber', mirror=True)
-        for y in (1.4, 2.6, 3.7):
-            b.box('right_leg', (-4.42, y, -3.18), (0.42, y + 0.42, 2.52), 0.1, 'leather', mirror=True)
-            b.box('right_leg', (-2.8, y, -3.26), (-2.2, y + 0.42, -3.14), 0.04, 'steel', mirror=True)
+        lowboots(b, pants)
+
+def lowboots(b, pants='camo'):
+    """Берцы по щиколотку: невысокое голенище, носок вперёд, подошва с каблуком, шнуровка спереди,
+    штанины с напуском поверх голенища (без колец-«браслетов»)."""
+    b.box('right_leg', (-4.25, 2.3, -2.3), (0.25, 3.4, 2.3), 0.5, pants, mirror=True, soft=True)          # напуск штанин
+    b.box('right_leg', (-4.15, 0.45, -2.3), (0.15, 2.8, 2.25), 0.6, 'boot', mirror=True, soft=True)       # голенище
+    b.box('right_leg', (-3.95, 0.45, -3.35), (-0.05, 1.75, -1.4), 0.6, 'boot', mirror=True, soft=True)    # носок
+    b.box('right_leg', (-3.75, 0.55, -3.42), (-0.25, 1.25, -2.7), 0.35, 'leather', mirror=True, soft=True)  # усиленный мысок
+    b.box('right_leg', (-4.25, 0.0, -3.5), (0.25, 0.5, 2.4), 0.18, 'rubber', mirror=True)                 # подошва
+    b.box('right_leg', (-4.2, 0.0, 1.0), (0.2, 0.75, 2.45), 0.15, 'rubber', mirror=True)                  # каблук
+    b.box('right_leg', (-2.65, 1.0, -2.42), (-1.35, 2.85, -2.28), 0.1, 'leather', mirror=True)            # язычок
+    for y in (1.25, 1.75, 2.25, 2.7):                                                                     # шнуровка
+        b.box('right_leg', (-2.9, y - 0.07, -2.47), (-1.1, y + 0.07, -2.4), 0.02, 'dark', mirror=True)
+        for x in (-2.95, -1.05):
+            b.box('right_leg', (x - 0.1, y - 0.1, -2.46), (x + 0.1, y + 0.1, -2.38), 0.02, 'steel', mirror=True)
 
 
 def carrier(b, mat='fabric', pouches=4, admin=True, heavy=False, light=True):
