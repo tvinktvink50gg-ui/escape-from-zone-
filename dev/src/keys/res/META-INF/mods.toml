@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="stalkeys"
+version="1.0.0"
+displayName="Клавиши Зоны"
+description="R — только перезарядка: снимает с R перезагрузку шейдеров."
+
+[[dependencies.stalkeys]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
