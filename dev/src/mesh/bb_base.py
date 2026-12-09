@@ -208,16 +208,23 @@ def build():
     s.lathe('head', 'head', 'skin', [(24.2, 3.1), (24.7, 3.65), (25.4, 3.88), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
                                      (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)],
             center=(0, 0.0), n=4.5, seg=40, deco=[face])
-    fc = front_cut(0.6)
-    hood_cut = lambda th, y: fc(th, y) and y < 31.7
+    def hood_cut(th, y, half=0.56, top=31.75, rd=0.3, rr=2.0):
+        """Проём лица: прямоугольник со скруглёнными верхними углами."""
+        d = abs(math.atan2(math.sin(th - 1.5 * math.pi), math.cos(th - 1.5 * math.pi)))
+        if d >= half or y >= top: return False
+        if d > half - rd and y > top - rr:
+            return ((d - (half - rd)) / rd) ** 2 + ((y - (top - rr)) / rr) ** 2 < 1
+        return True
     # капюшон: в плане скруглённый квадрат, плоская макушка, снизу ложится на плечи и спину
-    hood_rows = [(23.9, 4.8), (24.6, 4.86), (26.0, 4.82), (28.0, 4.8), (30.0, 4.78), (31.4, 4.7),
-                 (32.5, 4.45), (33.2, 3.95), (33.6, 3.0), (33.82, 1.6), (33.88, 0.0)]
+    prof = [(23.9, 4.8), (24.6, 4.86), (26.0, 4.82), (28.0, 4.8), (30.0, 4.78), (31.4, 4.7), (32.5, 4.45)]
+    ys = list(np.arange(23.9, 32.51, 0.35))                               # частые ряды у проёма — ровный край
+    hood_rows = [(float(y), float(np.interp(y, [p[0] for p in prof], [p[1] for p in prof]))) for y in ys] + \
+                [(33.2, 3.95), (33.6, 3.0), (33.82, 1.6), (33.88, 0.0)]
     def tuck(i, th, y, a):
         back = max(0.0, math.sin(th))                                   # низ капюшона сзади уходит к шее
-        k = {0: 0.3, 1: 0.14}.get(i, 0.0) * back
+        k = max(0.0, 0.3 * (1 - (y - 23.9) / 1.0)) * back
         return y, a, a * (1 - k)
-    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=48, cut=hood_cut, shape=tuck,
+    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=64, cut=hood_cut, shape=tuck,
             deco=[hood_folds, cap_light], tags=('noao',), thick=0.6, inner_mat='knit2')
     def neck_sh(i, th, y, a): return y, a, a * 0.8
     s.lathe('head', 'neck', 'knit2', [(22.4, 2.75), (23.4, 2.8), (24.4, 2.95)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
