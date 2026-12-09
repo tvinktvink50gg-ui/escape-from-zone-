@@ -9,7 +9,7 @@ from bbsuit import hexc, fbm, vnoise, hash3
 PAL = dict(
     flora='#4f583b', flora_l='#7b7853', flora_d='#323a27', flora_b='#55432f',
     canvas='#5d5a3d', canvas_d='#46442e', web='#3f3d2a',
-    knit='#383c33', skin='#b58a69', sclera='#d6cfbf', iris='#4b3b2b', pupil='#17140f',
+    knit='#383c33', skin='#b58a69', sclera='#e4ddcc', iris='#3c4d4f', pupil='#0e0d0b',
     shemagh='#6c6849', shemagh_p='#36362a',
     helmet='#434c31', helmet_d='#2b3021', chip='#5e5e55', rubber='#262723',
     leather='#2e2925', leather_d='#1c1916', sole='#22211e', lace='#181614',
@@ -65,13 +65,14 @@ def knit(ctx):
 def shemagh(ctx):
     P = ctx.P
     col = ctx.fill('shemagh')
-    # клетка шемага: тонкие линии через 4 пикселя, в узлах темнее
-    gx, gy = ctx.xs % 4 == 1, ctx.ys % 4 == 1
+    # клетка по миру: дуга вокруг головы/шеи и высота -> тонкие линии через 1 ед. (4 px)
+    u = np.arctan2(P[..., 2] - 0.1, P[..., 0]) * 4.2
+    iu = np.floor(u * 4).astype(int); iv = np.floor(P[..., 1] * 4).astype(int)
+    gx, gy = iu % 4 == 1, iv % 4 == 1
     col = np.where((gx | gy)[..., None], col * 0.8 + ctx.c('shemagh_p') * 0.2, col)
     col = np.where((gx & gy)[..., None], ctx.c('shemagh_p'), col)
-    col = np.where((((ctx.xs % 4 == 3) & (ctx.ys % 4 == 3)))[..., None], col * 0.9 + ctx.c('shemagh_p') * 0.1, col)
-    # складки: горизонтальные тени по мировой высоте
-    fold = 0.5 + 0.5 * np.sin(P[..., 1] * 3.3 + vnoise(P, 0.8, 3) * 2.5)
+    # складки намотки: наклонные полосы
+    fold = 0.5 + 0.5 * np.sin(P[..., 1] * 3.0 + u * 0.35 + vnoise(P, 0.8, 3) * 2.0)
     col = col * (0.86 + 0.2 * fold)[..., None]
     return grain(ctx, col * 0.92, 0.05, 11)
 
@@ -80,7 +81,7 @@ def helmet(ctx):
     P = ctx.P
     col = ctx.fill('helmet') * (0.9 + 0.16 * fbm(P, 0.55, 13))[..., None]
     h = hash3(P, 21)
-    low = P[..., 1] < 28.9 - 1.4 * (P[..., 2] > -3.5)                  # нижняя кромка
+    low = P[..., 1] < 29.65 - 1.4 * (P[..., 2] > -3.5)                  # нижняя кромка
     chip = (h > 0.992) | (low & (h > 0.9))
     col = np.where(chip[..., None], ctx.c('chip'), col)
     col = np.where((low & (h > 0.6) & ~chip)[..., None], col * 0.86, col)
@@ -173,24 +174,27 @@ def rows(step=3, k=0.8, faces=None, axis='y'):
 
 
 def eyes(ctx, col):
-    """Прорезь балаклавы: кожа, глаза с тенью от каски."""
-    if ctx.f.name != 'north': return col
+    """Прорезь балаклавы: кожа, глаза (белок, радужка, зрачок), тень от каски."""
+    if ctx.n[2] > -0.5: return col
     X, Y = ctx.P[..., 0], ctx.P[..., 1]
-    slit = (Y > 27.5) & (Y < 28.6) & (np.abs(X) < 3.3)
-    c = np.where(slit[..., None], hexc(PAL['skin']), col)
-    c = np.where((slit & (Y > 28.3))[..., None], hexc(PAL['skin']) * 0.62, c)          # тень от каски/век
+    skin = hexc(PAL['skin'])
+    slit = (Y > 27.6) & (Y < 28.75) & (np.abs(X) < 2.75)
+    c = np.where(slit[..., None], skin, col)
+    c = np.where((slit & (Y > 28.5))[..., None], skin * 0.6, c)            # бровь в тени каски
+    c = np.where((slit & (Y < 27.85))[..., None], skin * 0.85, c)          # скулы
     for sx in (-1, 1):
-        ex = sx * 1.65
-        eye = slit & (np.abs(X - ex) < 0.76) & (Y > 27.73) & (Y < 28.27)
+        ex = sx * 1.4
+        eye = slit & (np.abs(X - ex) < 0.63) & (Y > 27.85) & (Y < 28.35)
         c = np.where(eye[..., None], hexc(PAL['sclera']), c)
-        iris = eye & (np.abs(X - (ex - sx * 0.12)) < 0.3)
+        ix = ex - sx * 0.12
+        iris = eye & (np.abs(X - ix) < 0.26)
         c = np.where(iris[..., None], hexc(PAL['iris']), c)
-        pup = iris & (np.abs(X - (ex - sx * 0.12)) < 0.14) & (Y < 28.1)
+        pup = iris & (np.abs(X - ix + sx * 0.12) < 0.13) & (Y < 28.1)
         c = np.where(pup[..., None], hexc(PAL['pupil']), c)
-        lid = slit & (np.abs(X - ex) < 0.9) & (Y >= 28.27) & (Y < 28.55)
-        c = np.where(lid[..., None], hexc(PAL['skin']) * 0.5, c)
-    edge = (np.abs(np.abs(X) - 3.3) < 0.26) & (Y > 27.5) & (Y < 28.6)
-    return np.where(edge[..., None], col * 0.7, c)
+        lid = slit & (np.abs(X - ex) < 0.75) & (Y >= 28.35) & (Y < 28.5)
+        c = np.where(lid[..., None], skin * 0.45, c)
+    edge = slit & ((np.abs(np.abs(X) - 2.75) < 0.26) | (Y > 28.62))
+    return np.where(edge[..., None], col * 0.75, c)
 
 
 def laces(ctx, col):
@@ -312,30 +316,37 @@ def build():
     s = B.Suit('army', PAL)
     C = s.cube
     # ---- голова
-    C('head', 'balaclava', (-4.25, 24, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes], r=1.2)
-    C('head', 'shemagh', (-4.5, 23.75, -4.5), (4.5, 27.5, 4.5), 'shemagh')
-    C('head', 'nose', (-1.5, 26.25, -4.75), (1.5, 27.5, -4.45), 'shemagh')
+    C('head', 'balaclava', (-4.25, 27.4, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes], r=0.8)
+    C('head', 'jaw', (-3.6, 24.5, -3.9), (3.6, 27.55, 3.6), 'knit', r=1.0)
+    # шемаг облегает низ лица и сходится к шее
+    s.lathe('head', 'shemagh', 'shemagh', [(24.3, 2.95), (24.7, 3.6), (25.3, 4.0), (26.2, 4.18), (27.0, 4.3), (27.6, 4.36)],
+            center=(0, 0.0), n=4.5, seg=40)
+    C('head', 'nose', (-1.0, 26.3, -4.55), (1.0, 27.5, -4.1), 'shemagh', r=0.35)
+    def neck_sh(i, th, y, a): return y, a, a * 0.8
+    s.lathe('head', 'neck', 'shemagh', [(22.6, 2.75), (23.5, 2.8), (24.5, 3.0)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
     # каска СШ-68: гладкая оболочка, юбка опускается на висках и затылке, спереди — небольшой козырёк
     def ssh68(i, th, y, a):
         front = min(1.0, max(0.0, (-math.sin(th) - 0.55) / 0.3))          # 1 — спереди, 0 — бока и зад
         drop = {0: 1.55, 1: 1.2}.get(i, 0.0) * (1 - front)
         flare = {0: 0.2, 1: 0.08}.get(i, 0.0) * front
         return y - drop, a + flare, a + flare
-    s.lathe('head', 'helmet', 'helmet', [(28.3, 5.4), (28.65, 5.2), (29.05, 4.95), (30.0, 4.95), (31.0, 4.95), (31.9, 4.85),
-                                         (32.7, 4.55), (33.35, 4.0), (33.8, 3.2), (34.1, 2.1), (34.22, 0.9), (34.25, 0.0)],
+    s.lathe('head', 'helmet', 'helmet', [(29.05, 5.4), (29.4, 5.2), (29.8, 4.95), (30.75, 4.95), (31.75, 4.95), (32.65, 4.85),
+                                         (33.45, 4.55), (34.1, 4.0), (34.55, 3.2), (34.85, 2.1), (34.97, 0.9), (35.0, 0.0)],
             center=(0, 0.2), n=3.2, seg=36, shape=ssh68)
-    s.lathe('head', 'h_band', 'rubber', [(30.15, 5.03), (30.75, 5.03)], center=(0, 0.2), n=3.2, seg=36)
+    s.lathe('head', 'h_band', 'rubber', [(30.9, 5.03), (31.5, 5.03)], center=(0, 0.2), n=3.2, seg=36)
     # очки-«консервы» на каске
-    C('head', 'gog_strap', (-3.9, 29.95, -5.05), (3.9, 30.4, -4.9), 'rubber')
+    C('head', 'gog_strap', (-3.9, 30.7, -5.05), (3.9, 31.15, -4.9), 'rubber')
     for sx in (-1, 1):
-        C('head', f'gog_{sx}', (sx * 1.75 - 1.05, 29.5, -5.55), (sx * 1.75 + 1.05, 30.95, -4.85), 'metal', deco=[lens])
-        C('head', f'gog_rim_{sx}', (sx * 1.75 - 0.85, 29.7, -5.7), (sx * 1.75 + 0.85, 30.75, -5.5), 'rubber', deco=[lens_glass])
-    C('head', 'gog_bridge', (-0.7, 29.95, -5.35), (0.7, 30.35, -4.95), 'rubber')
-    C('head', 'h_strap', (-4.75, 24.5, -1.0), (-4.55, 26.8, -0.5), 'strap', mirror=True)
-    C('head', 'h_buckle', (-4.85, 25.25, -1.1), (-4.6, 25.75, -0.4), 'metal', mirror=True)
+        C('head', f'gog_{sx}', (sx * 1.75 - 1.05, 30.25, -5.55), (sx * 1.75 + 1.05, 31.7, -4.85), 'metal', deco=[lens])
+        C('head', f'gog_rim_{sx}', (sx * 1.75 - 0.85, 30.45, -5.7), (sx * 1.75 + 0.85, 31.5, -5.5), 'rubber', deco=[lens_glass])
+    C('head', 'gog_bridge', (-0.7, 30.7, -5.35), (0.7, 31.1, -4.95), 'rubber')
+    C('head', 'h_strap', (-4.62, 25.4, -1.0), (-4.42, 27.7, -0.5), 'strap', mirror=True)
+    C('head', 'h_buckle', (-4.7, 26.1, -1.1), (-4.45, 26.6, -0.4), 'metal', mirror=True)
     # ---- тело
     C('body', 'jacket', (-4.25, 12, -2.25), (4.25, 24, 2.25), 'flora', deco=[placket])
-    C('body', 'collar', (-4.5, 22.5, -2.75), (4.5, 24.25, 2.75), 'shemagh')
+    def col_sh(i, th, y, a): return y, a, a * 0.74
+    s.lathe('body', 'collar', 'flora', [(22.4, 3.5), (23.3, 3.45), (24.05, 3.3), (24.25, 3.05)], center=(0, 0.1), n=3.0, seg=32,
+            shape=col_sh)
     C('body', 'belt', (-4.5, 12.5, -2.5), (4.5, 13.75, 2.5), 'web')
     C('body', 'buckle', (-0.875, 12.375, -2.75), (0.875, 13.875, -2.45), 'metal', deco=[buckle])
     C('body', 'rig', (-4.0, 14.25, -3.0), (4.0, 20.25, -2.2), 'canvas', deco=[stitch(1, 1.2, ('north',))])
