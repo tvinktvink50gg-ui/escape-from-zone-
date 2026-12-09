@@ -211,23 +211,21 @@ def build():
     fc = front_cut(0.6)
     hood_cut = lambda th, y: fc(th, y) and y < 31.7
     # капюшон: в плане скруглённый квадрат, плоская макушка, снизу ложится на плечи и спину
-    hood_rows = [(22.3, 4.95), (23.2, 4.95), (24.2, 4.88), (26.0, 4.82), (28.0, 4.8), (30.0, 4.78), (31.4, 4.7),
+    hood_rows = [(23.9, 4.8), (24.6, 4.86), (26.0, 4.82), (28.0, 4.8), (30.0, 4.78), (31.4, 4.7),
                  (32.5, 4.45), (33.2, 3.95), (33.6, 3.0), (33.82, 1.6), (33.88, 0.0)]
-    def drape(i, th, y, a):
-        back = max(0.0, math.sin(th))                                   # 1 — затылок
-        side = abs(math.cos(th))
-        if i <= 1:
-            return y - 0.9 * back, a + 0.35 * side, a + 0.45 * back
-        return y, a, a
-    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=48, cut=hood_cut, shape=drape,
+    def tuck(i, th, y, a):
+        back = max(0.0, math.sin(th))                                   # низ капюшона сзади уходит к шее
+        k = {0: 0.3, 1: 0.14}.get(i, 0.0) * back
+        return y, a, a * (1 - k)
+    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=48, cut=hood_cut, shape=tuck,
             deco=[hood_folds, cap_light], tags=('noao',), thick=0.6, inner_mat='knit2')
     def neck_sh(i, th, y, a): return y, a, a * 0.8
     s.lathe('head', 'neck', 'knit2', [(22.4, 2.75), (23.4, 2.8), (24.4, 2.95)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
     # ---- куртка
     C('body', 'jacket', (-4.3, 11.0, -2.3), (4.3, 24, 2.3), 'jacket', deco=[zipper, yoke])
-    def col_sh(i, th, y, a): return y, a, a * 0.76
-    s.lathe('body', 'collar', 'jacket', [(22.3, 3.55), (23.4, 3.5), (24.3, 3.35), (24.7, 3.2)], center=(0, 0.1), n=3.0, seg=36,
-            shape=col_sh, cut=front_cut(0.45))
+    def cowl_sh(i, th, y, a): return y, a, a * 0.7
+    s.lathe('body', 'cowl', 'jacket', [(21.9, 4.35), (22.8, 4.75), (23.7, 4.92), (24.6, 4.95)], center=(0, 0.35), n=5.5, seg=48,
+            shape=cowl_sh, cut=front_cut(0.6), deco=[hood_folds, cap_light], tags=('noao',), thick=0.5, inner_mat='knit2')
     C('body', 'waist', (-4.45, 16.3, -2.45), (4.45, 17.4, 2.45), 'jacket', deco=[gathers])
     C('body', 'hem', (-4.45, 10.6, -2.45), (4.45, 11.6, 2.45), 'rib')
     for nm, y0, y1 in (('chest', 18.6, 21.0), ('low', 12.2, 15.6)):
