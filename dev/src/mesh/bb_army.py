@@ -81,7 +81,7 @@ def helmet(ctx):
     P = ctx.P
     col = ctx.fill('helmet') * (0.9 + 0.16 * fbm(P, 0.55, 13))[..., None]
     h = hash3(P, 21)
-    low = P[..., 1] < 29.65 - 1.4 * (P[..., 2] > -3.5)                  # нижняя кромка
+    low = P[..., 1] < 30.6 - 1.4 * (P[..., 2] > -3.5)                  # нижняя кромка
     chip = (h > 0.992) | (low & (h > 0.9))
     col = np.where(chip[..., None], ctx.c('chip'), col)
     col = np.where((low & (h > 0.6) & ~chip)[..., None], col * 0.86, col)
@@ -316,11 +316,11 @@ def build():
     s = B.Suit('army', PAL)
     C = s.cube
     # ---- голова
-    C('head', 'balaclava', (-4.25, 27.4, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes], r=0.8)
-    C('head', 'jaw', (-3.6, 24.5, -3.9), (3.6, 27.55, 3.6), 'knit', r=1.0)
+    C('head', 'balaclava', (-4.25, 27.6, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes], r=0.2)
+    C('head', 'jaw', (-3.95, 24.5, -4.05), (3.95, 27.65, 3.95), 'knit', r=0.5)
     # шемаг облегает низ лица и сходится к шее
-    s.lathe('head', 'shemagh', 'shemagh', [(24.3, 2.95), (24.7, 3.6), (25.3, 4.0), (26.2, 4.18), (27.0, 4.3), (27.6, 4.36)],
-            center=(0, 0.0), n=4.5, seg=40)
+    s.lathe('head', 'shemagh', 'shemagh', [(24.3, 3.55), (24.65, 4.0), (25.2, 4.25), (26.2, 4.33), (27.0, 4.38), (27.65, 4.4)],
+            center=(0, 0.0), n=7, seg=48)
     C('head', 'nose', (-1.0, 26.3, -4.55), (1.0, 27.5, -4.1), 'shemagh', r=0.35)
     def neck_sh(i, th, y, a): return y, a, a * 0.8
     s.lathe('head', 'neck', 'shemagh', [(22.6, 2.75), (23.5, 2.8), (24.5, 3.0)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
@@ -330,17 +330,17 @@ def build():
         drop = {0: 1.55, 1: 1.2}.get(i, 0.0) * (1 - front)
         flare = {0: 0.2, 1: 0.08}.get(i, 0.0) * front
         return y - drop, a + flare, a + flare
-    s.lathe('head', 'helmet', 'helmet', [(29.05, 5.4), (29.4, 5.2), (29.8, 4.95), (30.75, 4.95), (31.75, 4.95), (32.65, 4.85),
-                                         (33.45, 4.55), (34.1, 4.0), (34.55, 3.2), (34.85, 2.1), (34.97, 0.9), (35.0, 0.0)],
-            center=(0, 0.2), n=3.2, seg=36, shape=ssh68)
-    s.lathe('head', 'h_band', 'rubber', [(30.9, 5.03), (31.5, 5.03)], center=(0, 0.2), n=3.2, seg=36)
+    s.lathe('head', 'helmet', 'helmet', [(30.0, 5.35), (30.35, 5.15), (30.75, 4.95), (31.6, 4.95), (32.4, 4.9), (33.1, 4.7),
+                                         (33.8, 4.3), (34.35, 3.6), (34.8, 2.6), (35.05, 1.4), (35.15, 0.4), (35.17, 0.0)],
+            center=(0, 0.0), n=5, seg=40, shape=ssh68)
+    s.lathe('head', 'h_band', 'rubber', [(31.7, 5.03), (32.3, 4.99)], center=(0, 0.0), n=5, seg=40)
     # очки-«консервы» на каске
-    C('head', 'gog_strap', (-3.9, 30.7, -5.05), (3.9, 31.15, -4.9), 'rubber')
+    C('head', 'gog_strap', (-3.9, 31.75, -5.1), (3.9, 32.2, -4.95), 'rubber')
     for sx in (-1, 1):
-        C('head', f'gog_{sx}', (sx * 1.75 - 1.05, 30.25, -5.55), (sx * 1.75 + 1.05, 31.7, -4.85), 'metal', deco=[lens])
-        C('head', f'gog_rim_{sx}', (sx * 1.75 - 0.85, 30.45, -5.7), (sx * 1.75 + 0.85, 31.5, -5.5), 'rubber', deco=[lens_glass])
-    C('head', 'gog_bridge', (-0.7, 30.7, -5.35), (0.7, 31.1, -4.95), 'rubber')
-    C('head', 'h_strap', (-4.62, 25.4, -1.0), (-4.42, 27.7, -0.5), 'strap', mirror=True)
+        C('head', f'gog_{sx}', (sx * 1.75 - 1.05, 31.3, -5.6), (sx * 1.75 + 1.05, 32.75, -4.9), 'metal', deco=[lens])
+        C('head', f'gog_rim_{sx}', (sx * 1.75 - 0.85, 31.5, -5.75), (sx * 1.75 + 0.85, 32.55, -5.55), 'rubber', deco=[lens_glass])
+    C('head', 'gog_bridge', (-0.7, 31.75, -5.4), (0.7, 32.15, -5.0), 'rubber')
+    C('head', 'h_strap', (-4.62, 25.4, -1.0), (-4.42, 28.7, -0.5), 'strap', mirror=True)
     C('head', 'h_buckle', (-4.7, 26.1, -1.1), (-4.45, 26.6, -0.4), 'metal', mirror=True)
     # ---- тело
     C('body', 'jacket', (-4.25, 12, -2.25), (4.25, 24, 2.25), 'flora', deco=[placket])
