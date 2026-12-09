@@ -52,7 +52,7 @@ class Face:
 
 class Element:
     def __init__(self, kind, bone, name, mat, lo=None, hi=None, rot=(0, 0, 0), origin=None, deco=None,
-                 skip=(), axis=0, sides=12, radius=1.0, x0=0, x1=0, center=None, tags=()):
+                 skip=(), axis=0, sides=12, radius=1.0, x0=0, x1=0, center=None, tags=(), r=None):
         self.kind, self.bone, self.name, self.mat = kind, bone, name, mat
         self.lo, self.hi = (np.array(lo, float) if lo is not None else None), (np.array(hi, float) if hi is not None else None)
         self.rot = tuple(float(r) for r in rot)
@@ -64,8 +64,15 @@ class Element:
         self.center = np.array(center, float) if center is not None else None
         self.tags = set(tags)
         self.faces = []
+        if r is None and lo is not None:          # фаска по умолчанию: заметная на крупных деталях, нет на мелочи
+            m = float(np.min(self.hi - self.lo))
+            r = 0.0 if m < 0.9 else min(0.45, 0.2 * m)
+        self.r = r or 0.0
 
     # --- геометрия
+    def _bevel(self, tr):
+        _bevel_faces(self, tr)
+
     def R(self):
         return rotm(self.rot)
 
@@ -73,7 +80,9 @@ class Element:
         R, o = self.R(), self.origin
         tr = lambda p: (np.asarray(p) - o) @ R.T + o
         self.faces = []
-        if self.kind == 'cube':
+        if self.kind == 'cube' and self.r > 0:
+            self._bevel(tr)
+        elif self.kind == 'cube':
             lo, hi = self.lo, self.hi
             for nm, (ax, sg, ua, ud, va, vd) in FACES.items():
                 if nm in self.skip: continue
@@ -105,6 +114,52 @@ class Element:
         return self
 
 
+def _bevel_faces(el, tr):
+    """Куб с фаской r: 6 граней (уменьшенных на r по краям), 12 фасок по рёбрам, 8 треугольников в углах."""
+    lo, hi, r = el.lo, el.hi, el.r
+    R = el.R()
+    def P(p): return tr(np.array(p, float))
+    def ext(ax, sg): return hi[ax] if sg > 0 else lo[ax]
+    for nm, (ax, sg, ua, ud, va, vd) in FACES.items():
+        if nm in el.skip: continue
+        def corner(us, vs):
+            p = np.zeros(3); p[ax] = ext(ax, sg)
+            a0, a1 = (lo[ua] + r, hi[ua] - r) if ud > 0 else (hi[ua] - r, lo[ua] + r)
+            b0, b1 = (hi[va] - r, lo[va] + r) if vd < 0 else (lo[va] + r, hi[va] - r)
+            p[ua] = a0 if us == 0 else a1; p[va] = b0 if vs == 0 else b1
+            return P(p)
+        cs = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)]
+        n = np.zeros(3); n[ax] = sg
+        w = max(1, int(round(abs(hi[ua] - lo[ua] - 2 * r) * PX))); h = max(1, int(round(abs(hi[va] - lo[va] - 2 * r) * PX)))
+        el.faces.append(Face(el, nm, cs, n @ R.T, w, h))
+    k = 0
+    for a in range(3):
+        for b in range(a + 1, 3):
+            c = 3 - a - b
+            for sa in (-1, 1):
+                for sb in (-1, 1):
+                    def pt(tc, on_a):
+                        p = np.zeros(3)
+                        p[a] = ext(a, sa) if on_a else ext(a, sa) - sa * r
+                        p[b] = ext(b, sb) - sb * r if on_a else ext(b, sb)
+                        p[c] = tc
+                        return P(p)
+                    c0, c1 = lo[c] + r, hi[c] - r
+                    cs = [pt(c0, True), pt(c0, False), pt(c1, False), pt(c1, True)]
+                    n = np.zeros(3); n[a] = sa; n[b] = sb; n /= np.linalg.norm(n)
+                    w = max(1, int(round(r * 1.414 * PX))); h = max(1, int(round((c1 - c0) * PX)))
+                    el.faces.append(Face(el, f'ch{k}', cs, n @ R.T, w, h)); k += 1
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                e = np.array([ext(0, sx), ext(1, sy), ext(2, sz)]); s3 = np.array([sx, sy, sz])
+                p0 = e - s3 * r * np.array([0, 1, 1]); p1 = e - s3 * r * np.array([1, 0, 1]); p2 = e - s3 * r * np.array([1, 1, 0])
+                n = s3 / np.linalg.norm(s3)
+                w = max(1, int(round(r * 1.414 * PX)))
+                f = Face(el, f'co{k}', [P(p0), P(p1), P(p2), P(p2)], n @ R.T, w, w); f.tri = True
+                el.faces.append(f); k += 1
+
+
 class Suit:
     def __init__(self, name, pal):
         self.name, self.pal, self.els = name, pal, []
@@ -122,7 +177,7 @@ class Suit:
 
     def _mir(self, e):
         f = Element(e.kind, MIRROR[e.bone], e.name + '_l', e.mat, deco=e.deco, sides=e.sides, radius=e.radius,
-                    tags=e.tags | {'mirrored'})
+                    tags=e.tags | {'mirrored'}, r=e.r)
         if e.kind == 'cube':
             f.lo = np.array([-e.hi[0], e.lo[1], e.lo[2]]); f.hi = np.array([-e.lo[0], e.hi[1], e.hi[2]])
             f.skip = {({'east': 'west', 'west': 'east'}.get(s, s)) for s in e.skip}
@@ -140,8 +195,12 @@ class Suit:
         for e in self.els:
             others = [o for o in self.els if o is not e and o.bone == e.bone and o.kind == 'cube' and 'thin' not in o.tags]
             for f in e.faces:
-                pts = [f.c[k] - f.n * 0.01 + (f.c.mean(0) - f.c[k]) * 0.02 for k in range(4)] + [f.c.mean(0) + f.n * 0.02]
-                hidden = all(any(_inside(o, p, 0.0) for o in others) for p in pts)
+                g = np.linspace(0.03, 0.97, 7)
+                U, V = np.meshgrid(g, g)
+                pts = f.world(U, V).reshape(-1, 3) + f.n * 0.02
+                cov = np.zeros(len(pts), bool)
+                for o in others: cov |= inside_many(o, pts)
+                hidden = bool(cov.all())
                 if hidden: f.hidden = True; continue
                 f.hidden = False; faces.append(f)
         faces.sort(key=lambda f: -(f.h * 1000 + f.w))
@@ -194,7 +253,7 @@ class Suit:
         for e in self.els:
             eu = str(uuid.uuid4()); children[e.bone].append(eu)
             fmap = {f.name: f for f in e.faces if not f.hidden}
-            if e.kind == 'cube':
+            if e.kind == 'cube' and e.r == 0:
                 faces = {}
                 for nm in FACES:
                     f = fmap.get(nm)
@@ -213,13 +272,16 @@ class Suit:
                 # вершины без поворота элемента, относительно origin; Blockbench повернёт сам
                 for k, f in enumerate(e.faces):
                     if f.hidden: continue
+                    nv = 3 if getattr(f, 'tri', False) else 4
                     keys = []
-                    for j in range(4):
+                    for j in range(nv):
                         p = (f.c[j] - o) @ R
                         kk = f'v{k}_{j}'; verts[kk] = [round(float(t), 5) for t in p]; keys.append(kk)
                     x0, y0 = f.rect
                     uvs = [(x0, y0), (x0 + f.w, y0), (x0 + f.w, y0 + f.h), (x0, y0 + f.h)]
-                    faces[f'f{k}'] = {'vertices': keys, 'uv': {keys[j]: list(uvs[j]) for j in range(4)}, 'texture': 0}
+                    uvm = {keys[j]: list(uvs[j]) for j in range(nv)}
+                    if np.dot(np.cross(f.c[1] - f.c[0], f.c[2] - f.c[0]), f.n) < 0: keys = keys[::-1]
+                    faces[f'f{k}'] = {'vertices': keys, 'uv': uvm, 'texture': 0}
                 elements.append({'name': e.name, 'color': BONES.index(e.bone), 'origin': o.tolist(), 'rotation': list(e.rot),
                                  'export': True, 'visibility': True, 'locked': False, 'render_order': 'default',
                                  'allow_mirror_modeling': True, 'vertices': verts, 'faces': faces, 'type': 'mesh', 'uuid': eu})
