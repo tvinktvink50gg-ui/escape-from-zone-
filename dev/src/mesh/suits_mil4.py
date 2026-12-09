@@ -1,0 +1,109 @@
+"""Военные костюмы мода stalsuits (military_1..4) в стиле обновлённого «Военного разведчика».
+Сборка: python3 suits_mil4.py <папка>  →  meshes/<id>.bin (STM2), suit/<id>.png, item/<id>.png, preview.png"""
+import os, sys, struct, numpy as np
+from PIL import Image
+from lp import Builder
+import bake
+from suits_mil import (pal, body, carrier, balaclava, helmet, visor, headset, radio, gp5, m40, backpack, goggles,
+                       CAMO_EMR, CAMO_DARK)
+
+CAMO_BLUE = ['#3d4655', '#2f3643', '#4b5465', '#252a34']        # городская «синяя цифра», приглушённая
+CAMO_DIGI = ['#56604a', '#3e4636', '#6b7159', '#2d3328']        # «цифра» посветлее
+
+
+def pads(b, mat='plate', shoulder=True, thigh=False, collar=False, groin=False):
+    if shoulder:                                                                                     # наплечники
+        b.box('right_arm', (-8.65, 20.2, -2.65), (-3.55, 24.5, 2.65), 0.8, mat, mirror=True, soft=True)
+        b.box('right_arm', (-8.75, 19.6, -2.5), (-3.9, 20.3, 2.5), 0.3, 'strap', mirror=True, soft=True)
+    if thigh:
+        b.box('right_leg', (-4.45, 8.2, -2.6), (0.45, 11.8, 2.6), 0.6, mat, mirror=True, soft=True)
+    if collar:
+        b.box('body', (-3.9, 22.2, -3.4), (3.9, 25.0, 3.4), 1.0, mat, soft=True)
+    if groin:
+        b.box('body', (-2.3, 9.4, -3.05), (2.3, 12.2, -2.35), 0.5, mat, soft=True)
+
+
+def military_1():
+    """Охрана (синяя): городской камуфляж, каска, противогаз М40, лёгкий плитник, рация на плече."""
+    b = Builder(pal(camo=CAMO_BLUE, helmet='#3a4250', fabric='#363c47', strap='#2c313a', plate='#3b4250', leather='#2f2d2b'))
+    m40(b); helmet(b, low=28.4); headset(b)
+    body(b); carrier(b, pouches=3); radio(b)
+    return b
+
+
+def military_2():
+    """Бронекостюм военного (синий): тяжёлый плитник, ГП-5, наплечники, набедренники, высокий ворот."""
+    b = Builder(pal(camo=CAMO_BLUE, helmet='#363e4b', fabric='#333944', strap='#2a2f38', plate='#384050', leather='#2f2d2b'))
+    gp5(b); helmet(b, low=28.8)
+    body(b, elbow=True); carrier(b, heavy=True, mat='plate'); pads(b, thigh=True, collar=True)
+    return b
+
+
+def military_3():
+    """Бронекостюм военного: зелёная цифра, тяжёлый плитник с подсумками, М40 и поднятое забрало, наплечники и паховая защита."""
+    b = Builder(pal(camo=CAMO_EMR, helmet='#55604a', plate='#4a5340'))
+    m40(b); helmet(b, low=27.8); visor(b, up=True)
+    body(b, elbow=True); carrier(b, heavy=True); pads(b, groin=True)
+    return b
+
+
+def military_4():
+    """Броня военного (цифра): светлая цифра, ГП-5, тяжёлый плитник, наплечники, вещмешок."""
+    b = Builder(pal(camo=CAMO_DIGI, helmet='#5a6450', plate='#4f5845', fabric='#4b5341'))
+    gp5(b); helmet(b, low=28.8)
+    body(b, elbow=True); carrier(b, heavy=True, pouches=4); pads(b, thigh=True); backpack(b, 'pack')
+    return b
+
+
+SUITS = dict(military_1=military_1, military_2=military_2, military_3=military_3, military_4=military_4)
+
+BONES = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg']
+PIV = {'head': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
+
+
+def export_stm2(prims, path):
+    """Формат stalsuits: STM2, куски по костям, четырёхугольники; координаты — модельные (Y вниз) от шарнира кости, /16."""
+    chunks = []
+    for bone in BONES:
+        buf = bytearray(); n = 0; px, py, pz = PIV[bone]
+        for p in prims:
+            if p.bone != bone: continue
+            X = (p.V[:, 0] - px) / 16; Y = ((24 - p.V[:, 1]) - py) / 16; Z = (p.V[:, 2] - pz) / 16
+            N = np.stack([p.N[:, 0], -p.N[:, 1], p.N[:, 2]], 1)
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)
+            UV = p.atlas_uv
+            for q in p.Q:
+                for i in q:
+                    i = int(i); buf += struct.pack('>8f', X[i], Y[i], Z[i], N[i, 0], N[i, 1], N[i, 2], UV[i, 0], UV[i, 1])
+                n += 4
+        if n: chunks.append((BONES.index(bone), n, buf))
+    with open(path, 'wb') as f:
+        f.write(struct.pack('>ii', 0x53544D32, len(chunks)))
+        for bi, n, buf in chunks: f.write(struct.pack('>bbi', bi, 0, n)); f.write(buf)
+
+
+def icon(prims, tex, path):
+    import render2
+    im = render2.render(prims, tex, yaw=-30, size=(260, 380), scale=8.5, bg=(0, 0, 0))
+    a = np.asarray(im).astype(int); m = a.sum(-1) > 6
+    ys, xs = np.where(m); im = im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); m = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    sc = 32 / max(im.size); sz = (max(1, round(im.size[0] * sc)), max(1, round(im.size[1] * sc)))
+    rgba = im.convert('RGBA'); rgba.putalpha(Image.fromarray((m * 255).astype(np.uint8)))
+    rgba = rgba.resize(sz, Image.LANCZOS); out = Image.new('RGBA', (32, 32)); out.paste(rgba, ((32 - sz[0]) // 2, (32 - sz[1]) // 2)); out.save(path)
+
+
+if __name__ == '__main__':
+    out = sys.argv[1]; names = sys.argv[2:] or list(SUITS)
+    for d in ('meshes', 'suit', 'item'): os.makedirs(f'{out}/{d}', exist_ok=True)
+    import render2
+    tiles = []
+    for n in names:
+        b = SUITS[n](); prims = b.finish(); tex, _ = bake.bake(prims, b.pal)
+        Image.fromarray(tex).save(f'{out}/suit/{n}.png'); export_stm2(prims, f'{out}/meshes/{n}.bin'); icon(prims, tex, f'{out}/item/{n}.png')
+        row = Image.new('RGB', (4 * 300, 440))
+        for k, yaw in enumerate((0, -35, 90, 180)):
+            row.paste(render2.render(prims, tex, yaw=yaw, size=(300, 440), scale=10), (k * 300, 0))
+        tiles.append(row); print('ok', n, tex.shape)
+    sheet = Image.new('RGB', (1200, 440 * len(tiles)))
+    for i, t in enumerate(tiles): sheet.paste(t, (0, 440 * i))
+    sheet.save(f'{out}/preview.png')
