@@ -113,9 +113,9 @@ public final class PdaClient {
         boolean live = Pda3D.ready();
         ps.pushPose();
         // как двуручная карта, но в руках КПК поднят к лицу: при чтении наклон почти нулевой
-        float tilt = live ? 0.12f : 0.35f;
-        ps.translate(0.0F, 0.04F + equip * -1.2F + tilt * -0.5F, -0.72F);
-        ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f));
+        float tilt = live ? 0.0f : 0.35f;
+        ps.translate(0.0F, (live ? -0.06F : 0.04F) + equip * -1.2F + tilt * -0.5F, -0.72F);
+        ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 6f : 0f)));   // при чтении экран повёрнут прямо к лицу
         if (!pl.isInvisible()) {
             ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
             arm(ps, buf, light, pl, HumanoidArm.RIGHT); arm(ps, buf, light, pl, HumanoidArm.LEFT);
@@ -128,7 +128,7 @@ public final class PdaClient {
             ps.translate(0, 0.0, 0.08);
             ps.scale(big, big, big);
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
-            body(ps, buf, light, hw, hh);
+            body(ps, buf, light, hw * 0.9f, hh * 0.88f);              // корпус спрятан за рамкой — без тёмной каймы по краям
             Pda3D.screen(ps, buf, hw, hh, st == St.OPEN);
         } else device(ps, buf, light);
         ps.popPose();
