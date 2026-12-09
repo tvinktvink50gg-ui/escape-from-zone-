@@ -4,6 +4,7 @@ import os, sys, struct, numpy as np
 from PIL import Image
 from lp import Builder
 import bake
+from suits_zone import wrist
 from suits_mil import (pal, body, carrier, balaclava, helmet, visor, headset, radio, gp5, m40, backpack, goggles,
                        CAMO_EMR, CAMO_DARK)
 
@@ -27,7 +28,7 @@ def military_1():
     """Охрана (синяя): городской камуфляж, каска, противогаз М40, лёгкий плитник, рация на плече."""
     b = Builder(pal(camo=CAMO_BLUE, helmet='#3a4250', fabric='#363c47', strap='#2c313a', plate='#3b4250', leather='#2f2d2b'))
     balaclava(b, eyes=False); m40(b); helmet(b, low=28.4); headset(b)
-    body(b); carrier(b, pouches=3); radio(b)
+    body(b); wrist(b); carrier(b, pouches=3); radio(b)
     return b
 
 
@@ -35,7 +36,7 @@ def military_2():
     """Бронекостюм военного (синий): тяжёлый плитник, ГП-5, наплечники, набедренники, высокий ворот."""
     b = Builder(pal(camo=CAMO_BLUE, helmet='#363e4b', fabric='#333944', strap='#2a2f38', plate='#384050', leather='#2f2d2b'))
     balaclava(b, eyes=False); gp5(b); helmet(b, low=28.8)
-    body(b, elbow=True); carrier(b, heavy=True, mat='plate'); pads(b, thigh=True, collar=True)
+    body(b, elbow=True); wrist(b); carrier(b, heavy=True, mat='plate'); pads(b, thigh=True, collar=True)
     return b
 
 
@@ -43,7 +44,7 @@ def military_3():
     """Бронекостюм военного: зелёная цифра, тяжёлый плитник с подсумками, М40 и поднятое забрало, наплечники и паховая защита."""
     b = Builder(pal(camo=CAMO_EMR, helmet='#55604a', plate='#4a5340'))
     balaclava(b, eyes=False); m40(b); helmet(b, low=27.8); visor(b, up=True)
-    body(b, elbow=True); carrier(b, heavy=True); pads(b, groin=True)
+    body(b, elbow=True); wrist(b); carrier(b, heavy=True); pads(b, groin=True)
     return b
 
 
@@ -51,7 +52,7 @@ def military_4():
     """Броня военного (цифра): светлая цифра, ГП-5, тяжёлый плитник, наплечники, вещмешок."""
     b = Builder(pal(camo=CAMO_DIGI, helmet='#5a6450', plate='#4f5845', fabric='#4b5341'))
     balaclava(b, eyes=False); gp5(b); helmet(b, low=28.8)
-    body(b, elbow=True); carrier(b, heavy=True, pouches=4); pads(b, thigh=True); backpack(b, 'pack')
+    body(b, elbow=True); wrist(b); carrier(b, heavy=True, pouches=4); pads(b, thigh=True); backpack(b, 'pack')
     return b
 
 

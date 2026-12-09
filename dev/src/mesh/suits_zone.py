@@ -41,6 +41,15 @@ def coat(b, mat='coat', collar=True, belt=True, hoodie=False):
         b.cyl('body', (0.0, y, -2.55), (0.0, y, -2.8), 0.3, 'dark', seg=8)
 
 
+def wrist(b, cuff=True, sleeve='camo', glove='rubber'):
+    """Стык рукава и перчатки без щели: подкладка внутри, перчатка-краги заходит под рукав, сверху манжета на липучке."""
+    b.box('right_arm', (-7.8, 12.2, -1.8), (-4.2, 14.6, 1.8), 0.3, glove, mirror=True)                 # подкладка — сквозь стык не видно пустоты
+    b.box('right_arm', (-8.06, 12.4, -2.08), (-3.94, 13.9, 2.08), 0.55, glove, mirror=True, soft=True)  # краги перчатки
+    if cuff:
+        b.box('right_arm', (-8.2, 13.0, -2.2), (-3.8, 14.5, 2.2), 0.5, sleeve, mirror=True, soft=True)   # манжета
+        b.box('right_arm', (-8.26, 13.35, -0.7), (-7.95, 14.15, 0.7), 0.12, 'strap', mirror=True)       # липучка снаружи
+
+
 def stripes(b, mat='white'):
     """Лампасы спортивного костюма."""
     for bone, x0, x1, y0, y1 in (('right_arm', -8.15, -7.85, 13.6, 24.0), ('right_leg', -4.25, -3.95, 3.6, 12.0)):
@@ -98,6 +107,8 @@ def hazmat(b, bubble='glass2'):
     b.box('body', (-4.4, 11.0, -2.5), (4.4, 24.2, 2.5), 1.3, 'suit', soft=True)
     b.box('right_arm', (-8.2, 13.4, -2.2), (-3.8, 24.2, 2.2), 1.1, 'suit', mirror=True, soft=True)
     b.box('right_arm', (-8.25, 10.9, -2.25), (-3.75, 13.6, 2.25), 0.9, 'rubber', mirror=True, soft=True)
+    b.box('right_arm', (-7.8, 12.6, -1.8), (-4.2, 14.4, 1.8), 0.3, 'rubber', mirror=True)
+    b.box('right_arm', (-8.3, 13.0, -2.3), (-3.7, 14.2, 2.3), 0.45, 'rubber', mirror=True, soft=True)   # гермоманжета
     b.box('right_leg', (-4.25, 3.4, -2.3), (0.25, 12.2, 2.3), 1.1, 'suit', mirror=True, soft=True)
     b.box('right_leg', (-4.35, 0.0, -3.0), (0.35, 4.6, 2.4), 0.9, 'rubber', mirror=True, soft=True)
     b.box('body', (-4.7, 11.8, -2.95), (4.7, 12.8, 2.95), 0.35, 'strap')
@@ -138,6 +149,7 @@ def mask(b, kind):
 def make(p, parts):
     b = Builder(pal(**p))
     balaclava(b, eyes=False)
+    coated = any(x.startswith('coat') for x in parts)
     for x in parts:
         k, *a = x.split(':')
         if k == 'gp5' or k == 'm40' or k == 'resp': mask(b, k)
@@ -145,9 +157,10 @@ def make(p, parts):
         elif k == 'helmet': helmet(b, low=float(a[0]) if a else 28.4)
         elif k == 'visor': visor(b, up=bool(a))
         elif k == 'headset': headset(b)
-        elif k == 'body': body(b, elbow='elbow' in a, knee='noknee' not in a, gloves=a[0] if a and a[0] not in ('elbow', 'noknee') else 'rubber')
+        elif k == 'body':
+            body(b, elbow='elbow' in a, knee='noknee' not in a); wrist(b, cuff=not coated)
         elif k == 'coat': coat(b, hoodie='hoodie' in a, belt='nobelt' not in a)
-        elif k == 'legs': body(b, knee=False)                                                           # штаны/рукава под плащом
+        elif k == 'legs': body(b, knee=False); wrist(b, cuff=False)                                     # штаны/рукава под плащом
         elif k == 'carrier': carrier(b, heavy='heavy' in a, mat='plate' if 'plate' in a else 'fabric', pouches=3 if 'p3' in a else 4, light=False)
         elif k == 'rig': chestrig(b)
         elif k == 'pouches': pouches(b)
