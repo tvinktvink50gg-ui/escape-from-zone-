@@ -27,6 +27,47 @@ public final class Pda3D {
     private Pda3D() {}
 
     static final ResourceLocation TEX = new ResourceLocation("stalpda", "screen");
+    static final ResourceLocation MASK = new ResourceLocation("stalpda", "textures/frame_mask.png");
+    /** Картинка КПК campchat: размер и непрозрачная часть (по ней ищем рамку на экране), окно экрана и кнопка питания. */
+    static final int TW = 1920, TH = 1200, OX0 = 57, OY0 = 36, OX1 = 1919, OY1 = 1199;
+    static final int WX0 = 188, WY0 = 185, WX1 = 1772, WY1 = 996;
+    static final int PX0 = 1298, PY0 = 1033, PX1 = 1396, PY1 = 1103;
+
+    /** Где картинка КПК целиком на экране игрока (пиксели окна): x, y, ширина, высота. */
+    static float[] texRect() {
+        float s = (float) bw / (OX1 - OX0 + 1);
+        return new float[]{bx - OX0 * s, by - OY0 * s, TW * s, TH * s};
+    }
+
+    /** Точка картинки КПК (пиксели картинки) → координаты устройства (полуширина hw, полувысота hh). */
+    static float dx(float tx, float hw) { return -hw + 2 * hw * (tx - OX0) / (OX1 - OX0 + 1); }
+    static float dy(float ty, float hh) { return -hh + 2 * hh * (ty - OY0) / (OY1 - OY0 + 1); }
+
+    /** Попал ли клик (координаты интерфейса) в кнопку питания. */
+    static boolean onPower(double gx, double gy) {
+        if (!ready()) return false;
+        double sc = Minecraft.getInstance().getWindow().getGuiScale();
+        double u = (gx * sc - bx) / bw, v = (gy * sc - by) / bh;
+        double tx = OX0 + u * (OX1 - OX0 + 1), ty = OY0 + v * (OY1 - OY0 + 1);
+        return tx >= PX0 && tx <= PX1 && ty >= PY0 && ty <= PY1;
+    }
+
+    /** Погасший экран: чёрное поверх окна, alpha 0..1. */
+    static void dark(PoseStack ps, MultiBufferSource buf, float hw, float hh, float alpha) {
+        if (alpha <= 0 || !ready()) return;
+        VertexConsumer vc = buf.getBuffer(RenderType.text(TEX));
+        Matrix4f m = ps.last().pose(); int a = (int) (Math.min(1, alpha) * 255), full = 0xF000F0;
+        float x0 = dx(WX0, hw), x1 = dx(WX1, hw), y0 = dy(WY0, hh), y1 = dy(WY1, hh), z = -0.003f;
+        float uu = (float) (bx + bw * 0.5) / fbo.width, vv = 1f - (float) (by + bh * 0.5) / fbo.height;   // любой непрозрачный пиксель
+        vc.vertex(m, x0, y1, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x1, y1, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x1, y0, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x0, y0, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x0, y0, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x1, y0, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x1, y1, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+        vc.vertex(m, x0, y1, z).color(0, 0, 0, a).uv(uu, vv).uv2(full).endVertex();
+    }
     static RenderTarget fbo;
     static int frames;
     /** Область интерфейса с непрозрачной рамкой КПК, в пикселях окна (y сверху вниз). */
@@ -88,6 +129,14 @@ public final class Pda3D {
             int mx = (int) m[0], my = (int) m[1];
             GuiGraphics g = new NoDim(mc, w, h);
             s.render(g, mx, my, partial);
+            if (bw > 0) {                                                     // рамка поверх: содержимое не вылезает за экран КПК
+                double sc = win.getGuiScale(); float[] r = texRect();
+                RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
+                g.pose().pushPose(); g.pose().translate(0, 0, 300);
+                g.blit(MASK, (int) Math.round(r[0] / sc), (int) Math.round(r[1] / sc), (int) Math.round(r[2] / sc), (int) Math.round(r[3] / sc),
+                        0f, 0f, TW, TH, TW, TH);
+                g.pose().popPose();
+            }
             if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
                 g.pose().pushPose(); g.pose().translate(0, 0, 400);
                 for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
@@ -243,6 +292,7 @@ public final class Pda3D {
         e.setCanceled(true);
         if (!input()) return;
         double[] m = mapGui(e.getMouseX(), e.getMouseY());
+        if (e.getButton() == 0 && onPower(m[0], m[1])) { PdaClient.powerOff(); return; }
         e.getScreen().mouseClicked(m[0], m[1], e.getButton());
     }
 

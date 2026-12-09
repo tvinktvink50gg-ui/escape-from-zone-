@@ -30,9 +30,10 @@ import org.joml.Matrix4f;
 public final class PdaClient {
     static final String SCREEN = "com.kltyton.campchat.client.gui.CampChatScreen";
     static final ResourceLocation TEX = new ResourceLocation("stalpda", "textures/pda.png");
-    static final float DRAW = 0.45f, HOLSTER = 0.35f;     // секунды
+    static final float DRAW = 0.45f, HOLSTER = 0.35f, POWER_T = 0.5f;     // секунды
+    static boolean off;            // экран погашен кнопкой — убираем с чёрным экраном
 
-    enum St { IDLE, DRAWING, OPEN, HOLSTERING }
+    enum St { IDLE, DRAWING, OPEN, POWER, HOLSTERING }
     static St st = St.IDLE;
     static long t0;                // начало текущей фазы, мс
 
@@ -53,9 +54,19 @@ public final class PdaClient {
     }
 
     /** Сообщить серверу, что КПК достали/убрали (если на сервере есть мод). */
-    static void send(boolean open) {
+    static void send(boolean open) { send(open ? 1 : 0); }
+
+    static void send(int kind) {
         var c = Minecraft.getInstance().getConnection();
-        if (c != null && StalPda.CH.isRemotePresent(c.getConnection())) StalPda.CH.sendToServer(new StalPda.Open(open));
+        if (c != null && StalPda.CH.isRemotePresent(c.getConnection())) StalPda.CH.sendToServer(new StalPda.Open((byte) kind));
+    }
+
+    /** Кнопка питания: палец жмёт кнопку, экран гаснет, КПК убирается. */
+    static void powerOff() {
+        if (st != St.OPEN) return;
+        st = St.POWER; t0 = System.currentTimeMillis(); off = true; send(2);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.6f);
     }
 
     static boolean isPda(Screen s) { return s != null && s.getClass().getName().equals(SCREEN); }
@@ -66,13 +77,13 @@ public final class PdaClient {
         if (isPda(mc.screen)) return;                              // переход внутри КПК
         if (mc.player == null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON) { st = St.OPEN; send(true); return; }
         // экран открывается сразу, но рисуется на КПК в руках, который как раз поднимается
-        st = St.DRAWING; t0 = System.currentTimeMillis(); send(true);
+        st = St.DRAWING; t0 = System.currentTimeMillis(); off = false; send(true);
         mc.player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.5f, 1.3f);
     }
 
     static void closing(ScreenEvent.Closing e) {
         if (!isPda(e.getScreen()) || st == St.IDLE || st == St.HOLSTERING) return;
-        float p = shown();
+        float p = st == St.POWER ? 1 : shown();
         st = St.HOLSTERING; t0 = System.currentTimeMillis() - (long) ((1 - p) * HOLSTER * 1000); send(false);
         Pda3D.closed();
         Minecraft mc = Minecraft.getInstance();
@@ -82,12 +93,13 @@ public final class PdaClient {
     static void tick(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && (st == St.DRAWING || st == St.OPEN)) Pda3D.frame(e.renderTickTime);
+        if (mc.player != null && (st == St.DRAWING || st == St.OPEN || st == St.POWER)) Pda3D.frame(e.renderTickTime);
         if (mc.player == null) { st = St.IDLE; return; }
         float t = (System.currentTimeMillis() - t0) / 1000f;
         if (st == St.DRAWING && t >= DRAW) st = St.OPEN;
+        else if (st == St.POWER && t >= POWER_T) { mc.setScreen(null); }
         else if (st == St.HOLSTERING && t >= HOLSTER) st = St.IDLE;
-        if ((st == St.OPEN || st == St.DRAWING) && !isPda(mc.screen)) { st = St.IDLE; send(false); Pda3D.closed(); }
+        if ((st == St.OPEN || st == St.DRAWING || st == St.POWER) && !isPda(mc.screen)) { st = St.IDLE; send(false); Pda3D.closed(); }
     }
 
     /** 0 — убран, 1 — в руках перед собой. */
@@ -96,7 +108,7 @@ public final class PdaClient {
         float p = switch (st) {
             case DRAWING -> Mth.clamp(t / DRAW, 0, 1);
             case HOLSTERING -> 1 - Mth.clamp(t / HOLSTER, 0, 1);
-            case OPEN -> 1;
+            case OPEN, POWER -> 1;
             default -> 0;
         };
         return p * p * (3 - 2 * p);
@@ -117,20 +129,46 @@ public final class PdaClient {
         float tilt = live ? 0.0f : 0.35f;
         ps.translate(0.0F, (live ? -0.06F : 0.04F) + equip * -1.2F + tilt * -0.5F, -0.72F);
         ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 2f : 0f)));   // при чтении экран повёрнут прямо к лицу
+        float press = st == St.POWER ? Mth.clamp((System.currentTimeMillis() - t0) / 1000f / 0.3f, 0, 1) : 0;
         if (!pl.isInvisible()) {
             ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
-            arm(ps, buf, light, pl, HumanoidArm.RIGHT); arm(ps, buf, light, pl, HumanoidArm.LEFT);
+            if (press <= 0 || press >= 1) arm(ps, buf, light, pl, HumanoidArm.RIGHT);
+            arm(ps, buf, light, pl, HumanoidArm.LEFT);
             ps.popPose();
         }
         ps.scale(2.0F, 2.0F, 2.0F);
         ps.mulPose(Axis.YP.rotationDegrees(180.0F)); ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
         if (live) {
-            float big = 1.8f;                                        // экран крупнее — его читают
+            float big = 2.1f;                                        // экран крупнее — его читают
             ps.translate(0, 0.0, 0.08);
             ps.scale(big, big, big);
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
             Pda3D.screen(ps, buf, hw, hh, light, st == St.OPEN);
+            float dk = 0;
+            if (st == St.POWER) dk = Mth.clamp(((System.currentTimeMillis() - t0) / 1000f - 0.18f) / 0.22f, 0, 1);
+            else if (st == St.HOLSTERING && off) dk = 1;
+            Pda3D.dark(ps, buf, hw, hh, dk);
         } else device(ps, buf, light);
+        ps.popPose();
+        if (press > 0 && press < 1 && !pl.isInvisible()) poke(ps, buf, light, pl, press);
+    }
+
+    /** Правая рука тянется вперёд к кнопке и возвращается (как удар рукой в ванилле, но короче). */
+    static void poke(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, float p) {
+        float swing = p * 0.5f;                                                   // половина замаха — рука вытянута вперёд
+        float f = 1.0F, f1 = Mth.sqrt(swing);
+        float f2 = -0.3F * Mth.sin(f1 * (float) Math.PI), f3 = 0.4F * Mth.sin(f1 * ((float) Math.PI * 2F)), f4 = -0.4F * Mth.sin(swing * (float) Math.PI);
+        float bump = Mth.sin(p * (float) Math.PI);
+        ps.pushPose();
+        ps.translate(f * (f2 + 0.64F) - 0.18F * bump, f3 - 0.6F + 0.12F * bump, f4 - 0.72F - 0.05F * bump);
+        ps.mulPose(Axis.YP.rotationDegrees(f * 45.0F));
+        float f5 = Mth.sin(swing * swing * (float) Math.PI), f6 = Mth.sin(f1 * (float) Math.PI);
+        ps.mulPose(Axis.YP.rotationDegrees(f * f6 * 70.0F)); ps.mulPose(Axis.ZP.rotationDegrees(f * f5 * -20.0F));
+        ps.translate(f * -1.0F, 3.6F, 3.5F);
+        ps.mulPose(Axis.ZP.rotationDegrees(f * 120.0F)); ps.mulPose(Axis.XP.rotationDegrees(200.0F)); ps.mulPose(Axis.YP.rotationDegrees(f * -135.0F));
+        ps.translate(f * 5.6F, 0.0F, 0.0F);
+        PlayerRenderer r = (PlayerRenderer) (Object) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pl);
+        if (!MinecraftForge.EVENT_BUS.post(new RenderArmEvent(ps, buf, light, pl, HumanoidArm.RIGHT))) r.renderRightHand(ps, buf, light, pl);
         ps.popPose();
     }
 
@@ -207,6 +245,23 @@ public final class PdaClient {
     // ------------------------------------------------------------ вид со стороны (другие игроки и F5)
     static final java.util.Map<Integer, long[]> REMOTE = new java.util.HashMap<>();   // id -> {открыт 1/0, время}
 
+    static final java.util.Map<Integer, Long> PRESS = new java.util.HashMap<>();
+
+    static void remote(int id, int kind) {
+        if (kind == 2) { PRESS.put(id, System.currentTimeMillis()); return; }
+        remote(id, kind == 1);
+    }
+
+    /** 0..1..0 — правая рука жмёт кнопку (у себя и у других). */
+    static float pressFor(net.minecraft.world.entity.player.Player p) {
+        long t;
+        if (p == Minecraft.getInstance().player) { if (st != St.POWER) return 0; t = t0; }
+        else { Long x = PRESS.get(p.getId()); if (x == null) return 0; t = x; }
+        float k = (System.currentTimeMillis() - t) / 300f;
+        if (k >= 1) { if (p != Minecraft.getInstance().player) PRESS.remove(p.getId()); return 0; }
+        return Mth.sin(k * (float) Math.PI);
+    }
+
     static void remote(int id, boolean open) {
         long now = System.currentTimeMillis(); long[] o = REMOTE.get(id);
         if (o != null && (o[0] == 1) == open) return;
@@ -241,6 +296,7 @@ public final class PdaClient {
                 a.xRot = Mth.lerp(p, a.xRot, -1.0f + model.head.xRot * 0.3f);
                 a.yRot = Mth.lerp(p, a.yRot, arm == HumanoidArm.RIGHT ? -0.42f : 0.42f);
                 a.zRot = Mth.lerp(p, a.zRot, 0f);
+                if (arm == HumanoidArm.RIGHT) { float b = pressFor(pl); a.xRot -= 0.45f * b; a.yRot += 0.35f * b; }
             };
             POSE = (net.minecraft.client.model.HumanoidModel.ArmPose) net.minecraft.client.model.HumanoidModel.ArmPose.class
                     .getMethod("create", String.class, boolean.class, net.minecraftforge.client.IArmPoseTransformer.class).invoke(null, "STALPDA", true, tr);

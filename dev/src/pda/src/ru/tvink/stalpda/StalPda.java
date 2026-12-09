@@ -21,15 +21,15 @@ import java.util.function.Supplier;
 /** КПК в руках. Сервер только пересылает «достал/убрал» тем, кто видит игрока; рисует всё клиент (PdaClient). */
 @Mod("stalpda")
 public class StalPda {
-    static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(new ResourceLocation("stalpda", "main"), () -> "1", v -> true, v -> true);
+    static final SimpleChannel CH = NetworkRegistry.newSimpleChannel(new ResourceLocation("stalpda", "main"), () -> "2", v -> true, v -> true);
     static final Set<UUID> OPEN = new HashSet<>();
 
-    public record Open(boolean open) {}
-    public record State(int id, boolean open) {}
+    public record Open(byte kind) {}            // 0 — убрал, 1 — достал, 2 — нажал кнопку питания
+    public record State(int id, byte kind) {}
 
     public StalPda() {
-        CH.registerMessage(0, Open.class, (m, b) -> b.writeBoolean(m.open()), b -> new Open(b.readBoolean()), StalPda::onOpen);
-        CH.registerMessage(1, State.class, (m, b) -> { b.writeVarInt(m.id()); b.writeBoolean(m.open()); }, b -> new State(b.readVarInt(), b.readBoolean()), StalPda::onState);
+        CH.registerMessage(0, Open.class, (m, b) -> b.writeByte(m.kind()), b -> new Open(b.readByte()), StalPda::onOpen);
+        CH.registerMessage(1, State.class, (m, b) -> { b.writeVarInt(m.id()); b.writeByte(m.kind()); }, b -> new State(b.readVarInt(), b.readByte()), StalPda::onState);
         MinecraftForge.EVENT_BUS.addListener(StalPda::track);
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> OPEN.remove(e.getEntity().getUUID()));
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> PdaClient::init);
@@ -39,20 +39,20 @@ public class StalPda {
         ServerPlayer p = c.get().getSender();
         c.get().enqueueWork(() -> {
             if (p == null) return;
-            if (m.open()) OPEN.add(p.getUUID()); else OPEN.remove(p.getUUID());
-            CH.send(PacketDistributor.TRACKING_ENTITY.with(() -> p), new State(p.getId(), m.open()));
+            if (m.kind() == 1) OPEN.add(p.getUUID()); else if (m.kind() == 0) OPEN.remove(p.getUUID());
+            CH.send(PacketDistributor.TRACKING_ENTITY.with(() -> p), new State(p.getId(), m.kind()));
         });
         c.get().setPacketHandled(true);
     }
 
     static void onState(State m, Supplier<NetworkEvent.Context> c) {
-        c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PdaClient.remote(m.id(), m.open())));
+        c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PdaClient.remote(m.id(), (int) m.kind())));
         c.get().setPacketHandled(true);
     }
 
     /** Кто начал видеть игрока с открытым КПК — сразу узнаёт об этом. */
     static void track(PlayerEvent.StartTracking e) {
         if (e.getTarget() instanceof ServerPlayer t && OPEN.contains(t.getUUID()) && e.getEntity() instanceof ServerPlayer w)
-            CH.send(PacketDistributor.PLAYER.with(() -> w), new State(t.getId(), true));
+            CH.send(PacketDistributor.PLAYER.with(() -> w), new State(t.getId(), (byte) 1));
     }
 }
