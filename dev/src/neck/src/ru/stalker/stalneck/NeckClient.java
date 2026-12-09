@@ -43,8 +43,7 @@ public final class NeckClient {
 
     static final Map<String, Neck> NECKS = new HashMap<>();
     static {
-        NECKS.put("stalarts:milscout", new Neck(new ResourceLocation(StalNeck.MODID, "textures/neck/milscout.png"),
-                25.0f, 0.3f, 4.5f, 4.1f, 23.6f, 0.3f, 4.6f, 2.7f, 0.3f));
+        // milscout: шею теперь закрывают капюшон и «хомут» самой модели (bb_scout.py) — кольцо шеи не нужно
     }
 
     /** Плащ: крепление (y, z), полуширина сверху/снизу, длина, ряды × колонки, ступенька «чешуи». */

@@ -111,6 +111,16 @@ class Element:
                 am = (angs[k] + angs[(k + 1) % self.sides] + (2 * math.pi if k == self.sides - 1 else 0)) / 2
                 n = np.array([0, math.cos(am), math.sin(am)]) @ R.T
                 self.faces.append(Face(self, f's{k}', cs, n, max(1, round(side * self.px)), max(1, round(L * self.px))))
+            if 'caps' in self.tags:
+                for xe, sg in ((self.x0, -1), (self.x1, 1)):
+                    c0 = tr((xe, cy, cz))
+                    for k in range(self.sides):
+                        (y0, z0), (y1, z1) = ring[k], ring[(k + 1) % self.sides]
+                        a, b = tr((xe, y0, z0)), tr((xe, y1, z1))
+                        n = np.array([sg, 0, 0.0]) @ R.T
+                        w = max(1, round(r * self.px))
+                        f = Face(self, f'cap{sg}_{k}', [c0, a, b, b], n, w, w); f.tri = True
+                        self.faces.append(f)
             self.ring = ring
         return self
 
@@ -321,6 +331,8 @@ class Suit:
             P = f.world(U, V)
             ctx = Ctx(self, f, U, V, xs, ys, P)
             col = painters[getattr(f, 'mat', f.el.mat)](ctx)
+            alpha = None
+            if col.shape[-1] == 4: alpha, col = col[..., 3], col[..., :3]
             for d in f.el.deco: col = d(ctx, col)
             col = finish(ctx, col)
             x0, y0 = f.rect
@@ -332,6 +344,8 @@ class Suit:
             img[y0 - 1, x0 - 1, :3] = col[0, 0]; img[y0 - 1, x0 + f.w, :3] = col[0, -1]
             img[y0 + f.h, x0 - 1, :3] = col[-1, 0]; img[y0 + f.h, x0 + f.w, :3] = col[-1, -1]
             img[y0 - 1:y0 + f.h + 1, x0 - 1:x0 + f.w + 1, 3] = 1
+            if alpha is not None:
+                img[y0 - 1:y0 + f.h + 1, x0 - 1:x0 + f.w + 1, 3] = np.pad(alpha, 1, mode='edge')
         self.tex = (np.clip(img, 0, 1) * 255).astype(np.uint8)
         return self.tex
 
