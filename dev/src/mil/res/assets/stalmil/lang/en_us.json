@@ -34,5 +34,10 @@
  "item.stalmil.ssp_orange": "Ssp Orange",
  "item.stalmil.ssp_green": "Ssp Green",
  "item.stalmil.ssp_blue": "Ssp Blue",
- "item.stalmil.ssp_grey": "Ssp Grey"
+ "item.stalmil.ssp_grey": "Ssp Grey",
+ "item.stalmil.skvoznyak": "Suit \"Skvoznyak\"",
+ "item.stalmil.taran": "Suit \"Taran\"",
+ "item.stalmil.bastion": "Suit \"Bastion\"",
+ "item.stalmil.karkas": "Suit \"Karkas\"",
+ "item.stalmil.polyn": "Suit \"Polyn\""
 }

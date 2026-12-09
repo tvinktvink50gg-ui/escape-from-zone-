@@ -59,6 +59,8 @@ def military_4():
 SUITS = dict(guard_blue=military_1, heavy_blue=military_2, heavy_green=military_3, heavy_digital=military_4)
 import suits_zone
 SUITS.update(suits_zone.SUITS)
+import suits_sc
+SUITS.update(suits_sc.SUITS)
 
 BONES = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg']
 PIV = {'head': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}

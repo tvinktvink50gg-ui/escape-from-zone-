@@ -1,4 +1,9 @@
 # id класс (light|medium|heavy|hazmat); модель meshes/<id>.bin, текстура textures/models/suit/<id>.png
+skvoznyak light
+taran medium
+bastion heavy
+karkas heavy
+polyn hazmat
 guard_blue medium
 heavy_blue heavy
 heavy_green heavy
