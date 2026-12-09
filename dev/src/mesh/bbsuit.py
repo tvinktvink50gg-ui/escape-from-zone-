@@ -163,9 +163,9 @@ def _bevel_faces(el, tr):
 class Lathe:
     """Гладкая оболочка: ряды (y, a) снизу вверх, в плане суперэллипс |x/a|^n+|z/a|^n=1.
     shape(i, th, y, a) -> (y, ax, az) позволяет менять ряд по углу (козырёк, юбка каски)."""
-    def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=()):
+    def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=(), cut=None):
         self.kind, self.bone, self.name, self.mat = 'lathe', bone, name, mat
-        self.rows, self.cx, self.cz, self.n, self.seg, self.shape = rows, center[0], center[1], n, seg, shape
+        self.rows, self.cx, self.cz, self.n, self.seg, self.shape, self.cut = rows, center[0], center[1], n, seg, shape, cut
         self.deco = deco or []; self.tags = set(tags) | {'smooth'}
         self.rot = (0.0, 0.0, 0.0); self.origin = np.array([center[0], rows[0][0], center[1]], float)
         self.skip = set(); self.faces = []; self.r = 0.0; self.lo = self.hi = None
@@ -200,6 +200,7 @@ class Lathe:
                 Nn[i, j] = n / max(np.linalg.norm(n), 1e-9)
         for i in range(R - 1):
             for j in range(S):
+                if self.cut and self.cut((ths[j] + ths[j + 1]) / 2, (G[i, j][1] + G[i + 1, j][1]) / 2): continue
                 cs = [G[i + 1, j], G[i + 1, j + 1], G[i, j + 1], G[i, j]]
                 cn = [Nn[i + 1, j], Nn[i + 1, j + 1], Nn[i, j + 1], Nn[i, j]]
                 n = np.mean(cn, 0); n /= np.linalg.norm(n)

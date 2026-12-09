@@ -1,49 +1,80 @@
-"""Базовый персонаж (вместо Стива у игроков без костюма): форма «Флора» как у «Солдата», без каски и снаряжения,
-открытое лицо, короткая стрижка, шея, голые кисти.  python3 bb_base.py <папка> -> base.bbmodel, base.glb, base.png"""
-import sys, os
+"""Базовый персонаж (вместо Стива у игроков без костюма): сталкер-«гражданский» — капюшон, открытое лицо,
+кожаная куртка на молнии со свитером под горло, джинсы, обмотки и ботинки.
+python3 bb_base.py <папка> -> base.bbmodel, base.glb, base.png"""
+import sys, os, math
 import numpy as np
 import bbsuit as B
 from bbsuit import hexc, fbm, vnoise, hash3
 import bb_army as A
 
 PAL = dict(A.PAL)
-PAL.update(skin='#bf8f6f', skin_d='#9a6c53', skin_dd='#6f4a3a', skin_l='#d3a585', hair='#2d251d', hair_l='#463a2d',
-           brow='#33281f', lip='#8a5444', stubble='#7d6656')
+PAL.update(skin='#b88a6b', skin_d='#94684f', skin_dd='#6a4636', skin_l='#cc9f80', brow='#2c231b', lip='#86523f',
+           stubble='#77604f', hair='#2d251d',
+           jacket='#3b3b33', jacket_l='#5a594d', jacket_d='#23231e', lining='#1c1c18',
+           knit='#2c2d29', denim='#3a404b', denim_l='#5a616d', denim_d='#272b33', thread='#8a7652',
+           wrap='#6a6450', leather='#2e2925', leather_d='#1c1916')
 
 
+# ---------------------------------------------------------------- материалы
 def skin(ctx):
     col = ctx.fill('skin') * (0.96 + 0.06 * fbm(ctx.P, 1.3, 51))[..., None]
     return A.grain(ctx, col, 0.025, 52)
 
 
-def head(ctx):
-    """Голова: короткая стрижка сверху, по бокам и сзади; лицо и уши — кожа."""
-    P, n = ctx.P, ctx.n
-    X, Y, Z = P[..., 0], P[..., 1], P[..., 2]
-    h = hash3(P, 61)
-    edge_noise = (h - 0.5) * 0.35
-    if n[1] > 0.5:
-        hair = np.ones(X.shape, bool)
-    elif n[2] < -0.5:                                     # лицо: линия роста волос
-        hair = Y > 31.0 + edge_noise - 0.2 * (np.abs(X) > 2.8)
-    elif n[2] > 0.5:                                      # затылок
-        hair = Y > 25.9 + edge_noise
-    else:                                                 # бока и фаски: висок, за ухом
-        hair = (Y > 29.4 + edge_noise - 1.3 * (Z > 0.9)) | ((Z > 1.6) & (Y > 26.2 + edge_noise))
-        if n[2] < -0.3: hair = Y > 30.9 + edge_noise
-        if n[2] > 0.3: hair = Y > 26.0 + edge_noise
-    sk = skin(ctx)
-    hc = ctx.fill('hair') * (0.85 + 0.3 * (h > 0.7))[..., None]
-    hc = np.where((hash3(P, 62) > 0.85)[..., None], ctx.c('hair_l'), hc)
-    col = np.where(hair[..., None], hc, sk)
-    # переход: короткая стрижка — кожа просвечивает у края
-    fade = ~hair & (np.abs(Y - (31.0 if n[2] < -0.5 else 29.4)) < 0.3) & (h > 0.5)
-    return np.where(fade[..., None], sk * 0.8 + hc * 0.2, col)
+def jacket(ctx):
+    """Потёртая кожа: плавные пятна, редкие заломы, светлые потёртости на выступах."""
+    P = ctx.P
+    col = ctx.fill('jacket') * (0.9 + 0.18 * fbm(P, 0.45, 81))[..., None]
+    cr = vnoise(P * [0.8, 3.0, 0.8], 1.1, 82)
+    col = np.where((cr > 0.8)[..., None], col * 0.72, col)
+    col = np.where(((cr > 0.74) & (cr <= 0.8))[..., None], col * 1.1, col)
+    wear = fbm(P, 1.0, 83)
+    col = col * (1 - np.clip((wear - 0.62) * 2.5, 0, 0.35))[..., None] + ctx.c('jacket_l') * np.clip((wear - 0.62) * 2.5, 0, 0.35)[..., None]
+    return A.grain(ctx, col, 0.02, 84)
 
 
+def knit2(ctx):
+    col = ctx.fill('knit')
+    rib = (ctx.xs % 2 == 0) if ctx.vertical else (ctx.ys % 2 == 0)
+    return A.grain(ctx, col * np.where(rib, 1.1, 0.9)[..., None], 0.05, 85)
+
+
+def rib(ctx):
+    """Резинка манжет/низа — вертикальный рубчик."""
+    col = ctx.fill('jacket_d') * 1.15
+    return A.grain(ctx, col * np.where(ctx.xs % 2 == 0, 1.15, 0.85)[..., None], 0.04, 86)
+
+
+def denim(ctx):
+    P = ctx.P
+    col = ctx.fill('denim')
+    col = col * np.where((ctx.xs + ctx.ys) % 3 == 0, 0.9, 1.03)[..., None]
+    fade = fbm(P * [1, 0.6, 1], 0.5, 91)
+    front = ctx.n[2] < -0.5
+    lite = (fade > 0.55) | (front & (np.abs(P[..., 1] - 7.0) < 1.6) & (fade > 0.4))
+    col = np.where(lite[..., None], col * 0.65 + ctx.c('denim_l') * 0.35, col)
+    whisk = front & (P[..., 1] > 9.8) & (P[..., 1] < 11.2) & (np.abs(((P[..., 1] * 4) % 2) - 1) < 0.3) & (hash3(P, 92) > 0.3)
+    col = np.where(whisk[..., None], col * 1.15, col)
+    col = np.where((hash3(P, 93) > 0.97)[..., None], ctx.c('denim_l'), col)
+    return A.grain(ctx, col, 0.04, 94)
+
+
+def wrap(ctx):
+    """Обмотки: полосы ткани по диагонали."""
+    P = ctx.P
+    col = ctx.fill('wrap') * (0.88 + 0.2 * fbm(P, 1.0, 95))[..., None]
+    band = ((P[..., 1] * 4 + P[..., 0] * 1.2 + P[..., 2] * 0.8) % 5) < 1
+    col = np.where(band[..., None], col * 0.72, col)
+    return A.grain(ctx, col, 0.05, 96)
+
+
+PAINT = dict(A.PAINT, skin=skin, jacket=jacket, knit2=knit2, rib=rib, denim=denim, wrap=wrap)
+
+
+# ---------------------------------------------------------------- детали
 def face(ctx, col):
-    """Лицо: брови, глаза, нос, рот, лёгкая щетина."""
-    if ctx.n[2] > -0.5: return col
+    """Лицо в проёме капюшона: брови, глаза, нос, рот, щетина, тень от капюшона."""
+    if ctx.n[2] > -0.45: return col
     X, Y = ctx.P[..., 0], ctx.P[..., 1]
     ax = np.abs(X)
     sk, d, dd, l = hexc(PAL['skin']), hexc(PAL['skin_d']), hexc(PAL['skin_dd']), hexc(PAL['skin_l'])
@@ -51,44 +82,84 @@ def face(ctx, col):
     def put(m, v):
         nonlocal c
         c = np.where(m[..., None], v, c)
-    # щетина на щеках и подбородке
-    st = (Y < 27.6) & (hash3(ctx.P, 71) > 0.45) & ~((Y > 26.2) & (Y < 26.85) & (ax < 1.3))
+    st = (Y < 27.5) & (hash3(ctx.P, 71) > 0.45) & ~((Y > 26.2) & (Y < 26.85) & (ax < 1.3))
     put(st, c * 0.86 + hexc(PAL['stubble']) * 0.14)
-    put((ax > 3.2) & (Y < 30.5), c * 0.9)                                   # тень по краям лица
-    put((Y < 25.2), c * 0.88)                                               # под подбородком
-    # брови
-    put((Y > 29.5) & (Y < 29.78) & (ax > 0.55) & (ax < 2.7), hexc(PAL['brow']))
-    put((Y > 29.5) & (Y < 29.78) & (ax > 2.45) & (ax < 2.7), hexc(PAL['brow']) * 1.25)
-    # веко/тень над глазом и под глазом
-    put((Y > 29.22) & (Y < 29.5) & (ax > 0.75) & (ax < 2.5), d)
-    put((Y > 28.5) & (Y < 28.76) & (ax > 0.85) & (ax < 2.4), sk * 0.93)
-    # глаза
+    lowb = (ax < 1.2) * 0.1
+    put((Y > 29.55 - lowb) & (Y < 29.85 - lowb) & (ax > 0.5) & (ax < 2.75), hexc(PAL['brow']))
+    put((Y > 29.22) & (Y < 29.55) & (ax > 0.7) & (ax < 2.55), d)
+    put((Y > 28.45) & (Y < 28.75) & (ax > 0.8) & (ax < 2.45), d * 1.05)
     eye = (Y > 28.74) & (Y < 29.24) & (ax > 0.85) & (ax < 2.35)
-    put(eye, hexc(PAL['sclera']))
+    put(eye, hexc(PAL['sclera']) * 0.92)
     iris = eye & (np.abs(ax - 1.6) < 0.26)
     put(iris, hexc(PAL['iris']))
     put(iris & (ax < 1.6) & (Y < 29.0), hexc(PAL['pupil']))
-    # нос: переносица светлее, бок и низ в тени
-    put((ax < 0.26) & (Y > 27.75) & (Y < 28.75), l)
-    put((X < -0.24) & (X > -0.76) & (Y > 27.5) & (Y < 28.5), d)
+    put(eye & ((np.abs(ax - 0.92) < 0.1) | (np.abs(ax - 2.28) < 0.1)), d)
+    put((ax < 0.26) & (Y > 27.75) & (Y < 28.9), l)
+    put((X < -0.24) & (X > -0.76) & (Y > 27.5) & (Y < 28.6), d)
     put((Y > 27.48) & (Y < 27.76) & (ax < 0.76), d)
     put((Y > 27.48) & (Y < 27.76) & (np.abs(ax - 0.38) < 0.14), dd)
-    # рот
-    put((Y > 26.5) & (Y < 26.76) & (ax < 1.26), hexc(PAL['lip']) * 0.8)
+    put((Y > 27.0) & (Y < 28.2) & (ax > 2.3) & (ax < 3.2), c * 0.9)
+    put((Y > 26.5) & (Y < 26.76) & (ax < 1.26), hexc(PAL['lip']) * 0.75)
     put((Y > 26.5) & (Y < 26.76) & (ax > 1.0) & (ax < 1.26), dd)
-    put((Y > 26.24) & (Y < 26.5) & (ax < 0.76), sk * 0.94 + hexc(PAL['lip']) * 0.06)
-    put((Y > 25.75) & (Y < 26.0) & (ax < 0.5), d)                           # ямка подбородка
-    return c
+    put((Y > 26.24) & (Y < 26.5) & (ax < 0.76), sk * 0.93 + hexc(PAL['lip']) * 0.07)
+    put((Y > 25.7) & (Y < 25.95) & (ax < 0.5), d)
+    sh = np.clip((Y - 30.2) / 1.2, 0, 1) * 0.55 + np.clip((ax - 2.6) / 1.0, 0, 1) * 0.45
+    return c * (1 - np.clip(sh, 0, 0.75))[..., None]
 
 
-def ear(ctx, col):
-    if abs(ctx.n[0]) < 0.5: return col
-    inner = (ctx.xs > 0) & (ctx.xs < ctx.w - 1) & (ctx.ys > 0) & (ctx.ys < ctx.h - 1)
-    return np.where(inner[..., None], col * 0.78, col)
+def hood_edge(ctx, col):
+    """Светлый кант по краю проёма капюшона и шов по макушке."""
+    P = ctx.P
+    th = np.arctan2(P[..., 2] - 0.35, P[..., 0])
+    d = np.abs(np.arctan2(np.sin(th + math.pi / 2), np.cos(th + math.pi / 2)))
+    near = ((d < 0.82) & (d > 0.58) & (P[..., 1] > 24.3) & (P[..., 1] < 31.8)) | \
+           ((d < 0.82) & (np.abs(P[..., 1] - 31.75) < 0.3))
+    col = np.where(near[..., None], col * 1.25, col)
+    seam = (np.abs(P[..., 0]) < 0.13) & (P[..., 1] > 30.5)
+    return np.where(seam[..., None], col * 0.7, col)
+
+
+def zipper(ctx, col):
+    if ctx.n[2] > -0.5: return col
+    X = ctx.P[..., 0]
+    c = np.where((np.abs(X) < 0.38)[..., None], col * 0.75, col)
+    teeth = (np.abs(X) < 0.13) & (ctx.ys % 2 == 0)
+    c = np.where(teeth[..., None], hexc(PAL['metal']) * 0.9, c)
+    return np.where((np.abs(np.abs(X) - 0.5) < 0.12)[..., None], c * 0.8, c)
+
+
+def yoke(ctx, col):
+    Y = ctx.P[..., 1]
+    c = np.where((np.abs(Y - 21.6) < 0.13)[..., None], col * 0.72, col)
+    return np.where(((np.abs(Y - 21.42) < 0.1) & (ctx.xs % 2 == 0))[..., None], c * 1.25, c)
+
+
+def gathers(ctx, col):
+    f = np.sin(ctx.P[..., 0] * 7 + ctx.P[..., 2] * 7)
+    return col * (0.8 + 0.3 * (f > 0.2))[..., None]
+
+
+def creases(ctx, col):
+    Y = ctx.P[..., 1]
+    m = (Y > 16.0) & (Y < 19.0) & (np.sin(Y * 6 + ctx.P[..., 2]) > 0.75)
+    return np.where(m[..., None], col * 0.68, col)
+
+
+def jeans_seam(ctx, col):
+    P = ctx.P
+    if abs(ctx.n[0]) > 0.5:
+        col = np.where((np.abs(P[..., 2] - 0.1) < 0.14)[..., None], col * 0.7, col)
+        col = np.where(((np.abs(P[..., 2] - 0.35) < 0.1) & (ctx.ys % 2 == 0))[..., None], hexc(PAL['thread']), col)
+    if ctx.n[2] > 0.5:
+        x = np.abs(P[..., 0]); y = P[..., 1]
+        pk = (np.abs(x - 2.1) < 1.25) & (y > 8.6) & (y < 11.3)
+        bd = pk & ((np.abs(np.abs(x - 2.1) - 1.12) < 0.13) | (np.abs(y - 8.72) < 0.13))
+        col = np.where(pk[..., None], col * 0.93, col)
+        col = np.where((bd & (ctx.ys % 2 == 0))[..., None], hexc(PAL['thread']), col)
+    return col
 
 
 def fingers(ctx, col):
-    """Кисть: щели между пальцами спереди и снизу, костяшки."""
     X, Y = ctx.P[..., 0], ctx.P[..., 1]
     c = col
     if ctx.f.name in ('north', 'down'):
@@ -100,49 +171,48 @@ def fingers(ctx, col):
     return c
 
 
-def cuff_btn(ctx, col):
-    if ctx.f.name != 'north': return col
-    cx = ctx.w // 2
-    m = (np.abs(ctx.xs - cx) <= 0) & (ctx.ys == ctx.h // 2)
-    return np.where(m[..., None], hexc('#2f2c22'), col)
+def front_cut(half):
+    return lambda th, y: abs(math.atan2(math.sin(th - 1.5 * math.pi), math.cos(th - 1.5 * math.pi))) < half
 
 
-PAINT = dict(A.PAINT, skin=skin, head=head)
-
-
+# ---------------------------------------------------------------- модель
 def build():
     s = B.Suit('base', PAL)
     C = s.cube
-    # ---- голова и шея
-    C('head', 'head', (-4, 24.5, -4), (4, 32, 4), 'head', deco=[face], r=0.3)
-    C('head', 'ear', (-4.45, 27.5, -0.25), (-3.95, 29.25, 1.0), 'skin', mirror=True, deco=[ear], r=0.12)
+    # ---- голова: скруглённая, в капюшоне
+    s.lathe('head', 'head', 'skin', [(24.2, 3.1), (24.7, 3.65), (25.4, 3.88), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
+                                     (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)],
+            center=(0, 0.0), n=4.5, seg=40, deco=[face])
+    fc = front_cut(0.62)
+    hood_cut = lambda th, y: fc(th, y) and 24.4 < y < 31.6
+    hood_rows = [(23.3, 4.45), (24.3, 4.7), (25.8, 4.8), (28.0, 4.82), (30.0, 4.78), (31.4, 4.58), (32.5, 4.05), (33.3, 3.05),
+                 (33.75, 1.75), (33.92, 0.0)]
+    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.35), n=3.5, seg=44, cut=hood_cut, deco=[hood_edge], tags=('noao',))
+    s.lathe('head', 'hood_in', 'knit2', [(y, a - 0.32) for y, a in hood_rows[:-1]] + [(33.6, 0.0)], center=(0, 0.35), n=3.5,
+            seg=44, cut=hood_cut, tags=('noao',))
     def neck_sh(i, th, y, a): return y, a, a * 0.8
-    s.lathe('head', 'neck', 'skin', [(22.6, 2.55), (23.5, 2.6), (24.3, 2.75)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
-    # ---- тело
-    C('body', 'jacket', (-4.25, 12, -2.25), (4.25, 24, 2.25), 'flora', deco=[A.placket])
-    def col_sh(i, th, y, a): return y, a, a * 0.74
-    s.lathe('body', 'collar', 'flora', [(22.4, 3.5), (23.3, 3.45), (24.05, 3.3), (24.25, 3.05)], center=(0, 0.1), n=3.0, seg=32,
-            shape=col_sh)
-    C('body', 'pocket', (-3.75, 17.5, -2.5), (-0.75, 20.5, -2.2), 'flora_d', mirror=True, deco=[A.stitch(1, 1.2, ('north',))])
-    C('body', 'pocket_flap', (-3.875, 19.75, -2.7), (-0.625, 20.9, -2.2), 'flora_d', mirror=True,
-      deco=[A.stitch(1, 1.25, ('north',)), A.stud()])
-    C('body', 'belt', (-4.5, 12.5, -2.5), (4.5, 13.75, 2.5), 'web')
-    C('body', 'buckle', (-0.875, 12.375, -2.75), (0.875, 13.875, -2.45), 'metal', deco=[A.buckle])
+    s.lathe('head', 'neck', 'knit2', [(22.4, 2.75), (23.4, 2.8), (24.4, 2.95)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
+    # ---- куртка
+    C('body', 'jacket', (-4.3, 11.0, -2.3), (4.3, 24, 2.3), 'jacket', deco=[zipper, yoke])
+    def col_sh(i, th, y, a): return y, a, a * 0.76
+    s.lathe('body', 'collar', 'jacket', [(22.3, 3.55), (23.4, 3.5), (24.3, 3.35), (24.7, 3.2)], center=(0, 0.1), n=3.0, seg=36,
+            shape=col_sh, cut=front_cut(0.45))
+    C('body', 'waist', (-4.45, 16.3, -2.45), (4.45, 17.4, 2.45), 'jacket', deco=[gathers])
+    C('body', 'hem', (-4.45, 10.6, -2.45), (4.45, 11.6, 2.45), 'rib')
+    for nm, y0, y1 in (('chest', 18.6, 21.0), ('low', 12.2, 15.6)):
+        C('body', f'{nm}_pk', (-3.8, y0, -2.55), (-0.8, y1, -2.25), 'jacket', mirror=True, deco=[A.stitch(1, 1.25, ('north',))])
+        C('body', f'{nm}_fl', (-3.95, y1 - 1.0, -2.75), (-0.65, y1 + 0.15, -2.25), 'jacket', mirror=True,
+          deco=[A.stitch(1, 1.3, ('north',)), A.stud(fy=0.55)])
+    C('body', 'epaulet', (-4.0, 24.0, -0.75), (-1.6, 24.4, 0.75), 'jacket', mirror=True, deco=[A.stud(('up',))])
     # ---- руки
-    C('right_arm', 'sleeve', (-8.25, 13.75, -2.25), (-3.75, 24.25, 2.25), 'flora', mirror=True)
-    s.cyl('right_arm', 'shoulder', -8.0, -3.6, (0, 22.0, 0.0), 2.4, 'flora', sides=12, mirror=True)
-    C('right_arm', 'elbow', (-7.75, 15.5, 2.2), (-4.25, 18.5, 2.5), 'flora_d', mirror=True, deco=[A.stitch(1, 1.2, ('south',))])
-    C('right_arm', 'pocket', (-8.5, 18.75, -1.25), (-8.2, 21.25, 1.25), 'flora_d', mirror=True, deco=[A.stitch(1, 1.2, ('west', 'east'))])
-    C('right_arm', 'pocket_flap', (-8.65, 20.75, -1.4), (-8.2, 21.75, 1.4), 'flora_d', mirror=True, deco=[A.stud(('west', 'east'))])
-    C('right_arm', 'cuff', (-8.375, 13.35, -2.375), (-3.625, 14.35, 2.375), 'flora_d', mirror=True, deco=[cuff_btn])
-    C('right_arm', 'hand', (-8.0, 12.0, -2.0), (-4.0, 13.6, 2.0), 'skin', mirror=True, deco=[fingers], r=0.3)
-    # ---- ноги
-    C('right_leg', 'pants', (-4.25, 2.5, -2.25), (-0.02, 12.0, 2.25), 'flora', mirror=True)
-    C('right_leg', 'blouse', (-4.375, 2.25, -2.375), (0.1, 3.5, 2.375), 'flora', mirror=True, deco=[A.fold_h])
-    C('right_leg', 'knee', (-3.75, 5.25, -2.5), (-0.25, 7.75, -2.2), 'flora_d', mirror=True, deco=[A.stitch(1, 1.2, ('north',))])
-    C('right_leg', 'cargo', (-4.5, 6.25, -1.25), (-4.2, 9.25, 1.5), 'flora_d', mirror=True, deco=[A.stitch(1, 1.2, ('west', 'east'))])
-    C('right_leg', 'cargo_flap', (-4.625, 8.5, -1.375), (-4.2, 9.5, 1.625), 'flora_d', mirror=True, deco=[A.stud(('west', 'east'))])
-    C('right_leg', 'shaft', (-4.25, 0.5, -2.25), (0.0, 2.75, 2.25), 'leather', mirror=True, deco=[A.laces])
+    C('right_arm', 'sleeve', (-8.3, 13.6, -2.3), (-3.7, 24.3, 2.3), 'jacket', mirror=True, deco=[creases])
+    s.cyl('right_arm', 'shoulder', -8.05, -3.6, (0, 22.0, 0.0), 2.45, 'jacket', sides=12, mirror=True)
+    C('right_arm', 'cuff', (-8.4, 12.9, -2.4), (-3.6, 14.0, 2.4), 'rib', mirror=True)
+    C('right_arm', 'hand', (-8.0, 12.0, -2.0), (-4.0, 13.4, 2.0), 'skin', mirror=True, deco=[fingers], r=0.3)
+    # ---- ноги: джинсы, обмотки, ботинки
+    C('right_leg', 'jeans', (-4.25, 2.6, -2.25), (-0.02, 12.0, 2.25), 'denim', mirror=True, deco=[jeans_seam])
+    C('right_leg', 'wrap', (-4.4, 2.1, -2.4), (0.12, 3.9, 2.4), 'wrap', mirror=True)
+    C('right_leg', 'shaft', (-4.25, 0.5, -2.25), (0.0, 2.4, 2.25), 'leather', mirror=True, deco=[A.laces])
     C('right_leg', 'toe', (-4.0, 0.5, -3.25), (0.0, 1.75, -2.2), 'leather', mirror=True, deco=[A.toecap])
     C('right_leg', 'sole', (-4.375, 0.0, -3.5), (0.15, 0.5, 2.5), 'sole', mirror=True, deco=[A.sole_line])
     C('right_leg', 'heel', (-4.3, 0.05, 1.0), (0.1, 0.8, 2.45), 'sole', mirror=True)
@@ -152,7 +222,7 @@ def build():
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '.'
     os.makedirs(out, exist_ok=True)
-    A.PAL.update(PAL)                      # декорации из bb_army берут цвета из своей палитры
+    A.PAL.update(PAL)
     s = build().layout(512)
     s.paint(PAINT)
     s.bbmodel(os.path.join(out, 'base.bbmodel'))
