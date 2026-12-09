@@ -1,7 +1,7 @@
 """«Солдат» (army) в стиле Blockbench: каска СШ-68 с резиновым кольцом, балаклава и шемаг, куртка «Флора»,
 «лифчик» на 4 магазина с гранатными подсумками, крест-накрест лямки, скатка плащ-палатки, фляга, берцы.
 python3 bb_army.py <папка>  -> army.bbmodel, army.glb, army.png"""
-import sys, os
+import sys, os, math
 import numpy as np
 import bbsuit as B
 from bbsuit import hexc, fbm, vnoise, hash3
@@ -78,16 +78,15 @@ def shemagh(ctx):
 
 def helmet(ctx):
     P = ctx.P
-    if ctx.n[1] < -0.5:                               # низ каски — тёмная изнанка
-        return ctx.fill('helmet_d') * 0.55
-    col = ctx.fill('helmet') * (0.9 + 0.18 * fbm(P, 0.7, 13))[..., None]
-    # сколы краски у рёбер и царапины
-    edge = np.minimum(np.minimum(ctx.xs, ctx.w - 1 - ctx.xs), np.minimum(ctx.ys, ctx.h - 1 - ctx.ys))
+    col = ctx.fill('helmet') * (0.9 + 0.16 * fbm(P, 0.55, 13))[..., None]
     h = hash3(P, 21)
-    chip = ((edge == 0) & (h > 0.92) & (ctx.h > 3)) | ((edge > 0) & (h > 0.997))
+    low = P[..., 1] < 28.9 - 1.4 * (P[..., 2] > -3.5)                  # нижняя кромка
+    chip = (h > 0.992) | (low & (h > 0.9))
     col = np.where(chip[..., None], ctx.c('chip'), col)
-    col = np.where(((edge == 0) & (ctx.h > 3) & (h > 0.7) & ~chip)[..., None], col * 0.85, col)
-    return col
+    col = np.where((low & (h > 0.6) & ~chip)[..., None], col * 0.86, col)
+    # потёки и царапины: короткие вертикальные штрихи
+    st = vnoise(P * [3.0, 0.4, 3.0], 1.0, 41) > 0.78
+    return np.where(st[..., None], col * 0.9, col)
 
 
 def rubber(ctx):
@@ -313,20 +312,19 @@ def build():
     s = B.Suit('army', PAL)
     C = s.cube
     # ---- голова
-    C('head', 'balaclava', (-4.25, 24, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes])
+    C('head', 'balaclava', (-4.25, 24, -4.25), (4.25, 32.25, 4.25), 'knit', deco=[eyes], r=1.2)
     C('head', 'shemagh', (-4.5, 23.75, -4.5), (4.5, 27.5, 4.5), 'shemagh')
     C('head', 'nose', (-1.5, 26.25, -4.75), (1.5, 27.5, -4.45), 'shemagh')
-    for nm, (y0, y1, a, b) in dict(h_shell=(28.75, 31.0, 4.85, 4.25), h_t1=(30.95, 31.95, 4.65, 3.95),
-                                    h_t2=(31.9, 32.65, 4.25, 3.4), h_t3=(32.6, 33.15, 3.6, 2.6),
-                                    h_top=(33.1, 33.4, 2.6, 1.6)).items():
-        C('head', nm + '_x', (-a, y0, -b), (a, y1, b), 'helmet')
-        C('head', nm + '_z', (-b, y0 + 0.01, -a), (b, y1 - 0.01, a), 'helmet')
-    C('head', 'h_rim_x', (-5.3, 28.45, -4.6), (5.3, 28.95, 4.6), 'helmet')
-    C('head', 'h_rim_z', (-4.6, 28.46, -5.45), (4.6, 28.94, 5.3), 'helmet')
-    C('head', 'h_skirt', (-5.05, 26.75, -1.25), (5.05, 28.5, 4.4), 'helmet')
-    C('head', 'h_skirt_b', (-4.4, 26.76, 3.0), (4.4, 28.49, 5.05), 'helmet')
-    C('head', 'h_band_x', (-4.95, 29.9, -4.3), (4.95, 30.45, 4.3), 'rubber')
-    C('head', 'h_band_z', (-4.3, 29.91, -4.95), (4.3, 30.44, 4.95), 'rubber')
+    # каска СШ-68: гладкая оболочка, юбка опускается на висках и затылке, спереди — небольшой козырёк
+    def ssh68(i, th, y, a):
+        front = min(1.0, max(0.0, (-math.sin(th) - 0.55) / 0.3))          # 1 — спереди, 0 — бока и зад
+        drop = {0: 1.55, 1: 1.2}.get(i, 0.0) * (1 - front)
+        flare = {0: 0.2, 1: 0.08}.get(i, 0.0) * front
+        return y - drop, a + flare, a + flare
+    s.lathe('head', 'helmet', 'helmet', [(28.3, 5.4), (28.65, 5.2), (29.05, 4.95), (30.0, 4.95), (31.0, 4.95), (31.9, 4.85),
+                                         (32.7, 4.55), (33.35, 4.0), (33.8, 3.2), (34.1, 2.1), (34.22, 0.9), (34.25, 0.0)],
+            center=(0, 0.2), n=3.2, seg=36, shape=ssh68)
+    s.lathe('head', 'h_band', 'rubber', [(30.15, 5.03), (30.75, 5.03)], center=(0, 0.2), n=3.2, seg=36)
     # очки-«консервы» на каске
     C('head', 'gog_strap', (-3.9, 29.95, -5.05), (3.9, 30.4, -4.9), 'rubber')
     for sx in (-1, 1):

@@ -160,6 +160,62 @@ def _bevel_faces(el, tr):
                 el.faces.append(f); k += 1
 
 
+class Lathe:
+    """Гладкая оболочка: ряды (y, a) снизу вверх, в плане суперэллипс |x/a|^n+|z/a|^n=1.
+    shape(i, th, y, a) -> (y, ax, az) позволяет менять ряд по углу (козырёк, юбка каски)."""
+    def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=()):
+        self.kind, self.bone, self.name, self.mat = 'lathe', bone, name, mat
+        self.rows, self.cx, self.cz, self.n, self.seg, self.shape = rows, center[0], center[1], n, seg, shape
+        self.deco = deco or []; self.tags = set(tags) | {'smooth'}
+        self.rot = (0.0, 0.0, 0.0); self.origin = np.array([center[0], rows[0][0], center[1]], float)
+        self.skip = set(); self.faces = []; self.r = 0.0; self.lo = self.hi = None
+
+    def R(self):
+        return np.eye(3)
+
+    def pt(self, i, th):
+        y, a = self.rows[i]
+        ax = az = a
+        if self.shape: y, ax, az = self.shape(i, th, y, a)
+        c, s_ = math.cos(th), math.sin(th)
+        e = 2.0 / self.n
+        x = ax * math.copysign(abs(c) ** e, c); z = az * math.copysign(abs(s_) ** e, s_)
+        return np.array([self.cx + x, y, self.cz + z])
+
+    def build(self):
+        self.faces = []
+        R, S = len(self.rows), self.seg
+        ths = [2 * math.pi * j / S for j in range(S + 1)]
+        G = np.array([[self.pt(i, th) for th in ths] for i in range(R)])
+        # нормали в узлах — по соседям, наружу
+        Nn = np.zeros_like(G)
+        for i in range(R):
+            for j in range(S + 1):
+                dth = G[i, (j + 1) % S] - G[i, (j - 1) % S]
+                dv = G[min(i + 1, R - 1), j] - G[max(i - 1, 0), j]
+                n = np.cross(dv, dth)
+                out = G[i, j] - [self.cx, G[i, j][1], self.cz]
+                if np.dot(n, out) < 0 and np.linalg.norm(out) > 0.3: n = -n
+                if np.linalg.norm(out) <= 0.3: n = np.array([0, 1.0, 0])
+                Nn[i, j] = n / max(np.linalg.norm(n), 1e-9)
+        for i in range(R - 1):
+            for j in range(S):
+                cs = [G[i + 1, j], G[i + 1, j + 1], G[i, j + 1], G[i, j]]
+                cn = [Nn[i + 1, j], Nn[i + 1, j + 1], Nn[i, j + 1], Nn[i, j]]
+                n = np.mean(cn, 0); n /= np.linalg.norm(n)
+                w = max(1, int(round(np.linalg.norm(cs[1] - cs[0]) * PX)))
+                h = max(1, int(round(np.linalg.norm(cs[3] - cs[0]) * PX)))
+                f = Face(self, f'l{i}_{j}', cs, n, w, h); f.cn = cn
+                if np.linalg.norm(cs[1] - cs[0]) < 1e-6: f.tri = True; f.c = np.array([cs[0], cs[2], cs[3], cs[3]])
+                self.faces.append(f)
+        self.G = G
+        return self
+
+    def a_at(self, y):
+        ys = [r[0] for r in self.rows]; as_ = [r[1] for r in self.rows]
+        return np.interp(y, ys, as_, left=0, right=0)
+
+
 class Suit:
     def __init__(self, name, pal):
         self.name, self.pal, self.els = name, pal, []
@@ -174,6 +230,9 @@ class Suit:
         self.els.append(e)
         if mirror: self.els.append(self._mir(e))
         return e
+
+    def lathe(self, *a, **kw):
+        e = Lathe(*a, **kw); self.els.append(e); return e
 
     def _mir(self, e):
         f = Element(e.kind, MIRROR[e.bone], e.name + '_l', e.mat, deco=e.deco, sides=e.sides, radius=e.radius,
@@ -195,6 +254,7 @@ class Suit:
         for e in self.els:
             others = [o for o in self.els if o is not e and o.bone == e.bone and o.kind == 'cube' and 'thin' not in o.tags]
             for f in e.faces:
+                if e.kind == 'lathe': f.hidden = False; faces.append(f); continue
                 g = np.linspace(0.03, 0.97, 7)
                 U, V = np.meshgrid(g, g)
                 pts = f.world(U, V).reshape(-1, 3) + f.n * 0.02
@@ -254,7 +314,7 @@ class Suit:
             eu = str(uuid.uuid4()); children[e.bone].append(eu)
             fmap = {f.name: f for f in e.faces if not f.hidden}
             if e.kind == 'cube' and e.r == 0:
-                faces = {}
+                faces = {}  # обычный куб
                 for nm in FACES:
                     f = fmap.get(nm)
                     if f is None: faces[nm] = {'uv': [0, 0, 0, 0], 'texture': None}
@@ -329,7 +389,8 @@ class Suit:
                 for j in range(4):
                     v = f.c[j]
                     P.append(((v[0] - px) / 16, ((24 - v[1]) - py) / 16, (v[2] - pz) / 16))
-                    N.append((f.n[0], -f.n[1], f.n[2]))
+                    nn = f.cn[j] if hasattr(f, 'cn') else f.n
+                    N.append((nn[0], -nn[1], nn[2]))
                     UV.append((uvs[j][0] / W, uvs[j][1] / H))
                 # порядок обхода: наружу
                 e1, e2 = f.c[1] - f.c[0], f.c[3] - f.c[0]
@@ -370,6 +431,7 @@ class Suit:
 
 def _inside(o, p, eps=0.0):
     """Точка внутри элемента o (куб — точно, цилиндр — по радиусу)."""
+    if o.kind == 'lathe': return bool(inside_many(o, np.asarray(p)[None])[0])
     q = (np.asarray(p) - o.origin) @ o.R() + o.origin
     if o.kind == 'cube':
         return bool(np.all(q > o.lo + eps) and np.all(q < o.hi - eps))
@@ -378,6 +440,12 @@ def _inside(o, p, eps=0.0):
 
 
 def inside_many(o, P, eps=0.0):
+    if o.kind == 'lathe':
+        a = o.a_at(P[..., 1])
+        dx, dz = np.abs(P[..., 0] - o.cx), np.abs(P[..., 2] - o.cz)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            v = (dx / np.maximum(a, 1e-6)) ** o.n + (dz / np.maximum(a, 1e-6)) ** o.n
+        return (a > 0.05) & (v < 1)
     q = (P - o.origin) @ o.R() + o.origin
     if o.kind == 'cube':
         return np.all((q > o.lo + eps) & (q < o.hi - eps), axis=-1)
@@ -484,7 +552,9 @@ def shade(col, k):
 
 def finish(ctx, col):
     k = ao(ctx)
-    if ctx.vertical:
+    if 'smooth' in ctx.el.tags:
+        pass
+    elif ctx.vertical:
         # мягкий градиент сверху вниз по грани и обвод нижнего/верхнего ряда
         g = 1.04 - 0.08 * ctx.V
         k = k * g
@@ -493,7 +563,7 @@ def finish(ctx, col):
     else:
         k = k * (1.03 if ctx.n[1] > 0 else 0.9)
     edge = (ctx.xs == 0) | (ctx.xs == ctx.w - 1)
-    k = np.where(edge & ctx.vertical & (ctx.w > 3), k * 0.95, k)
+    k = np.where(edge & ctx.vertical & (ctx.w > 3) & ('smooth' not in ctx.el.tags), k * 0.95, k)
     # грязь снизу (ноги, ботинки)
     y = ctx.P[..., 1]
     dirt = np.clip((4.5 - y) / 4.5, 0, 1) * (0.35 + 0.65 * fbm(ctx.P, 0.6, 77))
