@@ -1,4 +1,4 @@
-"""Военные костюмы мода stalsuits (military_1..4) в стиле обновлённого «Военного разведчика».
+"""Военные костюмы мода stalmil (guard_blue, heavy_blue, heavy_green, heavy_digital) в стиле обновлённого «Военного разведчика».
 Сборка: python3 suits_mil4.py <папка>  →  meshes/<id>.bin (STM2), suit/<id>.png, item/<id>.png, preview.png"""
 import os, sys, struct, numpy as np
 from PIL import Image
@@ -26,7 +26,7 @@ def pads(b, mat='plate', shoulder=True, thigh=False, collar=False, groin=False):
 def military_1():
     """Охрана (синяя): городской камуфляж, каска, противогаз М40, лёгкий плитник, рация на плече."""
     b = Builder(pal(camo=CAMO_BLUE, helmet='#3a4250', fabric='#363c47', strap='#2c313a', plate='#3b4250', leather='#2f2d2b'))
-    m40(b); helmet(b, low=28.4); headset(b)
+    balaclava(b, eyes=False); m40(b); helmet(b, low=28.4); headset(b)
     body(b); carrier(b, pouches=3); radio(b)
     return b
 
@@ -34,7 +34,7 @@ def military_1():
 def military_2():
     """Бронекостюм военного (синий): тяжёлый плитник, ГП-5, наплечники, набедренники, высокий ворот."""
     b = Builder(pal(camo=CAMO_BLUE, helmet='#363e4b', fabric='#333944', strap='#2a2f38', plate='#384050', leather='#2f2d2b'))
-    gp5(b); helmet(b, low=28.8)
+    balaclava(b, eyes=False); gp5(b); helmet(b, low=28.8)
     body(b, elbow=True); carrier(b, heavy=True, mat='plate'); pads(b, thigh=True, collar=True)
     return b
 
@@ -42,7 +42,7 @@ def military_2():
 def military_3():
     """Бронекостюм военного: зелёная цифра, тяжёлый плитник с подсумками, М40 и поднятое забрало, наплечники и паховая защита."""
     b = Builder(pal(camo=CAMO_EMR, helmet='#55604a', plate='#4a5340'))
-    m40(b); helmet(b, low=27.8); visor(b, up=True)
+    balaclava(b, eyes=False); m40(b); helmet(b, low=27.8); visor(b, up=True)
     body(b, elbow=True); carrier(b, heavy=True); pads(b, groin=True)
     return b
 
@@ -50,12 +50,12 @@ def military_3():
 def military_4():
     """Броня военного (цифра): светлая цифра, ГП-5, тяжёлый плитник, наплечники, вещмешок."""
     b = Builder(pal(camo=CAMO_DIGI, helmet='#5a6450', plate='#4f5845', fabric='#4b5341'))
-    gp5(b); helmet(b, low=28.8)
+    balaclava(b, eyes=False); gp5(b); helmet(b, low=28.8)
     body(b, elbow=True); carrier(b, heavy=True, pouches=4); pads(b, thigh=True); backpack(b, 'pack')
     return b
 
 
-SUITS = dict(military_1=military_1, military_2=military_2, military_3=military_3, military_4=military_4)
+SUITS = dict(guard_blue=military_1, heavy_blue=military_2, heavy_green=military_3, heavy_digital=military_4)
 
 BONES = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg']
 PIV = {'head': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}

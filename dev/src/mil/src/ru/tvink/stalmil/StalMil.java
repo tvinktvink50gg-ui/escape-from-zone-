@@ -1,0 +1,58 @@
+package ru.tvink.stalmil;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Военные костюмы Зоны: цельные 3D-модели, тело игрока внутри костюма скрыто. */
+@Mod("stalmil")
+public class StalMil {
+    static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, "stalmil");
+    static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "stalmil");
+    static final List<RegistryObject<Item>> ALL = new ArrayList<>();
+
+    static RegistryObject<Item> suit(String id, MilSuit.Cls c) {
+        RegistryObject<Item> r = ITEMS.register(id, () -> new MilSuit(id, c));
+        ALL.add(r); return r;
+    }
+
+    static {
+        suit("guard_blue", MilSuit.Cls.MEDIUM);
+        suit("heavy_blue", MilSuit.Cls.HEAVY);
+        suit("heavy_green", MilSuit.Cls.HEAVY);
+        suit("heavy_digital", MilSuit.Cls.HEAVY);
+    }
+
+    static final RegistryObject<CreativeModeTab> TAB = TABS.register("suits", () -> builder()
+            .title(Component.translatable("itemGroup.stalmil"))
+            .icon(() -> new ItemStack(ALL.get(3).get()))
+            .displayItems((p, out) -> { for (RegistryObject<Item> r : ALL) out.accept(r.get()); })
+            .build());
+
+    static CreativeModeTab.Builder builder() {   // builder() добавляет Forge — в ванильных классах её нет
+        try { return (CreativeModeTab.Builder) CreativeModeTab.class.getMethod("builder").invoke(null); }
+        catch (Exception e) { return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0); }
+    }
+
+    public StalMil() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ITEMS.register(bus); TABS.register(bus);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.addListener(
+                net.minecraftforge.eventbus.api.EventPriority.LOWEST, MilClient::pre));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MinecraftForge.EVENT_BUS.addListener(MilClient::post));
+    }
+}
