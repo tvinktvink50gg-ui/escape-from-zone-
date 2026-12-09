@@ -119,6 +119,31 @@ def hood_edge(ctx, col):
     return np.where(seam[..., None], col * 0.7, col)
 
 
+def hood_folds(ctx, col):
+    """Складки ткани на боках и затылке капюшона, шов по макушке."""
+    P = ctx.P
+    f = np.sin(P[..., 1] * 1.6 + np.abs(P[..., 0]) * 0.9 + vnoise(P, 0.7, 7) * 3.0)
+    c = col * (0.86 + 0.2 * (f > 0.55) - 0.1 * (f < -0.7))[..., None]
+    seam = (np.abs(P[..., 0]) < 0.13) & (P[..., 1] > 31.0)
+    return np.where(seam[..., None], c * 0.7, c)
+
+
+def cap_light(ctx, col):
+    """Толщина края капюшона — светлее, как подвёрнутый кант."""
+    if getattr(ctx.f, 'cap', False): return col * 1.25
+    if getattr(ctx.f, 'inner', False): return col * 0.6
+    return col
+
+
+def rim_shade(ctx, col):
+    """Валик края: светлее снаружи, тёмная изнанка к лицу."""
+    c = col * 1.12
+    if ctx.n[2] > 0.5: c = col * 0.45
+    if abs(ctx.n[0]) > 0.5 and np.mean(np.abs(ctx.P[..., 0])) < 4.0: c = col * 0.5
+    if ctx.n[1] < -0.5: c = col * 0.5
+    return c
+
+
 def zipper(ctx, col):
     if ctx.n[2] > -0.5: return col
     X = ctx.P[..., 0]
@@ -183,13 +208,19 @@ def build():
     s.lathe('head', 'head', 'skin', [(24.2, 3.1), (24.7, 3.65), (25.4, 3.88), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
                                      (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)],
             center=(0, 0.0), n=4.5, seg=40, deco=[face])
-    fc = front_cut(0.62)
-    hood_cut = lambda th, y: fc(th, y) and 24.4 < y < 31.6
-    hood_rows = [(23.3, 4.45), (24.3, 4.7), (25.8, 4.8), (28.0, 4.82), (30.0, 4.78), (31.4, 4.58), (32.5, 4.05), (33.3, 3.05),
-                 (33.75, 1.75), (33.92, 0.0)]
-    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.35), n=3.5, seg=44, cut=hood_cut, deco=[hood_edge], tags=('noao',))
-    s.lathe('head', 'hood_in', 'knit2', [(y, a - 0.32) for y, a in hood_rows[:-1]] + [(33.6, 0.0)], center=(0, 0.35), n=3.5,
-            seg=44, cut=hood_cut, tags=('noao',))
+    fc = front_cut(0.6)
+    hood_cut = lambda th, y: fc(th, y) and y < 31.7
+    # капюшон: в плане скруглённый квадрат, плоская макушка, снизу ложится на плечи и спину
+    hood_rows = [(22.3, 4.95), (23.2, 4.95), (24.2, 4.88), (26.0, 4.82), (28.0, 4.8), (30.0, 4.78), (31.4, 4.7),
+                 (32.5, 4.45), (33.2, 3.95), (33.6, 3.0), (33.82, 1.6), (33.88, 0.0)]
+    def drape(i, th, y, a):
+        back = max(0.0, math.sin(th))                                   # 1 — затылок
+        side = abs(math.cos(th))
+        if i <= 1:
+            return y - 0.9 * back, a + 0.35 * side, a + 0.45 * back
+        return y, a, a
+    s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=48, cut=hood_cut, shape=drape,
+            deco=[hood_folds, cap_light], tags=('noao',), thick=0.6, inner_mat='knit2')
     def neck_sh(i, th, y, a): return y, a, a * 0.8
     s.lathe('head', 'neck', 'knit2', [(22.4, 2.75), (23.4, 2.8), (24.4, 2.95)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
     # ---- куртка

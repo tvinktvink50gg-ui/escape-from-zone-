@@ -163,18 +163,21 @@ def _bevel_faces(el, tr):
 class Lathe:
     """Гладкая оболочка: ряды (y, a) снизу вверх, в плане суперэллипс |x/a|^n+|z/a|^n=1.
     shape(i, th, y, a) -> (y, ax, az) позволяет менять ряд по углу (козырёк, юбка каски)."""
-    def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=(), cut=None):
+    def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=(), cut=None,
+                 thick=0.0, inner_mat=None):
         self.kind, self.bone, self.name, self.mat = 'lathe', bone, name, mat
         self.rows, self.cx, self.cz, self.n, self.seg, self.shape, self.cut = rows, center[0], center[1], n, seg, shape, cut
         self.deco = deco or []; self.tags = set(tags) | {'smooth'}
         self.rot = (0.0, 0.0, 0.0); self.origin = np.array([center[0], rows[0][0], center[1]], float)
         self.skip = set(); self.faces = []; self.r = 0.0; self.lo = self.hi = None
+        self.thick, self.inner_mat = thick, inner_mat or mat
 
     def R(self):
         return np.eye(3)
 
-    def pt(self, i, th):
+    def pt(self, i, th, inset=0.0):
         y, a = self.rows[i]
+        a = max(a - inset, 0.0)
         ax = az = a
         if self.shape: y, ax, az = self.shape(i, th, y, a)
         c, s_ = math.cos(th), math.sin(th)
@@ -198,17 +201,46 @@ class Lathe:
                 if np.dot(n, out) < 0 and np.linalg.norm(out) > 0.3: n = -n
                 if np.linalg.norm(out) <= 0.3: n = np.array([0, 1.0, 0])
                 Nn[i, j] = n / max(np.linalg.norm(n), 1e-9)
+        cutm = np.zeros((R - 1, S), bool)
         for i in range(R - 1):
             for j in range(S):
-                if self.cut and self.cut((ths[j] + ths[j + 1]) / 2, (G[i, j][1] + G[i + 1, j][1]) / 2): continue
+                cutm[i, j] = bool(self.cut and self.cut((ths[j] + ths[j + 1]) / 2, (G[i, j][1] + G[i + 1, j][1]) / 2))
+        def add(name, cs, cn, n, mat=None):
+            w = max(1, int(round(np.linalg.norm(cs[1] - cs[0]) * PX)))
+            h = max(1, int(round(np.linalg.norm(cs[3] - cs[0]) * PX)))
+            f = Face(self, name, cs, n, w, h); f.cn = cn
+            if mat: f.mat = mat
+            if np.linalg.norm(cs[1] - cs[0]) < 1e-6: f.tri = True; f.c = np.array([cs[0], cs[2], cs[3], cs[3]])
+            self.faces.append(f); return f
+        for i in range(R - 1):
+            for j in range(S):
+                if cutm[i, j]: continue
                 cs = [G[i + 1, j], G[i + 1, j + 1], G[i, j + 1], G[i, j]]
                 cn = [Nn[i + 1, j], Nn[i + 1, j + 1], Nn[i, j + 1], Nn[i, j]]
                 n = np.mean(cn, 0); n /= np.linalg.norm(n)
-                w = max(1, int(round(np.linalg.norm(cs[1] - cs[0]) * PX)))
-                h = max(1, int(round(np.linalg.norm(cs[3] - cs[0]) * PX)))
-                f = Face(self, f'l{i}_{j}', cs, n, w, h); f.cn = cn
-                if np.linalg.norm(cs[1] - cs[0]) < 1e-6: f.tri = True; f.c = np.array([cs[0], cs[2], cs[3], cs[3]])
-                self.faces.append(f)
+                add(f'l{i}_{j}', cs, cn, n)
+        if self.thick > 0:
+            Gi = np.array([[self.pt(i, th, self.thick) for th in ths] for i in range(R)])
+            for i in range(R - 1):
+                for j in range(S):
+                    if cutm[i, j]: continue
+                    cs = [Gi[i + 1, j + 1], Gi[i + 1, j], Gi[i, j], Gi[i, j + 1]]
+                    cn = [-Nn[i + 1, j + 1], -Nn[i + 1, j], -Nn[i, j], -Nn[i, j + 1]]
+                    n = np.mean(cn, 0); n /= max(np.linalg.norm(n), 1e-9)
+                    f = add(f'in{i}_{j}', cs, cn, n, self.inner_mat); f.inner = True
+                    # торцы (толщина) у границ выреза и по нижнему краю
+                    edges = []
+                    if j + 1 < S and cutm[i, j + 1] or (j + 1 == S and cutm[i, 0]): edges.append((G[i, j + 1], G[i + 1, j + 1], Gi[i + 1, j + 1], Gi[i, j + 1]))
+                    if cutm[i, j - 1]: edges.append((G[i + 1, j], G[i, j], Gi[i, j], Gi[i + 1, j]))
+                    if i + 1 < R - 1 and cutm[i + 1, j]: edges.append((G[i + 1, j + 1], G[i + 1, j], Gi[i + 1, j], Gi[i + 1, j + 1]))
+                    if i == 0 or cutm[i - 1, j]: edges.append((G[i, j], G[i, j + 1], Gi[i, j + 1], Gi[i, j]))
+                    for k, e in enumerate(edges):
+                        e = [np.asarray(p) for p in e]
+                        mid = (e[0] + e[1] + e[2] + e[3]) / 4
+                        cell = (G[i, j] + G[i + 1, j + 1] + Gi[i, j] + Gi[i + 1, j + 1]) / 4
+                        n = mid - cell; n /= max(np.linalg.norm(n), 1e-9)
+                        cs = [e[0], e[1], e[2], e[3]]
+                        f = add(f'cap{i}_{j}_{k}', cs, [n] * 4, n); f.cap = True
         self.G = G
         return self
 
@@ -284,7 +316,7 @@ class Suit:
             U, V = (xs + 0.5) / f.w, (ys + 0.5) / f.h
             P = f.world(U, V)
             ctx = Ctx(self, f, U, V, xs, ys, P)
-            col = painters[f.el.mat](ctx)
+            col = painters[getattr(f, 'mat', f.el.mat)](ctx)
             for d in f.el.deco: col = d(ctx, col)
             col = finish(ctx, col)
             x0, y0 = f.rect
