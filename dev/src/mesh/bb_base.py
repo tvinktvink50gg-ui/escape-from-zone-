@@ -219,9 +219,14 @@ def build():
     # ---- голова: скруглённая, в капюшоне
     def jaw(i, th, y, a):
         front = math.sin(th) < 0                                         # спереди плоскость лица не уходит назад
+        if y < 23.65: return y, a, a                                    # донышко
+        if not front and y < 25.6: return y, a, a * (0.78 + 0.22 * (y - 23.6) / 2.0)   # затылок внизу уже — под капюшоном
+        if front and y < 24.2:                                           # под подбородком — к шее
+            t = min(1.0, (24.2 - y) / 0.5)
+            return y, a, 3.95 * (1 - t) + max(a, 2.3) * t
         return y, a, (3.95 if front and y < 27.0 else a)
-    ys = [24.15, 24.45, 24.75] + list(np.arange(25.0, 31.51, 0.25)) + [32.1, 32.45, 32.55]
-    prof = [(24.15, 2.6), (24.45, 3.05), (24.9, 3.42), (25.5, 3.7), (26.3, 3.87), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
+    ys = [23.6, 23.7, 23.82, 23.95, 24.15, 24.45, 24.75] + list(np.arange(25.0, 31.51, 0.25)) + [32.1, 32.45, 32.55]
+    prof = [(23.6, 0.0), (23.7, 2.6), (23.82, 2.75), (23.95, 2.75), (24.15, 2.9), (24.45, 3.15), (24.9, 3.42), (25.5, 3.7), (26.3, 3.87), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
             (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)]
     rows = [(float(y), float(np.interp(y, [p[0] for p in prof], [p[1] for p in prof]))) for y in ys]
     s.lathe('head', 'head', 'skin', rows, center=(0, 0.0), n=4.5, seg=96, deco=[face], px=12, shape=jaw,
@@ -240,7 +245,7 @@ def build():
                 [(33.2, 3.95), (33.6, 3.0), (33.82, 1.6), (33.88, 0.0)]
     def tuck(i, th, y, a):
         back = max(0.0, math.sin(th))                                   # низ капюшона сзади уходит к шее
-        k = max(0.0, 0.3 * (1 - (y - 23.9) / 1.0)) * back
+        k = max(0.0, 0.45 * (1 - (y - 23.9) / 1.4)) * back
         # спереди нижние углы капюшона подворачиваются под подбородок, к шее
         front = max(0.0, -math.sin(th))
         t = min(1.0, max(0.0, (25.9 - y) / 2.0)) ** 1.3 * front
@@ -251,7 +256,7 @@ def build():
     s.lathe('head', 'neck', 'knit2', [(22.4, 2.75), (23.4, 2.8), (24.4, 2.95)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
     # ---- куртка
     C('body', 'jacket', (-4.3, 11.0, -2.3), (4.3, 24, 2.3), 'jacket', deco=[zipper, yoke])
-    def cowl_sh(i, th, y, a): return y, a, a * 0.7
+    def cowl_sh(i, th, y, a): return y, a, a * (0.7 if math.sin(th) < 0 else 0.5)   # сзади не горбится
     s.lathe('body', 'cowl', 'jacket', [(21.9, 4.35), (22.8, 4.7), (23.7, 4.72), (24.6, 4.6)], center=(0, 0.35), n=5.5, seg=48,
             shape=cowl_sh, cut=front_cut(0.6), deco=[hood_folds, cap_light], tags=('noao',), thick=0.5, inner_mat='knit2')
     C('body', 'waist', (-4.45, 16.3, -2.45), (4.45, 17.4, 2.45), 'jacket', deco=[gathers])
