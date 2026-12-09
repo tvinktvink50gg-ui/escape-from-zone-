@@ -17,7 +17,7 @@ public final class Exa {
     static final String SYNC = ".zone-sync.json";
     /** Моды, которые нужны только в игре у игрока: на сервер не кладём. */
     static final List<String> CLIENT_ONLY = List.of("oculus", "embeddium", "entityculling", "immediatelyfast", "dynamic-fps", "mousetweaks",
-            "notenoughanimations", "sound-physics", "ambientsounds", "chamber_clarity", "xaeroworldmap", "gltf_renderer_api", "stalload", "stalneck", "dx12", "stalpda");
+            "notenoughanimations", "sound-physics", "ambientsounds", "chamber_clarity", "xaeroworldmap", "gltf_renderer_api", "stalload", "stalneck", "dx12");
     final String key;
 
     Exa(String key) { this.key = key.trim(); }

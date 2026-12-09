@@ -5,11 +5,11 @@ license="All rights reserved"
 modId="stalpda"
 version="1.0.0"
 displayName="КПК в руках"
-description="Анимация: персонаж достаёт КПК двумя руками при открытии и убирает при закрытии."
+description="КПК в руках: персонаж достаёт КПК двумя руками при открытии и убирает при закрытии; видно и другим игрокам (нужен на сервере)."
 displayTest="IGNORE_ALL_VERSION"
 [[dependencies.stalpda]]
     modId="forge"
     mandatory=true
     versionRange="[47,)"
     ordering="NONE"
-    side="CLIENT"
+    side="BOTH"

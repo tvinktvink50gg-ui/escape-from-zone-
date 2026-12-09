@@ -1,0 +1,243 @@
+package ru.tvink.stalpda;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderArmEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
+/** Клиент: анимация КПК от первого лица, поза рук и КПК в руках у всех игроков (от третьего лица). */
+public final class PdaClient {
+    static final String SCREEN = "com.kltyton.campchat.client.gui.CampChatScreen";
+    static final ResourceLocation TEX = new ResourceLocation("stalpda", "textures/pda.png");
+    static final float DRAW = 0.45f, HOLSTER = 0.35f;     // секунды
+
+    enum St { IDLE, DRAWING, OPEN, HOLSTERING }
+    static St st = St.IDLE;
+    static long t0;                // начало текущей фазы, мс
+    static Screen pending;         // экран КПК, который откроем после анимации
+    static boolean allow;
+
+    static void init() {
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::opening);
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::closing);
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::tick);
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::hand);
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPre);
+        MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPost);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { REMOTE.clear(); st = St.IDLE; });
+    }
+
+    /** Сообщить серверу, что КПК достали/убрали (если на сервере есть мод). */
+    static void send(boolean open) {
+        var c = Minecraft.getInstance().getConnection();
+        if (c != null && StalPda.CH.isRemotePresent(c.getConnection())) StalPda.CH.sendToServer(new StalPda.Open(open));
+    }
+
+    static boolean isPda(Screen s) { return s != null && s.getClass().getName().equals(SCREEN); }
+
+    static void opening(ScreenEvent.Opening e) {
+        if (!isPda(e.getNewScreen())) return;
+        if (allow) { allow = false; st = St.OPEN; return; }
+        if (st == St.IDLE || st == St.HOLSTERING) send(true);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON || mc.screen != null) { st = St.OPEN; return; }
+        e.setCanceled(true);                           // сначала достаём КПК, потом открываем
+        pending = e.getNewScreen(); st = St.DRAWING; t0 = System.currentTimeMillis(); send(true);
+        mc.player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.5f, 1.3f);
+    }
+
+    static void closing(ScreenEvent.Closing e) {
+        if (!isPda(e.getScreen()) || st != St.OPEN) return;
+        st = St.HOLSTERING; t0 = System.currentTimeMillis(); send(false);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.4f, 1.1f);
+    }
+
+    static void tick(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.START) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) { st = St.IDLE; pending = null; return; }
+        float t = (System.currentTimeMillis() - t0) / 1000f;
+        if (st == St.DRAWING && t >= DRAW) {
+            if (mc.screen == null && pending != null) { allow = true; mc.setScreen(pending); } else { st = St.IDLE; send(false); }
+            pending = null;
+        } else if (st == St.HOLSTERING && t >= HOLSTER) st = St.IDLE;
+        else if (st == St.OPEN && !isPda(mc.screen)) { st = St.IDLE; send(false); }
+        if (st == St.DRAWING && mc.screen != null) { st = St.IDLE; pending = null; send(false); }   // открылось что-то другое — отменяем
+    }
+
+    /** 0 — убран, 1 — в руках перед собой. */
+    static float shown() {
+        float t = (System.currentTimeMillis() - t0) / 1000f;
+        float p = switch (st) {
+            case DRAWING -> Mth.clamp(t / DRAW, 0, 1);
+            case HOLSTERING -> 1 - Mth.clamp(t / HOLSTER, 0, 1);
+            case OPEN -> 1;
+            default -> 0;
+        };
+        return p * p * (3 - 2 * p);
+    }
+
+    static void hand(RenderHandEvent e) {
+        if (st == St.IDLE) return;
+        e.setCanceled(true);
+        if (e.getHand() != InteractionHand.MAIN_HAND) return;
+        Minecraft mc = Minecraft.getInstance();
+        AbstractClientPlayer pl = mc.player;
+        if (pl == null) return;
+        float equip = 1 - shown();
+        PoseStack ps = e.getPoseStack(); MultiBufferSource buf = e.getMultiBufferSource(); int light = e.getPackedLight();
+        ps.pushPose();
+        float tilt = 0.35f;                                                                // КПК чуть ниже глаз, наклонён к лицу
+        ps.translate(0.0F, 0.04F + equip * -1.2F + tilt * -0.5F, -0.72F);
+        ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f));
+        if (!pl.isInvisible()) {
+            ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
+            arm(ps, buf, light, pl, HumanoidArm.RIGHT); arm(ps, buf, light, pl, HumanoidArm.LEFT);
+            ps.popPose();
+        }
+        ps.scale(2.0F, 2.0F, 2.0F);
+        ps.mulPose(Axis.YP.rotationDegrees(180.0F)); ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        device(ps, buf, light);
+        ps.popPose();
+    }
+
+    /** Рука как у двуручной карты; костюм (stalmil) сам подменяет руку на рукав через RenderArmEvent. */
+    static void arm(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, HumanoidArm side) {
+        PlayerRenderer r = (PlayerRenderer) (Object) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pl);
+        ps.pushPose();
+        float f = side == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        ps.mulPose(Axis.YP.rotationDegrees(92.0F)); ps.mulPose(Axis.XP.rotationDegrees(45.0F)); ps.mulPose(Axis.ZP.rotationDegrees(f * -41.0F));
+        ps.translate(f * 0.3F, -1.1F, 0.45F);
+        if (!MinecraftForge.EVENT_BUS.post(new RenderArmEvent(ps, buf, light, pl, side))) {
+            if (side == HumanoidArm.RIGHT) r.renderRightHand(ps, buf, light, pl); else r.renderLeftHand(ps, buf, light, pl);
+        }
+        ps.popPose();
+    }
+
+    // ------------------------------------------------------------ сам КПК: корпус с экраном (координаты как у карты)
+    static final float W = 0.19f, H = 0.135f, D = 0.022f;   // полуширина, полувысота, толщина
+
+    static void device(PoseStack ps, MultiBufferSource buf, int light) {
+        ps.pushPose();
+        ps.translate(0, 0.02, 0);
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TEX));
+        Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
+        // корпус: перед (рамка), зад, торцы — область «пластик» текстуры
+        quad(vc, m, n, -W, -H, D, W, -H, D, W, H, D, -W, H, D, 0, 0, 1, 0.5f, 0.0f, 1.0f, 0.5f, light);    // зад
+        quad(vc, m, n, -W, -H, 0, -W, H, 0, W, H, 0, W, -H, 0, 0, 0, -1, 0.0f, 0.0f, 0.5f, 0.375f, light);  // лицо (рамка+экран)
+        quad(vc, m, n, -W, -H, 0, W, -H, 0, W, -H, D, -W, -H, D, 0, -1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, -W, H, D, W, H, D, W, H, 0, -W, H, 0, 0, 1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, -W, -H, D, -W, -H, 0, -W, H, 0, -W, H, D, -1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, W, -H, 0, W, -H, D, W, H, D, W, H, 0, 1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        // антенна-штырь
+        float ax = W * 0.7f;
+        quad(vc, m, n, ax - 0.012f, H, 0.006f, ax + 0.012f, H, 0.006f, ax + 0.012f, H + 0.07f, 0.006f, ax - 0.012f, H + 0.07f, 0.006f, 0, 0, -1, 0.5f, 0.6f, 0.55f, 0.7f, light);
+        // светящийся экран поверх рамки — полный свет
+        VertexConsumer g = buf.getBuffer(RenderType.entityTranslucentEmissive(TEX));
+        float sw = W * 0.78f, sh = H * 0.72f;
+        quad(g, m, n, -sw, -sh + 0.012f, -0.0015f, -sw, sh + 0.012f, -0.0015f, sw, sh + 0.012f, -0.0015f, sw, -sh + 0.012f, -0.0015f, 0, 0, -1,
+                0.0f, 0.5f, 0.5f, 0.875f, 0xF000F0);
+        ps.popPose();
+    }
+
+    static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float y0, float z0, float x1, float y1, float z1,
+                     float x2, float y2, float z2, float x3, float y3, float z3, float nx, float ny, float nz,
+                     float u0, float v0, float u1, float v1, int light) {
+        v(vc, m, n, x0, y0, z0, u0, v1, nx, ny, nz, light); v(vc, m, n, x1, y1, z1, u0, v0, nx, ny, nz, light);
+        v(vc, m, n, x2, y2, z2, u1, v0, nx, ny, nz, light); v(vc, m, n, x3, y3, z3, u1, v1, nx, ny, nz, light);
+    }
+
+    static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float vv, float nx, float ny, float nz, int light) {
+        vc.vertex(m, x, y, z).color(255, 255, 255, 255).uv(u, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+    }
+
+    // ------------------------------------------------------------ вид со стороны (другие игроки и F5)
+    static final java.util.Map<Integer, long[]> REMOTE = new java.util.HashMap<>();   // id -> {открыт 1/0, время}
+
+    static void remote(int id, boolean open) {
+        long now = System.currentTimeMillis(); long[] o = REMOTE.get(id);
+        if (o != null && (o[0] == 1) == open) return;
+        long t = now;
+        if (o != null) {   // смена направления посреди анимации — продолжаем с текущего положения
+            float p = prog(o, now); t = open ? now - (long) (p * DRAW * 1000) : now - (long) ((1 - p) * HOLSTER * 1000);
+        }
+        REMOTE.put(id, new long[]{open ? 1 : 0, t});
+    }
+
+    static float prog(long[] o, long now) {
+        float t = (now - o[1]) / 1000f;
+        return o[0] == 1 ? Mth.clamp(t / DRAW, 0, 1) : 1 - Mth.clamp(t / HOLSTER, 0, 1);
+    }
+
+    /** 0..1 — насколько КПК поднят у этого игрока. */
+    static float shownFor(net.minecraft.world.entity.player.Player p) {
+        float x;
+        if (p == Minecraft.getInstance().player) x = shown() * 1f;
+        else { long[] o = REMOTE.get(p.getId()); if (o == null) return 0; x = prog(o, System.currentTimeMillis()); if (x <= 0 && o[0] == 0) REMOTE.remove(p.getId()); }
+        return p == Minecraft.getInstance().player ? x : x * x * (3 - 2 * x);
+    }
+
+    static net.minecraft.client.model.HumanoidModel.ArmPose POSE;
+
+    static net.minecraft.client.model.HumanoidModel.ArmPose pose() {
+        if (POSE == null) try {
+            net.minecraftforge.client.IArmPoseTransformer tr = (model, ent, arm) -> {
+                if (!(ent instanceof net.minecraft.world.entity.player.Player pl)) return;
+                float p = shownFor(pl);
+                net.minecraft.client.model.geom.ModelPart a = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+                a.xRot = Mth.lerp(p, a.xRot, -1.0f + model.head.xRot * 0.3f);
+                a.yRot = Mth.lerp(p, a.yRot, arm == HumanoidArm.RIGHT ? -0.42f : 0.42f);
+                a.zRot = Mth.lerp(p, a.zRot, 0f);
+            };
+            POSE = (net.minecraft.client.model.HumanoidModel.ArmPose) net.minecraft.client.model.HumanoidModel.ArmPose.class
+                    .getMethod("create", String.class, boolean.class, net.minecraftforge.client.IArmPoseTransformer.class).invoke(null, "STALPDA", true, tr);
+        } catch (Exception e) { POSE = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY; }
+        return POSE;
+    }
+
+    static void playerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+        if (shownFor(e.getEntity()) <= 0) return;
+        var m = e.getRenderer().getModel();
+        m.rightArmPose = pose(); m.leftArmPose = pose();
+    }
+
+    static void playerPost(net.minecraftforge.client.event.RenderPlayerEvent.Post e) {
+        net.minecraft.world.entity.player.Player p = e.getEntity();
+        float s = shownFor(p);
+        if (s <= 0.05f || p.isInvisible()) return;
+        PoseStack ps = e.getPoseStack();
+        ps.pushPose();
+        float yaw = Mth.rotLerp(e.getPartialTick(), p.yBodyRotO, p.yBodyRot);
+        ps.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        float lift = (1 - s);                                        // пока достаёт — КПК поднимается от пояса
+        ps.translate(0, (p.isCrouching() ? 0.78 : 0.98) - lift * 0.3, -0.52 + lift * 0.2);
+        ps.mulPose(Axis.YP.rotationDegrees(180));
+        ps.mulPose(Axis.XP.rotationDegrees(-40 - lift * 40));
+        ps.scale(0.72f, 0.72f, 0.72f);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        device(ps, e.getMultiBufferSource(), e.getPackedLight());
+        ps.popPose();
+    }
+}
