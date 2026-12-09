@@ -39,6 +39,7 @@ public final class PdaClient {
     static boolean allow;
 
     static void init() {
+        pose();   // новая поза рук должна появиться до первой отрисовки — иначе switch в HumanoidModel падает (AIOOBE)
         MinecraftForge.EVENT_BUS.addListener(PdaClient::opening);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::closing);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::tick);
