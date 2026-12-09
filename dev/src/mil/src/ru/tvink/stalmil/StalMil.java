@@ -30,16 +30,19 @@ public class StalMil {
         ALL.add(r); return r;
     }
 
-    static {
-        suit("guard_blue", MilSuit.Cls.MEDIUM);
-        suit("heavy_blue", MilSuit.Cls.HEAVY);
-        suit("heavy_green", MilSuit.Cls.HEAVY);
-        suit("heavy_digital", MilSuit.Cls.HEAVY);
+    static {   // список костюмов: assets/stalmil/suits.txt — «id класс» в строке
+        try (var in = StalMil.class.getResourceAsStream("/assets/stalmil/suits.txt");
+             var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                String[] a = line.trim().split("\\s+");
+                if (a.length >= 2 && !a[0].startsWith("#")) suit(a[0], MilSuit.Cls.valueOf(a[1].toUpperCase()));
+            }
+        } catch (Exception e) { throw new RuntimeException("stalmil: suits.txt", e); }
     }
 
     static final RegistryObject<CreativeModeTab> TAB = TABS.register("suits", () -> builder()
             .title(Component.translatable("itemGroup.stalmil"))
-            .icon(() -> new ItemStack(ALL.get(3).get()))
+            .icon(() -> new ItemStack(ALL.get(Math.min(3, ALL.size() - 1)).get()))
             .displayItems((p, out) -> { for (RegistryObject<Item> r : ALL) out.accept(r.get()); })
             .build());
 

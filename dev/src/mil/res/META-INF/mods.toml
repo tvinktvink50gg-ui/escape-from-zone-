@@ -4,8 +4,8 @@ license="All rights reserved"
 [[mods]]
 modId="stalmil"
 version="1.0.0"
-displayName="Военные костюмы Зоны"
-description="Цельные 3D-костюмы военных в стиле «Военного разведчика»; тело игрока внутри костюма не рисуется."
+displayName="Костюмы Зоны (новые)"
+description="Цельные 3D-костюмы группировок в стиле «Военного разведчика»; тело игрока внутри костюма не рисуется."
 [[dependencies.stalmil]]
     modId="forge"
     mandatory=true

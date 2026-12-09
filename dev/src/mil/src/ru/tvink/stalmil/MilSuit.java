@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 public class MilSuit extends ArmorItem {
     public enum Cls {
-        MEDIUM(6, 1.0f, 0.0f, 450), HEAVY(8, 2.5f, 0.1f, 650);
+        LIGHT(4, 0.0f, 0.0f, 300), MEDIUM(6, 1.0f, 0.0f, 450), HEAVY(8, 2.5f, 0.1f, 650), HAZMAT(4, 0.0f, 0.0f, 350);
         final int def, dur; final float tough, kb;
         Cls(int def, float tough, float kb, int dur) { this.def = def; this.tough = tough; this.kb = kb; this.dur = dur; }
     }

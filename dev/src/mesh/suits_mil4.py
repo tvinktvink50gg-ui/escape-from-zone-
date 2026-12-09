@@ -56,6 +56,8 @@ def military_4():
 
 
 SUITS = dict(guard_blue=military_1, heavy_blue=military_2, heavy_green=military_3, heavy_digital=military_4)
+import suits_zone
+SUITS.update(suits_zone.SUITS)
 
 BONES = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg']
 PIV = {'head': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
@@ -100,10 +102,13 @@ if __name__ == '__main__':
     for n in names:
         b = SUITS[n](); prims = b.finish(); tex, _ = bake.bake(prims, b.pal)
         Image.fromarray(tex).save(f'{out}/suit/{n}.png'); export_stm2(prims, f'{out}/meshes/{n}.bin'); icon(prims, tex, f'{out}/item/{n}.png')
-        row = Image.new('RGB', (4 * 300, 440))
-        for k, yaw in enumerate((0, -35, 90, 180)):
+        views = (0, -35, 90, 180) if len(names) <= 4 else (-30, 150)
+        row = Image.new('RGB', (len(views) * 300, 440))
+        for k, yaw in enumerate(views):
             row.paste(render2.render(prims, tex, yaw=yaw, size=(300, 440), scale=10), (k * 300, 0))
-        tiles.append(row); print('ok', n, tex.shape)
-    sheet = Image.new('RGB', (1200, 440 * len(tiles)))
-    for i, t in enumerate(tiles): sheet.paste(t, (0, 440 * i))
+        from PIL import ImageDraw; ImageDraw.Draw(row).text((6, 6), n, fill=(255, 255, 200))
+        tiles.append(row); print('ok', n, flush=True)
+    cols = 1 if len(names) <= 4 else 4; w, h = tiles[0].size; rows = -(-len(tiles) // cols)
+    sheet = Image.new('RGB', (w * cols, h * rows))
+    for i, t in enumerate(tiles): sheet.paste(t, (w * (i % cols), h * (i // cols)))
     sheet.save(f'{out}/preview.png')
