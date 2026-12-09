@@ -129,8 +129,7 @@ public final class PdaClient {
             ps.translate(0, 0.0, 0.08);
             ps.scale(big, big, big);
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
-            ps.pushPose(); ps.translate(0, 0, 0.004f); caseMesh(ps, buf, light, hw); ps.popPose();   // корпус за рамкой интерфейса
-            Pda3D.screen(ps, buf, hw, hh, st == St.OPEN);
+            Pda3D.screen(ps, buf, hw, hh, light, st == St.OPEN);
         } else device(ps, buf, light);
         ps.popPose();
     }
@@ -191,7 +190,7 @@ public final class PdaClient {
     }
 
     static void device(PoseStack ps, MultiBufferSource buf, int light) {
-        caseMesh(ps, buf, light, W);
+        Pda3D.still(ps, buf, W * 1.05f, light);
     }
 
     static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float x0, float y0, float z0, float x1, float y1, float z1,

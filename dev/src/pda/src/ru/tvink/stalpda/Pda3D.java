@@ -152,29 +152,61 @@ public final class Pda3D {
     static float aspect() { return ready() ? (float) bh / bw : 0.62f; }
 
     /** Рисует экран КПК на плоскости z=0 размером 2hw×2hh (координаты устройства) и запоминает, где он на экране игрока. */
-    static void screen(PoseStack ps, MultiBufferSource buf, float hw, float hh, boolean track) {
+    static void screen(PoseStack ps, MultiBufferSource buf, float hw, float hh, int light, boolean track) {
         if (!ready()) return;
         float u0 = (float) bx / fbo.width, u1 = (float) (bx + bw) / fbo.width;
         float v0 = 1f - (float) by / fbo.height, v1 = 1f - (float) (by + bh) / fbo.height;     // текстура перевёрнута по вертикали
-        VertexConsumer vc = buf.getBuffer(RenderType.text(TEX));
-        Matrix4f m = ps.last().pose();
-        int full = 0xF000F0;
-        float z = -0.002f;
-        // углы: (-hw,-hh) — левый верх интерфейса (устройство повёрнуто как карта: y вниз)
-        vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
-        vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
-        vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
-        vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
-        // та же грань в обратном обходе — видна при любом отсечении граней
-        vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
-        vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
-        vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
-        vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
+        slab(ps, buf, TEX, u0, v0, u1, v1, hw, hh, light, true);
         if (!track) return;
-        Matrix4f full4 = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(m);
+        Matrix4f full4 = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(ps.last().pose());
         float[] a = proj(full4, -hw, -hh), b = proj(full4, hw, -hh), c = proj(full4, -hw, hh);
         if (a == null || b == null || c == null) { haveCorners = false; return; }
         p00x = a[0]; p00y = a[1]; p10x = b[0]; p10y = b[1]; p01x = c[0]; p01y = c[1]; haveCorners = true;
+    }
+
+    /**
+     * Объёмный КПК из плоской картинки: лицевая сторона + слои той же картинки вглубь (по её силуэту — прозрачное
+     * отбрасывается), темнее к задней крышке. Получается корпус ровно по форме рамки.
+     */
+    static void slab(PoseStack ps, MultiBufferSource buf, ResourceLocation rl, float u0, float v0, float u1, float v1,
+                     float hw, float hh, int light, boolean glow) {
+        Matrix4f m = ps.last().pose(); org.joml.Matrix3f n = ps.last().normal();
+        int ov = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        VertexConsumer side = buf.getBuffer(RenderType.entityCutoutNoCull(rl));
+        int L = 12; float depth = hw * 0.11f;
+        for (int k = L; k >= 1; k--) {
+            float z = depth * k / L, sh = k == L ? 0.28f : 0.62f - 0.22f * k / L;
+            int c = (int) (sh * 255);
+            float nz = k == L ? 1 : 0;
+            side.vertex(m, -hw, -hh, z).color(c, c, c, 255).uv(u0, v0).overlayCoords(ov).uv2(light).normal(n, 0, 0, nz == 0 ? -1 : 1).endVertex();
+            side.vertex(m, hw, -hh, z).color(c, c, c, 255).uv(u1, v0).overlayCoords(ov).uv2(light).normal(n, 0, 0, nz == 0 ? -1 : 1).endVertex();
+            side.vertex(m, hw, hh, z).color(c, c, c, 255).uv(u1, v1).overlayCoords(ov).uv2(light).normal(n, 0, 0, nz == 0 ? -1 : 1).endVertex();
+            side.vertex(m, -hw, hh, z).color(c, c, c, 255).uv(u0, v1).overlayCoords(ov).uv2(light).normal(n, 0, 0, nz == 0 ? -1 : 1).endVertex();
+        }
+        float z = -0.0015f;
+        if (glow) {                                                           // свой КПК: экран светится сам
+            VertexConsumer vc = buf.getBuffer(RenderType.text(rl));
+            int full = 0xF000F0;
+            vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
+            vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
+            vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
+            vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
+            vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
+            vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
+            vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
+            vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
+        } else {
+            side.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).overlayCoords(ov).uv2(light).normal(n, 0, 0, -1).endVertex();
+            side.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).overlayCoords(ov).uv2(light).normal(n, 0, 0, -1).endVertex();
+            side.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).overlayCoords(ov).uv2(light).normal(n, 0, 0, -1).endVertex();
+            side.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).overlayCoords(ov).uv2(light).normal(n, 0, 0, -1).endVertex();
+        }
+    }
+
+    /** КПК без живого экрана (со стороны, первые кадры): картинка КПК из мода campchat, тоже объёмная. */
+    static final ResourceLocation STATIC = new ResourceLocation("campchat", "textures/gui/background.png");
+    static void still(PoseStack ps, MultiBufferSource buf, float hw, int light) {
+        slab(ps, buf, STATIC, 0, 0, 1, 1, hw, hw * 0.625f, light, false);
     }
 
     static float[] proj(Matrix4f m, float x, float y) {
