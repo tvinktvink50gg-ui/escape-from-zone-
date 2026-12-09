@@ -28,6 +28,10 @@ public final class BubbleClient {
     static ShaderInstance SHADER, MIRAGE;
     static RenderTarget CAP;
     static final int SEG_U = 48, SEG_V = 30;
+    /** «Слабый ПК» (лаунчер ставит -Dzone.lowpc=true): пузыри видно ближе, упрощаются раньше, их меньше. */
+    static final boolean LOW = Boolean.getBoolean("zone.lowpc");
+    static final double FAR = LOW ? 56 : 96, NEAR2 = LOW ? 12 * 12 : 24 * 24;
+    static final int MAX = LOW ? 4 : 8;
     static final float[] SIN_U = new float[SEG_U + 1], COS_U = new float[SEG_U + 1], SIN_V = new float[SEG_V + 1], COS_V = new float[SEG_V + 1];
     static {
         for (int i = 0; i <= SEG_U; i++) { double a = Math.PI * 2 * i / SEG_U; SIN_U[i] = (float) Math.sin(a); COS_U[i] = (float) Math.cos(a); }
@@ -77,11 +81,15 @@ public final class BubbleClient {
         for (BubbleBE be : BubbleBE.CLIENT) {
             if (be.isRemoved() || be.getLevel() != mc.level) continue;
             double x = be.getBlockPos().getX() + 0.5, y = be.getBlockPos().getY() + 0.5, z = be.getBlockPos().getZ() + 0.5;
-            if (cam.distanceToSqr(x, y, z) > 96 * 96) continue;
+            if (cam.distanceToSqr(x, y, z) > FAR * FAR) continue;
             if (!e.getFrustum().isVisible(new AABB(x - 3.5, y - 1, z - 3.5, x + 3.5, y + 6, z + 3.5))) continue;
             VIS.add(be);
         }
         if (VIS.isEmpty()) return;
+        if (VIS.size() > MAX) {   // не больше MAX ближайших
+            VIS.sort(java.util.Comparator.comparingDouble(b -> cam.distanceToSqr(b.getBlockPos().getX() + 0.5, b.getBlockPos().getY() + 0.5, b.getBlockPos().getZ() + 0.5)));
+            VIS.subList(MAX, VIS.size()).clear();
+        }
         RenderTarget main = mc.getMainRenderTarget();
         capture(main);
 
@@ -104,7 +112,9 @@ public final class BubbleClient {
             SHADER.safeGetUniform("Radius").set(r);
             BufferBuilder bb = Tesselator.getInstance().getBuilder();
             bb.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
-            blob(bb, pose, nrm, cx, cy + Bubble.LIFT, cz, r, time + ph * 3);
+            double d2 = (double) cx * cx + (double) cy * cy + (double) cz * cz;
+            int st = d2 > NEAR2 * 4 ? 3 : d2 > NEAR2 ? 2 : 1;                 // вдали сетка реже: 1/4 и 1/9 треугольников
+            blob(bb, pose, nrm, cx, cy + Bubble.LIFT, cz, r, time + ph * 3, st);
             BufferUploader.drawWithShader(bb.end());
         }
         RenderSystem.depthMask(true);
@@ -115,27 +125,27 @@ public final class BubbleClient {
     static final float[][] NX = new float[SEG_V + 1][SEG_U + 1], NY = new float[SEG_V + 1][SEG_U + 1], NZ = new float[SEG_V + 1][SEG_U + 1];
 
     /** Неровная «жидкая» сфера: радиус искажён медленно плывущими волнами, нормали — по соседям сетки. */
-    static void blob(BufferBuilder bb, Matrix4f m, Matrix3f n, float cx, float cy, float cz, float r, float t) {
-        for (int j = 0; j <= SEG_V; j++) for (int i = 0; i <= SEG_U; i++) {
+    static void blob(BufferBuilder bb, Matrix4f m, Matrix3f n, float cx, float cy, float cz, float r, float t, int st) {
+        for (int j = 0; j <= SEG_V; j += st) for (int i = 0; i <= SEG_U; i += st) {
             float dx = SIN_V[j] * COS_U[i], dy = COS_V[j], dz = SIN_V[j] * SIN_U[i];
             float w = (float) (Math.sin(dx * 2.7 + t * 0.55) * Math.sin(dy * 2.3 - t * 0.4) * 0.6
                     + Math.sin(dz * 3.1 + dx * 1.7 + t * 0.7) * 0.35 + Math.sin(dy * 5.3 + dz * 4.1 - t * 1.1) * 0.12);
             float rr = r * (1f + 0.085f * w) * (1f - 0.06f * dy * dy);       // чуть сплюснут и неровен
             PX[j][i] = dx * rr; PY[j][i] = dy * rr; PZ[j][i] = dz * rr;
         }
-        for (int j = 0; j <= SEG_V; j++) for (int i = 0; i <= SEG_U; i++) {
+        for (int j = 0; j <= SEG_V; j += st) for (int i = 0; i <= SEG_U; i += st) {
             if (j == 0 || j == SEG_V) { NX[j][i] = 0; NY[j][i] = j == 0 ? 1 : -1; NZ[j][i] = 0; continue; }
-            int i0 = i == 0 ? SEG_U - 1 : i - 1, i1 = i == SEG_U ? 1 : i + 1;
+            int i0 = i == 0 ? SEG_U - st : i - st, i1 = i == SEG_U ? st : i + st;
             float ax = PX[j][i1] - PX[j][i0], ay = PY[j][i1] - PY[j][i0], az = PZ[j][i1] - PZ[j][i0];
-            float bx = PX[j + 1][i] - PX[j - 1][i], by = PY[j + 1][i] - PY[j - 1][i], bz = PZ[j + 1][i] - PZ[j - 1][i];
+            float bx = PX[j + st][i] - PX[j - st][i], by = PY[j + st][i] - PY[j - st][i], bz = PZ[j + st][i] - PZ[j - st][i];
             float x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
             float l = (float) Math.sqrt(x * x + y * y + z * z);
             if (x * PX[j][i] + y * PY[j][i] + z * PZ[j][i] < 0) l = -l;        // наружу
             NX[j][i] = x / l; NY[j][i] = y / l; NZ[j][i] = z / l;
         }
-        for (int j = 0; j < SEG_V; j++) for (int i = 0; i < SEG_U; i++) {
-            v(bb, m, n, cx, cy, cz, i, j); v(bb, m, n, cx, cy, cz, i, j + 1); v(bb, m, n, cx, cy, cz, i + 1, j + 1);
-            v(bb, m, n, cx, cy, cz, i, j); v(bb, m, n, cx, cy, cz, i + 1, j + 1); v(bb, m, n, cx, cy, cz, i + 1, j);
+        for (int j = 0; j < SEG_V; j += st) for (int i = 0; i < SEG_U; i += st) {
+            v(bb, m, n, cx, cy, cz, i, j); v(bb, m, n, cx, cy, cz, i, j + st); v(bb, m, n, cx, cy, cz, i + st, j + st);
+            v(bb, m, n, cx, cy, cz, i, j); v(bb, m, n, cx, cy, cz, i + st, j + st); v(bb, m, n, cx, cy, cz, i + st, j);
         }
     }
 

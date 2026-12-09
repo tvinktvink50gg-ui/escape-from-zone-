@@ -135,11 +135,14 @@ public final class MilClient {
     static void pre(RenderLivingEvent.Pre<?, ?> e) {
         BY_ZONE = false;
         LivingEntity ent = e.getEntity();
+        String suf = lod(ent);
+        if (!suf.isEmpty()) farZone(ent, suf);                       // костюмы, которые stalzone взял сам («Разведчик» и др.)
         ItemStack chest = ent.getItemBySlot(EquipmentSlot.CHEST);
         if (!(chest.getItem() instanceof MilSuit suit)) return;
         if (!(e.getRenderer().getModel() instanceof PlayerModel<?> m)) return;
         if (zone()) try {
-            Object mesh = MESH_M.invoke(null, "zm_" + suit.id);
+            Object mesh = suf.isEmpty() ? null : MESH_M.invoke(null, "zm_" + suit.id + suf);
+            if (mesh == null) mesh = MESH_M.invoke(null, "zm_" + suit.id);
             Object armor = mesh == null ? null : ARMOR_M.invoke(null, ent);
             if (armor instanceof net.minecraft.core.NonNullList list) {
                 HIDDEN.put(ent.getId(), new Object[]{list, chest});
@@ -159,6 +162,42 @@ public final class MilClient {
     }
 
     static final Map<Integer, PlayerModel<?>> RESTORE = new HashMap<>();
+
+    // ------------------------------------------------------------ уровни детализации по расстоянию
+    /** «Слабый ПК» (лаунчер передаёт -Dzone.lowpc=true): упрощённые модели включаются ближе. */
+    static final boolean LOW = Boolean.getBoolean("zone.lowpc");
+    static final double L1 = LOW ? 8 : 12, L2 = LOW ? 18 : 28;
+
+    static String lod(LivingEntity ent) {
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        if (cam == null || ent == Minecraft.getInstance().getCameraEntity()) return "";
+        double d2 = ent.distanceToSqr(cam.getPosition());
+        return d2 > L2 * L2 ? "_l2" : d2 > L1 * L1 ? "_l1" : "";
+    }
+
+    static java.lang.reflect.Method SUITID_M;
+    static java.lang.reflect.Method[] ACT_GET;
+
+    /** stalzone уже поставил полный костюм — подменяем на упрощённый вариант, если он есть. */
+    static void farZone(LivingEntity ent, String suf) {
+        if (!zone()) return;
+        try {
+            Object[] hid = HIDDEN.get(ent.getId());
+            Object act = ACTIVE.get(ent.getId());
+            if (hid == null || act == null || !(hid[1] instanceof ItemStack st) || st.getItem() instanceof MilSuit) return;
+            if (SUITID_M == null) {
+                SUITID_M = Class.forName("ru.tvink.stalzone.client.SuitMeshClient").getDeclaredMethod("suitId", ItemStack.class); SUITID_M.setAccessible(true);
+                Class<?> a = act.getClass(); ACT_GET = new java.lang.reflect.Method[]{a.getDeclaredMethod("body"), a.getDeclaredMethod("slim"), a.getDeclaredMethod("outer"), a.getDeclaredMethod("head")};
+                for (var m : ACT_GET) m.setAccessible(true);
+            }
+            Object name = SUITID_M.invoke(null, st);
+            if (name == null) return;
+            Object mesh = MESH_M.invoke(null, name + suf);
+            if (mesh == null) return;
+            @SuppressWarnings("unchecked") Map<Integer, Object> am = (Map<Integer, Object>) (Map<?, ?>) ACTIVE;
+            am.put(ent.getId(), ACTIVE_C.newInstance(mesh, ACT_GET[0].invoke(act), ACT_GET[1].invoke(act), ACT_GET[2].invoke(act), ACT_GET[3].invoke(act)));
+        } catch (Throwable ignored) {}
+    }
 
     /** Рука от первого лица: вместо кожи — рукав костюма. */
     static void arm(net.minecraftforge.client.event.RenderArmEvent e) {

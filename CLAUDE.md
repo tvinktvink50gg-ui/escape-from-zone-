@@ -10,7 +10,7 @@
   - `launcher` — url+sha1 свежего `ZoneLauncher.jar`: загрузчик `StalkerZone.exe` сам обновляет лаунчер при запуске.
 - `files/<sha1>` — файлы сборки (большие режутся на `.0 .1 …` по 90 МБ). Имена = sha1 содержимого.
 - `StalkerZone.exe` — лаунчер для раздачи: https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/StalkerZone.exe
-- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `neck` (stalneck — тянущаяся «шея» и живой плащ маскхалатов, только клиент; спинной плащ milscout рисуется им, а не glb), `mesh/suits_scout2.py` (milscout) и `mesh/suits_mil.py` (остальные военные костюмы; сборка `build_mil.py`) + `export_glb.py` → glb для GltfSuitsImpl, `mil` (stalmil «Костюмы Зоны (новые)» — 35 костюмов: 4 военных + все бывшие stalsuits, список в assets/stalmil/suits.txt; модели из `mesh/suits_mil4.py` и `mesh/suits_zone.py`, сборка `python3 suits_mil4.py --zone <папка>` → ресурсы в пространстве stalzone (models/gltf/suits/zm_<id>.glb, textures/suit/zm_<id>.png, meshes/zm_<id>.bin — только руки); костюм рисует сам stalzone через glb, как «Разведчика», рукав от 1-го лица — stalmil), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
+- `dev/src/` — исходники всего: `launcher/` (Java-лаунчер + `publish.py`), `zboot/` (Go-загрузчик exe), моды `hud` (stalhud), `neck` (stalneck — тянущаяся «шея» и живой плащ маскхалатов, только клиент; спинной плащ milscout рисуется им, а не glb), `mesh/suits_scout2.py` (milscout) и `mesh/suits_mil.py` (остальные военные костюмы; сборка `build_mil.py`) + `export_glb.py` → glb для GltfSuitsImpl, `mil` (stalmil «Костюмы Зоны (новые)» — 35 костюмов: 4 военных + все бывшие stalsuits, список в assets/stalmil/suits.txt; модели из `mesh/suits_mil4.py` и `mesh/suits_zone.py`, сборка `python3 suits_mil4.py --zone <папка>` → ресурсы в пространстве stalzone (models/gltf/suits/zm_<id>.glb, textures/suit/zm_<id>.png, meshes/zm_<id>.bin — только руки); костюм рисует сам stalzone через glb, как «Разведчика», рукав от 1-го лица — stalmil), `perf` (stalperf — сервер: мобы дальше 48 блоков от игроков без ИИ, лимит появления мутантов stalkercubedr 10 рядом / 40 на мир), `load` (stalload), `bleed` (stalbleed), `abub` (части stalarts), `map18` (генератор карты, `shift.py`/`strip.py` для правки регионов), `tools/` (Remap + `srg2moj.txt`).
 
 ## Тестовая сборка — для правок (сейчас все играют на ней)
 Менять тест можно точечно, без копии всего инстанса — скриптом `dev/testpack.py`:
@@ -33,6 +33,11 @@
    (в скрипте пути `~/w/...` — поправь под себя; список папок и исключений — в начале файла)
 3. Закоммитить и запушить. Пуши делать частями до ~300 МБ.
 4. Игроки получат изменения при следующем «ИГРАТЬ»/«Обновить сборку».
+
+## Оптимизация
+- Уровни детализации костюмов: `lp.DETAIL` 0/1/2; `suits_mil4.py --zone` делает zm_<id>, zm_<id>_l1, zm_<id>_l2; `--friend-lods` — <имя>_l1/_l2 для военных костюмов stalzone. stalmil подменяет модель по расстоянию (12 и 28 блоков; в режиме «Слабый ПК» — 8 и 18).
+- «Слабый ПК»: лаунчер определяет железо (память < 7 ГБ, < 4 потоков или только встроенная графика) или по выбору в настройках; передаёт `-Dzone.lowpc=true` и один раз ставит лёгкие настройки графики (метка `.lowpc-applied` в папке игры).
+- Пузырь артефакта (stalarts BubbleClient): не больше 8 ближайших, вдали сетка реже.
 
 ## Сборка модов (без Gradle)
 Компилировать против mojmap-джарников MC/Forge 1.20.1, затем переименовать в SRG:

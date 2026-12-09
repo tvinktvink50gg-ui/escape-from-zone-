@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalperf"
+version="1.0.0"
+displayName="Оптимизация Зоны"
+description="Мобы далеко от игроков не думают; лимит появления мутантов."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.stalperf]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
