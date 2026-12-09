@@ -6,6 +6,7 @@ import numpy as np
 import bbsuit as B
 from bbsuit import hexc, fbm, vnoise, hash3
 import bb_army as A
+import face_real
 
 PAL = dict(A.PAL)
 PAL.update(skin='#b88a6b', skin_d='#94684f', skin_dd='#6a4636', skin_l='#cc9f80', brow='#2c231b', lip='#86523f',
@@ -73,6 +74,17 @@ PAINT = dict(A.PAINT, skin=skin, jacket=jacket, knit2=knit2, rib=rib, denim=deni
 
 # ---------------------------------------------------------------- детали
 def face(ctx, col):
+    """Реалистичное лицо (рельеф и свет), тень от капюшона."""
+    if ctx.n[2] > -0.45: return col
+    X, Y = ctx.P[..., 0], ctx.P[..., 1]
+    ax = np.abs(X)
+    sh = np.clip((Y - 30.4) / 1.3, 0, 1) * 0.6 + np.clip((ax - 2.9) / 0.9, 0, 1) * 0.4
+    out = face_real.paint_face(ctx.P, ctx.n, PAL, np.clip(sh, 0, 0.75))
+    m = (ctx.n[2] < -0.8)
+    return out if m else col * 0.5 + out * 0.5
+
+
+def face_old(ctx, col):
     """Лицо в проёме капюшона: брови, глаза, нос, рот, щетина, тень от капюшона."""
     if ctx.n[2] > -0.45: return col
     X, Y = ctx.P[..., 0], ctx.P[..., 1]
@@ -207,7 +219,7 @@ def build():
     # ---- голова: скруглённая, в капюшоне
     s.lathe('head', 'head', 'skin', [(24.2, 3.1), (24.7, 3.65), (25.4, 3.88), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
                                      (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)],
-            center=(0, 0.0), n=4.5, seg=40, deco=[face])
+            center=(0, 0.0), n=4.5, seg=40, deco=[face], px=12)
     def hood_cut(th, y, half=0.56, top=31.75, rd=0.3, rr=2.0):
         """Проём лица: прямоугольник со скруглёнными верхними углами."""
         d = abs(math.atan2(math.sin(th - 1.5 * math.pi), math.cos(th - 1.5 * math.pi)))

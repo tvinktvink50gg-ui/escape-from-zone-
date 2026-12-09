@@ -164,13 +164,14 @@ class Lathe:
     """Гладкая оболочка: ряды (y, a) снизу вверх, в плане суперэллипс |x/a|^n+|z/a|^n=1.
     shape(i, th, y, a) -> (y, ax, az) позволяет менять ряд по углу (козырёк, юбка каски)."""
     def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=(), cut=None,
-                 thick=0.0, inner_mat=None):
+                 thick=0.0, inner_mat=None, px=None):
         self.kind, self.bone, self.name, self.mat = 'lathe', bone, name, mat
         self.rows, self.cx, self.cz, self.n, self.seg, self.shape, self.cut = rows, center[0], center[1], n, seg, shape, cut
         self.deco = deco or []; self.tags = set(tags) | {'smooth'}
         self.rot = (0.0, 0.0, 0.0); self.origin = np.array([center[0], rows[0][0], center[1]], float)
         self.skip = set(); self.faces = []; self.r = 0.0; self.lo = self.hi = None
         self.thick, self.inner_mat = thick, inner_mat or mat
+        self.px = px or PX
 
     def R(self):
         return np.eye(3)
@@ -206,8 +207,8 @@ class Lathe:
             for j in range(S):
                 cutm[i, j] = bool(self.cut and self.cut((ths[j] + ths[j + 1]) / 2, (G[i, j][1] + G[i + 1, j][1]) / 2))
         def add(name, cs, cn, n, mat=None):
-            w = max(1, int(round(np.linalg.norm(cs[1] - cs[0]) * PX)))
-            h = max(1, int(round(np.linalg.norm(cs[3] - cs[0]) * PX)))
+            w = max(1, int(round(np.linalg.norm(cs[1] - cs[0]) * self.px)))
+            h = max(1, int(round(np.linalg.norm(cs[3] - cs[0]) * self.px)))
             f = Face(self, name, cs, n, w, h); f.cn = cn
             if mat: f.mat = mat
             if np.linalg.norm(cs[1] - cs[0]) < 1e-6: f.tri = True; f.c = np.array([cs[0], cs[2], cs[3], cs[3]])
