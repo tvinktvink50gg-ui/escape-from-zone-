@@ -30,7 +30,7 @@ import org.joml.Matrix4f;
 public final class PdaClient {
     static final String SCREEN = "com.kltyton.campchat.client.gui.CampChatScreen";
     static final ResourceLocation TEX = new ResourceLocation("stalpda", "textures/pda.png");
-    static final float DRAW = 0.45f, HOLSTER = 0.35f, POWER_T = 0.5f;     // секунды
+    static final float DRAW = 0.45f, HOLSTER = 0.35f, POWER_T = 0.75f;     // секунды
     static boolean off;            // экран погашен кнопкой — убираем с чёрным экраном
 
     enum St { IDLE, DRAWING, OPEN, POWER, HOLSTERING }
@@ -43,11 +43,13 @@ public final class PdaClient {
         MinecraftForge.EVENT_BUS.addListener(PdaClient::closing);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::tick);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::hand);
-        MinecraftForge.EVENT_BUS.addListener(Pda3D::render);
-        MinecraftForge.EVENT_BUS.addListener(Pda3D::pressed);
-        MinecraftForge.EVENT_BUS.addListener(Pda3D::released);
-        MinecraftForge.EVENT_BUS.addListener(Pda3D::dragged);
-        MinecraftForge.EVENT_BUS.addListener(Pda3D::scrolled);
+        var HI = net.minecraftforge.eventbus.api.EventPriority.HIGHEST;
+        MinecraftForge.EVENT_BUS.addListener(HI, Pda3D::render);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, Pda3D::post);
+        MinecraftForge.EVENT_BUS.addListener(HI, Pda3D::pressed);
+        MinecraftForge.EVENT_BUS.addListener(HI, Pda3D::released);
+        MinecraftForge.EVENT_BUS.addListener(HI, Pda3D::dragged);
+        MinecraftForge.EVENT_BUS.addListener(HI, Pda3D::scrolled);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPre);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPost);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { REMOTE.clear(); st = St.IDLE; });
@@ -129,7 +131,7 @@ public final class PdaClient {
         float tilt = live ? 0.0f : 0.35f;
         ps.translate(0.0F, (live ? -0.06F : 0.04F) + equip * -1.2F + tilt * -0.5F, -0.72F);
         ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 2f : 0f)));   // при чтении экран повёрнут прямо к лицу
-        float press = st == St.POWER ? Mth.clamp((System.currentTimeMillis() - t0) / 1000f / 0.3f, 0, 1) : 0;
+        float press = st == St.POWER ? Mth.clamp((System.currentTimeMillis() - t0) / 1000f / 0.65f, 0, 1) : 0;
         if (!pl.isInvisible()) {
             ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
             if (press <= 0 || press >= 1) arm(ps, buf, light, pl, HumanoidArm.RIGHT);
@@ -145,7 +147,7 @@ public final class PdaClient {
             float hw = W * 1.05f, hh = hw * Pda3D.aspect();
             Pda3D.screen(ps, buf, hw, hh, light, st == St.OPEN);
             float dk = 0;
-            if (st == St.POWER) dk = Mth.clamp(((System.currentTimeMillis() - t0) / 1000f - 0.18f) / 0.22f, 0, 1);
+            if (st == St.POWER) dk = Mth.clamp(((System.currentTimeMillis() - t0) / 1000f - 0.32f) / 0.2f, 0, 1);
             else if (st == St.HOLSTERING && off) dk = 1;
             Pda3D.dark(ps, buf, hw, hh, dk);
         } else device(ps, buf, light);
@@ -153,17 +155,19 @@ public final class PdaClient {
         if (press > 0 && press < 1 && !pl.isInvisible()) poke(ps, buf, light, pl, press);
     }
 
-    /** Правая рука тянется вперёд к кнопке и возвращается (как удар рукой в ванилле, но короче). */
+    /**
+     * Правая рука спокойно тянется к кнопке питания (внизу посередине КПК), нажимает и возвращается.
+     * p: 0..1 за всё нажатие — подвод (0–0.45), нажатие (0.45–0.6), возврат (0.6–1).
+     */
     static void poke(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, float p) {
-        float swing = p * 0.5f;                                                   // половина замаха — рука вытянута вперёд
-        float f = 1.0F, f1 = Mth.sqrt(swing);
-        float f2 = -0.3F * Mth.sin(f1 * (float) Math.PI), f3 = 0.4F * Mth.sin(f1 * ((float) Math.PI * 2F)), f4 = -0.4F * Mth.sin(swing * (float) Math.PI);
-        float bump = Mth.sin(p * (float) Math.PI);
+        float reach = p < 0.45f ? ease(p / 0.45f) : p < 0.6f ? 1 : 1 - ease((p - 0.6f) / 0.4f);
+        float push = p >= 0.45f && p < 0.6f ? Mth.sin((p - 0.45f) / 0.15f * (float) Math.PI) : 0;
+        float f = 1.0F;
         ps.pushPose();
-        ps.translate(f * (f2 + 0.64F) - 0.18F * bump, f3 - 0.6F + 0.12F * bump, f4 - 0.72F - 0.05F * bump);
-        ps.mulPose(Axis.YP.rotationDegrees(f * 45.0F));
-        float f5 = Mth.sin(swing * swing * (float) Math.PI), f6 = Mth.sin(f1 * (float) Math.PI);
-        ps.mulPose(Axis.YP.rotationDegrees(f * f6 * 70.0F)); ps.mulPose(Axis.ZP.rotationDegrees(f * f5 * -20.0F));
+        // вид руки как у ванильной пустой руки, но без замаха: только подвод к точке и лёгкое нажатие
+        ps.translate(0.64F - 0.52F * reach, -0.6F - 0.55F * (1 - reach) + 0.16F * reach, -0.72F - 0.06F * reach - 0.05F * push);
+        ps.mulPose(Axis.YP.rotationDegrees(f * 45.0F - 30.0F * reach));
+        ps.mulPose(Axis.XP.rotationDegrees(-12.0F * reach));
         ps.translate(f * -1.0F, 3.6F, 3.5F);
         ps.mulPose(Axis.ZP.rotationDegrees(f * 120.0F)); ps.mulPose(Axis.XP.rotationDegrees(200.0F)); ps.mulPose(Axis.YP.rotationDegrees(f * -135.0F));
         ps.translate(f * 5.6F, 0.0F, 0.0F);
@@ -172,17 +176,7 @@ public final class PdaClient {
         ps.popPose();
     }
 
-    /** Корпус под экраном из интерфейса: задняя крышка и торцы. */
-    static void body(PoseStack ps, MultiBufferSource buf, int light, float hw, float hh) {
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TEX));
-        Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
-        float d = D * 1.4f;
-        quad(vc, m, n, -hw, -hh, d, hw, -hh, d, hw, hh, d, -hw, hh, d, 0, 0, 1, 0.5f, 0.0f, 1.0f, 0.5f, light);
-        quad(vc, m, n, -hw, -hh, 0, hw, -hh, 0, hw, -hh, d, -hw, -hh, d, 0, -1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, -hw, hh, d, hw, hh, d, hw, hh, 0, -hw, hh, 0, 0, 1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, -hw, -hh, d, -hw, -hh, 0, -hw, hh, 0, -hw, hh, d, -1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-        quad(vc, m, n, hw, -hh, 0, hw, -hh, d, hw, hh, d, hw, hh, 0, 1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
-    }
+    static float ease(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
     /** Рука как у двуручной карты; костюм (stalmil) сам подменяет руку на рукав через RenderArmEvent. */
     static void arm(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, HumanoidArm side) {
@@ -257,9 +251,9 @@ public final class PdaClient {
         long t;
         if (p == Minecraft.getInstance().player) { if (st != St.POWER) return 0; t = t0; }
         else { Long x = PRESS.get(p.getId()); if (x == null) return 0; t = x; }
-        float k = (System.currentTimeMillis() - t) / 300f;
+        float k = (System.currentTimeMillis() - t) / 650f;
         if (k >= 1) { if (p != Minecraft.getInstance().player) PRESS.remove(p.getId()); return 0; }
-        return Mth.sin(k * (float) Math.PI);
+        return k < 0.45f ? ease(k / 0.45f) : k < 0.6f ? 1 : 1 - ease((k - 0.6f) / 0.4f);
     }
 
     static void remote(int id, boolean open) {
@@ -296,7 +290,7 @@ public final class PdaClient {
                 a.xRot = Mth.lerp(p, a.xRot, -1.0f + model.head.xRot * 0.3f);
                 a.yRot = Mth.lerp(p, a.yRot, arm == HumanoidArm.RIGHT ? -0.42f : 0.42f);
                 a.zRot = Mth.lerp(p, a.zRot, 0f);
-                if (arm == HumanoidArm.RIGHT) { float b = pressFor(pl); a.xRot -= 0.45f * b; a.yRot += 0.35f * b; }
+                if (arm == HumanoidArm.RIGHT) { float b = pressFor(pl); a.xRot -= 0.25f * b; a.yRot += 0.45f * b; }
             };
             POSE = (net.minecraft.client.model.HumanoidModel.ArmPose) net.minecraft.client.model.HumanoidModel.ArmPose.class
                     .getMethod("create", String.class, boolean.class, net.minecraftforge.client.IArmPoseTransformer.class).invoke(null, "STALPDA", true, tr);

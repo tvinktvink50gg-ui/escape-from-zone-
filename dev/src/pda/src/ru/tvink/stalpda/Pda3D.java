@@ -31,7 +31,7 @@ public final class Pda3D {
     /** Картинка КПК campchat: размер и непрозрачная часть (по ней ищем рамку на экране), окно экрана и кнопка питания. */
     static final int TW = 1920, TH = 1200, OX0 = 57, OY0 = 36, OX1 = 1919, OY1 = 1199;
     static final int WX0 = 188, WY0 = 185, WX1 = 1772, WY1 = 996;
-    static final int PX0 = 1298, PY0 = 1033, PX1 = 1396, PY1 = 1103;
+    static final int PX0 = 911, PY0 = 1032, PX1 = 1009, PY1 = 1102;
 
     /** Где картинка КПК целиком на экране игрока (пиксели окна): x, y, ширина, высота. */
     static float[] texRect() {
@@ -93,8 +93,20 @@ public final class Pda3D {
 
     // ------------------------------------------------------------ интерфейс в текстуру
     /** Обычная отрисовка интерфейса поверх мира отменяется — он уже нарисован на КПК. */
+    static boolean mute, inner;
+
     static void render(ScreenEvent.Render.Pre e) {
-        if (active()) e.setCanceled(true); else cursor(false);
+        if (inner) return;
+        if (!active()) { cursor(false); return; }
+        e.setCanceled(true);
+        // слои других модов (панель заданий и т.п.) рисуются в Render.Post и поверх мира — глушим их, они уже на КПК
+        RenderSystem.colorMask(false, false, false, false); RenderSystem.depthMask(false); mute = true;
+    }
+
+    static void post(ScreenEvent.Render.Post e) {
+        if (inner || !mute) return;
+        e.getGuiGraphics().flush();
+        RenderSystem.colorMask(true, true, true, true); RenderSystem.depthMask(true); mute = false;
     }
 
     /**
@@ -129,19 +141,27 @@ public final class Pda3D {
             int mx = (int) m[0], my = (int) m[1];
             GuiGraphics g = new NoDim(mc, w, h);
             s.render(g, mx, my, partial);
+            inner = true;                                                     // панели других модов (задания) — тоже на КПК
+            try { net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ScreenEvent.Render.Post(s, g, mx, my, partial)); }
+            finally { inner = false; }
             if (bw > 0) {                                                     // рамка поверх: содержимое не вылезает за экран КПК
                 double sc = win.getGuiScale(); float[] r = texRect();
                 RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
-                g.pose().pushPose(); g.pose().translate(0, 0, 300);
+                g.flush();
+                g.pose().pushPose(); g.pose().translate(0, 0, 1500);
                 g.blit(MASK, (int) Math.round(r[0] / sc), (int) Math.round(r[1] / sc), (int) Math.round(r[2] / sc), (int) Math.round(r[3] / sc),
                         0f, 0f, TW, TH, TW, TH);
                 g.pose().popPose();
             }
-            if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
-                g.pose().pushPose(); g.pose().translate(0, 0, 400);
-                for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
-                g.fill(mx - 1, my - 1, mx, my + 7, 0xFF20251A);
+            if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК — поверх всего
+                g.flush();
+                RenderSystem.disableDepthTest();
+                g.pose().pushPose(); g.pose().translate(0, 0, 2000);
+                for (int i = 0; i < 11; i++) g.fill(mx - 1, my + i - 1, mx + Math.max(1, 9 - i) + 1, my + i + 1, 0xFF151810);   // контур
+                for (int i = 0; i < 9; i++) g.fill(mx, my + i, mx + Math.max(1, 8 - i), my + i + 1, 0xFFF0F6DC);
                 g.pose().popPose();
+                g.flush();
+                RenderSystem.enableDepthTest();
             }
             g.flush();
         } catch (Exception ex) {
@@ -288,16 +308,20 @@ public final class Pda3D {
     static boolean input() { return active() && PdaClient.st == PdaClient.St.OPEN && haveCorners; }
 
     static void pressed(ScreenEvent.MouseButtonPressed.Pre e) {
-        if (!active()) return;
+        if (inner || !active()) return;
         e.setCanceled(true);
         if (!input()) return;
         double[] m = mapGui(e.getMouseX(), e.getMouseY());
         if (e.getButton() == 0 && onPower(m[0], m[1])) { PdaClient.powerOff(); return; }
-        e.getScreen().mouseClicked(m[0], m[1], e.getButton());
+        inner = true;
+        boolean taken;
+        try { taken = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ScreenEvent.MouseButtonPressed.Pre(e.getScreen(), m[0], m[1], e.getButton())); }
+        finally { inner = false; }
+        if (!taken) e.getScreen().mouseClicked(m[0], m[1], e.getButton());
     }
 
     static void released(ScreenEvent.MouseButtonReleased.Pre e) {
-        if (!active()) return;
+        if (inner || !active()) return;
         e.setCanceled(true);
         if (!input()) return;
         double[] m = mapGui(e.getMouseX(), e.getMouseY());
@@ -305,7 +329,7 @@ public final class Pda3D {
     }
 
     static void dragged(ScreenEvent.MouseDragged.Pre e) {
-        if (!active()) return;
+        if (inner || !active()) return;
         e.setCanceled(true);
         if (!input()) return;
         double[] a = mapGui(e.getMouseX() - e.getDragX(), e.getMouseY() - e.getDragY()), b = mapGui(e.getMouseX(), e.getMouseY());
@@ -313,11 +337,15 @@ public final class Pda3D {
     }
 
     static void scrolled(ScreenEvent.MouseScrolled.Pre e) {
-        if (!active()) return;
+        if (inner || !active()) return;
         e.setCanceled(true);
         if (!input()) return;
         double[] m = mapGui(e.getMouseX(), e.getMouseY());
-        e.getScreen().mouseScrolled(m[0], m[1], e.getScrollDelta());
+        inner = true;
+        boolean taken;
+        try { taken = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ScreenEvent.MouseScrolled.Pre(e.getScreen(), m[0], m[1], e.getScrollDelta())); }
+        finally { inner = false; }
+        if (!taken) e.getScreen().mouseScrolled(m[0], m[1], e.getScrollDelta());
     }
 
     static void closed() { cursor(false); haveCorners = false; }
