@@ -35,8 +35,6 @@ public final class PdaClient {
     enum St { IDLE, DRAWING, OPEN, HOLSTERING }
     static St st = St.IDLE;
     static long t0;                // начало текущей фазы, мс
-    static Screen pending;         // экран КПК, который откроем после анимации
-    static boolean allow;
 
     static void init() {
         pose();   // новая поза рук должна появиться до первой отрисовки — иначе switch в HumanoidModel падает (AIOOBE)
@@ -44,6 +42,11 @@ public final class PdaClient {
         MinecraftForge.EVENT_BUS.addListener(PdaClient::closing);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::tick);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::hand);
+        MinecraftForge.EVENT_BUS.addListener(Pda3D::render);
+        MinecraftForge.EVENT_BUS.addListener(Pda3D::pressed);
+        MinecraftForge.EVENT_BUS.addListener(Pda3D::released);
+        MinecraftForge.EVENT_BUS.addListener(Pda3D::dragged);
+        MinecraftForge.EVENT_BUS.addListener(Pda3D::scrolled);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPre);
         MinecraftForge.EVENT_BUS.addListener(PdaClient::playerPost);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { REMOTE.clear(); st = St.IDLE; });
@@ -59,18 +62,19 @@ public final class PdaClient {
 
     static void opening(ScreenEvent.Opening e) {
         if (!isPda(e.getNewScreen())) return;
-        if (allow) { allow = false; st = St.OPEN; return; }
-        if (st == St.IDLE || st == St.HOLSTERING) send(true);
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON || mc.screen != null) { st = St.OPEN; return; }
-        e.setCanceled(true);                           // сначала достаём КПК, потом открываем
-        pending = e.getNewScreen(); st = St.DRAWING; t0 = System.currentTimeMillis(); send(true);
+        if (isPda(mc.screen)) return;                              // переход внутри КПК
+        if (mc.player == null || mc.options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON) { st = St.OPEN; send(true); return; }
+        // экран открывается сразу, но рисуется на КПК в руках, который как раз поднимается
+        st = St.DRAWING; t0 = System.currentTimeMillis(); send(true);
         mc.player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.5f, 1.3f);
     }
 
     static void closing(ScreenEvent.Closing e) {
-        if (!isPda(e.getScreen()) || st != St.OPEN) return;
-        st = St.HOLSTERING; t0 = System.currentTimeMillis(); send(false);
+        if (!isPda(e.getScreen()) || st == St.IDLE || st == St.HOLSTERING) return;
+        float p = shown();
+        st = St.HOLSTERING; t0 = System.currentTimeMillis() - (long) ((1 - p) * HOLSTER * 1000); send(false);
+        Pda3D.closed();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) mc.player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER, 0.4f, 1.1f);
     }
@@ -78,14 +82,11 @@ public final class PdaClient {
     static void tick(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) { st = St.IDLE; pending = null; return; }
+        if (mc.player == null) { st = St.IDLE; return; }
         float t = (System.currentTimeMillis() - t0) / 1000f;
-        if (st == St.DRAWING && t >= DRAW) {
-            if (mc.screen == null && pending != null) { allow = true; mc.setScreen(pending); } else { st = St.IDLE; send(false); }
-            pending = null;
-        } else if (st == St.HOLSTERING && t >= HOLSTER) st = St.IDLE;
-        else if (st == St.OPEN && !isPda(mc.screen)) { st = St.IDLE; send(false); }
-        if (st == St.DRAWING && mc.screen != null) { st = St.IDLE; pending = null; send(false); }   // открылось что-то другое — отменяем
+        if (st == St.DRAWING && t >= DRAW) st = St.OPEN;
+        else if (st == St.HOLSTERING && t >= HOLSTER) st = St.IDLE;
+        if ((st == St.OPEN || st == St.DRAWING) && !isPda(mc.screen)) { st = St.IDLE; send(false); Pda3D.closed(); }
     }
 
     /** 0 — убран, 1 — в руках перед собой. */
@@ -107,10 +108,12 @@ public final class PdaClient {
         Minecraft mc = Minecraft.getInstance();
         AbstractClientPlayer pl = mc.player;
         if (pl == null) return;
-        float equip = 1 - shown();
+        float s = shown(), equip = 1 - s;
         PoseStack ps = e.getPoseStack(); MultiBufferSource buf = e.getMultiBufferSource(); int light = e.getPackedLight();
+        boolean live = Pda3D.ready();
         ps.pushPose();
-        float tilt = 0.35f;                                                                // КПК чуть ниже глаз, наклонён к лицу
+        // как двуручная карта, но в руках КПК поднят к лицу: при чтении наклон почти нулевой
+        float tilt = live ? 0.12f : 0.35f;
         ps.translate(0.0F, 0.04F + equip * -1.2F + tilt * -0.5F, -0.72F);
         ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f));
         if (!pl.isInvisible()) {
@@ -120,8 +123,27 @@ public final class PdaClient {
         }
         ps.scale(2.0F, 2.0F, 2.0F);
         ps.mulPose(Axis.YP.rotationDegrees(180.0F)); ps.mulPose(Axis.ZP.rotationDegrees(180.0F));
-        device(ps, buf, light);
+        if (live) {
+            float big = 1.45f;                                        // экран крупнее — его читают
+            ps.translate(0, 0.03, 0.06);
+            ps.scale(big, big, big);
+            float hw = W * 1.05f, hh = hw * Pda3D.aspect();
+            body(ps, buf, light, hw, hh);
+            Pda3D.screen(ps, buf, hw, hh, st == St.OPEN);
+        } else device(ps, buf, light);
         ps.popPose();
+    }
+
+    /** Корпус под экраном из интерфейса: задняя крышка и торцы. */
+    static void body(PoseStack ps, MultiBufferSource buf, int light, float hw, float hh) {
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutout(TEX));
+        Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
+        float d = D * 1.4f;
+        quad(vc, m, n, -hw, -hh, d, hw, -hh, d, hw, hh, d, -hw, hh, d, 0, 0, 1, 0.5f, 0.0f, 1.0f, 0.5f, light);
+        quad(vc, m, n, -hw, -hh, 0, hw, -hh, 0, hw, -hh, d, -hw, -hh, d, 0, -1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, -hw, hh, d, hw, hh, d, hw, hh, 0, -hw, hh, 0, 0, 1, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, -hw, -hh, d, -hw, -hh, 0, -hw, hh, 0, -hw, hh, d, -1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
+        quad(vc, m, n, hw, -hh, 0, hw, -hh, d, hw, hh, d, hw, hh, 0, 1, 0, 0, 0.5f, 0.5f, 1.0f, 0.55f, light);
     }
 
     /** Рука как у двуручной карты; костюм (stalmil) сам подменяет руку на рукав через RenderArmEvent. */

@@ -1,0 +1,199 @@
+package ru.tvink.stalpda;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraftforge.client.event.ScreenEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+/**
+ * Экран КПК на самом КПК в руках (как в Gunslinger): интерфейс рисуется не поверх игры, а в текстуру,
+ * которая натянута на экран устройства. Курсор и клики пересчитываются с плоскости устройства в координаты интерфейса.
+ */
+public final class Pda3D {
+    private Pda3D() {}
+
+    static final ResourceLocation TEX = new ResourceLocation("stalpda", "screen");
+    static RenderTarget fbo;
+    static int frames;
+    /** Область интерфейса с непрозрачной рамкой КПК, в пикселях окна (y сверху вниз). */
+    static int bx, by, bw, bh;
+    /** Углы экрана устройства на экране игрока в пикселях: (0,0) (1,0) (0,1) по UV области. */
+    static float p00x, p00y, p10x, p10y, p01x, p01y;
+    static boolean haveCorners;
+    static boolean cursorHidden;
+
+    static final class Tex extends AbstractTexture {
+        @Override public void load(ResourceManager rm) {}
+        void set(int id) { this.id = id; }
+        @Override public void releaseId() {}
+    }
+    static Tex tex;
+
+    static boolean active() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON && PdaClient.isPda(mc.screen);
+    }
+
+    static boolean ready() { return fbo != null && frames > 2 && bw > 0; }
+
+    // ------------------------------------------------------------ интерфейс в текстуру
+    static void render(ScreenEvent.Render.Pre e) {
+        if (!active()) { cursor(false); return; }
+        e.setCanceled(true);
+        Minecraft mc = Minecraft.getInstance();
+        Screen s = e.getScreen();
+        int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+        if (fbo == null) { fbo = new TextureTarget(w, h, true, Minecraft.ON_OSX); fbo.setFilterMode(9729); frames = 0; }
+        else if (fbo.width != w || fbo.height != h) { fbo.resize(w, h, Minecraft.ON_OSX); frames = 0; bw = 0; }
+        if (tex == null) { tex = new Tex(); mc.getTextureManager().register(TEX, tex); }
+        tex.set(fbo.getColorTextureId());
+        cursor(true);
+
+        fbo.setClearColor(0, 0, 0, 0);
+        fbo.clear(Minecraft.ON_OSX);
+        fbo.bindWrite(true);
+        double[] m = map(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+        int mx = (int) m[0], my = (int) m[1];
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        s.render(g, mx, my, e.getPartialTick());
+        if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
+            g.pose().pushPose(); g.pose().translate(0, 0, 400);
+            for (int i = 0; i < 7; i++) g.fill(mx, my + i, mx + Math.max(1, 6 - i), my + i + 1, 0xFFE8F2D0);
+            g.fill(mx - 1, my - 1, mx, my + 7, 0xFF20251A);
+            g.pose().popPose();
+        }
+        g.flush();
+        mc.getMainRenderTarget().bindWrite(true);
+        if (++frames == 3 || (frames > 3 && bw == 0 && frames % 20 == 0)) bounds(w, h);
+    }
+
+    /** Где на текстуре сама рамка КПК (непрозрачные пиксели) — затемнение фона вокруг отбрасываем. */
+    static void bounds(int w, int h) {
+        try (NativeImage img = new NativeImage(w, h, false)) {
+            RenderSystem.bindTexture(fbo.getColorTextureId());
+            img.downloadTexture(0, false);
+            int x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) {
+                int a = (img.getPixelRGBA(x, y) >>> 24) & 255;
+                if (a > 245) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            }
+            if (x1 > x0 && y1 > y0) { bx = x0; bw = x1 - x0 + 1; bh = y1 - y0 + 1; by = h - 1 - y1; }   // строки текстуры идут снизу вверх
+            else { bx = 0; by = 0; bw = w; bh = h; }
+        } catch (Exception ex) { bx = 0; by = 0; bw = w; bh = h; }
+    }
+
+    static void cursor(boolean hide) {
+        if (hide == cursorHidden) return;
+        cursorHidden = hide;
+        Minecraft mc = Minecraft.getInstance();
+        // GLFW_CURSOR_HIDDEN = 0x34002, GLFW_CURSOR_NORMAL = 0x34001; позиция курсора не меняется
+        com.mojang.blaze3d.platform.InputConstants.grabOrReleaseMouse(mc.getWindow().getWindow(), hide ? 0x34002 : 0x34001, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+    }
+
+    // ------------------------------------------------------------ устройство в руках
+    /** Соотношение сторон экрана (высота/ширина). */
+    static float aspect() { return ready() ? (float) bh / bw : 0.62f; }
+
+    /** Рисует экран КПК на плоскости z=0 размером 2hw×2hh (координаты устройства) и запоминает, где он на экране игрока. */
+    static void screen(PoseStack ps, MultiBufferSource buf, float hw, float hh, boolean track) {
+        if (!ready()) return;
+        float u0 = (float) bx / fbo.width, u1 = (float) (bx + bw) / fbo.width;
+        float v0 = 1f - (float) by / fbo.height, v1 = 1f - (float) (by + bh) / fbo.height;     // текстура перевёрнута по вертикали
+        VertexConsumer vc = buf.getBuffer(RenderType.text(TEX));
+        Matrix4f m = ps.last().pose();
+        int full = 0xF000F0;
+        float z = -0.002f;
+        // углы: (-hw,-hh) — левый верх интерфейса (устройство повёрнуто как карта: y вниз)
+        vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
+        vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
+        vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
+        vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
+        // та же грань в обратном обходе — видна при любом отсечении граней
+        vc.vertex(m, -hw, -hh, z).color(255, 255, 255, 255).uv(u0, v0).uv2(full).endVertex();
+        vc.vertex(m, hw, -hh, z).color(255, 255, 255, 255).uv(u1, v0).uv2(full).endVertex();
+        vc.vertex(m, hw, hh, z).color(255, 255, 255, 255).uv(u1, v1).uv2(full).endVertex();
+        vc.vertex(m, -hw, hh, z).color(255, 255, 255, 255).uv(u0, v1).uv2(full).endVertex();
+        if (!track) return;
+        Matrix4f full4 = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(m);
+        float[] a = proj(full4, -hw, -hh), b = proj(full4, hw, -hh), c = proj(full4, -hw, hh);
+        if (a == null || b == null || c == null) { haveCorners = false; return; }
+        p00x = a[0]; p00y = a[1]; p10x = b[0]; p10y = b[1]; p01x = c[0]; p01y = c[1]; haveCorners = true;
+    }
+
+    static float[] proj(Matrix4f m, float x, float y) {
+        Vector4f v = m.transform(new Vector4f(x, y, -0.002f, 1f));
+        if (v.w <= 1e-4f) return null;
+        var win = Minecraft.getInstance().getWindow();
+        return new float[]{(v.x / v.w * 0.5f + 0.5f) * win.getWidth(), (0.5f - v.y / v.w * 0.5f) * win.getHeight()};
+    }
+
+    // ------------------------------------------------------------ курсор и клики
+    /** Точка окна (пиксели) → координаты интерфейса (GUI). */
+    static double[] map(double px, double py) {
+        var win = Minecraft.getInstance().getWindow();
+        double sc = win.getGuiScale();
+        if (!haveCorners || !ready()) return new double[]{px / sc, py / sc};
+        double ax = p10x - p00x, ay = p10y - p00y, bxv = p01x - p00x, byv = p01y - p00y;
+        double det = ax * byv - ay * bxv;
+        if (Math.abs(det) < 1e-6) return new double[]{px / sc, py / sc};
+        double dx = px - p00x, dy = py - p00y;
+        double u = (dx * byv - dy * bxv) / det, v = (ax * dy - ay * dx) / det;
+        u = Math.max(0, Math.min(1, u)); v = Math.max(0, Math.min(1, v));
+        return new double[]{(bx + u * bw) / sc, (by + v * bh) / sc};
+    }
+
+    static double[] mapGui(double gx, double gy) {
+        double sc = Minecraft.getInstance().getWindow().getGuiScale();
+        return map(gx * sc, gy * sc);
+    }
+
+    static boolean input() { return active() && PdaClient.st == PdaClient.St.OPEN && haveCorners; }
+
+    static void pressed(ScreenEvent.MouseButtonPressed.Pre e) {
+        if (!active()) return;
+        e.setCanceled(true);
+        if (!input()) return;
+        double[] m = mapGui(e.getMouseX(), e.getMouseY());
+        e.getScreen().mouseClicked(m[0], m[1], e.getButton());
+    }
+
+    static void released(ScreenEvent.MouseButtonReleased.Pre e) {
+        if (!active()) return;
+        e.setCanceled(true);
+        if (!input()) return;
+        double[] m = mapGui(e.getMouseX(), e.getMouseY());
+        e.getScreen().mouseReleased(m[0], m[1], e.getButton());
+    }
+
+    static void dragged(ScreenEvent.MouseDragged.Pre e) {
+        if (!active()) return;
+        e.setCanceled(true);
+        if (!input()) return;
+        double[] a = mapGui(e.getMouseX() - e.getDragX(), e.getMouseY() - e.getDragY()), b = mapGui(e.getMouseX(), e.getMouseY());
+        e.getScreen().mouseDragged(b[0], b[1], e.getMouseButton(), b[0] - a[0], b[1] - a[1]);
+    }
+
+    static void scrolled(ScreenEvent.MouseScrolled.Pre e) {
+        if (!active()) return;
+        e.setCanceled(true);
+        if (!input()) return;
+        double[] m = mapGui(e.getMouseX(), e.getMouseY());
+        e.getScreen().mouseScrolled(m[0], m[1], e.getScrollDelta());
+    }
+
+    static void closed() { cursor(false); haveCorners = false; }
+}
