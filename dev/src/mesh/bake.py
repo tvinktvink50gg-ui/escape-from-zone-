@@ -200,18 +200,25 @@ def shade(mat, pal, P, N, UV, IW, IH, dedge, du, dv, R):
         c = c + (up * np.clip(f2 - 0.5, 0, 1) * 0.15)[:, None] * hexc('#8a8270')
     elif mat == 'camo':
         cols = [hexc(c) for c in pal['camo']]
-        a = N1.fbm(P * 0.38 + 3, 3); bb = N2.fbm(P * 0.55 + 11, 3); cc = N3.fbm(P * 0.9 + 21, 2)
+        kind = pal.get('camo_kind', 'blob')
+        Q = P
+        if kind == 'digital': Q = np.floor(P / 0.45) * 0.45                       # пиксели
+        if kind == 'flora': Q = P * np.array([1.0, 0.18, 1.0])                     # вытянутые вертикальные полосы
+        a = N1.fbm(Q * 0.38 + 3, 3); bb = N2.fbm(Q * 0.55 + 11, 3); cc = N3.fbm(Q * 0.9 + 21, 2)
+        if kind == 'flora': a = N1.fbm(Q * [0.9, 0.38, 0.9] + 3, 3)
+        if kind == 'berezka':                                                      # мелкие «листики» по светлому
+            a = N1.fbm(P * 0.3 + 3, 3) * 0.6 + N4(P * 2.2) * 0.4; bb = N2.fbm(P * 1.4 + 11, 2); cc = N3.fbm(P * 1.8 + 21, 2)
         c = np.tile(cols[0], (n, 1))
         c = np.where((a > 0.52)[:, None], cols[1], c)
         c = np.where((bb > 0.58)[:, None], cols[2], c)
-        c = np.where((cc > 0.66)[:, None], cols[3], c)
+        c = np.where((cc > (0.72 if kind == 'berezka' else 0.66))[:, None], cols[3], c)
         weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.16) * np.sin(UV[:, 1] * 2 * np.pi / 0.16)) * 0.05
         c = c * (0.9 + 0.15 * f3 + weave)[:, None]
         stitch = (dedge > 0.18) & (dedge < 0.24) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)
         c = np.where(stitch[:, None], c * 0.7, c)
         c *= (1 - 0.25 * np.clip(f2 - 0.45, 0, 1) - 0.18 * down)[:, None]
         c = c + (up * np.clip(f2 - 0.55, 0, 1) * 0.15)[:, None] * hexc('#7a7058')
-    elif mat in ('fabric', 'strap', 'mask', 'knit', 'white', 'wool', 'tape', 'red'):
+    elif mat in ('fabric', 'strap', 'mask', 'knit', 'white', 'wool', 'tape', 'red', 'scarf'):
         weave = (np.sin(UV[:, 0] * 2 * np.pi / 0.18) * np.sin(UV[:, 1] * 2 * np.pi / 0.18)) * 0.06
         c = base * (0.88 + 0.25 * f1 + weave)[:, None]
         stitch = (dedge > 0.2) & (dedge < 0.26) & (((UV[:, 0] + UV[:, 1]) / 0.2).astype(int) % 2 == 0)

@@ -11,7 +11,7 @@ BASE = dict(fabric='#3d4033', strap='#443d31', leather='#4f4134', dark='#222420'
             metal2='#393c34', servo='#33352f', steel='#77766c', boot='#3f352b', hose='#56543f', brass='#6a5c34',
             filter='#55573a', glow='#c43a2c', glass='#2f3a37', lens='#262c2a', mask='#35362f', bolt='#6e6c64',
             knit='#33352f', helmet='#58604a', plate='#43473a', white='#b8b9b2', red='#6e2a24', armband='#b9b8b0',
-            tape='#a8661e', gp5='#6c6a61', wool='#4e5238', skin='#b08a6c', hazard='#b8902c',
+            tape='#a8661e', scarf='#7a7158', gp5='#6c6a61', wool='#4e5238', skin='#b08a6c', hazard='#b8902c',
             shag='#6b6a47', shag2='#5c5d3e', shag3='#4c4f35', cloak='#626243')
 
 CAMO_EMR = ['#4b5139', '#39402d', '#5b5c44', '#2c3127']        # «цифра» тёмно-зелёная, приглушённая
@@ -19,6 +19,9 @@ CAMO_DARK = ['#3a4032', '#2c3127', '#474b3b', '#22251e']
 CAMO_TAN = ['#6c664f', '#55513f', '#7d765c', '#433f31']
 CAMO_SNOW = ['#b4b6b0', '#979b95', '#cbccc6', '#7c807a']
 CAMO_BLACK = ['#262a2f', '#1e2126', '#30343a', '#17191d']
+CAMO_FLORA = ['#545a3f', '#3f4630', '#6a684c', '#2f3426']       # советская «Флора»: вертикальные полосы
+CAMO_BERE = ['#6b7052', '#555b40', '#82826a', '#3d432f']        # «Берёзка»: светлая, мелкие пятна
+CAMO_DIGI = ['#525a44', '#3b4233', '#676b55', '#2b3026']        # пиксельная «цифра»
 
 
 def pal(**kw):
@@ -26,7 +29,18 @@ def pal(**kw):
 
 
 # ---------------------------------------------------------------- общие части
-def body(b, sleeves='camo', pants='camo', gloves='rubber', boots=True, knee=True, elbow=False):
+def shoulder(b, mat='camo', r=2.45):
+    """Плечевой шарнир: шар с центром в оси вращения руки (±5, 22). При любом повороте руки он выглядит одинаково
+    и закрывает щель между рукавом и туловищем."""
+    k = np.linspace(0.0, PI, 9)
+    prof = [(22.0 + r * np.cos(p), max(np.sin(p), 0.02), 0.0) for p in k]
+    for mx in (1, -1):
+        shell(b, 'right_arm' if mx > 0 else 'left_arm', -5.0 * mx, 0.0, r, r, prof, -PI, PI, mat, nt=24,
+              ridge=(0.0, 1.0), noise=0.02, seed=90 + mx, n=2.0, closed=True, edge_wave=0.0)
+
+
+def body(b, sleeves='camo', pants='camo', gloves='rubber', boots=True, knee=True, elbow=False, joint=True):
+    if joint: shoulder(b, sleeves)
     b.box('body', (-4.2, 12.0, -2.3), (4.2, 24.0, 2.3), 1.2, 'camo', soft=True)                       # куртка
     b.box('body', (-4.6, 11.4, -2.8), (4.6, 12.8, 2.8), 0.4, 'leather')                                # ремень
     b.box('body', (-0.8, 11.6, -2.98), (0.8, 12.6, -2.75), 0.1, 'steel')
@@ -280,46 +294,161 @@ def backpack(b, kind='pack'):
             b.tube('body', bez((sx * 2.8, 13.3, 3.8), (sx * 3.6, 12.2, 3.4), (sx * 4.4, 12.4, 2.2), (sx * 4.6, 13.2, 1.0)), 0.2, 'hose', seg=6)
 
 
+# ---------------------------------------------------------------- снаряжение для разнообразия
+def boonie(b, mat='camo'):
+    """Панама: мягкая тулья, лента, широкие поля чуть вниз."""
+    shell(b, 'head', 0, 0.1, 4.15, 4.2, [(33.5, 0.02, 0.0), (33.4, 0.6, 0.12), (33.05, 0.95, 0.28), (32.3, 1.0, 0.38), (30.7, 1.0, 0.45)],
+          -PI, PI, mat, nt=40, ridge=(0.05, 1.1), noise=0.06, seed=81, n=2.6, closed=True, edge_wave=0.0)
+    shell(b, 'head', 0, 0.1, 4.15, 4.2, [(31.6, 1.0, 0.48), (30.95, 1.0, 0.48)], -PI, PI, 'strap', nt=40, ridge=(0.0, 1.0),
+          noise=0.0, seed=82, n=2.6, closed=True, edge_wave=0.0)
+    shell(b, 'head', 0, 0.1, 4.15, 4.2, [(30.9, 1.0, 0.45), (30.55, 1.2, 0.45), (30.0, 1.42, 0.45)], -PI, PI, mat, nt=44,
+          ridge=(0.0, 1.0), noise=0.08, seed=83, n=2.6, closed=True, edge_wave=0.12)
+
+
+def beanie(b, mat='knit'):
+    """Вязаная шапка с отворотом поверх балаклавы."""
+    shell(b, 'head', 0, 0.1, 4.05, 4.1, [(33.4, 0.02, 0.0), (33.3, 0.6, 0.1), (32.9, 0.95, 0.24), (31.8, 1.0, 0.3), (29.9, 1.0, 0.32)],
+          -PI, PI, mat, nt=36, ridge=(0.06, 0.45), noise=0.04, seed=84, n=2.8, closed=True, edge_wave=0.0)
+    shell(b, 'head', 0, 0.1, 4.05, 4.1, [(31.2, 1.0, 0.45), (29.7, 1.0, 0.45)], -PI, PI, mat, nt=36, ridge=(0.08, 0.4),
+          noise=0.03, seed=85, n=2.8, closed=True, edge_wave=0.0)
+
+
+def shlemofon(b, mat='fabric'):
+    """Шлемофон: мягкий шлем с тремя продольными валиками, наушники в клапанах, ларингофон на шее."""
+    shell(b, 'head', 0, 0.1, 4.05, 4.15, [(33.3, 0.02, 0.0), (33.2, 0.55, 0.1), (32.8, 0.92, 0.24), (31.6, 1.0, 0.32), (29.4, 1.0, 0.34)],
+          -PI * 0.72, PI * 0.72, mat, nt=36, ridge=(0.04, 1.0), noise=0.04, seed=86, n=2.8, edge_wave=0.0)
+    shell(b, 'head', 0, 0.1, 4.05, 4.15, [(33.3, 0.02, 0.0), (33.2, 0.55, 0.1), (32.8, 0.92, 0.24), (31.6, 1.0, 0.32), (24.6, 1.0, 0.34)],
+          PI * 0.71, PI * 1.29, mat, nt=16, ridge=(0.04, 1.0), noise=0.04, seed=87, n=2.8, edge_wave=0.0)
+    for x in (-1.7, 0.0, 1.7):                                                                          # валики
+        b.tube('head', bez((x, 30.6, -4.55), (x * 1.05, 33.9, -3.4), (x * 1.05, 34.2, 1.6), (x, 31.6, 4.6)), 0.48, mat, seg=8)
+    b.tube('head', bez((-3.3, 30.4, -4.3), (-1.2, 30.9, -4.75), (1.2, 30.9, -4.75), (3.3, 30.4, -4.3)), 0.42, 'leather', seg=8)
+    for sx in (-1, 1):                                                                                  # клапаны с наушниками
+        b.box('head', (sx * 4.2 - 0.45, 24.4, -2.6), (sx * 4.2 + 0.45, 30.0, 1.6), 0.4, mat, soft=True)
+        b.cyl('head', (sx * 4.4, 27.4, -0.5), (sx * 4.95, 27.4, -0.5), 1.25, 'leather', seg=14, bevel=0.2)
+        b.cyl('head', (sx * 4.9, 27.4, -0.5), (sx * 5.05, 27.4, -0.5), 0.55, 'metal2', seg=10)
+    b.box('head', (-1.8, 24.2, -4.15), (1.8, 24.8, -3.9), 0.2, 'strap')                                # подбородочный ремень
+    b.tube('head', [(-4.6, 26.4, -0.5), (-4.4, 24.6, -1.4)], 0.14, 'dark', seg=5)                       # провод к фишке
+    b.box('head', (-4.8, 23.6, -1.9), (-3.9, 24.7, -0.9), 0.2, 'dark', soft=True)
+
+
+def respirator(b, mat='rubber'):
+    """Полумаска-респиратор: нос и рот, два сменных фильтра по бокам, оголовье."""
+    b.box('head', (-2.4, 24.3, -4.75), (2.4, 27.7, -3.85), 0.9, mat, soft=True)
+    b.box('head', (-0.75, 24.7, -5.05), (0.75, 25.9, -4.6), 0.3, 'metal2', soft=True)                  # клапан выдоха
+    for sx in (-1, 1):
+        f0, f1 = np.array((sx * 2.1, 25.6, -4.45)), np.array((sx * 3.0, 25.3, -5.2))
+        b.cyl('head', f0, f1, 0.95, 'filter', seg=16, bevel=0.15)
+        b.cyl('head', f1, f1 + (f1 - f0) * 0.12, 0.55, 'dark', seg=10)
+        b.box('head', (sx * 4.02 - 0.12, 25.4, -3.8), (sx * 4.02 + 0.12, 26.0, 1.8), 0.05, 'strap')
+
+
+def scarf(b, mat='scarf'):
+    """Шемаг: замотан на нижнюю часть лица и шею, складками, узел сзади."""
+    shell(b, 'head', 0, 0.0, 4.0, 4.0, [(27.5, 1.0, 0.3), (26.4, 1.03, 0.42), (25.2, 1.04, 0.45), (24.2, 1.06, 0.48)],
+          -PI, PI, mat, nt=40, ridge=(0.16, 0.7), noise=0.08, seed=88, n=3.0, closed=True, edge_wave=0.15)
+    shell(b, 'body', 0, 0.0, 4.25, 2.6, [(24.9, 0.92, 0.25), (24.0, 1.0, 0.35), (23.2, 1.0, 0.4)], -PI, PI, mat, nt=40,
+          ridge=(0.12, 0.6), noise=0.06, seed=89, n=3.0, closed=True, edge_wave=0.25)
+    b.box('head', (-0.7, 25.2, 4.3), (0.7, 26.4, 4.9), 0.4, mat, soft=True)                            # узел
+    b.tube('head', bez((-0.3, 25.4, 4.7), (-0.6, 24.0, 5.0), (-0.4, 22.6, 4.6), (-0.8, 21.8, 4.2)), 0.32, mat, seg=6)
+
+
+def glasses(b, y=28.35):
+    """Баллистические очки: тонкая оправа, тёмные стёкла, дужки."""
+    b.box('head', (-3.5, y - 0.6, -4.45), (3.5, y + 0.6, -4.05), 0.3, 'dark', soft=True)
+    for x in (-1.6, 1.6):
+        b.box('head', (x - 1.35, y - 0.48, -4.55), (x + 1.35, y + 0.48, -4.45), 0.2, 'lens', soft=True)
+    b.box('head', (-4.15, y + 0.1, -4.1), (-3.95, y + 0.4, 0.6), 0.05, 'dark', mirror=True)
+
+
+def chest_rig(b, mat='fabric', mags=4, grenades=2):
+    """«Лифчик»: нагрудник с высокими магазинными подсумками, гранатные подсумки, лямки крест-накрест на спине."""
+    b.box('body', (-4.3, 13.6, -3.05), (4.3, 20.6, -2.2), 0.6, mat, soft=True)
+    w = 5.6 / mags
+    for i in range(mags):
+        x0 = -2.8 + i * w
+        b.box('body', (x0 + 0.1, 14.4, -3.95), (x0 + w - 0.1, 19.6, -2.95), 0.3, mat, soft=True)
+        b.box('body', (x0 + 0.06, 18.9, -4.05), (x0 + w - 0.06, 19.8, -2.9), 0.15, 'strap')
+        b.cyl('body', (x0 + w / 2, 19.3, -4.04), (x0 + w / 2, 19.3, -4.14), 0.18, 'steel', seg=8)
+    for sx in (-1, 1)[:grenades]:
+        b.box('body', (sx * 3.9 - 0.75, 14.2, -3.6), (sx * 3.9 + 0.75, 17.2, -2.6), 0.35, mat, soft=True)
+        b.box('body', (sx * 3.9 - 0.8, 16.6, -3.7), (sx * 3.9 + 0.8, 17.4, -2.55), 0.12, 'strap')
+    for sx in (-1, 1):                                                                                  # лямки
+        b.box('body', (sx * 3.1 - 0.7, 20.4, -2.75), (sx * 3.1 + 0.7, 24.2, -2.25), 0.15, 'strap')
+        b.tube('body', [(sx * 3.1, 24.1, -1.5), (sx * 3.1, 24.2, 1.8), (sx * -2.6, 14.6, 2.6)], 0.32, 'strap', seg=6)
+    b.box('body', (-4.5, 13.2, 1.8), (4.5, 14.2, 2.7), 0.15, 'strap')
+
+
+def holster(b):
+    """Набедренная кобура на правой ноге."""
+    b.box('right_leg', (-4.75, 6.6, -1.6), (-3.95, 10.8, 1.2), 0.35, 'dark', soft=True)
+    b.box('right_leg', (-4.82, 9.6, -1.4), (-4.6, 10.6, 0.9), 0.08, 'metal2')
+    for y in (7.6, 10.2):
+        b.box('right_leg', (-4.25, y, -2.3), (0.25, y + 0.45, 2.3), 0.12, 'strap')
+
+
+def nvg_pack(b):
+    """Батарейный блок-противовес на затылке каски."""
+    b.box('head', (-1.6, 29.6, 4.15), (1.6, 31.6, 5.0), 0.35, 'dark', soft=True)
+    b.tube('head', bez((1.4, 31.2, 4.5), (3.6, 32.6, 3.0), (3.4, 32.8, -2.8), (0.6, 32.1, -4.5)), 0.1, 'dark', seg=6)
+
+
 def finish(b):
     return b
 
 
 # ---------------------------------------------------------------- костюмы
+def _wr(b, **kw):
+    from suits_zone import wrist                                                                        # стык рукава и перчатки
+    wrist(b, **kw)
+
 def army():
-    b = Builder(pal(camo=CAMO_EMR)); balaclava(b); helmet(b); body(b); carrier(b); return b
+    """Срочник: «Флора», каска без чехла, шемаг на лице, «лифчик» вместо плитника."""
+    b = Builder(pal(camo=CAMO_FLORA, camo_kind='flora', helmet='#545b45'))
+    balaclava(b); scarf(b); helmet(b, low=28.4); body(b, knee=False); _wr(b); chest_rig(b); return b
 
 def armygas():
-    b = Builder(pal(camo=CAMO_EMR)); gp5(b); helmet(b, low=28.8); body(b); carrier(b); return b
+    b = Builder(pal(camo=CAMO_FLORA, camo_kind='flora', helmet='#545b45'))
+    gp5(b); helmet(b, low=28.8); body(b); _wr(b); chest_rig(b, mags=3); return b
 
 def milpatrol():
-    b = Builder(pal(camo=CAMO_EMR)); balaclava(b); helmet(b); headset(b); body(b, elbow=True); carrier(b); radio(b); return b
+    """Патруль: «Берёзка», панама, респиратор, лёгкий плитник, рация на груди."""
+    b = Builder(pal(camo=CAMO_BERE, camo_kind='berezka', knit='#3b3e33'))
+    balaclava(b); boonie(b); respirator(b); body(b, elbow=True); _wr(b); carrier(b, pouches=3, light=False); radio(b); return b
 
 def milnight():
-    b = Builder(pal(camo=CAMO_DARK, helmet='#495043', glow='#6fd46a')); balaclava(b); helmet(b); nvg(b); body(b, elbow=True)
-    carrier(b, mat='strap', light=False); return b
+    """Ночной патруль: тёмная форма, каска с ПНВ и батарейным блоком, нагрудник."""
+    b = Builder(pal(camo=CAMO_DARK, helmet='#495043', glow='#6fd46a', fabric='#30342b'))
+    balaclava(b); helmet(b); nvg(b); nvg_pack(b); body(b, elbow=True); _wr(b)
+    chest_rig(b, mat='fabric', mags=3, grenades=1); holster(b); return b
 
 def milsignal():
-    b = Builder(pal(camo=CAMO_EMR)); balaclava(b); helmet(b); headset(b)
-    b.tube('head', bez((-4.3, 26.8, -0.6), (-4.4, 25.6, -2.4), (-3.4, 25.0, -4.0), (-1.6, 25.1, -4.25)), 0.1, 'dark', seg=5)  # микрофон
-    body(b); carrier(b, pouches=3); backpack(b, 'radio'); return b
+    """Связист: шлемофон вместо каски, рация в вещмешке."""
+    b = Builder(pal(camo=CAMO_EMR, fabric='#3a3d31'))
+    balaclava(b); shlemofon(b)
+    b.tube('head', bez((-4.6, 27.0, -0.9), (-4.6, 25.6, -2.6), (-3.4, 25.0, -4.1), (-1.6, 25.1, -4.3)), 0.1, 'dark', seg=5)  # микрофон
+    body(b); _wr(b); chest_rig(b, mags=2, grenades=0); backpack(b, 'radio'); return b
 
 def milstorm():
-    b = Builder(pal(camo=CAMO_DARK, helmet='#4a5042', plate='#454b3d')); balaclava(b, eyes=False); helmet(b, low=27.4); visor(b)
-    body(b, elbow=True); carrier(b, heavy=True); return b
+    """Штурмовик: каска в чехле, очки и респиратор, тяжёлый плитник, пиксельная «цифра»."""
+    b = Builder(pal(camo=CAMO_DIGI, camo_kind='digital', helmet='#4a5042', plate='#454b3d', white='#5a5c48'))
+    balaclava(b); helmet(b, low=27.8, cover=True); glasses(b); respirator(b)
+    body(b, elbow=True); _wr(b); carrier(b, heavy=True, pouches=3); holster(b); return b
 
 def spetsnaz():
+    """Спецназ: всё чёрное, вязаная шапка с очками на лбу, гарнитура, кобура на бедре."""
     b = Builder(pal(camo=CAMO_BLACK, helmet='#2c3036', fabric='#25282d', strap='#1f2226', plate='#2a2e33', leather='#2b2a28',
-                    metal='#33373c', metal2='#282b30', knit='#1c1e22'))
-    balaclava(b); helmet(b); goggles(b); headset(b); body(b, elbow=True); carrier(b, mat='fabric'); return b
+                    metal='#33373c', metal2='#282b30', knit='#1c1e22', rubber='#202226'))
+    balaclava(b); beanie(b); goggles(b, y=31.2); headset(b); body(b, elbow=True); _wr(b); carrier(b, mat='fabric', light=False)
+    holster(b); return b
 
 def berill():
-    b = Builder(pal(camo=CAMO_EMR, helmet='#55604a')); balaclava(b); helmet(b, low=27.8); visor(b, up=True)
-    body(b, elbow=True); carrier(b, heavy=True); return b
+    b = Builder(pal(camo=CAMO_DIGI, camo_kind='digital', helmet='#55604a')); balaclava(b); helmet(b, low=27.8); visor(b, up=True)
+    body(b, elbow=True); _wr(b); carrier(b, heavy=True); return b
 
 def hvymil():
     b = Builder(pal(camo=CAMO_EMR, plate='#46503c', helmet='#46503c')); balaclava(b, eyes=False)
     helmet(b, low=26.4, brow=30.2); visor(b)
-    body(b, elbow=True); carrier(b, heavy=True, mat='plate')
+    body(b, elbow=True); _wr(b); carrier(b, heavy=True, mat='plate')
     for bone, x0, x1 in (('right_arm', -8.5, -3.5),):
         b.box(bone, (x0, 13.2, -2.45), (x1, 16.6, 2.45), 0.6, 'plate', mirror=True, soft=True)      # наручи
     b.box('right_leg', (-4.4, 8.4, -2.55), (0.4, 11.8, 2.55), 0.6, 'plate', mirror=True, soft=True)  # набедренники
@@ -328,7 +457,7 @@ def hvymil():
 def milsapper():
     b = Builder(pal(camo=CAMO_TAN, helmet='#5e5a46', plate='#5b5843', fabric='#5a5642', strap='#4a4637'))
     balaclava(b, eyes=False); helmet(b, low=26.8); visor(b, frame='plate')
-    body(b, elbow=True); carrier(b, heavy=True, mat='plate', pouches=2)
+    body(b, elbow=True); _wr(b); carrier(b, heavy=True, mat='plate', pouches=2)
     b.box('body', (-3.8, 22.4, -3.5), (3.8, 25.2, 3.5), 1.0, 'plate', soft=True)                       # высокий ворот
     for sx in (-1, 1):                                                                                  # сигнальная лента
         b.box('right_arm' if sx < 0 else 'left_arm', (-8.75 if sx < 0 else 3.75, 22.4, -2.6), (-3.75 if sx < 0 else 8.75, 23.1, 2.6), 0.1, 'tape')
@@ -343,7 +472,7 @@ def milchem():
           -PI * 0.80, PI * 0.80, 'rubber', nt=40, ridge=(0.06, 2.0), noise=0.06, seed=31, n=3.0, edge_wave=0.0)
     shell(b, 'head', 0, 0.2, 4.2, 4.2, [(33.9, 0.02, 0.0), (33.8, 0.45, 0.1), (33.3, 0.85, 0.22), (32.2, 1.0, 0.3), (31.0, 1.0, 0.32)],
           PI * 0.79, PI * 1.21, 'rubber', nt=12, ridge=(0.06, 2.0), noise=0.06, seed=32, n=3.0, edge_wave=0.0)
-    body(b, gloves='rubber', knee=False)
+    body(b, gloves='rubber', knee=False); _wr(b, glove='rubber')
     b.box('body', (-4.4, 14.6, -3.0), (4.4, 22.4, -2.1), 0.7, 'fabric', soft=True)                     # нагрудник
     b.box('body', (0.8, 16.0, -3.6), (3.6, 19.4, -2.9), 0.35, 'hazard', soft=True)                     # дозиметр-прибор
     b.box('body', (1.3, 18.2, -3.7), (3.1, 19.0, -3.55), 0.05, 'dark')
@@ -355,10 +484,10 @@ def milchem():
 def milmedic():
     b = Builder(pal(camo=CAMO_EMR))
     # кепи (лицо — со скина)
-    shell(b, 'head', 0, 0.2, 4.0, 4.1, [(32.9, 0.02, 0.0), (32.8, 0.6, 0.15), (32.5, 0.95, 0.3), (31.6, 1.0, 0.35), (30.8, 1.0, 0.38)],
+    shell(b, 'head', 0, 0.2, 4.3, 4.35, [(33.1, 0.02, 0.0), (33.0, 0.6, 0.15), (32.7, 0.95, 0.3), (31.6, 1.0, 0.35), (30.6, 1.0, 0.38)],
           -PI, PI, 'camo', nt=36, ridge=(0.0, 1.0), noise=0.04, seed=41, n=3.2, closed=True, edge_wave=0.0)
     b.box('head', (-3.6, 30.75, -6.6), (3.6, 31.05, -3.8), 0.15, 'camo', soft=True)                   # козырёк
-    body(b, knee=False)
+    body(b, knee=False); _wr(b)
     for sx, bone in ((-1, 'right_arm'), (1, 'left_arm')):                                             # повязки с красным крестом
         x0, x1 = (-8.15, -3.85) if sx < 0 else (3.85, 8.15)
         b.box(bone, (x0, 19.8, -2.15), (x1, 22.0, 2.15), 0.2, 'armband', soft=True)
@@ -376,7 +505,7 @@ def milofficer():
     # фуражка: тулья, околыш, козырёк, кокарда (лицо — со скина)
     shell(b, 'head', 0, 0.1, 4.6, 4.7, [(33.6, 0.02, 0.0), (33.55, 0.7, 0.0), (33.3, 1.0, 0.1), (32.6, 0.95, 0.0), (31.3, 0.88, 0.0)],
           -PI, PI, 'wool', nt=40, ridge=(0.0, 1.0), noise=0.03, seed=51, n=2.4, closed=True, edge_wave=0.0)
-    shell(b, 'head', 0, 0.1, 4.0, 4.1, [(31.5, 1.0, 0.1), (30.3, 1.0, 0.1)], -PI, PI, 'red', nt=36, ridge=(0.0, 1.0), noise=0.0,
+    shell(b, 'head', 0, 0.1, 4.45, 4.5, [(31.5, 1.0, 0.1), (30.3, 1.0, 0.1)], -PI, PI, 'red', nt=36, ridge=(0.0, 1.0), noise=0.0,
           seed=52, n=2.6, closed=True, edge_wave=0.0)
     b.box('head', (-3.5, 30.1, -6.4), (3.5, 30.45, -3.9), 0.15, 'rubber', soft=True)                  # козырёк
     b.cyl('head', (0, 31.0, -4.0), (0, 31.0, -4.35), 0.45, 'brass', seg=10)                            # кокарда
@@ -389,6 +518,7 @@ def milofficer():
     b.box('body', (-4.6, 11.6, -2.85), (4.6, 12.9, 2.85), 0.35, 'leather')
     b.box('body', (-0.9, 11.7, -3.0), (0.9, 12.8, -2.8), 0.1, 'brass')
     b.box('body', (2.6, 9.2, -2.7), (4.2, 12.0, -1.4), 0.4, 'leather', soft=True)                     # кобура
+    shoulder(b, 'wool')
     b.box('right_arm', (-8.0, 13.6, -2.0), (-4.0, 24.0, 2.0), 1.0, 'wool', mirror=True, soft=True)
     b.box('right_arm', (-8.1, 13.4, -2.1), (-3.9, 14.6, 2.1), 0.3, 'wool', mirror=True, soft=True)    # обшлаг
     b.box('right_arm', (-7.6, 23.9, -1.4), (-4.4, 24.35, 1.4), 0.15, 'leather', mirror=True)          # погон
@@ -417,14 +547,14 @@ def milwinter():
         shell(b, bone, -6.0 * mx, 0, 2.05, 2.05, [(24.45, 0.3, 0.1), (24.25, 0.75, 0.2), (23.8, 1.0, 0.26), (20.6, 1.03, 0.36)],
               -PI, PI, 'cloak', nt=28, ridge=(0.1, 1.8), seed=64 + mx, closed=True, edge_wave=0.25)
         closer(b, bone, -6.0 * mx, 0, 2.05 * 1.03, 2.05 * 1.03, 0.75, 2.0, 2.0, 20.7, -PI, PI, nt=28)
-    body(b, gloves='knit'); carrier(b, mat='fabric', pouches=3, light=False)
+    body(b, gloves='knit', joint=False); _wr(b, glove='knit'); shoulder(b, 'cloak'); carrier(b, mat='fabric', pouches=3, light=False)
     return b
 
 def sxmil():
     from suits_lp import servo, strut
     b = Builder(pal(camo=CAMO_EMR, plate='#4a5440', helmet='#4a5440', glow='#79c46b'))
     balaclava(b, eyes=False); helmet(b, low=26.2, brow=30.4); heavy_mask(b)
-    body(b, elbow=True); carrier(b, heavy=True, mat='plate', light=False)
+    body(b, elbow=True); _wr(b); carrier(b, heavy=True, mat='plate', light=False)
     backpack(b, 'power')
     b.box('right_arm', (-8.5, 13.2, -2.45), (-3.5, 16.6, 2.45), 0.6, 'plate', mirror=True, soft=True)
     b.box('right_leg', (-4.4, 8.4, -2.55), (0.4, 11.8, 2.55), 0.6, 'plate', mirror=True, soft=True)

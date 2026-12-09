@@ -326,6 +326,8 @@ def scout2(cape=False):
     if cape:
         leaves(b, 'body', 0, 0.4, 4.6, 2.8, 21.5, 8.5, 1.0, -np.pi * 0.34, np.pi * 0.34, 90, seed=131, size=(0.7, 1.8))
     # ================= руки: наплечный слой маскхалата, рукав, наруч, перчатка
+    from suits_mil import shoulder
+    shoulder(b, 'cloak', 2.4)
     for mx in (1, -1):
         bone = 'right_arm' if mx > 0 else 'left_arm'
         cx = -6.0 * mx
