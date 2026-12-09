@@ -178,22 +178,22 @@ def eyes(ctx, col):
     if ctx.n[2] > -0.5: return col
     X, Y = ctx.P[..., 0], ctx.P[..., 1]
     skin = hexc(PAL['skin'])
-    slit = (Y > 27.6) & (Y < 28.75) & (np.abs(X) < 2.75)
+    slit = (Y > 27.6) & (Y < 29.15) & (np.abs(X) < 3.45)
     c = np.where(slit[..., None], skin, col)
-    c = np.where((slit & (Y > 28.5))[..., None], skin * 0.6, c)            # бровь в тени каски
-    c = np.where((slit & (Y < 27.85))[..., None], skin * 0.85, c)          # скулы
+    c = np.where((slit & (Y > 28.85))[..., None], skin * 0.6, c)            # бровь в тени каски
+    c = np.where((slit & (Y < 28.1))[..., None], skin * 0.85, c)           # скулы
     for sx in (-1, 1):
-        ex = sx * 1.4
-        eye = slit & (np.abs(X - ex) < 0.63) & (Y > 27.85) & (Y < 28.35)
+        ex = sx * 1.65
+        eye = slit & (np.abs(X - ex) < 0.76) & (Y > 28.1) & (Y < 28.6)
         c = np.where(eye[..., None], hexc(PAL['sclera']), c)
         ix = ex - sx * 0.12
         iris = eye & (np.abs(X - ix) < 0.26)
         c = np.where(iris[..., None], hexc(PAL['iris']), c)
-        pup = iris & (np.abs(X - ix + sx * 0.12) < 0.13) & (Y < 28.1)
+        pup = iris & (np.abs(X - ix + sx * 0.12) < 0.13) & (Y < 28.35)
         c = np.where(pup[..., None], hexc(PAL['pupil']), c)
-        lid = slit & (np.abs(X - ex) < 0.75) & (Y >= 28.35) & (Y < 28.5)
+        lid = slit & (np.abs(X - ex) < 0.9) & (Y >= 28.6) & (Y < 28.85)
         c = np.where(lid[..., None], skin * 0.45, c)
-    edge = slit & ((np.abs(np.abs(X) - 2.75) < 0.26) | (Y > 28.62))
+    edge = slit & ((np.abs(np.abs(X) - 3.45) < 0.26) | (Y > 29.0))
     return np.where(edge[..., None], col * 0.75, c)
 
 
@@ -321,7 +321,6 @@ def build():
     # шемаг облегает низ лица и сходится к шее
     s.lathe('head', 'shemagh', 'shemagh', [(24.3, 3.55), (24.65, 4.0), (25.2, 4.25), (26.2, 4.33), (27.0, 4.38), (27.65, 4.4)],
             center=(0, 0.0), n=7, seg=48)
-    C('head', 'nose', (-1.0, 26.3, -4.55), (1.0, 27.5, -4.1), 'shemagh', r=0.35)
     def neck_sh(i, th, y, a): return y, a, a * 0.8
     s.lathe('head', 'neck', 'shemagh', [(22.6, 2.75), (23.5, 2.8), (24.5, 3.0)], center=(0, 0.15), n=2.6, seg=28, shape=neck_sh)
     # каска СШ-68: гладкая оболочка, юбка опускается на висках и затылке, спереди — небольшой козырёк
