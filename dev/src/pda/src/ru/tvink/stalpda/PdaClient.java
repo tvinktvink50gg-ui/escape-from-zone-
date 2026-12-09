@@ -133,8 +133,12 @@ public final class PdaClient {
         ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 2f : 0f)));   // при чтении экран повёрнут прямо к лицу
         float press = st == St.POWER ? Mth.clamp((System.currentTimeMillis() - t0) / 1000f / 0.65f, 0, 1) : 0;
         if (!pl.isInvisible()) {
+            ps.pushPose();
+            if (press > 0 && press < 1) reach(ps, press);          // та же рука, только сдвинута к кнопке — без рывка
+            ps.mulPose(Axis.YP.rotationDegrees(90.0F));
+            arm(ps, buf, light, pl, HumanoidArm.RIGHT);
+            ps.popPose();
             ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
-            if (press <= 0 || press >= 1) arm(ps, buf, light, pl, HumanoidArm.RIGHT);
             arm(ps, buf, light, pl, HumanoidArm.LEFT);
             ps.popPose();
         }
@@ -152,28 +156,19 @@ public final class PdaClient {
             Pda3D.dark(ps, buf, hw, hh, dk);
         } else device(ps, buf, light);
         ps.popPose();
-        if (press > 0 && press < 1 && !pl.isInvisible()) poke(ps, buf, light, pl, press);
     }
 
     /**
-     * Правая рука спокойно тянется к кнопке питания (внизу посередине КПК), нажимает и возвращается.
-     * p: 0..1 за всё нажатие — подвод (0–0.45), нажатие (0.45–0.6), возврат (0.6–1).
+     * Правая рука из хвата КПК поворачивается вокруг плеча (внизу справа за кадром) к кнопке питания,
+     * нажимает и возвращается. p 0..1: подвод 0–0.45, нажатие 0.45–0.6, возврат 0.6–1.
      */
-    static void poke(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, float p) {
-        float reach = p < 0.45f ? ease(p / 0.45f) : p < 0.6f ? 1 : 1 - ease((p - 0.6f) / 0.4f);
+    static void reach(PoseStack ps, float p) {
+        float r = p < 0.45f ? ease(p / 0.45f) : p < 0.6f ? 1 : 1 - ease((p - 0.6f) / 0.4f);
         float push = p >= 0.45f && p < 0.6f ? Mth.sin((p - 0.45f) / 0.15f * (float) Math.PI) : 0;
-        float f = 1.0F;
-        ps.pushPose();
-        // вид руки как у ванильной пустой руки, но без замаха: только подвод к точке и лёгкое нажатие
-        ps.translate(0.64F - 0.52F * reach, -0.6F - 0.55F * (1 - reach) + 0.16F * reach, -0.72F - 0.06F * reach - 0.05F * push);
-        ps.mulPose(Axis.YP.rotationDegrees(f * 45.0F - 30.0F * reach));
-        ps.mulPose(Axis.XP.rotationDegrees(-12.0F * reach));
-        ps.translate(f * -1.0F, 3.6F, 3.5F);
-        ps.mulPose(Axis.ZP.rotationDegrees(f * 120.0F)); ps.mulPose(Axis.XP.rotationDegrees(200.0F)); ps.mulPose(Axis.YP.rotationDegrees(f * -135.0F));
-        ps.translate(f * 5.6F, 0.0F, 0.0F);
-        PlayerRenderer r = (PlayerRenderer) (Object) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(pl);
-        if (!MinecraftForge.EVENT_BUS.post(new RenderArmEvent(ps, buf, light, pl, HumanoidArm.RIGHT))) r.renderRightHand(ps, buf, light, pl);
-        ps.popPose();
+        ps.translate(0.55F, -1.05F, 0);
+        ps.mulPose(Axis.ZP.rotationDegrees(21.0F * r));
+        ps.translate(-0.55F, 1.05F, 0);
+        ps.translate(-0.05F * r, 0.07F * r, -0.035F * push);
     }
 
     static float ease(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }

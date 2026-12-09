@@ -31,7 +31,7 @@ public final class Pda3D {
     /** Картинка КПК campchat: размер и непрозрачная часть (по ней ищем рамку на экране), окно экрана и кнопка питания. */
     static final int TW = 1920, TH = 1200, OX0 = 57, OY0 = 36, OX1 = 1919, OY1 = 1199;
     static final int WX0 = 188, WY0 = 185, WX1 = 1772, WY1 = 996;
-    static final int PX0 = 911, PY0 = 1032, PX1 = 1009, PY1 = 1102;
+    static final int PX0 = 939, PY0 = 1032, PX1 = 1037, PY1 = 1102;
 
     /** Где картинка КПК целиком на экране игрока (пиксели окна): x, y, ширина, высота. */
     static float[] texRect() {
