@@ -241,7 +241,10 @@ def build():
     def tuck(i, th, y, a):
         back = max(0.0, math.sin(th))                                   # низ капюшона сзади уходит к шее
         k = max(0.0, 0.3 * (1 - (y - 23.9) / 1.0)) * back
-        return y, a, a * (1 - k)
+        # спереди нижние углы капюшона подворачиваются под подбородок, к шее
+        front = max(0.0, -math.sin(th))
+        t = min(1.0, max(0.0, (25.9 - y) / 2.0)) ** 1.3 * front
+        return y, a * (1 - 0.3 * t), a * (1 - k) * (1 - 0.32 * t)
     s.lathe('head', 'hood', 'jacket', hood_rows, center=(0, 0.4), n=5.5, seg=64, cut=hood_cut, shape=tuck,
             deco=[hood_folds, cap_light], tags=('noao',), thick=0.6, inner_mat='knit2')
     def neck_sh(i, th, y, a): return y, a, a * 0.8
