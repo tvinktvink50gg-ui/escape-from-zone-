@@ -43,7 +43,7 @@ public final class MilClient {
         if (MESH.containsKey(id)) return;
         float[][] chunks = new float[0][]; int[] bones = new int[0];
         try {
-            var res = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation("stalmil", "meshes/" + id + ".bin"));
+            var res = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation("stalzone", "meshes/zm_" + id + ".bin"));
             if (res.isPresent()) try (InputStream raw = res.get().open(); DataInputStream in = new DataInputStream(new BufferedInputStream(raw, 1 << 16))) {
                 if (in.readInt() != 0x53544D32) throw new IllegalStateException("not STM2");
                 int n = in.readInt(); chunks = new float[n][]; bones = new int[n];
@@ -64,6 +64,7 @@ public final class MilClient {
 
         @Override
         public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+            if (BY_ZONE) return;
             load(id);
             float[][] mesh = MESH.get(id); int[] bone = BONE.get(id);
             if (mesh == null || mesh.length == 0) return;
@@ -103,18 +104,58 @@ public final class MilClient {
         return ACTIVE;
     }
 
-    /** После stalzone (LOWEST): тело игрока (скруглённое или кубическое) под нашим костюмом не рисуем. */
+    static boolean BY_ZONE;
+    static java.lang.reflect.Method MESH_M, SLIM_M, ARMOR_M;
+    static java.lang.reflect.Constructor<?> ACTIVE_C;
+    static Map<Integer, Object[]> HIDDEN;
+    static boolean zoneReady, zoneLooked;
+
+    @SuppressWarnings("unchecked")
+    static boolean zone() {
+        if (!zoneLooked) {
+            zoneLooked = true;
+            try {
+                Class<?> c = Class.forName("ru.tvink.stalzone.client.SuitMeshClient");
+                Class<?> mesh = Class.forName("ru.tvink.stalzone.client.SuitMesh");
+                MESH_M = c.getDeclaredMethod("mesh", String.class); MESH_M.setAccessible(true);
+                SLIM_M = c.getDeclaredMethod("slim", PlayerModel.class); SLIM_M.setAccessible(true);
+                ARMOR_M = c.getDeclaredMethod("armor", LivingEntity.class); ARMOR_M.setAccessible(true);
+                Class<?> act = Class.forName("ru.tvink.stalzone.client.SuitMeshClient$Active");
+                ACTIVE_C = act.getDeclaredConstructor(mesh, boolean.class, boolean.class, boolean[].class, mesh); ACTIVE_C.setAccessible(true);
+                java.lang.reflect.Field h = c.getDeclaredField("HIDDEN"); h.setAccessible(true); HIDDEN = (Map<Integer, Object[]>) h.get(null);
+                active();
+                zoneReady = ACTIVE != null;
+            } catch (Throwable t) { org.slf4j.LoggerFactory.getLogger("stalmil").warn("stalzone не найден — костюмы рисуются своим способом", t); }
+        }
+        return zoneReady;
+    }
+
+    /** После stalzone (LOWEST): костюм отдаём рисовать самому stalzone — так же, как «Военного разведчика» (glb на видеокарте). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     static void pre(RenderLivingEvent.Pre<?, ?> e) {
+        BY_ZONE = false;
         LivingEntity ent = e.getEntity();
         ItemStack chest = ent.getItemBySlot(EquipmentSlot.CHEST);
-        if (!(chest.getItem() instanceof MilSuit)) return;
+        if (!(chest.getItem() instanceof MilSuit suit)) return;
+        if (!(e.getRenderer().getModel() instanceof PlayerModel<?> m)) return;
+        if (zone()) try {
+            Object mesh = MESH_M.invoke(null, "zm_" + suit.id);
+            Object armor = mesh == null ? null : ARMOR_M.invoke(null, ent);
+            if (armor instanceof net.minecraft.core.NonNullList list) {
+                HIDDEN.put(ent.getId(), new Object[]{list, chest});
+                list.set(EquipmentSlot.CHEST.getIndex(), ItemStack.EMPTY);
+                boolean slim = (Boolean) SLIM_M.invoke(null, m);
+                ((Map<Integer, Object>) (Map) ACTIVE).put(ent.getId(), ACTIVE_C.newInstance(mesh, false, slim, null, null));
+                BY_ZONE = true;
+                return;
+            }
+        } catch (Throwable t) { zoneReady = false; org.slf4j.LoggerFactory.getLogger("stalmil").warn("stalzone: не удалось передать костюм", t); }
+        // запасной путь: тело прячем, костюм рисует наша модель брони
         Map<Integer, ?> act = active();
         if (act != null) act.remove(ent.getId());
-        if (e.getRenderer().getModel() instanceof PlayerModel<?> m) {
-            for (ModelPart part : new ModelPart[]{m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve,
-                    m.rightLeg, m.leftLeg, m.rightPants, m.leftPants}) { part.xScale = 0; part.yScale = 0; part.zScale = 0; }
-            if (act == null) RESTORE.put(ent.getId(), m);
-        }
+        for (ModelPart part : new ModelPart[]{m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve,
+                m.rightLeg, m.leftLeg, m.rightPants, m.leftPants}) { part.xScale = 0; part.yScale = 0; part.zScale = 0; }
+        if (act == null) RESTORE.put(ent.getId(), m);
     }
 
     static final Map<Integer, PlayerModel<?>> RESTORE = new HashMap<>();
@@ -137,7 +178,7 @@ public final class MilClient {
         int want = right ? 2 : 3;
         PoseStack ps = e.getPoseStack();
         VertexConsumer vc = e.getMultiBufferSource().getBuffer(net.minecraft.client.renderer.RenderType.armorCutoutNoCull(
-                new ResourceLocation("stalmil", "textures/models/suit/" + suit.id + ".png")));
+                new ResourceLocation("stalzone", "textures/suit/zm_" + suit.id + ".png")));
         float sx = part.xScale, sy = part.yScale, sz = part.zScale;
         part.xScale = 1; part.yScale = 1; part.zScale = 1;
         ps.pushPose(); part.translateAndRotate(ps);
@@ -159,6 +200,7 @@ public final class MilClient {
     }
 
     static void post(RenderLivingEvent.Post<?, ?> e) {
+        BY_ZONE = false;
         PlayerModel<?> m = RESTORE.remove(e.getEntity().getId());
         if (m != null) for (ModelPart part : new ModelPart[]{m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve,
                 m.rightLeg, m.leftLeg, m.rightPants, m.leftPants}) { part.xScale = 1; part.yScale = 1; part.zScale = 1; }

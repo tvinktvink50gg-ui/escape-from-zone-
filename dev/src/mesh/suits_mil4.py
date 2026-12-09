@@ -64,10 +64,11 @@ BONES = ['head', 'body', 'right_arm', 'left_arm', 'right_leg', 'left_leg']
 PIV = {'head': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0), 'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
 
 
-def export_stm2(prims, path):
+def export_stm2(prims, path, only=None):
     """Формат stalsuits: STM2, куски по костям, четырёхугольники; координаты — модельные (Y вниз) от шарнира кости, /16."""
     chunks = []
     for bone in BONES:
+        if only and bone not in only: continue
         buf = bytearray(); n = 0; px, py, pz = PIV[bone]
         for p in prims:
             if p.bone != bone: continue
@@ -95,7 +96,21 @@ def icon(prims, tex, path):
     rgba = rgba.resize(sz, Image.LANCZOS); out = Image.new('RGBA', (32, 32)); out.paste(rgba, ((32 - sz[0]) // 2, (32 - sz[1]) // 2)); out.save(path)
 
 
+def build_zone(out, names):
+    """Ресурсы в пространстве stalzone — костюм рисует сам stalzone (glb через gltf_renderer_api, как «Разведчика»):
+    models/gltf/suits/zm_<id>.glb, textures/suit/zm_<id>.png, meshes/zm_<id>.bin (только руки — для вида от первого лица и запасной отрисовки)."""
+    import export_glb
+    for d in ('models/gltf/suits', 'textures/suit', 'meshes', 'item'): os.makedirs(f'{out}/{d}', exist_ok=True)
+    for n in names:
+        z = 'zm_' + n
+        tex, prims = export_glb.export_glb(z, SUITS[n](), f'{out}/models/gltf/suits/{z}.glb', f'{out}/textures/suit/{z}.png')
+        export_stm2(prims, f'{out}/meshes/{z}.bin', only=('right_arm', 'left_arm'))
+        icon(prims, tex, f'{out}/item/{n}.png'); print('ok', n, flush=True)
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--zone':
+        build_zone(sys.argv[2], sys.argv[3:] or list(SUITS)); sys.exit()
     out = sys.argv[1]; names = sys.argv[2:] or list(SUITS)
     for d in ('meshes', 'suit', 'item'): os.makedirs(f'{out}/{d}', exist_ok=True)
     import render2

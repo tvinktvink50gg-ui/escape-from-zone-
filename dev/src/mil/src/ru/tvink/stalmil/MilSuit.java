@@ -42,7 +42,7 @@ public class MilSuit extends ArmorItem {
     }
 
     public String getArmorTexture(ItemStack stack, Entity e, EquipmentSlot slot, String type) {
-        return "stalmil:textures/models/suit/" + id + ".png";
+        return "stalzone:textures/suit/zm_" + id + ".png";
     }
 
     public void initializeClient(Consumer<IClientItemExtensions> c) {
