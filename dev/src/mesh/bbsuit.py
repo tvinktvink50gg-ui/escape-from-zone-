@@ -52,7 +52,7 @@ class Face:
 
 class Element:
     def __init__(self, kind, bone, name, mat, lo=None, hi=None, rot=(0, 0, 0), origin=None, deco=None,
-                 skip=(), axis=0, sides=12, radius=1.0, x0=0, x1=0, center=None, tags=(), r=None):
+                 skip=(), axis=0, sides=12, radius=1.0, x0=0, x1=0, center=None, tags=(), r=None, px=None):
         self.kind, self.bone, self.name, self.mat = kind, bone, name, mat
         self.lo, self.hi = (np.array(lo, float) if lo is not None else None), (np.array(hi, float) if hi is not None else None)
         self.rot = tuple(float(r) for r in rot)
@@ -68,6 +68,7 @@ class Element:
             m = float(np.min(self.hi - self.lo))
             r = 0.0 if m < 0.9 else min(0.45, 0.2 * m)
         self.r = r or 0.0
+        self.px = px or PX
 
     # --- геометрия
     def _bevel(self, tr):
@@ -94,8 +95,8 @@ class Element:
                     return p
                 cs = [tr(corner(0, 0)), tr(corner(1, 0)), tr(corner(1, 1)), tr(corner(0, 1))]
                 n = np.zeros(3); n[ax] = sg; n = n @ R.T
-                w = max(1, int(round(abs(hi[ua] - lo[ua]) * PX)))
-                h = max(1, int(round(abs(hi[va] - lo[va]) * PX)))
+                w = max(1, int(round(abs(hi[ua] - lo[ua]) * self.px)))
+                h = max(1, int(round(abs(hi[va] - lo[va]) * self.px)))
                 self.faces.append(Face(self, nm, cs, n, w, h))
         else:   # цилиндр вдоль оси X: стороны + торцы
             cy, cz = self.center[1], self.center[2]
@@ -109,7 +110,7 @@ class Element:
                 cs = [tr(c) for c in cs]
                 am = (angs[k] + angs[(k + 1) % self.sides] + (2 * math.pi if k == self.sides - 1 else 0)) / 2
                 n = np.array([0, math.cos(am), math.sin(am)]) @ R.T
-                self.faces.append(Face(self, f's{k}', cs, n, max(1, round(side * PX)), max(1, round(L * PX))))
+                self.faces.append(Face(self, f's{k}', cs, n, max(1, round(side * self.px)), max(1, round(L * self.px))))
             self.ring = ring
         return self
 
@@ -130,7 +131,7 @@ def _bevel_faces(el, tr):
             return P(p)
         cs = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)]
         n = np.zeros(3); n[ax] = sg
-        w = max(1, int(round(abs(hi[ua] - lo[ua] - 2 * r) * PX))); h = max(1, int(round(abs(hi[va] - lo[va] - 2 * r) * PX)))
+        w = max(1, int(round(abs(hi[ua] - lo[ua] - 2 * r) * el.px))); h = max(1, int(round(abs(hi[va] - lo[va] - 2 * r) * el.px)))
         el.faces.append(Face(el, nm, cs, n @ R.T, w, h))
     k = 0
     for a in range(3):
@@ -147,7 +148,7 @@ def _bevel_faces(el, tr):
                     c0, c1 = lo[c] + r, hi[c] - r
                     cs = [pt(c0, True), pt(c0, False), pt(c1, False), pt(c1, True)]
                     n = np.zeros(3); n[a] = sa; n[b] = sb; n /= np.linalg.norm(n)
-                    w = max(1, int(round(r * 1.414 * PX))); h = max(1, int(round((c1 - c0) * PX)))
+                    w = max(1, int(round(r * 1.414 * el.px))); h = max(1, int(round((c1 - c0) * el.px)))
                     el.faces.append(Face(el, f'ch{k}', cs, n @ R.T, w, h)); k += 1
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -155,7 +156,7 @@ def _bevel_faces(el, tr):
                 e = np.array([ext(0, sx), ext(1, sy), ext(2, sz)]); s3 = np.array([sx, sy, sz])
                 p0 = e - s3 * r * np.array([0, 1, 1]); p1 = e - s3 * r * np.array([1, 0, 1]); p2 = e - s3 * r * np.array([1, 1, 0])
                 n = s3 / np.linalg.norm(s3)
-                w = max(1, int(round(r * 1.414 * PX)))
+                w = max(1, int(round(r * 1.414 * el.px)))
                 f = Face(el, f'co{k}', [P(p0), P(p1), P(p2), P(p2)], n @ R.T, w, w); f.tri = True
                 el.faces.append(f); k += 1
 
@@ -164,7 +165,7 @@ class Lathe:
     """Гладкая оболочка: ряды (y, a) снизу вверх, в плане суперэллипс |x/a|^n+|z/a|^n=1.
     shape(i, th, y, a) -> (y, ax, az) позволяет менять ряд по углу (козырёк, юбка каски)."""
     def __init__(self, bone, name, mat, rows, center=(0, 0), n=3.2, seg=32, shape=None, deco=None, tags=(), cut=None,
-                 thick=0.0, inner_mat=None, px=None):
+                 thick=0.0, inner_mat=None, px=None, disp=None):
         self.kind, self.bone, self.name, self.mat = 'lathe', bone, name, mat
         self.rows, self.cx, self.cz, self.n, self.seg, self.shape, self.cut = rows, center[0], center[1], n, seg, shape, cut
         self.deco = deco or []; self.tags = set(tags) | {'smooth'}
@@ -172,6 +173,7 @@ class Lathe:
         self.skip = set(); self.faces = []; self.r = 0.0; self.lo = self.hi = None
         self.thick, self.inner_mat = thick, inner_mat or mat
         self.px = px or PX
+        self.disp = disp
 
     def R(self):
         return np.eye(3)
@@ -184,7 +186,8 @@ class Lathe:
         c, s_ = math.cos(th), math.sin(th)
         e = 2.0 / self.n
         x = ax * math.copysign(abs(c) ** e, c); z = az * math.copysign(abs(s_) ** e, s_)
-        return np.array([self.cx + x, y, self.cz + z])
+        p = np.array([self.cx + x, y, self.cz + z])
+        return self.disp(p) if (self.disp and inset == 0.0) else p
 
     def build(self):
         self.faces = []
@@ -270,7 +273,7 @@ class Suit:
 
     def _mir(self, e):
         f = Element(e.kind, MIRROR[e.bone], e.name + '_l', e.mat, deco=e.deco, sides=e.sides, radius=e.radius,
-                    tags=e.tags | {'mirrored'}, r=e.r)
+                    tags=e.tags | {'mirrored'}, r=e.r, px=e.px)
         if e.kind == 'cube':
             f.lo = np.array([-e.hi[0], e.lo[1], e.lo[2]]); f.hi = np.array([-e.lo[0], e.hi[1], e.hi[2]])
             f.skip = {({'east': 'west', 'west': 'east'}.get(s, s)) for s in e.skip}

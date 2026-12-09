@@ -217,9 +217,15 @@ def build():
     s = B.Suit('base', PAL)
     C = s.cube
     # ---- голова: скруглённая, в капюшоне
-    s.lathe('head', 'head', 'skin', [(24.2, 3.1), (24.7, 3.65), (25.4, 3.88), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
-                                     (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)],
-            center=(0, 0.0), n=4.5, seg=40, deco=[face], px=12)
+    def jaw(i, th, y, a):
+        front = math.sin(th) < 0                                         # спереди плоскость лица не уходит назад
+        return y, a, (3.95 if front and y < 27.0 else a)
+    ys = [24.15, 24.45, 24.75] + list(np.arange(25.0, 31.51, 0.25)) + [32.1, 32.45, 32.55]
+    prof = [(24.15, 2.6), (24.45, 3.05), (24.9, 3.42), (25.5, 3.7), (26.3, 3.87), (27.0, 3.95), (29.0, 3.95), (30.4, 3.9),
+            (31.4, 3.6), (32.1, 2.8), (32.45, 1.5), (32.55, 0.0)]
+    rows = [(float(y), float(np.interp(y, [p[0] for p in prof], [p[1] for p in prof]))) for y in ys]
+    s.lathe('head', 'head', 'skin', rows, center=(0, 0.0), n=4.5, seg=96, deco=[face], px=12, shape=jaw,
+            disp=lambda p: face_real.relief(p, 1.0))
     def hood_cut(th, y, half=0.56, top=31.75, rd=0.3, rr=2.0):
         """Проём лица: прямоугольник со скруглёнными верхними углами."""
         d = abs(math.atan2(math.sin(th - 1.5 * math.pi), math.cos(th - 1.5 * math.pi)))

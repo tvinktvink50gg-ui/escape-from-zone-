@@ -30,7 +30,9 @@ def height(u, v):
     h -= 0.22 * np.exp(-(u / 0.27) ** 6) * np.exp(-((v + 0.405) / 0.014) ** 2)   # линия рта
     h += 0.15 * g(u / 0.23, (v + 0.445) / 0.045)                          # нижняя губа
     h -= 0.1 * g(u / 0.24, (v + 0.53) / 0.035)                            # ямка под губой
-    h += 0.16 * g(u / 0.3, (v + 0.7) / 0.13)                              # подбородок
+    h += 0.34 * g(u / 0.26, (v + 0.73) / 0.12)                             # подбородок
+    h -= 0.1 * g(u / 0.06, (v + 0.68) / 0.05)                              # ямочка
+    h -= 0.14 * np.clip(au - 0.3, 0, None) * np.clip(-v - 0.45, 0, None) * 6  # линия челюсти уходит назад
     h -= 0.12 * np.clip(au - 0.78, 0, None) * 4                           # скулы уходят вбок
     return h
 
@@ -48,7 +50,7 @@ def paint_face(P, n, pal, shadow=None):
     diff = np.clip(N @ Lm, 0, 1)
     h = height(u, v)
     cav = np.clip(-(h + 0.45 * u ** 2) * 1.9, 0, 0.62)                  # впадины темнее
-    light = 0.33 + 0.82 * diff - cav
+    light = 0.5 + 0.55 * diff - 0.8 * cav
     # ---- цвет кожи
     sk = hexc(pal['skin'])
     red = hexc('#b56a55')
@@ -61,7 +63,7 @@ def paint_face(P, n, pal, shadow=None):
     lips = (g(u / 0.29, (v + 0.375) / 0.03) * 0.8 + g(u / 0.23, (v + 0.445) / 0.04)).clip(0, 1)
     col = col * (1 - lips[..., None] * 0.55) + hexc('#94594a') * (lips[..., None] * 0.55)
     # щетина: подбородок, челюсть, над губой
-    beard = 0.55 * np.clip((-v - 0.15) * 2.0, 0, 1) * (1 - 0.8 * lips) * (1 - 0.7 * g(u / 0.2, (v + 0.15) / 0.12))
+    beard = 0.45 * np.clip((-v - 0.15) * 2.0, 0, 1) * (0.6 + 0.4 * fbm(P, 1.2, 9)) * (1 - 0.8 * lips) * (1 - 0.7 * g(u / 0.2, (v + 0.15) / 0.12))
     dots = hash3(P * 2.0, 7) > 0.62
     col = np.where((dots & (beard > 0.25))[..., None], col * (1 - 0.45 * beard[..., None]) + hexc('#3e3129') * (0.45 * beard[..., None]), col)
     col = col * (1 - 0.12 * beard[..., None])
@@ -96,3 +98,13 @@ def paint_face(P, n, pal, shadow=None):
     out = np.where((brow & ~strokes)[..., None], out * 0.6, out)
     if shadow is not None: out = out * (1 - shadow[..., None])
     return np.clip(out, 0, 1)
+
+
+def relief(p, k=1.0):
+    """Смещение точки лица вперёд по рельефу (для геометрии головы)."""
+    x, y, z = p
+    if z > -2.0: return p
+    u, v = x / W, (y - YC) / H
+    hr = height(np.array(u), np.array(v)) + 0.45 * u * u + 0.12 * max(v - 0.55, 0) * 2 + 0.12 * max(abs(u) - 0.78, 0) * 4
+    m = np.clip((0.92 - abs(u)) / 0.2, 0, 1) * np.clip((0.95 - v) / 0.25, 0, 1) * np.clip((v + 0.98) / 0.12, 0, 1)
+    return np.array([x, y, z - k * float(hr) * float(m)])
