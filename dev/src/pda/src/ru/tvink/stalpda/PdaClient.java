@@ -115,7 +115,7 @@ public final class PdaClient {
         // как двуручная карта, но в руках КПК поднят к лицу: при чтении наклон почти нулевой
         float tilt = live ? 0.0f : 0.35f;
         ps.translate(0.0F, (live ? -0.06F : 0.04F) + equip * -1.2F + tilt * -0.5F, -0.72F);
-        ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 6f : 0f)));   // при чтении экран повёрнут прямо к лицу
+        ps.mulPose(Axis.XP.rotationDegrees(tilt * -85.0F + equip * 25f + (live ? 2f : 0f)));   // при чтении экран повёрнут прямо к лицу
         if (!pl.isInvisible()) {
             ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(90.0F));
             arm(ps, buf, light, pl, HumanoidArm.RIGHT); arm(ps, buf, light, pl, HumanoidArm.LEFT);

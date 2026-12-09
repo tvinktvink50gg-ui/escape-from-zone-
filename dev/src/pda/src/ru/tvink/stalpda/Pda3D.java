@@ -72,7 +72,7 @@ public final class Pda3D {
             fbo.bindWrite(true);
             double[] m = map(mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
             int mx = (int) m[0], my = (int) m[1];
-            GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+            GuiGraphics g = new NoDim(mc, w, h);
             s.render(g, mx, my, e.getPartialTick());
             if (PdaClient.st == PdaClient.St.OPEN && haveCorners) {          // свой курсор на экране КПК
                 g.pose().pushPose(); g.pose().translate(0, 0, 400);
@@ -86,6 +86,20 @@ public final class Pda3D {
             main.bindWrite(true);
         }
         if (++frames == 3 || frames == 30 || (frames > 3 && bw == 0 && frames % 20 == 0)) bounds(w, h);
+    }
+
+    /** Без затемнения фона на весь экран: на КПК нужна только сама рамка, иначе по краям тёмная кайма. */
+    static final class NoDim extends GuiGraphics {
+        final int gw, gh;
+        NoDim(Minecraft mc, int w, int h) {
+            super(mc, mc.renderBuffers().bufferSource());
+            double sc = mc.getWindow().getGuiScale(); gw = (int) Math.floor(w / sc); gh = (int) Math.floor(h / sc);
+        }
+        @Override
+        public void fillGradient(int x1, int y1, int x2, int y2, int c1, int c2) {
+            if (x1 <= 0 && y1 <= 0 && x2 >= gw - 1 && y2 >= gh - 1) return;
+            super.fillGradient(x1, y1, x2, y2, c1, c2);
+        }
     }
 
     static java.lang.reflect.Field MAIN;
