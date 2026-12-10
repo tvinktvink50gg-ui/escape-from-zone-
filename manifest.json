@@ -1380,12 +1380,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/e61b687c1ccd665f1293537de6d2c49ea6ae6d29"
     },
     {
-     "path": "mods/campchat-1.0.0.jar",
-     "sha1": "c40f4d61172094abfb733d0eb79574560e642a13",
-     "size": 731718,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/c40f4d61172094abfb733d0eb79574560e642a13"
-    },
-    {
      "path": "mods/canary-mc1.20.1-0.3.3.jar",
      "sha1": "898abd9e337ef1c677ce93f5589497a09c7e9850",
      "size": 594191,
@@ -1420,12 +1414,6 @@
      "sha1": "2de94a88f05f1b37648829e77d21d174fa3ab84b",
      "size": 23707601,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2de94a88f05f1b37648829e77d21d174fa3ab84b"
-    },
-    {
-     "path": "mods/doomsday_decoration-forge-1.20.1-1.2.2.jar",
-     "sha1": "a04c43a7e0b78e6cf732e73f7310e857086dd45c",
-     "size": 6528702,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a04c43a7e0b78e6cf732e73f7310e857086dd45c"
     },
     {
      "path": "mods/doomsday_structures-1.0.0-forge-1.20.1.jar",
@@ -1486,12 +1474,6 @@
      "sha1": "962fdb760409d6d71cbf079235f1ca94e3863a22",
      "size": 7442998,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/962fdb760409d6d71cbf079235f1ca94e3863a22"
-    },
-    {
-     "path": "mods/lradd-1.20.1-0.3.0.jar",
-     "sha1": "3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e",
-     "size": 42492650,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3a3bd40a41cbabe8ae2b124ba6d53f54e42e330e"
     },
     {
      "path": "mods/lrtactical-forge-1.20.1-0.4.4.jar",
@@ -2057,6 +2039,42 @@
      "sha1": "19fc6c290a72771e60392947bd466f5be3c8ad46",
      "size": 10348854,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/19fc6c290a72771e60392947bd466f5be3c8ad46"
+    },
+    {
+     "path": "mods/stalbleed-1.0.0.jar",
+     "sha1": "091a8feb1fc3a418e4bd755ddddf6c2ddec46487",
+     "size": 9225,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/091a8feb1fc3a418e4bd755ddddf6c2ddec46487"
+    },
+    {
+     "path": "mods/stalpda-1.0.0.jar",
+     "sha1": "cc77b1910ca3bdd08e172e7bbc723bdcb90a2315",
+     "size": 1015590,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cc77b1910ca3bdd08e172e7bbc723bdcb90a2315"
+    },
+    {
+     "path": "mods/stalperf-1.0.0.jar",
+     "sha1": "da5cb7b067ae0f96eeb8b184d5b6c1dc79d2898b",
+     "size": 3743,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/da5cb7b067ae0f96eeb8b184d5b6c1dc79d2898b"
+    },
+    {
+     "path": "mods/stalunder-1.0.0.jar",
+     "sha1": "a0b52483acaded6be7df1139508a44c1cf7f1660",
+     "size": 601303,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a0b52483acaded6be7df1139508a44c1cf7f1660"
+    },
+    {
+     "path": "mods/campchat-1.0.0.jar",
+     "sha1": "d73c6be78f1041f0259aebe7f342af1e477af6f6",
+     "size": 1316877,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d73c6be78f1041f0259aebe7f342af1e477af6f6"
+    },
+    {
+     "path": "mods/doomsday_decoration-forge-1.20.1-1.2.2.jar",
+     "sha1": "92ca47f122541da145658cece3e233ece9394b75",
+     "size": 6136450,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/92ca47f122541da145658cece3e233ece9394b75"
     }
    ]
   }
