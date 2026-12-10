@@ -96,13 +96,31 @@ W('models/block/lamp.json', {'parent': 'minecraft:block/block', 'textures': {'t'
     {'from': [4.5, 5.5, 10.5], 'to': [5.2, 10.5, 14], 'faces': rz()}, {'from': [10.8, 5.5, 10.5], 'to': [11.5, 10.5, 14], 'faces': rz()},
     {'from': [4.5, 7.6, 10.5], 'to': [11.5, 8.4, 11], 'faces': rz()}]})
 wall_states('lamp')
+RU = {}
+# гермодверь
+import subprocess as _sp
+_sp.run([sys.executable, os.path.expanduser('~/w/under/germo_tex.py'), f'{A}/textures/block'], check=True)
+gv = {}
+for i in range(9):
+    tex = T(f'germo_{i}')
+    W(f'models/block/germo_{i}.json', {'parent': 'minecraft:block/block', 'textures': {'d': tex, 'r': T('rib'), 'particle': tex}, 'elements': [
+        {'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {'north': {'texture': '#d', 'uv': [16, 0, 0, 16]}, 'south': {'texture': '#d'},
+                                                          'east': {'texture': '#r'}, 'west': {'texture': '#r'}, 'up': {'texture': '#r'}, 'down': {'texture': '#r'}}}]})
+    for ax, y in (('x', 0), ('z', 90)):
+        gv[f'axis={ax},open=false,part={i}'] = {'model': f'{NS}:block/germo_{i}', **({'y': y} if y else {})}
+        gv[f'axis={ax},open=true,part={i}'] = {'model': f'{NS}:block/germo_open'}
+W('models/block/germo_open.json', {'textures': {'particle': T('rib'), 't': T('rib')}, 'elements': [
+    {'from': [0, 0, 0], 'to': [16, 1, 16], 'faces': {'up': {'texture': '#t'}, 'down': {'texture': '#t'}}}]})
+W('blockstates/germodoor.json', {'variants': gv})
+W('models/item/germodoor.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': T('germo_4')}})
+RU['germodoor'] = 'Гермодверь 3×3'
 for i, m in items.items(): W(f'models/item/{i}.json', {'parent': f'{NS}:block/{m}'})
-RU = {'concrete': 'Бетон тоннеля', 'concrete_2': 'Бетон тоннеля (тёмный)', 'concrete_damp': 'Сырой бетон', 'floor': 'Пол тоннеля',
+RU0 = {'concrete': 'Бетон тоннеля', 'concrete_2': 'Бетон тоннеля (тёмный)', 'concrete_damp': 'Сырой бетон', 'floor': 'Пол тоннеля',
       'rib': 'Ржавый тюбинг', 'brick': 'Старый кирпич', 'pipe': 'Ржавая труба', 'cable': 'Кабели на лотке', 'lamp': 'Лампа в сетке'}
-lang = {'itemGroup.stalunder': 'Подземелья Зоны'}
+lang = {'itemGroup.stalunder': 'Подземелья Зоны', 'block.stalunder.germodoor': 'Гермодверь 3×3'}
 for i in items:
     b = i.replace('_stairs', '').replace('_slab', '').replace('_arc', '')
-    n = RU.get(b, b) + (' — ступени' if i.endswith('_stairs') else ' — плита' if i.endswith('_slab') else ' — скругление' if i.endswith('_arc') else '')
+    n = RU0.get(b, b) + (' — ступени' if i.endswith('_stairs') else ' — плита' if i.endswith('_slab') else ' — скругление' if i.endswith('_arc') else '')
     lang[f'block.{NS}.{i}'] = n
 W('lang/ru_ru.json', lang); W('lang/en_us.json', lang)
 open(f'{R}/pack.mcmeta', 'w').write('{"pack":{"description":"stalunder","pack_format":15}}\n')

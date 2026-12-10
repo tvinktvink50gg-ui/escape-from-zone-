@@ -57,6 +57,7 @@ public class StalUnder {
         reg("pipe", () -> new Pipe(metal().noOcclusion(), 4));
         reg("cable", () -> new Wall(metal().noOcclusion(), 0));
         reg("lamp", () -> new Wall(metal().noOcclusion().lightLevel(s -> 13), 1));
+        reg("germodoor", () -> new Germo(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.METAL).noOcclusion()));
     }
 
     static final RegistryObject<CreativeModeTab> TAB = TABS.register("blocks", () -> builder()
@@ -134,5 +135,63 @@ public class StalUnder {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return sh[s.getValue(FACING).get2DDataValue()]; }
+    }
+
+    // ---- гермодверь 3×3: 9 частей (part = dx + 3*dy), ПКМ открывает/закрывает всю дверь ----
+    public static class Germo extends Block {
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty PART =
+                net.minecraft.world.level.block.state.properties.IntegerProperty.create("part", 0, 8);
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty OPEN =
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+        public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction.Axis> AXIS =
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
+        public Germo(Properties p) {
+            super(p); registerDefaultState(stateDefinition.any().setValue(PART, 0).setValue(OPEN, false).setValue(AXIS, Direction.Axis.X));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, OPEN, AXIS); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) {
+            Direction.Axis ax = c.getHorizontalDirection().getAxis() == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
+            BlockPos o = c.getClickedPos();
+            for (int i = 1; i < 9; i++) if (!c.getLevel().getBlockState(at(o, ax, i)).canBeReplaced()) return null;
+            return defaultBlockState().setValue(AXIS, ax);
+        }
+        static BlockPos at(BlockPos origin, Direction.Axis ax, int i) {
+            int dx = i % 3, dy = i / 3; return ax == Direction.Axis.X ? origin.offset(dx, dy, 0) : origin.offset(0, dy, dx);
+        }
+        static BlockPos origin(BlockPos p, BlockState s) {
+            int i = s.getValue(PART), dx = i % 3, dy = i / 3;
+            return s.getValue(AXIS) == Direction.Axis.X ? p.offset(-dx, -dy, 0) : p.offset(0, -dy, -dx);
+        }
+        @Override public void setPlacedBy(net.minecraft.world.level.Level l, BlockPos p, BlockState s, net.minecraft.world.entity.LivingEntity e, ItemStack st) {
+            for (int i = 1; i < 9; i++) l.setBlock(at(p, s.getValue(AXIS), i), s.setValue(PART, i), 3);
+        }
+        @Override public void onRemove(BlockState s, net.minecraft.world.level.Level l, BlockPos p, BlockState ns, boolean moved) {
+            if (!ns.is(this)) {
+                BlockPos o = origin(p, s);
+                for (int i = 0; i < 9; i++) { BlockPos q = at(o, s.getValue(AXIS), i); if (!q.equals(p) && l.getBlockState(q).is(this)) l.removeBlock(q, false); }
+            }
+            super.onRemove(s, l, p, ns, moved);
+        }
+        @Override public net.minecraft.world.InteractionResult use(BlockState s, net.minecraft.world.level.Level l, BlockPos p,
+                net.minecraft.world.entity.player.Player pl, net.minecraft.world.InteractionHand h, net.minecraft.world.phys.BlockHitResult hit) {
+            if (!l.isClientSide) {
+                boolean open = !s.getValue(OPEN); BlockPos o = origin(p, s);
+                for (int i = 0; i < 9; i++) {
+                    BlockPos q = at(o, s.getValue(AXIS), i); BlockState qs = l.getBlockState(q);
+                    if (qs.is(this)) l.setBlock(q, qs.setValue(OPEN, open), 2);
+                }
+                l.playSound(null, p, open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 1.2F, 0.5F);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(l.isClientSide);
+        }
+        static final VoxelShape OPEN_X = Shapes.or(Block.box(0, 0, 0, 2, 16, 16), Block.box(14, 0, 0, 16, 16, 16));
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            if (!s.getValue(OPEN)) return Shapes.block();
+            return Block.box(0, 0, 0, 16, 1, 16);                   // открыта: только порожек
+        }
+        @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return s.getValue(OPEN) ? Shapes.empty() : Shapes.block();
+        }
     }
 }
