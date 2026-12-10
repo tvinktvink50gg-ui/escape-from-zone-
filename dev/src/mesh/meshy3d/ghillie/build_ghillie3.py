@@ -12,10 +12,16 @@ d=np.load('/tmp/m_ghil/dec.npz');GP,GU,GT=d['P'],d['UV'],d['T']
 keep=np.ones(len(GT),bool)
 GT=GT[keep]
 C=GP[GT].mean(1);gpart=np.full(len(GT),1)
-gpart[C[:,1]>0.30]=0
-arm=(np.abs(C[:,0])>0.20)&(C[:,1]>-0.36)&(C[:,1]<=0.30)
+HY=float(__import__('os').environ.get('HY','0.30'));AX=float(__import__('os').environ.get('AX','0.20'));AT=float(__import__('os').environ.get('AT','0.30'))
+head=(C[:,1]>0.30)&~((np.abs(C[:,0])>0.235)&(C[:,1]<0.47))
+gpart[head]=0
+arm=(np.abs(C[:,0])>0.20)&(C[:,1]>-0.36)&(C[:,1]<=0.40)&~head
 gpart[arm&(C[:,0]<0)]=2;gpart[arm&(C[:,0]>0)]=3
 leg=(C[:,1]<-0.30)&~arm;gpart[leg&(C[:,0]<0)]=4;gpart[leg&(C[:,0]>=0)]=5
+# side band of torso fringe: duplicate into body so sides stay covered when arms move
+band=arm&(np.abs(C[:,0])<0.28)&(C[:,1]<0.30)
+GT=np.concatenate([GT,GT[band]]);gpart=np.concatenate([gpart,np.full(band.sum(),1)])
+print('band dup',band.sum())
 GW=np.empty_like(GP)
 GW[:,1]=np.interp(GP[:,1],[-0.952,-0.30,0.30,0.95],[0.0,0.75,1.5,2.25])
 s=np.interp(GP[:,1],[-1,0.25,0.40,1],[1.08,1.08,1.15,1.15]);GW[:,0]=GP[:,0]*s;GW[:,2]=GP[:,2]*s
@@ -27,7 +33,9 @@ shrink=float(sys.argv[1]) if len(sys.argv)>1 else 0.9
 for p in range(1,6):
     pr=j['meshes'][p]['primitives'][0]
     L=acc(j,B,pr['attributes']['POSITION']).astype(float);U=acc(j,B,pr['attributes']['TEXCOORD_0']).astype(float);I=acc(j,B,pr['indices']).reshape(-1,3)
-    W=l2w(L,p);c=(W.min(0)+W.max(0))/2
+    W=l2w(L,p)
+    if p==1: I=I[W[I].mean(1)[:,1]<1.44]
+    c=(W.min(0)+W.max(0))/2
     W[:,0]=c[0]+(W[:,0]-c[0])*shrink;W[:,2]=c[2]+(W[:,2]-c[2])*shrink
     U2=np.stack([U[:,0]*512/AW,(2048+U[:,1]*512)/AH],1)
     Ws.append(W);Us.append(U2);Ts.append(I+off);Ps.append(np.full(len(I),p));off+=len(W)
@@ -39,9 +47,9 @@ for r in range(rows):
     t=r/(rows-1)
     for a in th:
         front=(1+np.cos(a))/2   # 1 at front (+z)
-        ytop=1.63-0.17*front; ybot=1.37+0.04*front
+        ytop=1.62-0.15*front; ybot=1.33+0.08*front
         y=ytop+(ybot-ytop)*t
-        rx=0.30+(0.37-0.30)*t; rz=0.235+(0.255-0.235)*t
+        rx=0.30+(0.34-0.30)*t; rz=0.26+(0.28-0.26)*t
         V.append((rx*np.sin(a),y,rz*np.cos(a)));UVc.append(((512+a/(2*np.pi)*1024)/AW,(2048+4+t*500)/AH))
 V=np.array(V);UVc=np.array(UVc)
 F=[]
