@@ -9,6 +9,15 @@ def l2w(L,p):
     px,py,pz=PIV[p];return np.stack([L[:,0]+px/16,1.5-(L[:,1]+py/16),-L[:,2]],1)
 # --- ghillie shell
 d=np.load('/tmp/m_ghil/dec.npz');GP,GU,GT=d['P'],d['UV'],d['T']
+keep=np.ones(len(GT),bool);fc=GP[GT].mean(1)
+fuv=GU[GT].mean(1);_gt=np.asarray(Image.open('/tmp/m_ghil/tex.png').convert('RGB'));_S=_gt.shape[0]
+_col=_gt[np.clip((fuv[:,1]*_S).astype(int),0,_S-1),np.clip((fuv[:,0]*_S).astype(int),0,_S-1)].astype(int)
+_skin=(_col[:,0]>120)&(_col[:,0]-_col[:,2]>35)&(_col[:,0]>_col[:,1]+12)
+_dark=_col.sum(1)<150
+_head=(fc[:,1]>0.28)&(np.abs(fc[:,0])<0.2)&(fc[:,2]>0.1)
+_rm=_head&(_skin|(_dark&(np.abs(fc[:,0])<0.15))|((np.abs(fc[:,0])<0.165)&(fc[:,2]<0.275)&(fc[:,1]<0.72)))
+keep=~_rm
+GT=GT[keep]
 C=GP[GT].mean(1);gpart=np.full(len(GT),1)
 gpart[C[:,1]>0.30]=0
 arm=(np.abs(C[:,0])>0.20)&(C[:,1]>-0.36)&(C[:,1]<=0.30)
@@ -29,6 +38,23 @@ for p in range(1,6):
     W[:,0]=c[0]+(W[:,0]-c[0])*shrink;W[:,2]=c[2]+(W[:,2]-c[2])*shrink
     U2=np.stack([U[:,0]*512/AW,(2048+U[:,1]*512)/AH],1)
     Ws.append(W);Us.append(U2);Ts.append(I+off);Ps.append(np.full(len(I),p));off+=len(W)
+# --- Steve head (face) inside the hood
+pr=j['meshes'][0]['primitives'][0]
+L=acc(j,B,pr['attributes']['POSITION']).astype(float);U=acc(j,B,pr['attributes']['TEXCOORD_0']).astype(float);I=acc(j,B,pr['indices']).reshape(-1,3)
+W=l2w(L,0);Cc=W[I].mean(1)
+r=np.sqrt((Cc[:,0]/0.25)**2+((Cc[:,2]-0.02)/0.25)**2)
+tc=U[I].mean(1);_o=np.asarray(Image.open('/tmp/mres/orig.png').convert('RGB')).astype(int)
+_c=_o[np.clip((tc[:,1]*512).astype(int),0,511),np.clip((tc[:,0]*512).astype(int),0,511)]
+sk=(_c[:,0]>120)&(_c[:,0]-_c[:,2]>30)
+feat=(np.abs(Cc[:,0])<0.2)&(Cc[:,1]>1.6)&(Cc[:,1]<1.97)&(Cc[:,2]>0.2)
+I=I[(r<1.27)&(Cc[:,1]>1.49)&(sk|feat)]
+used=np.unique(I);rm=-np.ones(len(W),int);rm[used]=np.arange(len(used));I=rm[I];W=W[used];U=U[used]
+HS=(0.78,0.80,0.70)
+W[:,0]*=HS[0];W[:,1]=1.484+(W[:,1]-1.484)*HS[1]+0.01
+zc=0.02;W[:,2]=zc+(W[:,2]-zc)*HS[2];W[:,2]+=0.226-W[:,2].max()
+U2=np.stack([(1536+U[:,0]*512)/AW,(2048+U[:,1]*512)/AH],1)
+Ws.append(W);Us.append(U2);Ts.append(I+off);Ps.append(np.full(len(I),0));off+=len(W)
+print('head',len(I),W.min(0).round(3),W.max(0).round(3))
 # --- neck cape (body part), double-sided
 n=32;rows=5
 th=np.linspace(0,2*np.pi,n+1)
@@ -40,7 +66,7 @@ for r in range(rows):
         ytop=1.63-0.17*front; ybot=1.37+0.04*front
         y=ytop+(ybot-ytop)*t
         rx=0.30+(0.37-0.30)*t; rz=0.235+(0.255-0.235)*t
-        V.append((rx*np.sin(a),y,rz*np.cos(a)));UVc.append(((512+a/(2*np.pi)*1536)/AW,(2048+4+t*500)/AH))
+        V.append((rx*np.sin(a),y,rz*np.cos(a)));UVc.append(((512+a/(2*np.pi)*1024)/AW,(2048+4+t*500)/AH))
 V=np.array(V);UVc=np.array(UVc)
 F=[]
 for r in range(rows-1):
@@ -76,7 +102,8 @@ bk=np.asarray(Image.open('/tmp/mres/ghil_back_big.png').convert('RGB')).astype(f
 hole=np.abs(bk-np.array([40,40,40])).sum(2)<25
 idx=ndimage.distance_transform_edt(hole,return_distances=False,return_indices=True)
 bk=bk[idx[0],idx[1]]
-atlas.paste(Image.fromarray(bk.astype(np.uint8)).resize((1536,512),Image.LANCZOS),(512,2048))
+atlas.paste(Image.fromarray(bk.astype(np.uint8)).resize((1024,512),Image.LANCZOS),(512,2048))
+atlas.paste(Image.open('/tmp/mres/orig.png').convert('RGB'),(1536,2048))
 atlas=atlas.convert('RGBA')
 print([int((part==p).sum()) for p in range(6)],len(T))
 nrm=Image.new('RGB',(4,4),(128,128,255))
