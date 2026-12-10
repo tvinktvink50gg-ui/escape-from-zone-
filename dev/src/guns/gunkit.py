@@ -1,10 +1,26 @@
-"""АС «Вал» и ВСС «Винторез»: свои модели (bedrock geo), текстуры, данные TACZ.
-Кости названы как у автоматов TACZ, чтобы работали стандартные анимации (tacz:ak74m).
-python3 build_guns.py <папка пака>"""
-import json, math, os, sys, zipfile
-import numpy as np, cv2
+"""gunkit — набор для своих пушек TACZ в стиле сборки «Escape from Zone».
 
-OUT = sys.argv[1]; NS = 'zone'
+Как сделать новую пушку (смотри zone_guns.py как пример):
+  1. G = Gun(); skeleton(G, 'ak74m')  — кости как у автоматов TACZ: работают анимации, руки и прицеливание tacz:ak74m.
+  2. Детали из готовых блоков:  receiver(G, grip_mat) — ствольная коробка АК-типа с рукоятью;
+     suppressor(G, mat, длина_цевья, деревянное?) — интегрированный глушитель с цевьём; mag(G, патронов) — стальной магазин.
+     Свои детали — примитивами:  G.cyl(кость, 'z'|'x', центр, радиус, от, до, материал, 8|16)  — цилиндр;
+     G.rprism(кость, 'z'|'y', u0, u1, v0, v1, от, до, материал, радиус_скругления)  — скруглённый брусок;
+     G.box(...)  — простой брусок (faces={'east': 'наклейка'} — своя картинка на грань).
+  3. Размеры — в единицах модели (1 ед. ≈ 22 мм у настоящего оружия: mm(875) → длина «Вала»).
+     Ось канала ствола y = 8.5, дуло в сторону −z, приклад в +z, линия прицела y ≈ 10.82 (iron_view).
+  4. Материалы атласа: steel, magst, tube, sup, poly, wood, wood2, rubber, brass (гильза), tip (носик пули).
+     Новый материал — region(...) в разделе текстур (потёртости, ржавчина, грязь — общие функции).
+  5. write_pack(папка, {id: Spec(G, имя, описание, патронов, режимы, rpm, урон, разброс_в_прицеле, ...)})
+     собирает пак: модели, общую текстуру, значки, данные TACZ, патрон 9×39, рецепты, языки и превью /tmp/guns_prev.png.
+  6. preview(G) — быстрый просмотр одной пушки; from_geo(путь) — взять модель, поправленную в Blockbench, и собрать её тем же write_pack.
+"""
+import json, math, os, sys
+import numpy as np, cv2
+from dataclasses import dataclass, field
+
+NS = 'zone'
+def mm(v): return v / 22.0
 TW = 1024
 rng = np.random.default_rng(3)
 
@@ -293,37 +309,13 @@ def mag(G, rounds):
     rp(B, 'y', -0.45, 0.45, -5.25 + dz, -4.9 + dz, yb - 0.25, yb - 0.05, 'magst', 0.1)          # выступ крышки
     rp(B, 'y', -0.2, 0.2, -3.4 + dz * .7, -3.0 + dz * .7, yb - 0.33, yb - 0.25, 'magst', 0.1)   # фиксатор крышки
 
-def val():
-    G = Gun(); skeleton(G, 'ak74m'); receiver(G, 'poly'); suppressor(G, 'poly', 6.8); mag(G, 20)
-    rp = G.rprism
-    # складной скелетный приклад: верхняя трубка, наклонная нижняя, затыльник
-    rp('stock_default', 'z', -0.85, 0.85, 6.3, 9.3, 5.7, 6.9, 'steel', 0.4)          # узел складывания
-    G.cyl('stock_default', 'x', (7.0, 6.3), 0.32, -0.95, 0.95, 'steel', 8)           # ось шарнира
-    G.cyl('stock_default', 'z', (0, 8.6), 0.3, 6.9, 15.95, 'tube', 8)
-    n = 16
-    for i in range(n):
-        z0 = 6.9 + i * (9.05 / n); y = 6.4 - i * (2.1 / n)
-        G.cyl('stock_default', 'z', (0, y), 0.3, z0, z0 + 9.05 / n + 0.05, 'tube', 8)
-    rp('stock_default', 'y', -0.72, 0.72, 15.8, 16.8, 3.8, 9.25, 'steel', 0.35)      # затыльник
-    rp('stock_default', 'y', -0.78, 0.78, 16.75, 17.25, 3.7, 9.35, 'rubber', 0.3)
-    return G
 
-def vss():
-    G = Gun(); skeleton(G, 'ak74m'); receiver(G, 'wood'); suppressor(G, 'wood', 8.2, True); mag(G, 10)
-    rp = G.rprism
-    # деревянный скелетный приклад: гребень с щекой, нижняя планка от рукояти к носку, затыльник
-    rp('stock_default', 'z', -0.82, 0.82, 7.55, 9.35, 5.7, 15.0, 'wood2', 0.7)
-    rp('stock_default', 'z', -0.86, 0.86, 8.6, 9.55, 7.8, 13.6, 'wood', 0.45)       # щека
-    n = 14
-    for i in range(n):
-        z0 = 5.0 + i * (10.0 / n); y = 2.0 + i * (1.0 / n)
-        rp('stock_default', 'z', -0.7, 0.7, y, y + 1.15, z0, z0 + 10.0 / n + 0.05, 'wood2', 0.45)
-    rp('stock_default', 'y', -0.84, 0.84, 6.6, 7.9, 1.8, 7.8, 'wood2', 0.5)          # перемычка у рукояти
-    rp('stock_default', 'y', -0.82, 0.82, 14.4, 16.9, 2.6, 9.35, 'wood2', 0.6)      # затыльная часть
-    rp('stock_default', 'y', -0.86, 0.86, 16.85, 17.3, 2.5, 9.45, 'rubber', 0.35)
-    return G
+@dataclass
+class Spec:
+    G: object; name: str; desc: str; rounds: int; modes: list; rpm: int; dmg: float; aimacc: float
+    kind: str = 'rifle'; iron_zoom: float = 1.33; aim_time: float = 0.22; weight: float = 2.6
+    en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
 
-# ================= иконки =================
 def _R(rot):
     rx, ry, rz = [math.radians(v) for v in rot]
     X = np.array([[1, 0, 0], [0, math.cos(rx), -math.sin(rx)], [0, math.sin(rx), math.cos(rx)]])
@@ -359,7 +351,7 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
         cv2.fillConvexPoly(img, np.round(pts * 4).astype(np.int32), (*[int(q) for q in col], 255), cv2.LINE_AA)
     return cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
 
-def write_pack():
+def write_pack(OUT, guns):
     A = os.path.join(OUT, 'assets', NS); D = os.path.join(OUT, 'data', NS)
     for d in ('display/guns', 'display/ammo', 'geo_models/gun', 'textures/gun/uv', 'textures/gun/hud', 'textures/gun/slot', 'textures/ammo/slot', 'lang'):
         os.makedirs(os.path.join(A, d), exist_ok=True)
@@ -368,11 +360,10 @@ def write_pack():
     J(os.path.join(OUT, 'gunpack.meta.json'), {'namespace': NS, 'name': NS})
     J(os.path.join(A, 'gunpack_info.json'), {'name': 'zone.pack.name', 'version': '1.0.0', 'desc': 'zone.pack.desc', 'authors': ['Escape from Zone'], 'date': '2026-12-11'})
     tex = cv2.cvtColor(np.clip(ATL, 0, 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA)
-    guns = {'as_val': (val(), 'АС «Вал»', 'Бесшумный автомат под 9×39. Тяжёлая пуля, тихий выстрел, 20 патронов.', 20, ['auto', 'semi'], 900, 8.5, 0.10),
-            'vss': (vss(), 'ВСС «Винторез»', 'Бесшумная снайперская винтовка под 9×39. Точная, тихая, 10 патронов.', 10, ['semi'], 600, 10.5, 0.02)}
     lang = {'zone.pack.name': 'Оружие Зоны', 'zone.pack.desc': 'Собственное оружие сборки Escape from Zone',
             'zone.ammo.9x39.name': 'Патрон 9×39 СП-6'}
-    for gid, (G, nm, desc, rounds, modes, rpm, dmg, aimacc) in guns.items():
+    for gid, sp in guns.items():
+        G, nm, desc, rounds, modes, rpm, dmg, aimacc = sp.G, sp.name, sp.desc, sp.rounds, sp.modes, sp.rpm, sp.dmg, sp.aimacc
         J(os.path.join(A, 'geo_models/gun', gid + '_geo.json'), G.geo())
         cv2.imwrite(os.path.join(A, 'textures/gun/uv', 'atlas.png'), tex)
         cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), render(G, 1.45, 64, 32))
@@ -382,7 +373,7 @@ def write_pack():
             'animation': 'tacz:ak74m', 'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
-            'iron_zoom': 1.33 if gid == 'as_val' else 1.6, 'model_fov': 60, 'zoom_model_fov': 40,
+            'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
             'shell': {'initial_velocity': [5, 2, 1], 'random_velocity': [1, 1, 0.25], 'acceleration': [0.0, -10, 0.0], 'angular_velocity': [360, -1200, 90], 'living_time': 1.0},
             'ammo': {'tracer_color': '#FFDDAA', 'enable_bullet_hole': True},
             'sounds': {'shoot': 'tacz:ak74m/ak74m_silence', 'shoot_3p': 'tacz:ak74m/ak74m_silence_3p', 'silence': 'tacz:ak74m/ak74m_silence',
@@ -392,7 +383,7 @@ def write_pack():
             'offhand_show': {'pos': [3, 20, 3.5], 'rotate': [0, 0, 60], 'scale': [0.5, 0.5, 0.5]},
             'hotbar_show': {'0': {'pos': [-3, 20, 3], 'rotate': [-180, 0, 120], 'scale': [0.5, 0.5, 0.5]}}})
         J(os.path.join(D, 'index/guns', gid + '.json'), {'name': f'zone.gun.{gid}.name', 'display': f'{NS}:{gid}_display', 'data': f'{NS}:{gid}_data',
-                                                         'tooltip': f'zone.gun.{gid}.desc', 'type': 'sniper' if gid == 'vss' else 'rifle', 'sort': 10})
+                                                         'tooltip': f'zone.gun.{gid}.desc', 'type': sp.kind, 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
             'allow_ammo_unload': True, 'ammo': f'{NS}:9x39', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
             'bullet': {'life': 0.8, 'bullet_amount': 1, 'damage': dmg, 'tracer_count_interval': 0,
@@ -401,7 +392,7 @@ def write_pack():
                        'speed': 190, 'gravity': 0.22, 'knockback': 0, 'friction': 0.02, 'ignite': False, 'pierce': 1},
             'fire_sound': {'fire_multiplier': 0.25, 'silence_multiplier': 0.25},
             'reload': {'type': 'magazine', 'infinite': False, 'feed': {'empty': 2.6, 'tactical': 1.17}, 'cooldown': {'empty': 3.1, 'tactical': 2.3}},
-            'draw_time': 0.5, 'put_away_time': 0.4, 'aim_time': 0.22 if gid == 'as_val' else 0.3, 'sprint_time': 0.2, 'weight': 2.6,
+            'draw_time': 0.5, 'put_away_time': 0.4, 'aim_time': sp.aim_time, 'sprint_time': 0.2, 'weight': sp.weight,
             'movement_speed': {'base': 0.0, 'aim': -0.15, 'reload': -0.1}, 'fire_mode': modes, 'crawl_recoil_multiplier': 0.5,
             'recoil': {'pitch': [{'time': 0, 'value': [0.32, 0.32]}, {'time': 0.1, 'value': [0.32, 0.32]}, {'time': 0.45, 'value': [-0.12, -0.12]}, {'time': 0.6, 'value': [0, 0]}],
                        'yaw': [{'time': 0, 'value': [-0.12, 0.1]}, {'time': 0.35, 'value': [0, 0]}]},
@@ -409,7 +400,7 @@ def write_pack():
             'melee': {'distance': 1, 'cooldown': 0.7, 'default': {'animation_type': 'melee_stock', 'distance': 1, 'range_angle': 40, 'cooldown': 0, 'damage': 1, 'knockback': 0.5, 'prep': 0.1}},
             'allow_attachment_types': ['scope', 'laser']})
         J(os.path.join(D, 'recipes/gun', gid + '.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'gun', 'id': f'{NS}:{gid}'},
-            'materials': [{'item': {'tag': 'forge:ingots/iron'}, 'count': 30 if gid == 'vss' else 26}, {'item': {'tag': 'minecraft:logs'}, 'count': 4 if gid == 'vss' else 1},
+            'materials': [{'item': {'tag': 'forge:ingots/iron'}, 'count': sp.recipe_iron}, {'item': {'tag': 'minecraft:logs'}, 'count': sp.recipe_logs},
                           {'item': {'tag': 'forge:gems/lapis'}, 'count': 6}]})
         lang[f'zone.gun.{gid}.name'] = nm; lang[f'zone.gun.{gid}.desc'] = desc
     # патрон 9×39: модель и гильза — стандартные из TACZ (по ссылке), значок свой
@@ -423,12 +414,22 @@ def write_pack():
     J(os.path.join(D, 'recipes/ammo', '9x39.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'ammo', 'id': f'{NS}:9x39', 'count': 30},
         'materials': [{'item': {'tag': 'forge:ingots/copper'}, 'count': 14}, {'item': {'tag': 'forge:gunpowder'}, 'count': 3}, {'item': {'tag': 'forge:ingots/iron'}, 'count': 2}]})
     J(os.path.join(A, 'lang', 'ru_ru.json'), lang)
-    en = dict(lang); en.update({'zone.gun.as_val.name': 'AS Val', 'zone.gun.vss.name': 'VSS Vintorez', 'zone.ammo.9x39.name': '9x39 SP-6'})
+    en = dict(lang); en.update({f'zone.gun.{g}.name': sp.en or sp.name for g, sp in guns.items()}); en['zone.ammo.9x39.name'] = '9x39 SP-6'
     J(os.path.join(A, 'lang', 'en_us.json'), en)
     # превью
-    rows = [np.concatenate([render(guns[g][0], 9.5, 440, 190), render(guns[g][0], 9.5, 440, 190, yaw=35, pitch=18)], 1) for g in ('as_val', 'vss')]
+    rows = [np.concatenate([render(guns[g].G, 9.5, 440, 190), render(guns[g].G, 9.5, 440, 190, yaw=35, pitch=18)], 1) for g in guns]
     prev = np.concatenate(rows, 0); prev[..., :3][prev[..., 3] == 0] = 200
     cv2.imwrite('/tmp/guns_prev.png', prev)
     cv2.imwrite('/tmp/guns_atlas.png', tex)
 
-write_pack(); print('ok')
+def from_geo(path):
+    """загрузить модель, поправленную в Blockbench (Bedrock geo json), обратно в Gun — чтобы собрать её в пак этим же write_pack"""
+    geo = json.load(open(path, encoding='utf-8'))['minecraft:geometry'][0]; G = Gun()
+    for b in geo['bones']:
+        G.bones[b['name']] = dict(b, cubes=list(b.get('cubes', []))); G.order.append(b['name'])
+    return G
+
+def preview(G, path='/tmp/gun_one.png'):
+    """быстрый просмотр одной пушки без сборки пака: вид сбоку и три четверти"""
+    img = np.concatenate([render(G, 9.5, 440, 190), render(G, 9.5, 440, 190, yaw=35, pitch=18)], 1)
+    img[..., :3][img[..., 3] == 0] = 200; cv2.imwrite(path, img); return path
