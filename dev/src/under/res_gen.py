@@ -1,0 +1,107 @@
+"""Ресурсы stalunder: blockstates/models/items/lang/текстуры."""
+import json, os, shutil, subprocess, sys
+R = os.path.expanduser('~/w/under/res'); NS = 'stalunder'
+A = f'{R}/assets/{NS}'
+for d in ('blockstates', 'models/block', 'models/item', 'textures/block', 'lang'): os.makedirs(f'{A}/{d}', exist_ok=True)
+def W(p, o): open(f'{A}/{p}', 'w').write(json.dumps(o, ensure_ascii=False, indent=1))
+subprocess.run([sys.executable, os.path.expanduser('~/w/under/texgen.py'), f'{A}/textures/block'], check=True)
+T = lambda t: f'{NS}:block/{t}'
+items = {}
+
+def cube(id, tex):
+    W(f'models/block/{id}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': T(tex)}})
+    W(f'blockstates/{id}.json', {'variants': {'': {'model': f'{NS}:block/{id}'}}}); items[id] = id
+
+def stairs(id, tex):
+    for suf, par in (('', 'stairs'), ('_inner', 'inner_stairs'), ('_outer', 'outer_stairs')):
+        W(f'models/block/{id}{suf}.json', {'parent': f'minecraft:block/{par}', 'textures': {'bottom': T(tex), 'top': T(tex), 'side': T(tex)}})
+    v = {}
+    rot = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+    for f, y0 in rot.items():
+        for half in ('bottom', 'top'):
+            for shape in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right'):
+                m = f'{NS}:block/{id}' + ('_inner' if 'inner' in shape else '_outer' if 'outer' in shape else '')
+                y = y0
+                if shape in ('inner_left', 'outer_left'): y -= 90
+                if half == 'top' and shape != 'straight': y += 90
+                e = {'model': m, 'uvlock': True}
+                if half == 'top': e['x'] = 180
+                y %= 360
+                if y: e['y'] = y
+                v[f'facing={f},half={half},shape={shape}'] = e
+    W(f'blockstates/{id}.json', {'variants': v}); items[id] = id
+
+def slab(id, tex, full):
+    W(f'models/block/{id}.json', {'parent': 'minecraft:block/slab', 'textures': {'bottom': T(tex), 'top': T(tex), 'side': T(tex)}})
+    W(f'models/block/{id}_top.json', {'parent': 'minecraft:block/slab_top', 'textures': {'bottom': T(tex), 'top': T(tex), 'side': T(tex)}})
+    W(f'blockstates/{id}.json', {'variants': {'type=bottom': {'model': f'{NS}:block/{id}'}, 'type=top': {'model': f'{NS}:block/{id}_top'},
+                                              'type=double': {'model': f'{NS}:block/{full}'}}}); items[id] = id
+
+def arc(id, tex):
+    el = []
+    for k in range(4):
+        dist = 16 - (k * 4 + 2); h = round((256 - dist * dist) ** .5, 2)
+        el.append({'from': [0, h, k * 4], 'to': [16, 16, k * 4 + 4],
+                   'faces': {f: {'texture': '#t', **({'cullface': c} if c else {})} for f, c in
+                             (('north', 'north' if k == 0 else None), ('south', None), ('down', None), ('up', 'up'), ('east', 'east'), ('west', 'west'))}})
+    W(f'models/block/{id}.json', {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'textures': {'t': T(tex), 'particle': T(tex)}, 'elements': el})
+    W(f'blockstates/{id}.json', {'variants': {f'facing={f}': ({'model': f'{NS}:block/{id}', 'y': y, 'uvlock': True} if y else {'model': f'{NS}:block/{id}', 'uvlock': True})
+                                              for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}}); items[id] = id
+
+def family(id, tex, a=False):
+    cube(id, tex); stairs(id + '_stairs', tex); slab(id + '_slab', tex, id)
+    if a: arc(id + '_arc', tex)
+
+family('concrete', 'concrete', True); family('concrete_2', 'concrete_2'); family('floor', 'floor')
+family('rib', 'rib', True); family('brick', 'brick', True)
+W('models/block/concrete_damp.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {'side': T('concrete_damp'), 'top': T('concrete'), 'bottom': T('concrete')}})
+W('blockstates/concrete_damp.json', {'variants': {'': {'model': f'{NS}:block/concrete_damp'}}}); items['concrete_damp'] = 'concrete_damp'
+
+def axis_states(id):
+    W(f'blockstates/{id}.json', {'variants': {'axis=z': {'model': f'{NS}:block/{id}'}, 'axis=x': {'model': f'{NS}:block/{id}', 'y': 90},
+                                              'axis=y': {'model': f'{NS}:block/{id}', 'x': 90}}}); items[id] = id
+# труба: восьмигранник из двух брусков (второй повёрнут на 45°)
+fz = lambda: {f: {'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}
+W('models/block/pipe.json', {'parent': 'minecraft:block/block', 'textures': {'t': T('pipe'), 'particle': T('pipe')}, 'elements': [
+    {'from': [4, 4, 0], 'to': [12, 12, 16], 'faces': fz()},
+    {'from': [4, 4, 0.01], 'to': [12, 12, 15.99], 'rotation': {'origin': [8, 8, 8], 'axis': 'z', 'angle': 45}, 'faces': fz()},
+    {'from': [3, 3, 0], 'to': [13, 13, 1.5], 'faces': fz()}]})
+axis_states('pipe')
+W('models/block/cable.json', {'parent': 'minecraft:block/block', 'textures': {'t': T('cable'), 'r': T('rib'), 'particle': T('cable')}, 'elements': [
+    {'from': [2, 0, 0], 'to': [14, 1, 16], 'faces': {f: {'texture': '#r'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}},
+    {'from': [3, 1, 0], 'to': [5.5, 3.5, 16], 'faces': fz()}, {'from': [6, 1, 0], 'to': [8.5, 3.5, 16], 'faces': fz()},
+    {'from': [9, 1, 0], 'to': [11.5, 3.5, 16], 'faces': fz()}, {'from': [4.5, 3.5, 0], 'to': [7, 6, 16], 'faces': fz()},
+    {'from': [7.5, 3.5, 0], 'to': [10, 6, 16], 'faces': fz()}]})
+axis_states('cable')
+W('models/block/lamp.json', {'parent': 'minecraft:block/block', 'textures': {'t': T('lamp'), 'r': T('rib'), 'particle': T('lamp')}, 'elements': [
+    {'from': [3, 13, 5], 'to': [13, 16, 11], 'faces': {f: {'texture': '#r'} for f in ('north', 'south', 'east', 'west', 'up')} | {'down': {'texture': '#t'}}},
+    {'from': [4, 12, 6], 'to': [12, 13, 10], 'shade': False, 'faces': {f: {'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'down')}}]})
+W('blockstates/lamp.json', {'variants': {'': {'model': f'{NS}:block/lamp'}}}); items['lamp'] = 'lamp'
+
+for i, m in items.items(): W(f'models/item/{i}.json', {'parent': f'{NS}:block/{m}'})
+RU = {'concrete': 'Бетон тоннеля', 'concrete_2': 'Бетон тоннеля (тёмный)', 'concrete_damp': 'Сырой бетон', 'floor': 'Пол тоннеля',
+      'rib': 'Ржавый тюбинг', 'brick': 'Старый кирпич', 'pipe': 'Ржавая труба', 'cable': 'Кабели на лотке', 'lamp': 'Лампа в сетке'}
+lang = {'itemGroup.stalunder': 'Подземелья Зоны'}
+for i in items:
+    b = i.replace('_stairs', '').replace('_slab', '').replace('_arc', '')
+    n = RU.get(b, b) + (' — ступени' if i.endswith('_stairs') else ' — плита' if i.endswith('_slab') else ' — скругление' if i.endswith('_arc') else '')
+    lang[f'block.{NS}.{i}'] = n
+W('lang/ru_ru.json', lang); W('lang/en_us.json', lang)
+open(f'{R}/pack.mcmeta', 'w').write('{"pack":{"description":"stalunder","pack_format":15}}\n')
+open(f'{R}/META-INF/MANIFEST.MF', 'w').write('Manifest-Version: 1.0\n\n')
+open(f'{R}/META-INF/mods.toml', 'w').write('''modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalunder"
+version="1.0.0"
+displayName="Подземелья Зоны"
+description="Блоки для подземок: бетон, тюбинги, кирпич, скругления свода, трубы, кабели, лампы."
+[[dependencies.stalunder]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+''')
+print('блоков', len(items))
