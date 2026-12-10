@@ -234,14 +234,15 @@ def skeleton(G, body):
     G.bone('positioning', None, (0, 0, 0))
     for n, pv in (('fixed', (1.35, 6.8, 0.98)), ('ground', (0, -4, -2)), ('thirdperson_hand', (0, 6.76, 2.24))): G.bone(n, 'positioning', pv)
 
-def receiver(G, grip_mat):
+def receiver(G, grip_mat, rear_sight=True):
     rp = G.rprism
     rp('cover', 'z', -0.9, 0.9, 8.0, 10.15, -5.6, 5.4, 'steel', 0.6)              # крышка ствольной коробки, скруглённый верх
     G.box('cover', (-0.905, 8.1, -5.5), (0.905, 9.5, 5.3), 'steel', faces={'east': 'cover_side', 'west': 'cover_side2'})
     rp('cover', 'z', -0.92, 0.92, 8.6, 8.75, -5.0, 5.0, 'steel', 0.05)              # рёбра штамповки
-    rp('cover', 'z', -0.55, 0.55, 9.9, 10.75, -5.75, -4.35, 'steel', 0.25)          # колодка целика
-    rp('cover', 'z', -0.5, -0.1, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)            # целик с прорезью
-    rp('cover', 'z', 0.1, 0.5, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)
+    if rear_sight:
+        rp('cover', 'z', -0.55, 0.55, 9.9, 10.75, -5.75, -4.35, 'steel', 0.25)      # колодка целика
+        rp('cover', 'z', -0.5, -0.1, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)        # целик с прорезью
+        rp('cover', 'z', 0.1, 0.5, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)
     rp('lower', 'z', -0.96, 0.96, 6.55, 8.1, -6.3, 5.8, 'steel', 0.3)               # нижняя часть коробки
     G.box('lower', (-0.965, 6.75, -6.1), (0.965, 7.9, 5.6), 'steel', faces={'east': 'lower_side', 'west': 'lower_side2'})
     rp('lower', 'z', -0.86, 0.86, 5.7, 6.6, -5.0, -1.8, 'steel', 0.2)               # горловина магазина
