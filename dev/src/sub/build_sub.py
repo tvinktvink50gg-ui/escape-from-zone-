@@ -107,62 +107,59 @@ def R_ARC(face): return I('stalunder:rib_arc', facing=face)
 def R_ST(face, half): return I('stalunder:rib_stairs', facing=face, half=half, shape='straight', waterlogged='false')
 RIBB = I('stalunder:rib')
 def R_SL(typ): return I('stalunder:rib_slab', type=typ, waterlogged='false')
-def tube(x0, z0, x1, z1, fy, R=4, ribstep=4, channel=1, lamps=3, dark=0.35, cables=True, pipes=True, wet=0.5):
-    """круглый тоннель: пол на fy-1, центр сечения fy+1; channel: +1/-1 — сторона сточного жёлоба, 0 — без"""
+def tube(x0, z0, x1, z1, fy, R=5, ribstep=4, channel=1, lamps=3, dark=0.35, cables=True, pipes=True, wet=0.5, rubble=0):
+    """круглый тоннель R=5 (ширина 9): свод из цепочки скруглений; пол на fy-1, центр сечения fy+1"""
     hx = (x0 != x1); a0, a1 = sorted((x0, x1) if hx else (z0, z1)); c = z0 if hx else x0
     neg, pos = ('north', 'south') if hx else ('west', 'east')
-    along = ('east' if hx else 'south')
-    cy = fy + 1
+    cy = fy + 1; top = R - 1
+    ARCS = {(top, 2), (top - 1, 3), (top - 2, 4)}           # (h, |v|) — дуга свода
+    SHELL_IN = {(top, 3), (top, 4), (top - 1, 4)}           # углы за дугой — бетон
     def XYZ(u, v, h): return (u, cy + h, c + v) if hx else (c + v, cy + h, u)
     for u in range(a0, a1 + 1):
         rib = (u - a0) % ribstep == 0
         for v in range(-R - 1, R + 2):
             for h in range(-3, R + 2):
-                x, y, z = XYZ(u, v, h)
-                d = math.hypot(v, h); av = abs(v); top = R - 1
-                inner = av <= R - 1 and -1 <= h <= top and not (av == R - 1 and h == top)
+                x, y, z = XYZ(u, v, h); av = abs(v)
+                inner = av <= R - 1 and -1 <= h <= top and (h, av) not in SHELL_IN
                 if inner:
                     face = neg if v < 0 else pos
-                    if h == top and av <= 1: put(x, y, z, R_SL('top') if rib else P_SL('top'))        # свод — плиты
-                    elif h == top and av == 2: put(x, y, z, R_ARC(face) if rib else P_ARC(face))
-                    elif h == top - 1 and av == R - 1: put(x, y, z, R_ARC(face) if rib else P_ARC(face))
-                    elif rib and av == R - 1 and h <= top - 2: put(x, y, z, R_ST(face, 'bottom') if h == -1 else RIBB)
+                    if h == top and av <= 1: put(x, y, z, R_SL('top') if rib else P_SL('top'))
+                    elif (h, av) in ARCS: put(x, y, z, R_ARC(face) if rib else P_ARC(face))
+                    elif rib and av == R - 1 and h <= 1: put(x, y, z, R_ST(face, 'bottom') if h == -1 else RIBB)
                     else: put(x, y, z, AIR)
-                elif h <= -2 and abs(v) <= R - 1:
+                elif h <= -2 and av <= R - 1:
                     if get(x, y, z) == AIR: continue
-                    if h == -2: put(x, y, z, f(0, 0, 0))
-                    else: put(x, y, z, rnd.choice(PANEL))
-                elif av <= R and h <= R and not (av == R and h == R):
+                    put(x, y, z, f(0, 0, 0) if h == -2 else rnd.choice(PANEL))
+                elif av <= R and h <= R:
                     if get(x, y, z) == AIR: continue
-                    put(x, y, z, RIBB if rib else (I('stalunder:concrete_damp') if h <= 0 and rnd.random() < 0.6 else rnd.choice(PANEL)))
-        # сточный жёлоб вдоль одной стены
+                    put(x, y, z, RIBB if rib else (I('stalunder:concrete_damp') if h <= 0 else rnd.choice(PANEL)))
         if channel:
-            v = channel * (R - 2); x, y, z = XYZ(u, v, -2)
-            put(x, y, z, WATER); x2, y2, z2 = XYZ(u, v, -3); put(x2, y2, z2, I('mud'))
-        # кабели (цепи) на кронштейнах и трубы-громоотводы по другой стене
+            x, y, z = XYZ(u, channel * (R - 2), -2); put(x, y, z, WATER)
+            x, y, z = XYZ(u, channel * (R - 2), -3); put(x, y, z, I('mud'))
         sv = -channel if channel else -1
-        if cables:
-            x, y, z = XYZ(u, sv * (R - 1), 1)
-            if get(x, y, z) == AIR: put(x, y, z, I('stalunder:cable', facing=pos if sv < 0 else neg))
+        if cables:                                           # кабели идут сквозь рёбра
+            x, y, z = XYZ(u, sv * (R - 1), 1); put(x, y, z, I('stalunder:cable', facing=pos if sv < 0 else neg))
+            if (u - a0) % 16 == 10:                          # распределительная коробка над кабелем
+                x, y, z = XYZ(u, sv * (R - 1), 2)
+                if get(x, y, z) == AIR: put(x, y, z, I('doomsday_decoration:electricbox', facing=pos if sv < 0 else neg))
         if lamps and not rib and (u - a0) % (ribstep * lamps) == 2 and rnd.random() > dark:
             x, y, z = XYZ(u, -sv * (R - 1), 1)
             if get(x, y, z) == AIR: put(x, y, z, I('stalunder:lamp', facing=pos if -sv < 0 else neg))
-        if pipes:
-            x, y, z = XYZ(u, -sv * (R - 2), 2)
-            if get(x, y, z) == AIR: put(x, y, z, I('stalunder:pipe', axis='x' if hx else 'z'))
-            x, y, z = XYZ(u, -sv * (R - 3), 3)
-            if get(x, y, z) == AIR: put(x, y, z, I('stalunder:pipe', axis='x' if hx else 'z'))
-        # плесень/светящийся лишайник у пола, лужи, мусор
-        if rnd.random() < wet * 0.35:
-            vv = rnd.choice((-1, 1)) * (R - 2); x, y, z = XYZ(u, vv, -1)
-            if get(x, y, z) == AIR:
-                put(x, y, z, I('glow_lichen', down='true', up='false', north='false', south='false', east='false', west='false', waterlogged='false'))
-        if rnd.random() < wet * 0.4:
-            x, y, z = XYZ(u, rnd.randint(-1, 1), -1)
-        if rnd.random() < 0.08:
-            x, y, z = XYZ(u, rnd.randint(-2, 2), -1)
-            if get(x, y, z) == AIR: put(x, y, z, rnd.choice((I('stalunder:floor_slab', type='bottom', waterlogged='false'), I('zcraft_decorations:trash_bag_1', facing='north'))))
-        # лампа под сводом на каждом n-м ребре
+        if pipes:                                            # две трубы следуют изгибу свода
+            for vv, hh in ((R - 2, 2), (R - 3, 3)):
+                x, y, z = XYZ(u, -sv * vv, hh)
+                if get(x, y, z) == AIR: put(x, y, z, I('stalunder:pipe', axis='x' if hx else 'z'))
+    # завал: куча обломков у одной стены в середине тоннеля
+    for k in range(rubble):
+        um = rnd.randint(a0 + 4, a1 - 4); side = rnd.choice((-1, 1))
+        for du in range(-3, 4):
+            for dv in range(0, 4):
+                hgt = 2 - abs(du) // 2 - dv // 2
+                for hh in range(-1, -1 + max(0, hgt)):
+                    x, y, z = XYZ(um + du, side * (R - 1 - dv), hh)
+                    if get(x, y, z) == AIR: put(x, y, z, rnd.choice((I('stalunder:concrete'), I('gravel'), I('stalunder:concrete_2'), I('cobblestone'))))
+                x, y, z = XYZ(um + du, side * (R - 1 - dv), -1 + max(0, hgt))
+                if get(x, y, z) == AIR and hgt >= 0 and rnd.random() < .5: put(x, y, z, I('stalunder:concrete_slab', type='bottom', waterlogged='false'))
 
 def room(x0, z0, x1, z1, fy, hgt, wall=w, floor=f, band=None):
     for x in range(x0 - 1, x1 + 2):
@@ -207,14 +204,6 @@ def dress(x0, z0, x1, z1, fy, hgt, cols=True, wet=0.5):
             cx, cz = ((x0 + i, (z0 + z1) // 2) if along_x else ((x0 + x1) // 2, z0 + i))
             if get(cx, fy, cz) == AIR:
                 for y in range(fy, top + 1): put(cx, y, cz, RIBB if y in (fy, top) else rnd.choice(PANEL))
-    # лужи, плесень, лишайник
-    for _ in range(int((x1 - x0) * (z1 - z0) * 0.04 * wet) + 1):
-        x, z = rnd.randint(x0, x1), rnd.randint(z0, z1)
-        if get(x, fy, z) == AIR and get(x, fy - 1, z) != AIR: put(x, fy - 1, z, WATER)
-    for _ in range(int((x1 - x0 + z1 - z0) * wet)):
-        x, z = rnd.choice((x0, x1)), rnd.randint(z0, z1)
-        if rnd.random() < 0.5: x, z = rnd.randint(x0, x1), rnd.choice((z0, z1))
-        if get(x, fy, z) == AIR: put(x, fy, z, I('stalunder:floor_slab', type='bottom', waterlogged='false')) if rnd.random() < 0.6 else put(x, fy, z, I('glow_lichen', down='true', up='false', north='false', south='false', east='false', west='false', waterlogged='false'))
 
 def door(x, y, z, axis_x, kind='doomsday_decoration:damageddoor_21'):
     put(x, y, z, AIR); put(x, y + 1, z, AIR)
@@ -229,6 +218,7 @@ def chest(x, y, z, facing, table='minecraft:chests/abandoned_mineshaft'):
     be(x, y, z, {'id': 'minecraft:chest', 'LootTable': table, 'LootTableSeed': Long(rnd.randrange(1 << 40))})
 
 def debris(x0, z0, x1, z1, fy, n):
+    return
     opts = [I('zcraft_decorations:trash_bag_1', facing='north'), I('zcraft_decorations:cardbox_2', facing='east'),
             I('stalunder:floor_slab', type='bottom', waterlogged='false'),
             I('zcraft_decorations:fallen_door_3', facing='south'), I('tarkovdayz:cardboardbox', facing='west'),
@@ -286,7 +276,7 @@ for z in range(CZ0, CZ1 + 1):
             if abs(dx) == CW + 1 or y == L1 - 3 or y > L1 + prof:
                 if y <= L1 + prof + 1: put(x, y, z, RIB if (z % 6 == 0 and y > L1 + 2) else w(0, 0, 0))
             elif abs(dx) <= 1:                                   # канал шириной 3
-                if y == L1 - 2: put(x, y, z, I('minecraft:mud') if rnd.random() < 0.6 else I('mossy_cobblestone'))
+                if y == L1 - 2: put(x, y, z, I('minecraft:mud') if rnd.random() < 0.6 else I('stalunder:floor'))
                 elif y == L1 - 1: put(x, y, z, WATER)
                 else: put(x, y, z, AIR)
             else:
@@ -294,7 +284,7 @@ for z in range(CZ0, CZ1 + 1):
                 else: put(x, y, z, AIR)
     # бортик канала и ограждение
     for dx in (-2, 2):
-        put(CX + dx, L1 - 1, z, I('smooth_stone'))
+        put(CX + dx, L1 - 1, z, I('stalunder:concrete'))
         if z % 24 not in (11, 12, 13): put(CX + dx, L1, z, I('doomsday_decoration:guardrail', facing='east' if dx < 0 else 'west'))
     # трубы по обеим стенам: толстые и тонкие
     put(CX - CW, L1 + 4, z, I('stalunder:pipe', axis='z'))
@@ -361,43 +351,52 @@ for x in range(PX0 + 2, PX1 - 2, 4):
     for y in range(L1 + 1, L1 + PH): put(x, y, PZ0 - 1 + 0, get(x, y, PZ0 - 1))
 debris(PX0, PZ0, PX1 - 3, PZ1, L1, 18)
 
-# ---------- Шестигранная шахта с винтовой лестницей (юг): уровень 2 ↔ уровень 1 ↔ выход Б ----------
-HX, HZ, HR = 76, 186 - 40, 6
-for y in range(L2 - 1, SURF + 6):
-    for x in range(HX - HR - 1, HX + HR + 2):
-        for z in range(HZ - HR - 1, HZ + HR + 2):
-            dx, dz = abs(x - HX), abs(z - HZ)
-            hexd = max(dx * 0.866 + dz * 0.5, dz)            # шестиугольник
-            if hexd <= HR - 0.5 and y >= L2: put(x, y, z, AIR if y <= SURF + 4 else get(x, y, z))
-            elif hexd <= HR + 0.7 and (y <= SURF): put(x, y, z, RIB if y % 5 == 0 else w(0, 0, 0))
-    if y == L2 - 1:
-        for x in range(HX - HR, HX + HR + 1):
-            for z in range(HZ - HR, HZ + HR + 1): put(x, y, z, f(0, 0, 0)) if max(abs(x-HX)*0.866+abs(z-HZ)*0.5, abs(z-HZ)) <= HR else None
-# винтовая лестница вокруг центрального столба
-for y in range(L2, SURF + 1): put(HX, y, HZ, RIB)
-ang = 0.0
-for y in range(L2, SURF + 1):
-    for k in range(4):                                 # 4 ступени-плиты на виток-четверть
-        a = ang + k * 0.35
-        for rr in (1.6, 2.6, 3.6):
-            x, z = HX + round(math.cos(a) * rr), HZ + round(math.sin(a) * rr)
-            put(x, y, z, I('minecraft:smooth_stone_slab', type='bottom', waterlogged='false') if k < 2 else I('smooth_stone'))
-        x, z = HX + round(math.cos(a) * 4.4), HZ + round(math.sin(a) * 4.4)
-        if get(x, y + 1, z) == AIR: put(x, y + 1, z, IRONBARS)
-    ang += 1.4
-    if y % 6 == 0: light(HX + 2, y + 2, HZ - 3, 9)
-# выход Б: руины будки над шахтой
-for x in range(HX - HR - 1, HX + HR + 2):
-    for z in range(HZ - HR - 1, HZ + HR + 2):
-        hexd = max(abs(x - HX) * 0.866 + abs(z - HZ) * 0.5, abs(z - HZ))
-        if HR - 0.5 < hexd <= HR + 0.7 and rnd.random() < 0.8:
-            for y in range(SURF + 1, SURF + 1 + rnd.randint(1, 4)): put(x, y, z, w(0, 0, 0))
-# переход коллектор → шахта на уровне 1
-tube(CX, CZ1, CX, HZ - HR, L1, lamps=2)
+# ---------- Лестничная клетка (юг): уровень 2 ↔ уровень 1 ↔ выход Б; двухмаршевая, с площадками ----------
+HX, HZ = 76, 146
+ZN = HZ - 1                                   # северные площадки z ZN..ZN+2, марши ZN+3..ZN+11, южные площадки до ZN+14
+WX0, WX1, WZ0, WZ1 = HX - 4, HX + 4, ZN - 1, ZN + 15
+for y in range(L2 - 1, SURF + 5):
+    for x in range(WX0, WX1 + 1):
+        for z in range(WZ0, WZ1 + 1):
+            edge = x in (WX0, WX1) or z in (WZ0, WZ1) or y in (L2 - 1, SURF + 4)
+            put(x, y, z, (I('stalunder:concrete_damp') if y < L2 + 2 else w(0, 0, 0)) if edge else AIR)
+def stairs_run(xs, z0, step, y0, n, face):
+    for i in range(n):
+        z = z0 + i * step; y = y0 + i
+        for x in xs:
+            put(x, y, z, I('stalunder:concrete_stairs', facing=face, half='bottom', shape='straight', waterlogged='false'))
+            put(x, y - 1, z, I('stalunder:concrete'))
+        put(HX, y + 1, z, IRONBARS)                           # перила над пролётом
+def landing(z0, z1, s):
+    for x in range(HX - 3, HX + 4):
+        for z in range(z0, z1 + 1): put(x, s - 1, z, I('stalunder:floor')); put(x, s - 2, z, I('stalunder:concrete'))
+WL, EL = range(HX - 3, HX), range(HX + 1, HX + 4)
+stairs_run(WL, ZN + 3, 1, L2, 7, 'south'); landing(ZN + 10, ZN + 14, L2 + 7)
+stairs_run(EL, ZN + 9, -1, L2 + 7, 7, 'north'); landing(ZN, ZN + 2, L1)
+stairs_run(WL, ZN + 3, 1, L1, 8, 'south'); landing(ZN + 11, ZN + 14, L1 + 8)
+stairs_run(EL, ZN + 10, -1, L1 + 8, 8, 'north'); landing(ZN, ZN + 2, L1 + 16)
+for x in range(HX - 3, HX + 4):                                # пол внизу
+    for z in range(ZN, ZN + 15): put(x, L2 - 1, z, I('stalunder:floor'))
+for s_, zz in ((L2, ZN), (L1, ZN), (L1 + 16, ZN), (L2 + 7, ZN + 14), (L1 + 8, ZN + 14)):
+    put(HX - 3 if zz == ZN else HX + 3, s_ + 2, zz, I('stalunder:lamp', facing='east' if zz == ZN else 'west'))
+# двери: с уровня 1 (север, из тоннеля), с уровня 2 (запад), выход наверх (север, восточная половина)
+for x in (HX - 1, HX, HX + 1):
+    for y in range(L1, L1 + 3): put(x, y, WZ0, AIR)
+for z in (ZN, ZN + 1, ZN + 2):
+    for y in range(L2, L2 + 3): put(WX0, y, z, AIR)
+put(HX + 2, SURF, WZ0, I('stalunder:concrete_stairs', facing='north', half='bottom', shape='straight', waterlogged='false'))
+for y in (SURF + 1, SURF + 2): put(HX + 2, y, WZ0, AIR)
+for y in range(L1, L1 + 3): put(HX - 1, y, WZ0 - 0, AIR)
+# будка над выходом — старая, частично разрушенная
+for x in range(WX0, WX1 + 1):
+    for z in range(WZ0, WZ1 + 1):
+        if (x in (WX0, WX1) or z in (WZ0, WZ1)) and rnd.random() < 0.12:
+            for y in range(SURF + 2 + rnd.randint(0, 1), SURF + 5): put(x, y, z, AIR)
+tube(CX, CZ1, CX, WZ0 - 1, L1, lamps=2)
 
 # ---------- Уровень 2: затопленный кирпичный тоннель «с контролёром» и схрон ----------
 # от шахты на запад
-tube(HX - HR, HZ, 20, HZ, L2, lamps=3, dark=0.7, wet=1.0, channel=-1)
+tube(WX0 - 1, HZ, 20, HZ, L2, lamps=3, dark=0.7, wet=1.0, channel=-1, rubble=1)
 for x in range(26, 60):
     if rnd.random() < 0.55: put(x, L2 - 1, HZ + rnd.choice((-1, 0, 1)), WATER)
 # кислотные аномалии в затопленной части
@@ -482,8 +481,150 @@ for i in range(3):
 for y in range(L1 + 3, L1 + 6): put(CX - CW - 1, y, KZ1 + 4, AIR)
 put(CX - CW - 2, L1 + 3, KZ1 + 4, AIR); put(CX - CW - 2, L1 + 4, KZ1 + 4, AIR)
 
+# ================== КОМПЛЕКС НИИ: служебный коридор и комнаты разных размеров ==================
+def corridor(x0, z0, x1, z1, fy, hgt=4):
+    """прямоугольный служебный коридор шириной 3: рёбра-рамы каждые 6, трубы под потолком, кабель, бра"""
+    hx = x0 != x1; a0, a1 = sorted((x0, x1) if hx else (z0, z1)); c = z0 if hx else x0
+    neg, pos = ('north', 'south') if hx else ('west', 'east')
+    def XYZ(u, v, y): return (u, y, c + v) if hx else (c + v, y, u)
+    for u in range(a0, a1 + 1):
+        frame = (u - a0) % 6 == 0
+        for v in range(-2, 3):
+            for y in range(fy - 1, fy + hgt + 1):
+                x, yy, z = XYZ(u, v, y); wallv = abs(v) == 2; floor = y == fy - 1; ceil = y == fy + hgt
+                if wallv or floor or ceil:
+                    if get(x, yy, z) == AIR: continue
+                    if floor: put(x, yy, z, f(0, 0, 0))
+                    elif frame: put(x, yy, z, RIBB)
+                    elif wallv and y <= fy + 1: put(x, yy, z, I('stalunder:concrete_damp'))
+                    else: put(x, yy, z, w(0, 0, 0))
+                else: put(x, yy, z, AIR)
+        if frame:                                            # рама: ребро под потолком
+            for v in (-1, 0, 1):
+                x, yy, z = XYZ(u, v, fy + hgt - 1); put(x, yy, z, R_SL('top'))
+        else:
+            for v in (-1, 0):
+                x, yy, z = XYZ(u, v, fy + hgt - 1); put(x, yy, z, I('stalunder:pipe', axis='x' if hx else 'z'))
+        x, yy, z = XYZ(u, 1, fy + 1); put(x, yy, z, I('stalunder:cable', facing=neg))
+        if (u - a0) % 10 == 5:
+            x, yy, z = XYZ(u, -1, fy + 2); put(x, yy, z, I('stalunder:lamp', facing=pos))
+
+def doorway(x, z, fy, along_x, kind):
+    """проём в стене на (x,z): along_x — стена идёт вдоль X (проём смотрит на север/юг)"""
+    for y in range(fy, fy + 3): put(x, y, z, AIR)
+    if along_x:
+        for y in range(fy, fy + 3): put(x - 1, y, z, RIBB); put(x + 1, y, z, RIBB)
+        put(x, fy + 3, z, RIBB)
+    else:
+        for y in range(fy, fy + 3): put(x, y, z - 1, RIBB); put(x, y, z + 1, RIBB)
+        put(x, fy + 3, z, RIBB)
+    if kind == 'door':
+        f_ = 'south' if along_x else 'east'
+        put(x, fy, z, I('iron_door', facing=f_, half='lower', hinge='left', open='true', powered='false'))
+        put(x, fy + 1, z, I('iron_door', facing=f_, half='upper', hinge='left', open='true', powered='false'))
+
+def wall_cells(x0, z0, x1, z1, side):
+    """клетки пола вдоль стены комнаты; side: 'n','s','w','e'; возвращает (x,z,facing от стены)"""
+    if side == 'n': return [(x, z0, 'south') for x in range(x0, x1 + 1)]
+    if side == 's': return [(x, z1, 'north') for x in range(x0, x1 + 1)]
+    if side == 'w': return [(x0, z, 'east') for z in range(z0, z1 + 1)]
+    return [(x1, z, 'west') for z in range(z0, z1 + 1)]
+
+def furnish(kind, x0, z0, x1, z1, fy, door_side, door_xz):
+    """логичная расстановка по типу комнаты; не загораживаем проход у двери"""
+    dx, dz = door_xz
+    def free(x, z): return get(x, fy, z) == AIR and abs(x - dx) + abs(z - dz) > 2
+    sides = [s_ for s_ in 'nswe' if s_ != door_side]
+    far = {'n': 's', 's': 'n', 'w': 'e', 'e': 'w'}[door_side]
+    side_walls = [s_ for s_ in sides if s_ != far]
+    def row(side, blocks, step=1, skip_ends=1):
+        cells = wall_cells(x0, z0, x1, z1, side)[skip_ends:len(wall_cells(x0, z0, x1, z1, side)) - skip_ends]
+        for i, (x, z, fc) in enumerate(cells[::step]):
+            if free(x, z): put(x, fy, z, I(rnd.choice(blocks), facing=fc))
+    def wall_item(side, block, y_off=1, at=0.5):
+        cells = wall_cells(x0, z0, x1, z1, side); x, z, fc = cells[int(len(cells) * at)]
+        if get(x, fy + y_off, z) == AIR: put(x, fy + y_off, z, I(block, facing=fc))
+    if kind == 'storage':
+        CR = ['tarkovdayz:woodcrate', 'zcraft_decorations:cardbox_1', 'zcraft_decorations:cardbox_3', 'zcraft_decorations:military_box_1',
+              'tarkovdayz:armycrate', 'zcraft_decorations:ammobox_2']
+        row(far, CR); row(side_walls[0], CR, 1)
+        for x, z, fc in wall_cells(x0, z0, x1, z1, far)[1:-1:3]:
+            if get(x, fy + 1, z) == AIR and get(x, fy, z) != AIR: put(x, fy + 1, z, I('zcraft_decorations:cardbox_2', facing=fc))
+        chest(*(lambda c: (c[0], fy, c[1], c[2]))(wall_cells(x0, z0, x1, z1, side_walls[-1])[1]))
+    elif kind == 'lockers':
+        row(far, ['doomsday_decoration:lockers', 'doomsday_decoration:lockers_2'], 1)
+        mid = [(x, (z0 + z1) // 2) for x in range(x0 + 2, x1 - 1)] if (x1 - x0) > (z1 - z0) else [((x0 + x1) // 2, z) for z in range(z0 + 2, z1 - 1)]
+        for x, z in mid:
+            if free(x, z): put(x, fy, z, I('stalunder:concrete_slab', type='bottom', waterlogged='false'))     # скамья
+    elif kind == 'office':
+        row(far, ['zcraft_decorations:controlltable_1', 'zcraft_decorations:controlltable_3', 'zcraft_decorations:filebox_1'], 2)
+        cx_, cz_ = (x0 + x1) // 2, (z0 + z1) // 2
+        if free(cx_, cz_):
+            put(cx_, fy, cz_, I('zcraft_decorations:folding_table', facing='south'))
+            if get(cx_, fy + 1, cz_) == AIR: put(cx_, fy + 1, cz_, I('stalkercubedr:radioblock', facing='south'))
+            for (ax, az, fc) in ((cx_, cz_ - 1, 'south'), (cx_, cz_ + 1, 'north')):
+                if free(ax, az): put(ax, fy, az, I('zcraft_decorations:folding_chair_1', facing=fc))
+        wall_item(side_walls[0], 'stalkercubedr:mapblock', 1)
+    elif kind == 'generator':
+        row(far, ['doomsday_decoration:generator'], 2)
+        row(side_walls[0], ['doomsday_decoration:electricbox'], 3)
+        wall_item(door_side if False else side_walls[-1], 'stalkercubedr:voltagesign', 2, 0.3)
+        for x, z, fc in wall_cells(x0, z0, x1, z1, far):
+            if get(x, fy + 3, z) == AIR: put(x, fy + 3, z, I('stalunder:cable', facing=fc))
+    elif kind == 'barracks':
+        row(far, ['zcraft_decorations:bunk_bed'], 2); row(side_walls[0], ['zcraft_decorations:bunk_bed'], 2)
+        if side_walls[1:]: row(side_walls[1], ['doomsday_decoration:lockers'], 2)
+    elif kind == 'medbay':
+        row(far, ['doomsday_decoration:medical_bed'], 3)
+        wall_item(side_walls[0], 'doomsday_decoration:medicalbox', 1)
+        row(side_walls[-1], ['zcraft_decorations:cerlocker_1'], 3)
+    elif kind == 'pumps':
+        for x, z, fc in wall_cells(x0, z0, x1, z1, far)[1:-1:3]:
+            if free(x, z):
+                put(x, fy, z, I(rnd.choice(('doomsday_decoration:oiltank', 'doomsday_decoration:gastank')), facing=fc))
+        for x, z, fc in wall_cells(x0, z0, x1, z1, side_walls[0])[1:-1:2]:          # стояки до потолка
+            for y in range(fy, fy + 6):
+                if get(x, y, z) == AIR: put(x, y, z, I('stalunder:pipe', axis='y'))
+    elif kind == 'collapsed':
+        # обрушение угла: конус обломков от дальней стены
+        cxr, czr = rnd.choice(((x0, z0), (x1, z0), (x0, z1), (x1, z1)))
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                d = math.hypot(x - cxr, z - czr); hgt = int(4.5 - d * 0.9)
+                for y in range(fy, fy + max(0, hgt)): put(x, y, z, rnd.choice((I('stalunder:concrete'), I('stalunder:concrete_2'), I('gravel'), I('cobblestone'))))
+                if 0 <= hgt and d < 6 and rnd.random() < .5 and get(x, fy + max(0, hgt), z) == AIR:
+                    put(x, fy + max(0, hgt), z, I('stalunder:concrete_slab', type='bottom', waterlogged='false'))
+        for y in range(fy + 4, fy + 7):                     # пролом в потолке над завалом
+            if get(cxr, y, czr) != AIR: put(cxr, y, czr, AIR)
+
+COMPLEX_X = 150; KC0, KC1 = 22, 140
+corridor(PX1 + 1, 61, COMPLEX_X, 61, L1)                          # из насосного зала на восток
+corridor(COMPLEX_X, KC0, COMPLEX_X, KC1, L1)                      # главный коридор комплекса
+doorway(PX1 + 1, 61, L1, False, 'door')
+KINDS = ['storage', 'lockers', 'office', 'generator', 'barracks', 'medbay', 'pumps', 'collapsed', 'storage', 'office']
+for side in ('w', 'e'):
+    z = KC0 + 1
+    while z < KC1 - 6:
+        ln = rnd.randint(7, 15); dp = rnd.randint(8, 18) if side == 'e' else rnd.randint(8, 16)
+        z1 = min(z + ln - 1, KC1 - 2)
+        if side == 'w':
+            rx1 = COMPLEX_X - 3; rx0 = rx1 - dp + 1
+            if 56 <= z1 and z <= 66: z = 68; continue                 # не задеть коридор из насосной
+        else:
+            rx0 = COMPLEX_X + 3; rx1 = min(rx0 + dp - 1, S - 4)
+        kind = rnd.choice(KINDS); hgt = 4 if kind not in ('pumps', 'generator') else 6
+        room(rx0, z, rx1, z1, L1, hgt, band=t)
+        dz_ = (z + z1) // 2
+        dxw = COMPLEX_X - 2 if side == 'w' else COMPLEX_X + 2
+        doorway(dxw, dz_, L1, False, rnd.choice(('door', 'open', 'open')))
+        dress(rx0, z, rx1, z1, L1, hgt, cols=(kind in ('storage', 'barracks')))
+        furnish(kind, rx0, z, rx1, z1, L1, 'e' if side == 'w' else 'w', (rx1 if side == 'w' else rx0, dz_))
+        lamp((rx0 + rx1) // 2, L1 + hgt, (z + z1) // 2, rnd.random() > 0.2)
+        z = z1 + 2
+
 # ---------- оживление комнат ----------
 dress(40, EZ + 6, 47, EZ + 11, L1, 4, cols=False)
+furnish('storage', 40, EZ + 6, 47, EZ + 11, L1, 'n', (44, EZ + 6))
 dress(97, PZ0 + 3, PX1 - 3, PZ1 - 1, L1, PH, cols=False, wet=0.8)
 dress(CX + CW + 2, BZ - 6, CX + CW + 14, BZ + 6, L1, 5)
 dress(TX0, TZ0, TX1, TZ1, L1, 6)
