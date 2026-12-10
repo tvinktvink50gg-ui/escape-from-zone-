@@ -95,11 +95,51 @@ def lamp():
     img[28:32, 14:114] = (45, 45, 45); img[96:100, 14:114] = (45, 45, 45)
     return img
 
+def bullets(img, seed, k=9):
+    r = np.random.default_rng(seed); img = img.copy()
+    cx, cy = r.integers(20, 108, 2)
+    for _ in range(k):
+        x, y = int(cx + r.normal(0, 18)) % N, int(cy + r.normal(0, 18)) % N; rr = r.uniform(3, 5.5)
+        cv2.circle(img, (x, y), int(rr + 3), tuple(float(c) for c in (img[y, x] * 1.08)), -1, cv2.LINE_AA)   # сколотый край
+        cv2.circle(img, (x, y), int(rr), (24, 23, 22), -1, cv2.LINE_AA)
+        cv2.circle(img, (x + 1, y + 1), max(1, int(rr / 2)), (12, 12, 12), -1, cv2.LINE_AA)
+        for _ in range(4):                                                                              # трещинки от удара
+            a = r.random() * 6.28; L = r.uniform(4, 10)
+            cv2.line(img, (x, y), (int(x + np.cos(a) * (rr + L)), int(y + np.sin(a) * (rr + L))), tuple(float(c) for c in img[y, x] * 0 + 40), 1, cv2.LINE_AA)
+    return img
+def scratches(img, seed, k=7):
+    r = np.random.default_rng(seed); img = img.copy()
+    for _ in range(k):
+        x, y = r.integers(0, N, 2); a = r.uniform(-.6, .6) + (r.random() < .5) * 1.57; L = r.uniform(8, 30)
+        p2 = (int(x + np.cos(a) * L), int(y + np.sin(a) * L))
+        cv2.line(img, (int(x), int(y)), p2, tuple(float(c) for c in img[y, x] * 1.18), 1, cv2.LINE_AA)
+        cv2.line(img, (int(x) + 1, int(y) + 1), (p2[0] + 1, p2[1] + 1), tuple(float(c) for c in img[y, x] * .6), 1, cv2.LINE_AA)
+    return img
+def chipped(img, seed):
+    r = np.random.default_rng(seed); img = img.copy()
+    m = np.zeros((N, N), np.float32); cx, cy = r.integers(24, 104, 2)
+    pts = np.array([[cx + r.normal(0, 26), cy + r.normal(0, 18)] for _ in range(14)], np.int32)
+    cv2.fillPoly(m, [cv2.convexHull(pts)], 1.0); m = cv2.GaussianBlur(m, (0, 0), 1.2)
+    rough = fbm(seed + 77)[..., None]
+    inner = cv2.erode(m, np.ones((5, 5), np.uint8))
+    img = img * (1 - m[..., None]) + (img * .55 + rough * 30) * m[..., None]
+    img = img * (1 - inner[..., None] * .35)
+    edge = np.clip(m - inner, 0, 1)[..., None]; img = img + edge * 22
+    for k in range(2):                                                                                 # оголённая арматура
+        y = int(cy - 6 + k * 10)
+        x0, x1 = int(pts[:, 0].min()) + 4, int(pts[:, 0].max()) - 4
+        if x1 > x0:
+            Lr = np.zeros((N, N), np.float32); cv2.line(Lr, (x0, y), (x1, y), 1.0, 2, cv2.LINE_AA); Lr *= inner
+            img = img * (1 - Lr[..., None]) + np.array([62, 40, 28], np.float32) * Lr[..., None]
+    return img
+
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 T = {'concrete': concrete(1), 'concrete_2': concrete(2, (74, 74, 72)), 'concrete_damp': concrete(3, damp=1.0),
      'floor': floor(4), 'rib': rust(5), 'brick': brick(6), 'pipe': pipe(7), 'cable': cable(8), 'lamp': lamp()}
+for b in ('concrete', 'concrete_2', 'concrete_damp', 'floor'):
+    T[b + '_v1'] = bullets(T[b], 101 + len(b)); T[b + '_v2'] = scratches(T[b], 202 + len(b)); T[b + '_v3'] = chipped(T[b], 303 + len(b))
 for k, v in T.items(): cv2.imwrite(os.path.join(OUT, k + '.png'), np.clip(v, 0, 255).astype(np.uint8)[..., ::-1])
 # превью: каждая текстура 2×2 повтора
-row = [np.tile(np.clip(v, 0, 255).astype(np.uint8), (2, 2, 1)) for v in T.values()]
+row = [np.clip(v, 0, 255).astype(np.uint8) for k, v in T.items() if k.startswith('concrete') or k.startswith('floor')]
 cv2.imwrite('/tmp/tex_preview.png', np.concatenate(row, 1)[..., ::-1])
 print('ok', list(T))

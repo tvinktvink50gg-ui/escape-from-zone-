@@ -48,9 +48,18 @@ YELLOW, BLACK = I('yellow_concrete'), I('black_concrete')
 IRONBARS = I('iron_bars')
 CHAIN = I('chain', axis='x'), I('chain', axis='z'), I('chain', axis='y')
 def light(x, y, z, lv=11): LIGHTS.append((x, y, z, lv))
+OPPD = {(1, 0): 'west', (-1, 0): 'east', (0, 1): 'north', (0, -1): 'south'}
 def lamp(x, y, z, on=True):
-    """лампа под потолком; y — потолочный блок, лампа висит на y-1"""
-    if on: put(x, y - 1, z, I('stalunder:lamp'))
+    """бра на ближайшей стене; y — потолок над точкой, лампа на 2 ниже потолка"""
+    if not on: return
+    ly = y - 2
+    best = None
+    for (dx, dz), face in OPPD.items():
+        for k in range(1, 10):
+            if get(x + dx * k, ly, z + dz * k) != AIR:
+                if best is None or k < best[0]: best = (k, x + dx * (k - 1), z + dz * (k - 1), face)
+                break
+    if best and get(best[1], ly, best[2]) == AIR: put(best[1], ly, best[2], I('stalunder:lamp', facing=best[3]))
 
 # ---------- земля ----------
 for y in range(YMIN, SURF + 1):
@@ -133,9 +142,11 @@ def tube(x0, z0, x1, z1, fy, R=4, ribstep=4, channel=1, lamps=3, dark=0.35, cabl
         # кабели (цепи) на кронштейнах и трубы-громоотводы по другой стене
         sv = -channel if channel else -1
         if cables:
-            for hh in (1, 2):
-                x, y, z = XYZ(u, sv * (R - 2), hh)
-                if get(x, y, z) == AIR and hh == 1: put(x, y, z, I('stalunder:cable', axis='x' if hx else 'z'))
+            x, y, z = XYZ(u, sv * (R - 1), 1)
+            if get(x, y, z) == AIR: put(x, y, z, I('stalunder:cable', facing=pos if sv < 0 else neg))
+        if lamps and not rib and (u - a0) % (ribstep * lamps) == 2 and rnd.random() > dark:
+            x, y, z = XYZ(u, -sv * (R - 1), 1)
+            if get(x, y, z) == AIR: put(x, y, z, I('stalunder:lamp', facing=pos if -sv < 0 else neg))
         if pipes:
             x, y, z = XYZ(u, -sv * (R - 2), 2)
             if get(x, y, z) == AIR: put(x, y, z, I('stalunder:pipe', axis='x' if hx else 'z'))
@@ -152,11 +163,6 @@ def tube(x0, z0, x1, z1, fy, R=4, ribstep=4, channel=1, lamps=3, dark=0.35, cabl
             x, y, z = XYZ(u, rnd.randint(-2, 2), -1)
             if get(x, y, z) == AIR: put(x, y, z, rnd.choice((I('stalunder:floor_slab', type='bottom', waterlogged='false'), I('zcraft_decorations:trash_bag_1', facing='north'))))
         # лампа под сводом на каждом n-м ребре
-        if lamps and rib and ((u - a0) // ribstep) % lamps == 1:
-            x, y, z = XYZ(u, 0, R - 2)
-            if rnd.random() > dark:
-                put(x, y + 0, z, I('stalunder:lamp'))
-            else: put(x, y, z, I('chain', axis='y'))
 
 def room(x0, z0, x1, z1, fy, hgt, wall=w, floor=f, band=None):
     for x in range(x0 - 1, x1 + 2):
@@ -190,11 +196,11 @@ def dress(x0, z0, x1, z1, fy, hgt, cols=True, wet=0.5):
         if along_x:
             for (zz, yy) in ((z0, top - 1), (z0 + 1, top - 1)):
                 if get(x0 + k, yy, zz) == AIR: put(x0 + k, yy, zz, I('stalunder:pipe', axis='x'))
-            if get(x0 + k, fy + 2, z1) == AIR: put(x0 + k, fy + 2, z1, I('stalunder:cable', axis='x'))
+            if get(x0 + k, fy + 2, z1) == AIR: put(x0 + k, fy + 2, z1, I('stalunder:cable', facing='north'))
         else:
             for (xx, yy) in ((x0, top - 1), (x0 + 1, top - 1)):
                 if get(xx, yy, z0 + k) == AIR: put(xx, yy, z0 + k, I('stalunder:pipe', axis='z'))
-            if get(x1, fy + 2, z0 + k) == AIR: put(x1, fy + 2, z0 + k, I('stalunder:cable', axis='z'))
+            if get(x1, fy + 2, z0 + k) == AIR: put(x1, fy + 2, z0 + k, I('stalunder:cable', facing='west'))
     # колонны посередине в широких залах
     if cols and min(x1 - x0, z1 - z0) >= 10:
         for i in range(4, n - 2, 8):
@@ -226,13 +232,12 @@ def debris(x0, z0, x1, z1, fy, n):
     opts = [I('zcraft_decorations:trash_bag_1', facing='north'), I('zcraft_decorations:cardbox_2', facing='east'),
             I('stalunder:floor_slab', type='bottom', waterlogged='false'),
             I('zcraft_decorations:fallen_door_3', facing='south'), I('tarkovdayz:cardboardbox', facing='west'),
-            I('minecraft:cobweb'), I('zcraft_decorations:broken_chair_2', facing='east')]
+I('zcraft_decorations:broken_chair_2', facing='east')]
     for _ in range(n):
         x, z = rnd.randint(x0, x1), rnd.randint(z0, z1)
         if get(x, fy, z) == AIR and get(x, fy - 1, z) != AIR:
             b = rnd.choice(opts)
-            if b == I('minecraft:cobweb'): put(x, fy + 2 + rnd.randrange(2), z, b) if get(x, fy + 3, z) == AIR else None
-            else: put(x, fy, z, b)
+            put(x, fy, z, b)
 
 # ================== ПЛАН ==================
 # Вход А: будка с люком (северо-запад), шахта с лестницей на уровень 1
@@ -295,8 +300,8 @@ for z in range(CZ0, CZ1 + 1):
     put(CX - CW, L1 + 4, z, I('stalunder:pipe', axis='z'))
     put(CX + CW, L1 + 4, z, I('stalunder:pipe', axis='z'))
     put(CX + CW, L1 + 3, z, I('stalunder:pipe', axis='z'))
-    put(CX - CW, L1 + 1, z, I('stalunder:cable', axis='z'))
-    if z % 10 == 5: lamp(CX + (-3 if (z // 10) % 2 else 3), L1 + 5, z, rnd.random() > 0.3)
+    put(CX - CW, L1 + 1, z, I('stalunder:cable', facing='east'))
+    if z % 12 == 6 and rnd.random() > 0.25: put(CX + CW, L1 + 2, z, I('stalunder:lamp', facing='west'))
     # мостики через канал
     if z % 24 == 12:
         for dx in (-1, 0, 1): put(CX + dx, L1 - 1, z, I('minecraft:iron_trapdoor', facing='north', half='top', open='false', powered='false', waterlogged='true'))

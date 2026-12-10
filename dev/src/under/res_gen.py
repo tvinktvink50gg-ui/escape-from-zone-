@@ -8,9 +8,17 @@ subprocess.run([sys.executable, os.path.expanduser('~/w/under/texgen.py'), f'{A}
 T = lambda t: f'{NS}:block/{t}'
 items = {}
 
+VAR = ('concrete', 'concrete_2', 'floor')
 def cube(id, tex):
     W(f'models/block/{id}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': T(tex)}})
-    W(f'blockstates/{id}.json', {'variants': {'': {'model': f'{NS}:block/{id}'}}}); items[id] = id
+    if id in VAR:
+        lst = [{'model': f'{NS}:block/{id}', 'weight': 6, **({'y': y} if y else {})} for y in (0, 90, 180, 270)]
+        for k, wgt in (('v1', 2), ('v2', 3), ('v3', 2)):
+            W(f'models/block/{id}_{k}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': T(tex + '_' + k)}})
+            lst.append({'model': f'{NS}:block/{id}_{k}', 'weight': wgt})
+        W(f'blockstates/{id}.json', {'variants': {'': lst}})
+    else: W(f'blockstates/{id}.json', {'variants': {'': {'model': f'{NS}:block/{id}'}}})
+    items[id] = id
 
 def stairs(id, tex):
     for suf, par in (('', 'stairs'), ('_inner', 'inner_stairs'), ('_outer', 'outer_stairs')):
@@ -55,7 +63,11 @@ def family(id, tex, a=False):
 family('concrete', 'concrete', True); family('concrete_2', 'concrete_2'); family('floor', 'floor')
 family('rib', 'rib', True); family('brick', 'brick', True)
 W('models/block/concrete_damp.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {'side': T('concrete_damp'), 'top': T('concrete'), 'bottom': T('concrete')}})
-W('blockstates/concrete_damp.json', {'variants': {'': {'model': f'{NS}:block/concrete_damp'}}}); items['concrete_damp'] = 'concrete_damp'
+lst = [{'model': f'{NS}:block/concrete_damp', 'weight': 6, **({'y': y} if y else {})} for y in (0, 90, 180, 270)]
+for k, wgt in (('v1', 2), ('v2', 3), ('v3', 2)):
+    W(f'models/block/concrete_damp_{k}.json', {'parent': 'minecraft:block/cube_bottom_top', 'textures': {'side': T('concrete_damp_' + k), 'top': T('concrete'), 'bottom': T('concrete')}})
+    lst.append({'model': f'{NS}:block/concrete_damp_{k}', 'weight': wgt})
+W('blockstates/concrete_damp.json', {'variants': {'': lst}}); items['concrete_damp'] = 'concrete_damp'
 
 def axis_states(id):
     W(f'blockstates/{id}.json', {'variants': {'axis=z': {'model': f'{NS}:block/{id}'}, 'axis=x': {'model': f'{NS}:block/{id}', 'y': 90},
@@ -67,17 +79,23 @@ W('models/block/pipe.json', {'parent': 'minecraft:block/block', 'textures': {'t'
     {'from': [4, 4, 0.01], 'to': [12, 12, 15.99], 'rotation': {'origin': [8, 8, 8], 'axis': 'z', 'angle': 45}, 'faces': fz()},
     {'from': [3, 3, 0], 'to': [13, 13, 1.5], 'faces': fz()}]})
 axis_states('pipe')
+def wall_states(id):
+    W(f'blockstates/{id}.json', {'variants': {f'facing={f}': ({'model': f'{NS}:block/{id}', 'y': y} if y else {'model': f'{NS}:block/{id}'})
+                                              for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}}); items[id] = id
+rz = lambda: {f: {'texture': '#r'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}
+# кабели по стене (стена — юг модели, z=16), идут вдоль X; кронштейны
 W('models/block/cable.json', {'parent': 'minecraft:block/block', 'textures': {'t': T('cable'), 'r': T('rib'), 'particle': T('cable')}, 'elements': [
-    {'from': [2, 0, 0], 'to': [14, 1, 16], 'faces': {f: {'texture': '#r'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}},
-    {'from': [3, 1, 0], 'to': [5.5, 3.5, 16], 'faces': fz()}, {'from': [6, 1, 0], 'to': [8.5, 3.5, 16], 'faces': fz()},
-    {'from': [9, 1, 0], 'to': [11.5, 3.5, 16], 'faces': fz()}, {'from': [4.5, 3.5, 0], 'to': [7, 6, 16], 'faces': fz()},
-    {'from': [7.5, 3.5, 0], 'to': [10, 6, 16], 'faces': fz()}]})
-axis_states('cable')
+    {'from': [2, 2, 12], 'to': [3, 10, 16], 'faces': rz()}, {'from': [13, 2, 12], 'to': [14, 10, 16], 'faces': rz()},
+    {'from': [0, 2.5, 13], 'to': [16, 4.5, 15], 'faces': fz()}, {'from': [0, 4.8, 12.5], 'to': [16, 7, 14.7], 'faces': fz()},
+    {'from': [0, 7.3, 13.2], 'to': [16, 9, 15], 'faces': fz()}, {'from': [0, 5.2, 14.8], 'to': [16, 6.8, 16], 'faces': fz()}]})
+wall_states('cable')
+# лампа-бра в сетке
 W('models/block/lamp.json', {'parent': 'minecraft:block/block', 'textures': {'t': T('lamp'), 'r': T('rib'), 'particle': T('lamp')}, 'elements': [
-    {'from': [3, 13, 5], 'to': [13, 16, 11], 'faces': {f: {'texture': '#r'} for f in ('north', 'south', 'east', 'west', 'up')} | {'down': {'texture': '#t'}}},
-    {'from': [4, 12, 6], 'to': [12, 13, 10], 'shade': False, 'faces': {f: {'texture': '#t'} for f in ('north', 'south', 'east', 'west', 'down')}}]})
-W('blockstates/lamp.json', {'variants': {'': {'model': f'{NS}:block/lamp'}}}); items['lamp'] = 'lamp'
-
+    {'from': [4, 5, 14], 'to': [12, 11, 16], 'faces': rz()},
+    {'from': [5, 6, 11], 'to': [11, 10, 14], 'shade': False, 'faces': {f: {'texture': '#t'} for f in ('north', 'east', 'west', 'up', 'down')}},
+    {'from': [4.5, 5.5, 10.5], 'to': [5.2, 10.5, 14], 'faces': rz()}, {'from': [10.8, 5.5, 10.5], 'to': [11.5, 10.5, 14], 'faces': rz()},
+    {'from': [4.5, 7.6, 10.5], 'to': [11.5, 8.4, 11], 'faces': rz()}]})
+wall_states('lamp')
 for i, m in items.items(): W(f'models/item/{i}.json', {'parent': f'{NS}:block/{m}'})
 RU = {'concrete': 'Бетон тоннеля', 'concrete_2': 'Бетон тоннеля (тёмный)', 'concrete_damp': 'Сырой бетон', 'floor': 'Пол тоннеля',
       'rib': 'Ржавый тюбинг', 'brick': 'Старый кирпич', 'pipe': 'Ржавая труба', 'cable': 'Кабели на лотке', 'lamp': 'Лампа в сетке'}

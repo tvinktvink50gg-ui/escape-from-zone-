@@ -55,8 +55,8 @@ public class StalUnder {
         family("rib", StalUnder::metal, true);
         family("brick", StalUnder::stone, true);
         reg("pipe", () -> new Pipe(metal().noOcclusion(), 4));
-        reg("cable", () -> new Pipe(metal().noOcclusion(), 1));
-        reg("lamp", () -> new Lamp(metal().noOcclusion().lightLevel(s -> 12)));
+        reg("cable", () -> new Wall(metal().noOcclusion(), 0));
+        reg("lamp", () -> new Wall(metal().noOcclusion().lightLevel(s -> 13), 1));
     }
 
     static final RegistryObject<CreativeModeTab> TAB = TABS.register("blocks", () -> builder()
@@ -116,10 +116,23 @@ public class StalUnder {
         }
     }
 
-    // ---- потолочная лампа в сетке ----
-    public static class Lamp extends Block {
-        static final VoxelShape S = Block.box(3, 12, 5, 13, 16, 11);
-        public Lamp(Properties p) { super(p); }
-        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return S; }
+    // ---- настенные: кабели (kind 0) и лампа в сетке (kind 1); facing — от стены ----
+    public static class Wall extends HorizontalDirectionalBlock {
+        final VoxelShape[] sh = new VoxelShape[4];
+        public Wall(Properties p, int kind) {
+            super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                double y0 = kind == 0 ? 2 : 4, y1 = kind == 0 ? 10 : 12, w0 = kind == 0 ? 0 : 4, w1 = kind == 0 ? 16 : 12, dp = kind == 0 ? 4 : 6;
+                sh[d.get2DDataValue()] = switch (d) {        // стена — с противоположной facing стороны
+                    case NORTH -> Block.box(w0, y0, 16 - dp, w1, y1, 16);
+                    case SOUTH -> Block.box(w0, y0, 0, w1, y1, dp);
+                    case WEST -> Block.box(16 - dp, y0, w0, 16, y1, w1);
+                    default -> Block.box(0, y0, w0, dp, y1, w1);
+                };
+            }
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return sh[s.getValue(FACING).get2DDataValue()]; }
     }
 }
