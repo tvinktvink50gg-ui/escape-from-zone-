@@ -1350,12 +1350,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/be551e83bcf6b4200c9e9a7f364704218246c72a"
     },
     {
-     "path": "mods/Zcraft_Decorations-1.0.4.jar",
-     "sha1": "dde6def8855540201fb895a3203e01c3afdfb829",
-     "size": 76616419,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/dde6def8855540201fb895a3203e01c3afdfb829"
-    },
-    {
      "path": "mods/ZeroContact-main-build-79-60f5e95.jar",
      "sha1": "1716fa410e37aeb7896f9fc5959fc8516f1b090a",
      "size": 3494303,
@@ -1602,12 +1596,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/a51a6b48fa335e24f3d67bb9f4b2d44db24b14e5"
     },
     {
-     "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
-     "sha1": "0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5",
-     "size": 43944300,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0fbf43d5e71c5b968cc86e9d23c1d0309532d7f5"
-    },
-    {
      "path": "mods/stalload-1.0.0.jar",
      "sha1": "db598741cfcd08f60b2b1269f3cac0011db24f0d",
      "size": 1724842,
@@ -1660,12 +1648,6 @@
      "sha1": "14d7b6605734c9e26ed6aa57ea30f1eb4572a06e",
      "size": 136716,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/14d7b6605734c9e26ed6aa57ea30f1eb4572a06e"
-    },
-    {
-     "path": "mods/tarkovdayz-1.0.2-forge-1.20.1.jar",
-     "sha1": "2f566669f23c715061292cced6f94a8ededf0807",
-     "size": 52965573,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2f566669f23c715061292cced6f94a8ededf0807"
     },
     {
      "path": "mods/worldedit-mod-7.2.15.jar",
@@ -2069,6 +2051,24 @@
      "sha1": "78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6",
      "size": 101767167,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6.1"
+    },
+    {
+     "path": "mods/Zcraft_Decorations-1.0.4.jar",
+     "sha1": "2c91a27ec94993e99a009f0be20af1a28e86a447",
+     "size": 71826810,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2c91a27ec94993e99a009f0be20af1a28e86a447"
+    },
+    {
+     "path": "mods/tarkovdayz-1.0.2-forge-1.20.1.jar",
+     "sha1": "cdea2c381b78526a5d5869987cfcc76935ef2913",
+     "size": 47016329,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/cdea2c381b78526a5d5869987cfcc76935ef2913"
+    },
+    {
+     "path": "mods/stalkercubedreborn_1.0.9_fix_forge.jar",
+     "sha1": "f423877cf5c8b497e9ad904e306528bf971f1ff4",
+     "size": 40940981,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f423877cf5c8b497e9ad904e306528bf971f1ff4"
     }
    ]
   }
