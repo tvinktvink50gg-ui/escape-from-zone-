@@ -1002,12 +1002,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/308b6ca620061520049407a67a741b5761957a31"
     },
     {
-     "path": "tacz/Gamma-Beta1.0.2.zip",
-     "sha1": "ef65f3e28514bac814ae79606069f29ee240f552",
-     "size": 263141426,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.1 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ef65f3e28514bac814ae79606069f29ee240f552.2"
-    },
-    {
      "path": "tacz/TaczBulletImpact.zip",
      "sha1": "24d340ddbd427236af5eab015be194925acb60c1",
      "size": 485694,
@@ -1024,6 +1018,12 @@
      "sha1": "89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa",
      "size": 3837475,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/89d0c94c6c00b5b7c3ce670d3dbd9924fdfa5eaa"
+    },
+    {
+     "path": "tacz/Gamma-Medicine.zip",
+     "sha1": "19fc6c290a72771e60392947bd466f5be3c8ad46",
+     "size": 10348854,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/19fc6c290a72771e60392947bd466f5be3c8ad46"
     }
    ],
    "closed": true,

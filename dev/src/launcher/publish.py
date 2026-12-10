@@ -9,7 +9,7 @@ OWNER, NAME = "tvinktvink50gg-ui", "escape-from-zone-"
 BASE = f"https://raw.githubusercontent.com/{OWNER}/{NAME}/main/"
 PART = 90 * 1024 * 1024
 DIRS = ["mods", "config", "resourcepacks", "ltmodels", "stalnpc_skins", "zcraft_decorations"]
-TOP = {"tacz": ["Gamma-Beta1.0.2.zip", "TaczBulletImpact.zip", "tacz-pre.toml"]}
+TOP = {"tacz": ["Gamma-Medicine.zip", "TaczBulletImpact.zip", "tacz-pre.toml"]}
 SKIP_CFG = {"embeddium-options.json", "ambientsounds-client.json", "canary.properties", "entityculling.json",
             "littletiles-client.json", "QuantifiedAPI/quantified_config.json"}
 KEEP = {"options.txt"}
