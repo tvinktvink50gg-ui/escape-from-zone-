@@ -1,0 +1,8 @@
+modLoader="lowcodefml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalvillage"
+version="1.0.0"
+displayName="Деревня Зоны"
+description="Избы, хаты, сараи, колодцы и целые деревни для «Планшета строителя»: ставятся из каталога с предпросмотром."
