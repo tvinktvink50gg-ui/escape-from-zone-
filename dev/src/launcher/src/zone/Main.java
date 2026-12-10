@@ -230,6 +230,7 @@ public final class Main {
                 m.vanilla(ver);
                 String id = m.forge(ver, Json.str(MAN, "forge"), Json.str(MAN, "forgeInstaller"), javaCli);
                 if (single) Pack.fill(ch, game, false, Main::say, Main::prog); else Pack.sync(ch, game, Main::say, Main::prog);
+                Net.saveCache();
                 say("Запуск игры…"); prog(1, 1);
                 List<String> cmd = m.command(id, java, game, n, ((Number) ram.getValue()).intValue() * 1024, single ? null : Json.str(ch, "server"));
                 if (Boolean.parseBoolean(CFG.getProperty("fullscreen", "false"))) cmd.add("--fullscreen");

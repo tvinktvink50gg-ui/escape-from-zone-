@@ -30,8 +30,51 @@ public final class Net {
     }
 
     public static boolean ok(Path p, String sha1, long size) {
-        try { if (!Files.isRegularFile(p)) return false; if (size > 0 && Files.size(p) != size) return false; return sha1 == null || sha1.equalsIgnoreCase(sha1(p)); }
-        catch (Exception e) { return false; }
+        try {
+            if (!Files.isRegularFile(p)) return false;
+            long sz = Files.size(p); if (size > 0 && sz != size) return false;
+            if (sha1 == null) return true;
+            return sha1.equalsIgnoreCase(cachedSha1(p, sz));
+        } catch (Exception e) { return false; }
+    }
+
+    // ---- кэш sha1 по (размер, дата изменения): полный пересчёт только для изменившихся файлов ----
+    static final Map<String, String> CACHE = new ConcurrentHashMap<>();
+    static volatile boolean loaded, dirty;
+
+    static Path cacheFile() { return Main.DATA == null ? null : Main.DATA.resolve("hashcache.txt"); }
+
+    static synchronized void loadCache() {
+        if (loaded) return; loaded = true;
+        try {
+            Path f = cacheFile();
+            if (f != null && Files.isRegularFile(f))
+                for (String l : Files.readAllLines(f)) { int i = l.indexOf('\t'); if (i > 0) CACHE.put(l.substring(i + 1), l.substring(0, i)); }
+        } catch (Exception ignored) {}
+        Runtime.getRuntime().addShutdownHook(new Thread(Net::saveCache));
+    }
+
+    /** Сохранить кэш (вызывается и сам при выходе). */
+    public static synchronized void saveCache() {
+        if (!dirty) return;
+        try {
+            Path f = cacheFile(); if (f == null) return;
+            Files.createDirectories(f.getParent());
+            StringBuilder b = new StringBuilder();
+            for (var e : CACHE.entrySet()) b.append(e.getValue()).append('\t').append(e.getKey()).append('\n');
+            Path tmp = f.resolveSibling("hashcache.tmp"); Files.writeString(tmp, b); Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+            dirty = false;
+        } catch (Exception ignored) {}
+    }
+
+    static String cachedSha1(Path p, long sz) throws Exception {
+        loadCache();
+        String key = p.toAbsolutePath().normalize().toString(), stamp = sz + "|" + Files.getLastModifiedTime(p).toMillis() + "|";
+        String v = CACHE.get(key);                               // "размер|дата|sha1"
+        if (v != null && v.startsWith(stamp)) return v.substring(stamp.length());
+        String h = sha1(p);
+        CACHE.put(key, stamp + h); dirty = true;
+        return h;
     }
 
     public static void get(String url, Path to, String sha1) throws Exception {
