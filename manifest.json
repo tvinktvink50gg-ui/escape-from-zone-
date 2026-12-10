@@ -1338,12 +1338,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/9b787b001c0b573927e21fd7b04254f0170e8157"
     },
     {
-     "path": "mods/SBM 3.0.4.jar",
-     "sha1": "df89bc35f5d1883d14b2cdf94aeba7d0cc4435af",
-     "size": 136526881,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/df89bc35f5d1883d14b2cdf94aeba7d0cc4435af.1"
-    },
-    {
      "path": "mods/SmartBrainLib-forge-1.20.1-1.15.jar",
      "sha1": "d278b6ca36075c4d097677345a25751f9aeed3c1",
      "size": 362338,
@@ -1540,12 +1534,6 @@
      "sha1": "231fb325368c0660954f47bfb03493f5246fa4d1",
      "size": 3114590,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/231fb325368c0660954f47bfb03493f5246fa4d1"
-    },
-    {
-     "path": "mods/stalarts-1.20.1-1.3.0.jar",
-     "sha1": "12116dcf2cf093e0876e1b2dd4a00cc7f40cfd66",
-     "size": 99926672,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/12116dcf2cf093e0876e1b2dd4a00cc7f40cfd66.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/12116dcf2cf093e0876e1b2dd4a00cc7f40cfd66.1"
     },
     {
      "path": "mods/stalbuild-1.0.0.jar",
@@ -2069,6 +2057,18 @@
      "sha1": "05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39",
      "size": 136063169,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39.1"
+    },
+    {
+     "path": "mods/stalarts-1.20.1-1.3.0.jar",
+     "sha1": "3e34674adf7e506d8c04c97aa952ae7767acc426",
+     "size": 99926882,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3e34674adf7e506d8c04c97aa952ae7767acc426.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/3e34674adf7e506d8c04c97aa952ae7767acc426.1"
+    },
+    {
+     "path": "mods/SBM 3.0.4.jar",
+     "sha1": "78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6",
+     "size": 101767167,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/78f1cdd4c0de20a16dab7a5f493a1c2b0d3e05c6.1"
     }
    ]
   }
