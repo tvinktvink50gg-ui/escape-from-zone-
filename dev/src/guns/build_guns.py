@@ -5,51 +5,138 @@ import json, math, os, sys, zipfile
 import numpy as np, cv2
 
 OUT = sys.argv[1]; NS = 'zone'
-TW = 256
+TW = 1024
 rng = np.random.default_rng(3)
 
-# ================= текстура-атлас 256×256 =================
-def noise(sig, seed, shape=(TW, TW)):
+# ================= текстура-атлас 1024×1024: реальные покрытия с износом =================
+def noise(sig, seed, shape):
     w = np.random.default_rng(seed).random(shape).astype(np.float32); t = cv2.GaussianBlur(w, (0, 0), sig)
     return (t - t.min()) / (np.ptp(t) + 1e-6)
+def fbm(seed, shape, sigs=(1, 3, 9, 27), wts=(.15, .25, .3, .3)):
+    return sum(noise(sg, seed * 7 + i, shape) * wt for i, (sg, wt) in enumerate(zip(sigs, wts)))
 ATL = np.zeros((TW, TW, 4), np.float32); ATL[..., 3] = 255
 REG = {}
-def region(name, x0, y0, x1, y1, base, var, kind):
-    h, w = y1 - y0, x1 - x0
-    n = noise(2, hash(name) % 999, (h, w)) * .6 + noise(8, hash(name) % 997 + 1, (h, w)) * .4
-    img = np.array(base, np.float32)[None, None] * (1 + (n[..., None] - .5) * var)
-    if kind == 'steel':                                    # потёртости: светлые царапины и ржавые точки
-        for _ in range(w * h // 180):
-            x, y = rng.integers(w), rng.integers(h); L = rng.integers(2, 9); a = rng.uniform(-.4, .4)
-            cv2.line(img, (int(x), int(y)), (int(x + math.cos(a) * L), int(y + math.sin(a) * L)), tuple(float(c) for c in np.array(base) * 1.9), 1)
-        rust = noise(3, 77, (h, w)) > .8; img[rust] = img[rust] * .6 + np.array([70, 42, 26]) * .4
-    if kind == 'poly':
-        wear = noise(4, 55, (h, w)) > .76; img[wear] = img[wear] * 1.35
-    if kind == 'wood':                                     # волокна вдоль длинной стороны
-        g = (np.sin(np.arange(w)[None, :] * .55 + noise(6, 12, (h, w)) * 9) * .5 + .5)
-        img = img * (.82 + .3 * g[..., None]); dents = noise(2, 88, (h, w)) > .82; img[dents] *= .7
-    if kind == 'brass':
-        img = img * (.9 + .25 * noise(3, 9, (h, w))[..., None])
+def scratches(img, r, n, col, ln=(6, 40), wid=1, along=None, a=.55, mask=None):
+    h, w = img.shape[:2]; lay = np.zeros((h, w), np.float32)
+    for _ in range(n):
+        x, y = r.uniform(0, w), r.uniform(0, h); L = r.uniform(*ln)
+        ang = (along if along is not None else r.uniform(0, math.pi)) + r.normal(0, .25)
+        pts = [(x, y)]
+        for k in range(4):                                     # чуть кривые царапины
+            ang += r.normal(0, .08); x += math.cos(ang) * L / 4; y += math.sin(ang) * L / 4; pts.append((x, y))
+        cv2.polylines(lay, [np.int32(pts)], False, float(r.uniform(.4, 1)), wid, cv2.LINE_AA)
+    if mask is not None: lay *= np.clip((mask - .35) / .3, 0, 1)
+    lay = np.clip(lay, 0, 1)[..., None] * a
+    return img * (1 - lay) + np.array(col, np.float32) * lay
+def cuts(img, r, n, base):
+    """порезы и забоины: тёмная бороздка с блестящей кромкой"""
+    h, w = img.shape[:2]
+    for _ in range(n):
+        x, y = r.uniform(0, w), r.uniform(0, h); L = r.uniform(4, 14); ang = r.uniform(0, math.pi)
+        p0 = (int(x), int(y)); p1 = (int(x + math.cos(ang) * L), int(y + math.sin(ang) * L))
+        cv2.line(img, (p0[0], p0[1] + 1), (p1[0], p1[1] + 1), tuple(float(c) for c in np.array(base) * 2.6 + 30), 1, cv2.LINE_AA)
+        cv2.line(img, p0, p1, tuple(float(c) * .55 for c in base), 1, cv2.LINE_AA)
+    return img
+def rust(img, r, seed, amt):
+    h, w = img.shape[:2]; m = fbm(seed, (h, w), (1, 2, 5, 12), (.2, .3, .3, .2))
+    sp = np.clip((m - (1 - amt)) / .08, 0, 1)[..., None]
+    col = np.array([112, 62, 38], np.float32) * (.7 + .6 * noise(1, seed + 5, (h, w))[..., None])   # BGR: ржаво-коричневый
+    img = img * (1 - sp * .85) + col * sp * .85
+    halo = np.clip((m - (1 - amt * 1.8)) / .1, 0, 1)[..., None] * .25                               # рыжий ореол
+    return img * (1 - halo) + np.array([120, 72, 42], np.float32) * halo
+def dirt(img, seed, amt, col=(66, 60, 52)):
+    h, w = img.shape[:2]; m = np.clip((fbm(seed, (h, w), (2, 6, 18, 40)) - (.55 - amt)) / .3, 0, 1)[..., None] * .55
+    img = img * (1 - m) + np.array(col, np.float32) * m
+    dust = (noise(.6, seed + 3, (h, w)) > .82)[..., None] * (noise(10, seed + 4, (h, w)) > .5)[..., None]
+    return img * (1 - dust * .3) + np.array([138, 130, 118], np.float32) * dust * .3
+def region(name, x0, y0, x1, y1, kind, seed):
+    h, w = y1 - y0, x1 - x0; r = np.random.default_rng(seed)
+    if kind in ('steel', 'magst', 'tube', 'sup'):          # фосфатированная / воронёная сталь
+        base = {'steel': (46, 46, 44), 'magst': (40, 42, 43), 'tube': (50, 50, 48), 'sup': (44, 43, 46)}[kind]
+        f = fbm(seed, (h, w)); img = np.array(base, np.float32) * (.82 + .36 * f[..., None])
+        img *= (.92 + .16 * noise(.5, seed + 1, (h, w)))[..., None]                         # зерно фосфата
+        if kind == 'sup':                                                                   # побежалость от нагрева
+            g = np.linspace(1, 0, w)[None, :, None] * fbm(seed + 9, (h, w))[..., None]
+            img = img * (1 - g * .35) + np.array([62, 54, 74], np.float32) * g * .35
+        wear = np.clip((fbm(seed + 2, (h, w), (1, 3, 8, 20)) - .62) / .1, 0, 1)[..., None]  # вытертый до металла
+        img = img * (1 - wear * .7) + np.array([118, 122, 124], np.float32) * (.8 + .4 * noise(.7, seed + 6, (h, w))[..., None]) * wear * .7
+        img = scratches(img, r, w * h // 700, (150, 155, 158), (5, 30), 1, a=.35, mask=fbm(seed + 21, (h, w), (4, 12, 30, 60)))
+        img = scratches(img, r, w * h // 4000, (170, 175, 178), (20, 70), 1, along=0, a=.45, mask=fbm(seed + 22, (h, w), (4, 12, 30, 60)))
+        img = cuts(img, r, w * h // 12000, base)
+        img = rust(img, r, seed + 11, .16 if kind != 'tube' else .22)
+        img = dirt(img, seed + 13, .2, (58, 56, 52))
+    elif kind == 'poly':                                   # чёрный полимер с мелкой фактурой, потёртости белесые
+        base = (34, 35, 33); f = fbm(seed, (h, w)); img = np.array(base, np.float32) * (.85 + .3 * f[..., None])
+        img *= (.88 + .24 * noise(.6, seed + 1, (h, w)))[..., None]
+        sc = np.clip((fbm(seed + 2, (h, w), (1, 2, 6, 15)) - .64) / .08, 0, 1)[..., None]
+        img = img * (1 - sc * .5) + np.array([78, 80, 80], np.float32) * sc * .5
+        img = scratches(img, r, w * h // 900, (88, 90, 90), (4, 22), 1, a=.4, mask=fbm(seed + 21, (h, w), (4, 12, 30, 60)))
+        img = cuts(img, r, w * h // 15000, base)
+        img = dirt(img, seed + 13, .32, (62, 54, 42))
+    elif kind in ('wood', 'wood2'):                        # берёза/бук под лаком, лак протёрт, вмятины
+        base = (118, 70, 36) if kind == 'wood' else (96, 56, 30)
+        yy = np.arange(h)[:, None].astype(np.float32); warp = fbm(seed, (h, w), (2, 8, 25, 60)) * 30
+        fq = .22 + .3 * noise(40, seed + 7, (h, w)); gr = (np.sin((yy + warp) * fq) * .5 + .5) ** 1.6; fine = cv2.GaussianBlur(np.random.default_rng(seed).random((h, w)).astype(np.float32), (0, 0), sigmaX=6, sigmaY=.4)
+        fine = (fine - fine.min()) / (np.ptp(fine) + 1e-6)
+        img = np.array(base, np.float32) * (.7 + .3 * gr[..., None] + .35 * fine[..., None])
+        knots = np.clip((noise(14, seed + 3, (h, w)) - .82) / .1, 0, 1)[..., None]; img *= (1 - knots * .45)
+        varn = np.clip((fbm(seed + 2, (h, w), (2, 5, 12, 30)) - .6) / .12, 0, 1)[..., None]      # стёртый лак — светлее и матовее
+        img = img * (1 - varn * .45) + np.array([150, 112, 76], np.float32) * varn * .45
+        img = scratches(img, r, w * h // 1000, (178, 136, 96), (5, 25), 1, a=.45, mask=fbm(seed + 21, (h, w), (4, 12, 30, 60)))
+        for _ in range(w * h // 6000):                                                     # вмятины
+            cx, cy = int(r.uniform(0, w)), int(r.uniform(0, h)); rr = int(r.uniform(2, 5))
+            cv2.ellipse(img, (cx, cy), (rr + 1, rr), r.uniform(0, 180), 0, 360, tuple(float(c) * .7 for c in base), -1, cv2.LINE_AA)
+        img = cuts(img, r, w * h // 10000, base)
+        img = dirt(img, seed + 13, .3, (50, 40, 30))
+    elif kind == 'case':                                   # стальная лакированная гильза 9×39 (зелёно-коричневый лак)
+        img = np.array([96, 86, 48], np.float32) * (.8 + .4 * fbm(seed, (h, w))[..., None])
+        img = scratches(img, r, w * h // 120, (160, 150, 120), (3, 10), 1, a=.4)
+    elif kind == 'tip':
+        img = np.array([24, 24, 26], np.float32) * (.8 + .4 * fbm(seed, (h, w))[..., None])
+    else:                                                  # резина затыльника
+        img = np.array([26, 26, 27], np.float32) * (.8 + .4 * fbm(seed, (h, w))[..., None])
+        for yy in range(0, h, 6): img[yy:yy + 2] *= .6                                     # рифление
+        img = dirt(img, seed + 13, .35, (70, 62, 50))
     ATL[y0:y1, x0:x1, :3] = np.clip(img, 0, 255); REG[name] = (x0, y0, x1, y1)
-region('poly',  0,   0, 128,  64, (34, 35, 33), .35, 'poly')     # чёрный пластик (цевьё «Вала», рукоять, магазин)
-region('steel', 0,  64, 128, 128, (44, 46, 45), .40, 'steel')    # воронёная сталь, потёртая
-region('wood', 128,  0, 256,  64, (92, 54, 30), .30, 'wood')     # лакированное дерево ВСС
-region('tube', 128, 64, 256, 128, (52, 53, 50), .30, 'steel')    # трубки приклада
-region('brass', 0, 128,  64, 160, (176, 132, 62), .20, 'brass')
-region('rubber', 64, 128, 128, 160, (24, 24, 24), .25, 'poly')
-region('sup',  128, 128, 256, 192, (40, 42, 44), .35, 'steel')   # глушитель (чуть синеватый от нагрева)
-s = REG['sup']; g = np.linspace(0, 1, s[2] - s[0])[None, :, None]
-ATL[s[1]:s[3], s[0]:s[2], :3] = ATL[s[1]:s[3], s[0]:s[2], :3] * (1 - g * .25) + np.array([60, 48, 58]) * g * .25
-region('wood2', 0, 192, 128, 256, (70, 40, 22), .30, 'wood')
-# прорези цевья «Вала»
-p = REG['poly']
-for x in range(p[0] + 8, p[0] + 120, 10): ATL[p[1] + 20:p[1] + 44, x:x + 4, :3] *= .35
+region('steel',   0,   0, 512, 256, 'steel', 1)
+region('poly',  512,   0, 1024, 256, 'poly', 2)
+region('wood',    0, 256, 512, 448, 'wood', 3)
+region('wood2', 512, 256, 1024, 448, 'wood2', 4)
+region('sup',     0, 448, 512, 640, 'sup', 5)
+region('magst', 512, 448, 1024, 640, 'magst', 6)
+region('tube',    0, 640, 256, 768, 'tube', 7)
+region('brass', 256, 640, 384, 704, 'case', 8)
+region('tip',   384, 640, 448, 704, 'tip', 9)
+region('rubber', 448, 640, 576, 704, 'rubber', 10)
+# наклейки на крупные грани: заклёпки ствольной коробки, штамповка крышки
+def decal(name, x0, y0, x1, y1, src, seed, draw):
+    sx0, sy0, sx1, sy1 = REG[src]; ATL[y0:y1, x0:x1] = ATL[sy0 + 7:sy0 + 7 + (y1 - y0), sx0 + 13:sx0 + 13 + (x1 - x0)]
+    img = ATL[y0:y1, x0:x1, :3].copy(); draw(img); ATL[y0:y1, x0:x1, :3] = np.clip(img, 0, 255); REG[name] = (x0, y0, x1, y1)
+def rivet(img, x, y, rr=4):
+    cv2.circle(img, (x + 1, y + 1), rr, (22, 22, 22), -1, cv2.LINE_AA); cv2.circle(img, (x, y), rr, (92, 94, 95), -1, cv2.LINE_AA)
+    cv2.circle(img, (x - 1, y - 1), max(1, rr // 2), (150, 152, 154), -1, cv2.LINE_AA)
+def d_lower(img):                                          # 12.1×1.55 ед. → 242×31 текс.
+    h, w = img.shape[:2]
+    for x in (14, 30, 46): rivet(img, x, h // 2, 3)       # передний вкладыш
+    for x in (w - 40, w - 22): rivet(img, x, h // 2, 3)   # задний вкладыш
+    cv2.line(img, (60, 3), (60, h - 3), (25, 25, 25), 1, cv2.LINE_AA); cv2.line(img, (w - 52, 3), (w - 52, h - 3), (25, 25, 25), 1, cv2.LINE_AA)
+    for x in range(70, w - 60, 30): cv2.line(img, (x, h - 4), (x + 18, h - 4), (60, 62, 62), 1, cv2.LINE_AA)
+def d_cover(img):                                          # крышка: продольные выштамповки
+    h, w = img.shape[:2]
+    for y in (h // 3, 2 * h // 3):
+        cv2.line(img, (10, y + 1), (w - 10, y + 1), (20, 20, 20), 2, cv2.LINE_AA); cv2.line(img, (10, y - 1), (w - 10, y - 1), (95, 97, 98), 1, cv2.LINE_AA)
+decal('lower_side', 576, 640, 832, 672, 'steel', 1, d_lower)
+decal('cover_side', 576, 672, 832, 720, 'steel', 2, d_cover)
+decal('lower_side2', 576, 720, 832, 752, 'steel', 3, d_lower)
+decal('cover_side2', 576, 752, 832, 800, 'steel', 4, d_cover)
 
-PX = 6.0  # пикселей текстуры на единицу модели
+PX = 20.0  # текселей на единицу модели
 def uvface(mat, a, b, k):
-    x0, y0, x1, y1 = REG[mat]; w, h = min(x1 - x0 - 1, max(1, a * PX)), min(y1 - y0 - 1, max(1, b * PX))
+    x0, y0, x1, y1 = REG[mat]
+    if mat.endswith('_side') or mat.endswith('_side2'): return {'uv': [float(x0), float(y0)], 'uv_size': [float(x1 - x0), float(y1 - y0)]}
+    w, h = min(x1 - x0 - 1, max(1, a * PX)), min(y1 - y0 - 1, max(1, b * PX))
     r = np.random.default_rng(k)
-    return {'uv': [float(x0 + r.integers(0, max(1, x1 - x0 - w))), float(y0 + r.integers(0, max(1, y1 - y0 - h)))], 'uv_size': [round(w, 2), round(h, 2)]}
+    return {'uv': [float(x0 + r.integers(0, max(1, int(x1 - x0 - w)))), float(y0 + r.integers(0, max(1, int(y1 - y0 - h))))], 'uv_size': [round(w, 2), round(h, 2)]}
 
 # ================= геометрия =================
 class Gun:
@@ -60,11 +147,12 @@ class Gun:
             if parent: s.bones[name]['parent'] = parent
             s.order.append(name)
         return s.bones[name]
-    def box(s, bone, a, b, mat, rot=None, piv=None):
-        x0, y0, z0 = a; x1, y1, z1 = b; sx, sy, sz = x1 - x0, y1 - y0, z1 - z0; s.k += 1
+    def box(s, bone, a, b, mat, rot=None, piv=None, faces=None):
+        x0, y0, z0 = a; x1, y1, z1 = b; sx, sy, sz = x1 - x0, y1 - y0, z1 - z0; s.k += 6
         c = {'origin': [round(x0, 4), round(y0, 4), round(z0, 4)], 'size': [round(sx, 4), round(sy, 4), round(sz, 4)],
              'uv': {'north': uvface(mat, sx, sy, s.k), 'south': uvface(mat, sx, sy, s.k + 1), 'east': uvface(mat, sz, sy, s.k + 2),
                     'west': uvface(mat, sz, sy, s.k + 3), 'up': uvface(mat, sx, sz, s.k + 4), 'down': uvface(mat, sx, sz, s.k + 5)}}
+        for f, m in (faces or {}).items(): c['uv'][f] = uvface(m, 1, 1, 0)
         if rot: c['rotation'] = list(rot); c['pivot'] = list(piv)
         s.bones[bone]['cubes'].append(c)
     def rbox(s, bone, a, b, mat, rot, piv):
@@ -133,11 +221,13 @@ def skeleton(G, body):
 def receiver(G, grip_mat):
     rp = G.rprism
     rp('cover', 'z', -0.9, 0.9, 8.0, 10.15, -5.6, 5.4, 'steel', 0.6)              # крышка ствольной коробки, скруглённый верх
+    G.box('cover', (-0.905, 8.1, -5.5), (0.905, 9.5, 5.3), 'steel', faces={'east': 'cover_side', 'west': 'cover_side2'})
     rp('cover', 'z', -0.92, 0.92, 8.6, 8.75, -5.0, 5.0, 'steel', 0.05)              # рёбра штамповки
     rp('cover', 'z', -0.55, 0.55, 9.9, 10.75, -5.75, -4.35, 'steel', 0.25)          # колодка целика
     rp('cover', 'z', -0.5, -0.1, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)            # целик с прорезью
     rp('cover', 'z', 0.1, 0.5, 10.7, 11.05, -5.6, -4.5, 'steel', 0.08)
     rp('lower', 'z', -0.96, 0.96, 6.55, 8.1, -6.3, 5.8, 'steel', 0.3)               # нижняя часть коробки
+    G.box('lower', (-0.965, 6.75, -6.1), (0.965, 7.9, 5.6), 'steel', faces={'east': 'lower_side', 'west': 'lower_side2'})
     rp('lower', 'z', -0.86, 0.86, 5.7, 6.6, -5.0, -1.8, 'steel', 0.2)               # горловина магазина
     G.cyl('lower', 'x', (5.0, 1.0), 0.13, -0.2, 0.2, 'steel', 8)                    # спусковая скоба: петля
     G.box('lower', (-0.2, 4.87, -0.6), (0.2, 5.13, 1.1), 'steel')
@@ -156,7 +246,7 @@ def receiver(G, grip_mat):
     rp('mag_release', 'y', -0.2, 0.2, -1.85, -1.4, 5.5, 6.0, 'steel', 0.1)
     for b in ('bullet_in_mag', 'bullet', 'bullet_in_barrel'):                      # патроны
         z = -6.6 if b == 'bullet_in_barrel' else -4.0; y = 8.52 if b == 'bullet_in_barrel' else 6.97
-        G.cyl(b, 'z', (0, y), 0.22, z, z + 1.6, 'brass', 8); G.cyl(b, 'z', (0, y), 0.18, z + 1.6, z + 2.3, 'steel', 8)
+        G.cyl(b, 'z', (0, y), 0.23, z + 0.9, z + 2.0, 'brass', 8); G.cyl(b, 'z', (0, y), 0.2, z, z + 0.9, 'steel', 8); G.cyl(b, 'z', (0, y), 0.12, z - 0.25, z, 'tip', 8)
 
 def suppressor(G, hg_mat, hg_len, vss_hg=False):
     G.cyl('barrel', 'z', (0, 8.5), 1.0, -23.5, -6.6, 'sup')                         # корпус глушителя
@@ -184,13 +274,24 @@ def suppressor(G, hg_mat, hg_len, vss_hg=False):
             G.box('handguard_default', (-0.25, 9.84, z0 - 0.7), (0.25, 9.88, z0), 'rubber')
 
 def mag(G, rounds):
-    n = 14 if rounds >= 20 else 6; hs = 0.32
+    """стальной магазин 9×39: 20 патр. (немного изогнут) или 10 патр.; рёбра на боковинах, задняя стенка с зацепом,
+    губки с патроном, крышка с выступом спереди"""
+    n = 15 if rounds >= 20 else 7; hs = 0.3; rp = G.rprism; B = 'mag_standard'
+    curve = (lambda i: -0.004 * i * i) if rounds >= 20 else (lambda i: 0.0)
+    rp(B, 'z', -0.5, 0.5, 6.4, 6.75, -4.55, -2.0, 'magst', 0.15)                     # губки
+    rp(B, 'y', -0.42, 0.42, -2.25, -1.85, 6.0, 7.0, 'magst', 0.12)                   # зацеп защёлки
     for i in range(n):
-        y1 = 6.4 - i * hs; y0 = y1 - hs - 0.02; dz = -0.012 * i * i * (0.32 / hs) ** 2 * (hs / 0.5) ** 2   # плавный изгиб
-        G.rprism('mag_standard', 'y', -0.55, 0.55, -4.75 + dz, -1.9 + dz * 0.6, y0, y1, 'poly', 0.28)
-    G.rprism('mag_standard', 'y', -0.58, 0.58, -4.3, -2.3, 6.4 - n * hs * 0.85, 6.3, 'poly', 0.12)   # продольное ребро
-    yb = 6.4 - n * hs; dz = -0.012 * n * n * (hs / 0.5) ** 2
-    G.rprism('mag_standard', 'y', -0.65, 0.65, -4.95 + dz, -1.75 + dz * 0.6, yb - 0.3, yb + 0.02, 'steel', 0.25)   # крышка
+        y1 = 6.45 - i * hs; y0 = y1 - hs - 0.02; dz = curve(i)
+        rp(B, 'y', -0.56, 0.56, -4.7 + dz, -1.95 + dz * 0.5, y0, y1, 'magst', 0.22)   # корпус
+        for sx in (-1, 1):                                                           # выштампованные рёбра
+            for zc in (-3.95, -2.75):
+                zz = zc + dz * (0.8 if zc < -3 else 0.6)
+                rp(B, 'y', sx * 0.56 - 0.05, sx * 0.56 + 0.05, zz - 0.17, zz + 0.17, y0 + 0.01, y1 - 0.01, 'magst', 0.04)
+        rp(B, 'y', -0.32, 0.32, -4.82 + dz, -4.6 + dz, y0, y1, 'magst', 0.1)          # передняя кромка
+    yb = 6.45 - n * hs; dz = curve(n)
+    rp(B, 'y', -0.62, 0.62, -4.95 + dz, -1.8 + dz * 0.5, yb - 0.28, yb + 0.02, 'magst', 0.18)   # крышка
+    rp(B, 'y', -0.45, 0.45, -5.25 + dz, -4.9 + dz, yb - 0.25, yb - 0.05, 'magst', 0.1)          # выступ крышки
+    rp(B, 'y', -0.2, 0.2, -3.4 + dz * .7, -3.0 + dz * .7, yb - 0.33, yb - 0.25, 'magst', 0.1)   # фиксатор крышки
 
 def val():
     G = Gun(); skeleton(G, 'ak74m'); receiver(G, 'poly'); suppressor(G, 'poly', 6.8); mag(G, 20)
@@ -247,7 +348,7 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
             for f, (ix, nrm) in FACES.items():
                 nv = V @ (Rm @ np.array(nrm, float))
                 if nv[2] <= 1e-6: continue
-                u, v = c['uv'][f]['uv']; col = ATL[min(TW - 1, int(v) + 1), min(TW - 1, int(u) + 1), :3]
+                u, v = c['uv'][f]['uv']; us, vs = c['uv'][f]['uv_size']; col = ATL[int(v):int(v + max(1, abs(vs))), int(u):int(u + max(1, abs(us))), :3].reshape(-1, 3).mean(0)
                 sh = 0.45 + 0.75 * max(0.0, float((Rm @ np.array(nrm, float)) @ L))
                 col = (235, 235, 235) if silhouette else tuple(float(min(255, q * sh * 1.25)) for q in col[::-1])
                 pts = np.array([[w / 2 + P[i][0] * scale, h / 2 - P[i][1] * scale] for i in ix])
@@ -273,11 +374,11 @@ def write_pack():
             'zone.ammo.9x39.name': 'Патрон 9×39 СП-6'}
     for gid, (G, nm, desc, rounds, modes, rpm, dmg, aimacc) in guns.items():
         J(os.path.join(A, 'geo_models/gun', gid + '_geo.json'), G.geo())
-        cv2.imwrite(os.path.join(A, 'textures/gun/uv', gid + '.png'), tex)
+        cv2.imwrite(os.path.join(A, 'textures/gun/uv', 'atlas.png'), tex)
         cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), render(G, 1.45, 64, 32))
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
-            'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{gid}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
+            'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/atlas', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
             'animation': 'tacz:ak74m', 'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
