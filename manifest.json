@@ -2071,10 +2071,16 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0060fe8236daf35b8a8100029967e221b4d10785.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0060fe8236daf35b8a8100029967e221b4d10785.1"
     },
     {
+     "path": "mods/stalhouse-1.0.0.jar",
+     "sha1": "827c5b99b905c8bd06202e27b7f937b26e1c4b00",
+     "size": 341308,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/827c5b99b905c8bd06202e27b7f937b26e1c4b00"
+    },
+    {
      "path": "mods/stalvillage-1.0.0.jar",
-     "sha1": "15b52048451c8d26d19436034db63ca9eeffd65b",
-     "size": 87406,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/15b52048451c8d26d19436034db63ca9eeffd65b"
+     "sha1": "ffb1b56dc52d3c77e1105471c280b4251f853084",
+     "size": 103131,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ffb1b56dc52d3c77e1105471c280b4251f853084"
     }
    ]
   }
