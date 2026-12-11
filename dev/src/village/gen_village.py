@@ -210,6 +210,7 @@ def izba(seed, w=9, d=11, style='log', ruin=0.0):
 
 # ------------------------------------------------------------------ ХАТА (блоки stalhouse: тонкие стены, шифер 45°)
 SH = 'stalhouse:'
+HATA = os.environ.get('NO_HATA') != '1'   # NO_HATA=1 — без хат (когда мода stalhouse нет в сборке)
 def hata(seed, L=13, W=8, roof='slate', ruin=0.0, outer='white', layout=None):
     """хата как в Зоне: побелённые тонкие стены (3 px), крыша 45° с выносом, фронтоны из досок, потолок 2.9 блока,
     комнаты: сени → кухня с печью → горница (обои); фасад (z=0) к улице. ruin 0..1 — разруха."""
@@ -428,7 +429,7 @@ def yard(g, r, x0, z0, pw, pd, north_street, house_seed, style, ruin, GY):
     # тропинка от калитки к крыльцу
     # дом фасадом (крыльцом) к улице: стена фасада в 4 клетках от забора
     w, d = (9, 11) if r.random() < 0.5 else (7, 9)
-    if r.random() < 0.7: h = hata(house_seed, r.choice((11, 13, 15)), r.choice((8, 8, 10)), r.choice(('slate', 'slate', 'tin')), ruin, r.choice(('white', 'white', 'brick')))
+    if HATA and r.random() < 0.7: h = hata(house_seed, r.choice((11, 13, 15)), r.choice((8, 8, 10)), r.choice(('slate', 'slate', 'tin')), ruin, r.choice(('white', 'white', 'brick')))
     else: h = izba(house_seed, w, d, style, ruin)
     W_, D_ = (lambda bb: (bb[2] - bb[0] + 1, bb[3] - bb[1] + 1))(h.bbox())
     if north_street:
@@ -502,12 +503,12 @@ if __name__ == '__main__':
             n += 1
             add(f'izba_{st}_{int(ruin * 10)}', izba(1000 + n, 9, 11, st, ruin), title + rt, 0)
     add('izba_small', izba(77, 7, 9, 'log', 0.2), 'Изба малая', 0)
-    for nm, (LL, WW, rf, ru, ou, title) in {'hata_1': (13, 8, 'slate', 0.0, 'white', 'Хата под шифером'),
+    for nm, (LL, WW, rf, ru, ou, title) in ({} if not HATA else {'hata_1': (13, 8, 'slate', 0.0, 'white', 'Хата под шифером'),
                                          'hata_2': (13, 8, 'slate', 0.5, 'white', 'Хата под шифером (полуразрушенная)'),
                                          'hata_3': (15, 10, 'slate', 0.85, 'brick', 'Большая хата (развалины)'),
                                          'hata_4': (11, 8, 'tin', 0.3, 'white', 'Хата под жестью'),
                                          'hata_5': (15, 10, 'tin', 0.0, 'brick', 'Большая хата под жестью'),
-                                         'hata_6': (9, 8, 'slate', 0.6, 'white', 'Малая хата (заброшенная)')}.items():
+                                         'hata_6': (9, 8, 'slate', 0.6, 'white', 'Малая хата (заброшенная)')}).items():
         add(nm, hata(sum(map(ord, nm)) * 7, LL, WW, rf, ru, ou), title, 0)
     add('shed', shed(5), 'Сарай', 0)
     add('outhouse', outhouse(), 'Туалет во дворе', 0)
