@@ -1060,12 +1060,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/bcf7f715d6961e59b042af1c90b658967a1d15ec"
     },
     {
-     "path": "config/littletiles.json",
-     "sha1": "f5d11d305c437c26b06f295a885df94590c4d625",
-     "size": 2444,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f5d11d305c437c26b06f295a885df94590c4d625"
-    },
-    {
      "path": "config/lrtactical-common.toml",
      "sha1": "24b510867e05d2f4f97fcfb774446058c085a88b",
      "size": 360,
@@ -2081,6 +2075,12 @@
      "sha1": "ffb1b56dc52d3c77e1105471c280b4251f853084",
      "size": 103131,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/ffb1b56dc52d3c77e1105471c280b4251f853084"
+    },
+    {
+     "path": "config/littletiles.json",
+     "sha1": "eda2e56362e7fd450c128e8bd79005d4349a8981",
+     "size": 2449,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/eda2e56362e7fd450c128e8bd79005d4349a8981"
     }
    ]
   }
