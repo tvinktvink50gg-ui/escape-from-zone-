@@ -143,4 +143,34 @@ def debris(seed, kind):
     img = np.where((a > 0)[..., None], img * (0.75 + 0.35 * fbm(seed + 3))[..., None], np.array([120, 110, 92], np.float32)); a = np.maximum(a, dust * 255)
     return img, a
 save('debris_plaster', *debris(71, 'plaster')); save('debris_paper', *debris(72, 'paper'))
+# ---------- новые материалы: крашеные доски, жёлтая штукатурка, кирпич, синие обои, крашеная панель, цветные рамы, красная жесть
+def painted_boards(seed, paint):
+    b = boards(seed, (112, 104, 92))                                         # серое дерево под краской
+    p = col(paint, fbm(seed + 1), .12) * (1 + (b / b.mean() - 1) * .35)
+    peel = np.clip((fbm(seed + 2, ((3, .4), (8, .35), (20, .25))) - .58) / .12, 0, 1)
+    img = mix(p, b, peel); img = mix(img, img * .6, (cv2.dilate((peel > .5).astype(np.float32), np.ones((3, 3), np.uint8)) - (peel > .5)) * .6)
+    img = streaks(img, seed + 3, 12, .25); return grime_bottom(img, seed + 4, .35)
+save('boards_blue', painted_boards(81, (92, 130, 168)))
+save('boards_green', painted_boards(82, (96, 140, 100)))
+save('plaster_yellow', plaster(83, clay(84), .1) * np.array([1.0, .93, .68]))
+def brick_face(seed, base, mortar):
+    n = fbm(seed); img = col(base, n, .35); r = np.random.default_rng(seed)
+    for row in range(0, N, 8):
+        img[row:row + 1] = mortar; off = 8 if (row // 8) % 2 else 0
+        for x in range(off, N + 16, 16): img[row:row + 8, x % N:(x % N) + 1] = mortar
+        for x in range(off, N, 16): img[row + 1:row + 8, x + 1:x + 16] *= r.uniform(.82, 1.12)
+    img = streaks(img, seed + 1, 10, .25, (60, 55, 50)); return cracks(grime_bottom(img, seed + 2, .45), 3, seed + 3)
+save('brick_red', brick_face(85, (138, 70, 50), (120, 112, 100)))
+save('brick_silicate', brick_face(86, (200, 198, 188), (150, 148, 140)))
+save('paper3', wallpaper(87, (118, 140, 176), 'stripe'))
+pi = col((206, 210, 206), fbm(88), .1); low = col((88, 128, 104), fbm(89), .14); yy = np.arange(N)[:, None]
+pi = np.where((yy > N * .3)[..., None], low, pi); pi[int(N * .3) - 2:int(N * .3) + 1] = (60, 80, 66)
+pi = streaks(pi, 90, 8, .2); pi = grime_bottom(pi, 91, .3)
+pe = (fbm(92, ((3, .6), (9, .4))) > .8).astype(np.float32); pi = mix(pi, clay(93), pe)
+save('paint_in', cracks(pi, 3, 94))
+for nm, c in (('frame_blue', (90, 128, 170)), ('frame_green', (92, 138, 98))):
+    f = col(c, fbm(95), .15); f = mix(f, col((110, 100, 84), fbm(96), .4), (fbm(97, ((4, .5), (10, .5))) > .62).astype(np.float32)); save(nm, f)
+tr = col((150, 62, 46), fbm(98), .18) * (1 + wave[..., None] * .16)
+tr = mix(tr, col((120, 66, 36), fbm(99), .5), np.clip((fbm(100, ((2, .4), (5, .3), (14, .3))) - .5) / .3, 0, 1))
+save('tin_red', streaks(tr, 101, 16, .3, (80, 40, 25)))
 print('tex ok')

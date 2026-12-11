@@ -31,12 +31,12 @@ CEIL = 'ceil_part'
 model(CEIL, {'c': T('ceiling'), 'b': T('boards'), 'particle': T('ceiling')},
       [el([0, 14, 0], [16, 16, 16], {'down': face('#c', [0, 0, 16, 16]), 'up': face('#b', [0, 0, 16, 16], 'up'),
                                      **{f: face('#b', [0, 0, 16, 2]) for f in ('north', 'south', 'east', 'west')}})])
-def panel_block(id, out, inn, name, kind='wall'):
+def panel_block(id, out, inn, name, kind='wall', frame='frame'):
     tx = {'out': T(out), 'in': T(inn), 'particle': T(out)}
     if kind == 'wall':
         model(f'{id}', tx, [box([0, 0, 0], [16, 16, 3], '#out', '#in', '#out', True)])
     else:                                                     # окно: проём 3..13 × 3..14, рама, переплёт, стекло/доски
-        tx.update({'f': T('frame'), 'g': T('glass_broken' if kind in ('broken', 'boarded') else 'glass'), 'b': T('boards')})
+        tx.update({'f': T(frame), 'g': T('glass_broken' if kind in ('broken', 'boarded') else 'glass'), 'b': T('boards')})
         E = [box([0, 0, 0], [3, 16, 3], '#out', '#in', '#out', True), box([13, 0, 0], [16, 16, 3], '#out', '#in', '#out', True),
              box([3, 0, 0], [13, 3, 3], '#out', '#in', '#out', True), box([3, 14, 0], [13, 16, 3], '#out', '#in', '#out', True)]
         fr = lambda a, b: box(a, b, '#f', '#f', '#f')
@@ -58,17 +58,21 @@ def panel_block(id, out, inn, name, kind='wall'):
         mp.append({'when': {'facing': f}, 'apply': a}); mp.append({'when': {'facing': f, 'corner': 'true'}, 'apply': c})
     mp.append({'when': {'ceil': 'true'}, 'apply': {'model': f'{NS}:block/{CEIL}'}})
     W(f'blockstates/{id}.json', {'multipart': mp}); item(id, id); lang[f'block.{NS}.{id}'] = name
-ON = {'white': ('plaster_white', 'побелка'), 'peel': ('plaster_peel', 'осыпь, дранка'), 'brick': ('plaster_brick', 'осыпь, кирпич')}
-IN = {'paper1': ('paper1', 'зелёные обои'), 'paper2': ('paper2', 'обои в цветочек'), 'white': ('white_in', 'побелка'), 'boards': ('boards', 'доски')}
+ON = {'white': ('plaster_white', 'побелка'), 'peel': ('plaster_peel', 'осыпь, дранка'), 'brick': ('plaster_brick', 'осыпь, кирпич'),
+      'blue': ('boards_blue', 'синие доски'), 'green': ('boards_green', 'зелёные доски'), 'yellow': ('plaster_yellow', 'жёлтая штукатурка'),
+      'redbrick': ('brick_red', 'красный кирпич'), 'silicate': ('brick_silicate', 'белый кирпич')}
+IN = {'paper1': ('paper1', 'зелёные обои'), 'paper2': ('paper2', 'обои в цветочек'), 'paper3': ('paper3', 'синие обои'), 'white': ('white_in', 'побелка'),
+      'paint': ('paint_in', 'крашеная панель'), 'boards': ('boards', 'доски')}
 for o, (ot, on) in ON.items():
     for i, (it, inn) in IN.items():
         if i != 'boards': panel_block(f'wall_{o}_{i}', ot, it, f'Стена: {on} / {inn}')
 for i, (it, inn) in IN.items(): panel_block(f'part_{i}', it, it, f'Перегородка: {inn}')
 for k, nm in (('glass', 'Окно'), ('broken', 'Окно, разбитое'), ('boarded', 'Окно, заколоченное'), ('empty', 'Окно, пустой проём')):
-    panel_block(f'window_{k}', 'plaster_white', 'white_in', nm, k)
+    for fr, frn in (('', ''), ('_blue', ', синяя рама'), ('_green', ', зелёная рама')):
+        panel_block(f'window_{k}{fr}', 'plaster_white', 'white_in', nm + frn, k, 'frame' + fr)
 # ---- крыша 45°: высокая сторона — facing
-for mat, nm in (('slate', 'шифер'), ('tin', 'жесть')):
-    id = f'roof_{mat}'; tx = {'t': T(mat), 'u': T('slate_under'), 'b': T('boards'), 'particle': T(mat)}
+for mat, nm in (('slate', 'шифер'), ('tin', 'жесть'), ('red', 'красная жесть')):
+    id = f'roof_{mat}'; tx = {'t': T('tin_red' if mat == 'red' else mat), 'u': T('slate_under'), 'b': T('boards'), 'particle': T('tin_red' if mat == 'red' else mat)}
     model(id, tx, [el([0, 7.4, -3.31], [16, 8.6, 19.31], {'up': face('#t', [0, 0, 16, 16]), 'down': face('#u', [0, 0, 16, 16]),
                                                          'north': face('#t', [0, 0, 16, 1]), 'south': face('#t', [0, 0, 16, 1]),
                                                          'east': face('#t', [0, 0, 16, 1]), 'west': face('#t', [0, 0, 16, 1])},

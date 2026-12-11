@@ -46,12 +46,15 @@ public class StalHouse {
         return r;
     }
     static {
-        for (String o : new String[]{"white", "peel", "brick"})
-            for (String i : new String[]{"paper1", "paper2", "white"}) reg("wall_" + o + "_" + i, () -> new Panel(wall()));
-        for (String i : new String[]{"paper1", "paper2", "white", "boards"}) reg("part_" + i, () -> new Panel(wall()));
-        for (String k : new String[]{"glass", "broken", "boarded", "empty"}) reg("window_" + k, () -> new Panel(wall()));
+        String[] IN = {"paper1", "paper2", "paper3", "white", "paint"};
+        for (String o : new String[]{"white", "peel", "brick", "blue", "green", "yellow", "redbrick", "silicate"})
+            for (String i : IN) reg("wall_" + o + "_" + i, () -> new Panel(wall()));
+        for (String i : new String[]{"paper1", "paper2", "paper3", "white", "paint", "boards"}) reg("part_" + i, () -> new Panel(wall()));
+        for (String k : new String[]{"glass", "broken", "boarded", "empty"})
+            for (String f : new String[]{"", "_blue", "_green"}) reg("window_" + k + f, () -> new Panel(wall()));
         reg("roof_slate", () -> new Roof(wall())); reg("roof_tin", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
-        reg("ridge_slate", () -> new Ridge(wall())); reg("ridge_tin", () -> new Ridge(wall()));
+        reg("roof_red", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
+        reg("ridge_slate", () -> new Ridge(wall())); reg("ridge_tin", () -> new Ridge(wall())); reg("ridge_red", () -> new Ridge(wall()));
         reg("ceiling", () -> new Thin(wood(), Block.box(0, 14, 0, 16, 16, 16)));
         reg("boards", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F, 3F).sound(SoundType.WOOD)));
         reg("debris_plaster", () -> new Thin(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.GRAVEL).noOcclusion().noCollission(), Block.box(0, 0, 0, 16, 1, 16)));

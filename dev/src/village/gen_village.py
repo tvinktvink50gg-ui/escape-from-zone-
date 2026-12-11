@@ -208,141 +208,379 @@ def izba(seed, w=9, d=11, style='log', ruin=0.0):
             for yy in range(F + 1, roof_top + 3): g.air(x, yy, z)
     return g
 
-# ------------------------------------------------------------------ ХАТА (блоки stalhouse: тонкие стены, шифер 45°)
+# ------------------------------------------------------------------ ХАТЫ (блоки stalhouse: тонкие стены, шифер 45°)
 SH = 'stalhouse:'
 HATA = os.environ.get('NO_HATA') != '1'   # NO_HATA=1 — без хат (когда мода stalhouse нет в сборке)
-def hata(seed, L=13, W=8, roof='slate', ruin=0.0, outer='white', layout=None):
-    """хата как в Зоне: побелённые тонкие стены (3 px), крыша 45° с выносом, фронтоны из досок, потолок 2.9 блока,
-    комнаты: сени → кухня с печью → горница (обои); фасад (z=0) к улице. ruin 0..1 — разруха."""
-    r = random.Random(seed); g = G(); W -= W % 2
-    rooms = layout or ([(0, 2, 'boards', 'сени'), (3, 6, 'white', 'кухня'), (7, L - 1, r.choice(['paper1', 'paper2']), 'горница')] if L >= 11
-                       else [(0, 2, 'boards', 'сени'), (3, L - 1, r.choice(['paper1', 'paper2']), 'кухня')])
-    def room_at(x):
-        for a, b, t, n in rooms:
-            if a <= x <= b: return t, n
-        return 'white', ''
-    def outer_tex():
-        k = r.random()
-        if outer == 'brick': return 'brick' if k < 0.5 + ruin * 0.4 else 'white'
-        return 'peel' if k < 0.12 + ruin * 0.6 else ('brick' if k < 0.15 + ruin * 0.75 else 'white')
-    def wall(x, y, z, face, corner=False, ceil=False, inner=None, kind=None):
-        if kind: name = SH + 'window_' + kind
-        else:
-            i = inner or room_at(x)[0]
-            name = SH + (('part_boards' if (i == 'boards' and False) else f'wall_{outer_tex()}_{"white" if i == "boards" else i}'))
-        g.set(x, y, z, name, facing=face, corner=str(corner).lower(), ceil=str(ceil).lower())
-    # пол и воздух внутри
-    for x in range(L):
-        for z in range(W):
-            g.set(x, 0, z, SH + 'boards')
-            for y in (1, 2, 3): g.air(x, y, z)
-    # окна и дверь
-    door_x = 1
-    win_n = [x for x in range(3, L - 1) if (x - 3) % 3 == 1]
-    win_s = [x for x in range(2, L - 1) if (x - 2) % 3 == 2]
-    win_e = [W // 2 - 1, W // 2] if W >= 8 else [W // 2]
-    def wkind():
-        k = r.random()
-        return 'glass' if k > 0.25 + ruin * 0.6 else ('broken' if k > 0.08 + ruin * 0.3 else r.choice(['boarded', 'empty']))
-    for y in (1, 2, 3):
-        ce = y == 3
-        for x in range(L):
-            for z, f in ((0, 'north'), (W - 1, 'south')):
-                corner = x in (0, L - 1)
-                cf = f
-                if corner: cf = {(0, 0): 'north', (L - 1, 0): 'east', (L - 1, W - 1): 'south', (0, W - 1): 'west'}[(x, z)]
-                if z == 0 and x == door_x and y in (1, 2): continue
-                kind = wkind() if (y == 2 and not corner and ((z == 0 and x in win_n) or (z == W - 1 and x in win_s))) else None
-                wall(x, y, z, cf, corner, ce, kind=kind)
-        for z in range(1, W - 1):
-            for x, f in ((0, 'west'), (L - 1, 'east')):
-                kind = wkind() if (y == 2 and x == L - 1 and z in win_e) else None
-                wall(x, y, z, f, False, ce, kind=kind)
-    g.set(door_x, 1, 0, 'spruce_door', facing='south', half='lower', hinge='left', open='false')
-    g.set(door_x, 2, 0, 'spruce_door', facing='south', half='upper', hinge='left', open='false')
-    if ruin > 0.6: g.set(door_x, 1, 0, 'air'); g.set(door_x, 2, 0, 'air')
-    # перегородки с проёмами (дверной проём у фасадной стороны)
-    for (a, b, t, n), (a2, b2, t2, n2) in zip(rooms, rooms[1:]):
-        x = b; dz = 2 if n == 'сени' else W - 3
-        for z in range(1, W - 1):
-            for y in (1, 2, 3):
-                if z == dz and y in (1, 2): continue
-                g.set(x, y, z, SH + 'part_' + ('boards' if t == 'boards' else t2 if t2 != 'boards' else 'white'), facing='east', corner='false', ceil=str(y == 3).lower())
-        if n == 'сени': g.set(x, 1, dz, 'spruce_door', facing='west', half='lower', hinge='right', open='true'); g.set(x, 2, dz, 'spruce_door', facing='west', half='upper', hinge='right', open='true')
-    # потолок
-    for x in range(1, L - 1):
-        for z in range(1, W - 1):
-            if g.get(x, 3, z) in (None, 'minecraft:air'): g.set(x, 3, z, SH + 'ceiling')
-    # крыша: скаты с выносом 1, фронтоны из досок, конёк
-    rf = SH + 'roof_' + roof; holes = set()
+OUT_DIR = {'north': (0, -1), 'south': (0, 1), 'west': (-1, 0), 'east': (1, 0)}
+CCW = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}
+OPP = {'north': 'south', 'south': 'north', 'west': 'east', 'east': 'west'}
+
+def gable_roof(g, x0, z0, L, W, axis, y0, mat, gable=True, skip=None):
+    """двускатная крыша 45° над прямоугольником L (вдоль конька) × W; axis 'x' — конёк вдоль x, 'z' — вдоль z.
+    y0 — верх стен (первый ряд ската ставится на y0 за стеной). Не трогает уже занятые клетки крыши."""
+    W -= W % 2; rf = SH + 'roof_' + mat; top = y0 + W // 2
+    def put(u, k, side, end):
+        if axis == 'x': x, z = x0 + u, (z0 + k - 1 if side == 0 else z0 + W - k); f = 'south' if side == 0 else 'north'
+        else: z, x = z0 + u, (x0 + k - 1 if side == 0 else x0 + W - k); f = 'east' if side == 0 else 'west'
+        y = y0 + k
+        if g.get(x, y, z) not in (None, 'minecraft:air'): return
+        g.set(x, y, z, rf, facing=f, end=end)
     for k in range(W // 2 + 1):
-        for x in range(-1, L + 1):
-            for z, f, west_end, east_end in ((k - 1, 'south', 2, 1), (W - k, 'north', 1, 2)):
-                end = west_end if x == 0 else east_end if x == L - 1 else 0
-                if k == 0: end = 0
-                g.set(x, 3 + k, z, rf, facing=f, end=end)
-    for j in range(W // 2 - 1):
-        for z in range(j + 1, W - 1 - j):
-            for x, f in ((0, 'west'), (L - 1, 'east')):
-                g.set(x, 4 + j, z, SH + 'part_boards', facing=f, corner='false', ceil='false')
-    for x in range(-1, L + 1): g.set(x, 4 + W // 2, W // 2 - 1, SH + 'ridge_' + roof, facing='north')
-    if W >= 8:                                                                       # слуховое окно во фронтоне
-        for x, f in ((0, 'west'), (L - 1, 'east')): g.set(x, 5, W // 2 - 1 + (x > 0), SH + 'window_' + r.choice(['empty', 'boarded']), facing=f, corner='false', ceil='false')
-    for x in range(L):
-        for z in range(1, W - 1):
-            for y in range(4, 4 + W // 2):
-                g.air(x, y, z)
-    # печь на кухне: белёная, с плитой и трубой через крышу
-    kit = [rm for rm in rooms if rm[3] == 'кухня']
+        for u in range(-1, L + 1):
+            for side in (0, 1):
+                end = 0
+                if gable and k > 0 and u in (0, L - 1):
+                    first = u == 0                                         # начало оси: запад (x) или север (z)
+                    if axis == 'x': end = (2 if first else 1) if side == 0 else (1 if first else 2)
+                    else: end = (1 if first else 2) if side == 0 else (2 if first else 1)
+                put(u, k, side, end)
+    for j in range(W // 2 - 1):                                              # фронтоны из досок
+        for v in range(j + 1, W - 1 - j):
+            for u, f in ((0, 'west' if axis == 'x' else 'north'), (L - 1, 'east' if axis == 'x' else 'south')):
+                if not gable: continue
+                x, z = (x0 + u, z0 + v) if axis == 'x' else (x0 + v, z0 + u)
+                if g.get(x, y0 + 1 + j, z) in (None, 'minecraft:air'):
+                    g.set(x, y0 + 1 + j, z, SH + 'part_boards', facing=f, corner='false', ceil='false')
+    for u in range(-1, L + 1):                                               # конёк
+        if axis == 'x': g.set(x0 + u, top + 1, z0 + W // 2 - 1, SH + 'ridge_' + mat, facing='north')
+        else: g.set(x0 + W // 2, top + 1, z0 + u, SH + 'ridge_' + mat, facing='east')
+    return top
+
+LOOKS = {   # внешний вид: стены, рамы, крыша, двери
+    'white':    dict(outer=['white'] * 6 + ['peel'], frame='_blue', roof='slate', door='spruce_door'),
+    'yellow':   dict(outer=['yellow'] * 6 + ['peel'], frame='', roof='tin', door='dark_oak_door'),
+    'blue':     dict(outer=['blue'], frame='', roof='slate', door='spruce_door'),
+    'green':    dict(outer=['green'], frame='', roof='red', door='spruce_door'),
+    'redbrick': dict(outer=['redbrick'], frame='_green', roof='tin', door='dark_oak_door'),
+    'silicate': dict(outer=['silicate'], frame='_blue', roof='red', door='spruce_door'),
+}
+ROOM_IN = {'сени': 'white', 'веранда': 'white', 'кухня': 'paint', 'горница': 'paper1', 'спальня': 'paper2', 'детская': 'paper3',
+           'кладовка': 'white', 'хлев': 'boards'}
+
+def plan(kind, r):
+    """форма дома и комнаты: (участки крыш [(x0,z0,L,W,axis)], комнаты {клетка: имя}, дверь (x,z,наружу), веранда-клетки)"""
+    rooms = {}; vols = []; ver = set()
+    def rect(x0, x1, z0, z1, nm):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1): rooms[(x, z)] = nm
+    if kind == 'classic':                      # три комнаты в ряд: сени → кухня → горница
+        L, W = 13, 8; vols.append((0, 0, L, W, 'x'))
+        rect(0, 2, 0, W - 1, 'сени'); rect(3, 6, 0, W - 1, 'кухня'); rect(7, L - 1, 0, W - 1, 'горница')
+        door = (1, 0, 'north')
+    elif kind == 'veranda':                    # застеклённая веранда по фасаду, за ней кухня, горница, спальня
+        L, W = 13, 10; vols.append((0, 0, L, W, 'x'))
+        rect(0, L - 1, 0, 2, 'веранда'); ver = {(x, z) for x in range(L) for z in range(3)}
+        rect(0, 4, 3, W - 1, 'кухня'); rect(5, 8, 3, W - 1, 'горница'); rect(9, L - 1, 3, W - 1, 'спальня')
+        door = (0, 1, 'west')
+    elif kind == 'lshape':                     # Г-образная: дом вдоль улицы + пристройка (сени и кухня) назад
+        L, W = 12, 8; vols.append((0, 0, L, W, 'x')); vols.append((L - 6, W - 1, 8, 6, 'z'))
+        rect(0, 5, 0, W - 1, 'горница'); rect(6, L - 1, 0, W - 1, 'спальня')
+        rect(L - 6, L - 1, W, W + 3, 'кухня'); rect(L - 6, L - 1, W + 4, W + 6, 'сени')
+        door = (L - 1, W + 5, 'east')
+    elif kind == 'four':                       # кирпичный «пятистенок»: четыре комнаты вокруг печи
+        L, W = 11, 10; vols.append((0, 0, L, W, 'x'))
+        rect(0, 5, 0, 4, 'кухня'); rect(6, L - 1, 0, 4, 'горница'); rect(0, 5, 5, W - 1, 'спальня'); rect(6, L - 1, 5, W - 1, 'детская')
+        door = (2, 0, 'north')
+    elif kind == 'small':                      # маленькая хатка в две комнаты
+        L, W = 8, 6; vols.append((0, 0, L, W, 'x'))
+        rect(0, 3, 0, W - 1, 'кухня'); rect(4, L - 1, 0, W - 1, 'горница')
+        door = (1, 0, 'north')
+    else:                                      # 'long': дом и хлев под одной крышей
+        L, W = 17, 8; vols.append((0, 0, L, W, 'x'))
+        rect(0, 2, 0, W - 1, 'сени'); rect(3, 6, 0, W - 1, 'кухня'); rect(7, 10, 0, W - 1, 'горница'); rect(11, L - 1, 0, W - 1, 'хлев')
+        door = (1, 0, 'north')
+    return vols, rooms, door, ver
+
+def hata(seed, kind='classic', ruin=0.0, look='white'):
+    """хата с отличающейся формой, комнатами и видом. Фасад (z=0) к улице."""
+    r = random.Random(seed); g = G(); LK = LOOKS[look]; H = 3
+    vols, rooms, door, ver = plan(kind, r)
+    inner = {}                                                               # обои по комнатам — у каждой хаты свои
+    for nm in set(rooms.values()):
+        base = ROOM_IN[nm]
+        inner[nm] = r.choice(['paper1', 'paper2', 'paper3']) if base.startswith('paper') else base
+    F = set(rooms)
+    def outer():
+        o = r.choice(LK['outer'])
+        k = r.random()
+        if ruin and o in ('white', 'yellow') and k < ruin * .6: return 'peel' if k < ruin * .4 else 'brick'
+        return o
+    def wall_name(nm, y):
+        i = inner[nm]
+        if i == 'boards': i = 'white'
+        if i == 'paint' and y > 1: i = 'white'
+        return f'wall_{outer()}_{i}'
+    def wkind(fr=None):
+        k = r.random(); fr = LK['frame'] if fr is None else fr
+        w = 'glass' if k > 0.25 + ruin * 0.6 else ('broken' if k > 0.08 + ruin * 0.3 else r.choice(['boarded', 'empty']))
+        return SH + 'window_' + w + fr
+    # пол, воздух
+    for (x, z) in F:
+        g.set(x, 0, z, SH + 'boards' if rooms[(x, z)] != 'хлев' else 'coarse_dirt')
+        for y in range(1, H + 1): g.air(x, y, z)
+    # наружные стены, окна, дверь
+    def exposed(x, z): return [f for f, (dx, dz) in OUT_DIR.items() if (x + dx, z + dz) not in F]
+    win = {}
+    for (x, z) in F:
+        ex = exposed(x, z)
+        if not ex: continue
+        if len(ex) == 2 and CCW[ex[0]] in ex: f, cor = ex[0], True
+        elif len(ex) == 2 and CCW[ex[1]] in ex: f, cor = ex[1], True
+        else: f, cor = ex[0], False
+        nm = rooms[(x, z)]
+        for y in range(1, H + 1):
+            if (x, z) == door[:2] and y in (1, 2): continue
+            name = SH + wall_name(nm, y)
+            if y == 2 and not cor and nm not in ('хлев', 'кладовка'):
+                if (x, z) in ver: name = wkind('_blue' if look in ('white', 'blue') else '')          # веранда — сплошное остекление
+                elif (x + z) % 3 == 0 and nm != 'сени': name = wkind()
+            g.set(x, y, z, name, facing=f, corner=str(cor).lower(), ceil=str(y == H and nm != 'хлев').lower())
+            if 'window' in name: win[(x, z)] = f
+    dx, dz, dout = door
+    g.set(dx, 1, dz, LK['door'], facing=OPP[dout], half='lower', hinge='left', open='false')
+    g.set(dx, 2, dz, LK['door'], facing=OPP[dout], half='upper', hinge='left', open='false')
+    if ruin > 0.6: g.set(dx, 1, dz, 'air'); g.set(dx, 2, dz, 'air')
+    # перегородки между комнатами, по проёму на каждую пару комнат
+    pairs = {}
+    for (x, z) in F:
+        for f, (ddx, ddz) in (('east', (1, 0)), ('south', (0, 1))):
+            n = (x + ddx, z + ddz)
+            if n in F and rooms[n] != rooms[(x, z)]: pairs.setdefault(frozenset((rooms[n], rooms[(x, z)])), []).append(((x, z), n, f))
+    for key, edges in pairs.items():
+        dw = edges[len(edges) // 2]
+        for (a_, b_, f) in edges:
+            cell, face = (a_, f) if not exposed(*a_) else (b_, OPP[f])
+            if exposed(*cell): continue
+            nm1, nm2 = rooms[a_], rooms[b_]
+            i = inner[nm1] if inner[nm1] != 'boards' else (inner[nm2] if inner[nm2] != 'boards' else 'boards')
+            for y in range(1, H + 1):
+                if (a_, b_, f) == dw and y in (1, 2): continue
+                part = SH + 'part_' + (i if not (i == 'paint' and y > 1) else 'white')
+                g.set(cell[0], y, cell[1], part, facing=face, corner='false', ceil=str(y == H).lower())
+        if r.random() < 0.4 and ruin < 0.5:                                  # иногда межкомнатная дверь
+            (a_, b_, f) = dw; cell, face = (a_, f) if not exposed(*a_) else (b_, OPP[f])
+            if not exposed(*cell):
+                g.set(cell[0], 1, cell[1], 'spruce_door', facing=OPP[face], half='lower', hinge='right', open='true')
+                g.set(cell[0], 2, cell[1], 'spruce_door', facing=OPP[face], half='upper', hinge='right', open='true')
+    # потолок
+    for (x, z) in F:
+        if rooms[(x, z)] != 'хлев' and g.get(x, H, z) in (None, 'minecraft:air'): g.set(x, H, z, SH + 'ceiling')
+    # крыши
+    tops = [gable_roof(g, x0, z0, L, W, ax, H, LK['roof']) for (x0, z0, L, W, ax) in vols]
+    for (x0, z0, L, W, ax) in vols:                                          # чердак: воздух
+        for x in range(x0, x0 + (L if ax == 'x' else W)):
+            for z in range(z0, z0 + (W if ax == 'x' else L)):
+                for y in range(H + 1, H + W // 2 + 1): g.air(x, y, z)
+    # печь на кухне: белёная, плита, труба сквозь крышу
+    kit = sorted(c for c in F if rooms[c] == 'кухня')
     if kit:
-        a, b = kit[0][0], kit[0][1]; px, pz = a, W - 3
-        for xx in (px, px + 1):
-            for zz in (pz, pz + 1):
-                g.set(xx, 1, zz, 'calcite'); g.set(xx, 2, zz, 'calcite')
-        g.set(px + 1, 1, pz, 'furnace', facing='north', lit='false'); g.set(px, 2, pz, 'smooth_stone_slab', type='bottom') if False else None
-        g.set(px + 1, 2, pz, 'stalkercubedr:teapot', facing='north') if False else None
-        cx, cz = px, pz + 1
-        for y in range(3, 3 + W // 2 + 3):
-            g.set(cx, y, cz, 'bricks')
-        g.set(cx, 3 + W // 2 + 3, cz, 'brick_slab', type='bottom')
-    # мебель
-    def put(x, z, name, face, y=1):
-        if 0 < x < L - 1 and 0 < z < W - 1 and g.get(x, y, z) in (None, 'minecraft:air'): g.set(x, y, z, name, facing=face); return True
-        return False
-    for a, b, t, n in rooms:
-        if n == 'сени':
-            put(a + 1, W - 2, 'tarkovdayz:barrel', 'north'); put(a + 1, W - 3, 'stalkercubedr:bucket', 'north'); put(a + 1, 1, 'sbm:polka', 'south') if False else None
-            for z in range(3, W - 3): put(a + 1, z, 'oak_log', 'north') if False else (g.set(a + 1, 1, z, 'oak_log', axis='z') if g.get(a + 1, 1, z) is None and r.random() < .6 else None)
-        elif n == 'кухня':
-            put(b - 1, 1, 'sbm:stol', 'south'); put(b - 2, 1, 'sbm:stul', 'east'); put(b - 1, 2, 'sbm:stul_2', 'north')
-            put(b - 1, W - 2, 'sbm:holodilnik', 'north'); put(a + 2, W - 2, 'sbm:shkaf', 'north')
-        else:
-            put(b - 1, W - 2, 'sbm:krovat', 'west'); put(b - 1, 1, 'sbm:shkaf', 'west'); put(a + 1, W - 2, 'sbm:divan', 'north')
-            put(a + 2, 1, 'doomsday_decoration:oldtv', 'south'); put((a + b) // 2, W // 2, 'sbm:stol', 'north'); put((a + b) // 2 + 1, W // 2, 'sbm:stul', 'west')
-            if g.get(b, 2, W // 2) and False: pass
-            g.set((a + b) // 2, 1, W // 2 - 1, 'sbm:kovernapolny_3', facing='north') if g.get((a + b) // 2, 1, W // 2 - 1) is None else None
-        for x in range(a, b + 1):                                                    # занавески на окнах изнутри
-            for z, f in ((1, 'south'), (W - 2, 'north')):
-                src = g.b.get((x, 2, 0 if z == 1 else W - 1), (None,))[0] or ''
-                if 'window_glass' in src or 'window_broken' in src:
-                    if g.get(x, 2, z) is None and r.random() < .7: g.set(x, 2, z, 'zcraft_decorations:curtain_' + str(r.choice((2, 3, 5))), facing=f)
-    # разруха: мусор, обвал потолка, дыры в крыше, сорванные окна
-    for x in range(1, L - 1):
-        for z in range(1, W - 1):
-            if g.get(x, 1, z) is None and r.random() < 0.15 + ruin * 0.5:
-                g.set(x, 1, z, SH + ('debris_plaster' if r.random() < .6 else 'debris_paper'))
+        cands = [(x, z) for (x, z) in kit if all((x + a, z + b) in F and rooms[(x + a, z + b)] == 'кухня' and not exposed(x + a, z + b) for a in (0, 1) for b in (0, 1))]
+        if cands:
+            px, pz = cands[len(cands) // 2]
+            for a_ in (0, 1):
+                for b_ in (0, 1):
+                    for y in (1, 2): g.set(px + a_, y, pz + b_, 'calcite')
+            g.set(px, 1, pz, 'furnace', facing='north', lit='false')
+            for y in range(H, max(tops) + 3): g.set(px + 1, y, pz + 1, 'bricks')
+            g.set(px + 1, max(tops) + 3, pz + 1, 'brick_slab', type='bottom')
+    # мебель по комнатам: у стен, лицом в комнату
+    def spots(nm):
+        out = []
+        for (x, z) in F:
+            if rooms[(x, z)] != nm or g.get(x, 1, z) not in (None, 'minecraft:air'): continue
+            for f, (ddx, ddz) in OUT_DIR.items():
+                n = (x + ddx, z + ddz)
+                if n not in F or rooms.get(n) != nm:
+                    if (x, z) == door[:2]: continue
+                    out.append((x, z, OPP[f])); break
+        r.shuffle(out); return out
+    FURN = {
+        'сени': ['tarkovdayz:barrel', 'stalkercubedr:bucket', 'zcraft_decorations:woodcarate_1', 'sbm:tumba'],
+        'веранда': ['sbm:stol', 'sbm:stul', 'sbm:stul_2', 'stalkercubedr:bucket', 'zcraft_decorations:woodcarate_1'],
+        'кухня': ['sbm:stol', 'sbm:stul', 'sbm:stul_2', 'sbm:holodilnik', r.choice(['sbm:plita', 'sbm:gazovayaplita']), 'sbm:rakovina', 'sbm:tumba'],
+        'горница': [r.choice(['sbm:divan', 'sbm:divangolub', 'sbm:divanzelen']), r.choice(['sbm:televizor', 'doomsday_decoration:oldtv']), 'sbm:servant',
+                    r.choice(['sbm:kreslo', 'sbm:kreslozelen']), 'sbm:stol', 'sbm:stul'],
+        'спальня': ['sbm:krovat', r.choice(['sbm:krovat', 'sbm:krovat1']), 'sbm:shkaf', 'sbm:tumba'],
+        'детская': ['sbm:krovat1', 'sbm:shkaf', 'stalkercubedr:guitarblock', 'sbm:stol', 'sbm:stul'],
+        'кладовка': ['zcraft_decorations:woodcarate_1', 'tarkovdayz:barrel', 'stalkercubedr:barrel_1'],
+        'хлев': ['hay_block', 'hay_block', 'tarkovdayz:barrel', 'composter'],
+    }
+    for nm in set(rooms.values()):
+        sp = spots(nm)
+        for it, (x, z, f) in zip(FURN[nm], sp):
+            if it in ('hay_block', 'composter'): g.set(x, 1, z, it, **({'axis': 'y'} if it == 'hay_block' else {}))
+            else: g.set(x, 1, z, it, facing=f)
+        cs = [c for c in F if rooms[c] == nm]
+        if nm in ('горница', 'спальня', 'детская') and cs:                    # ковёр посередине
+            cx = sorted(c[0] for c in cs)[len(cs) // 2]; cz = sorted(c[1] for c in cs)[len(cs) // 2]
+            if g.get(cx, 1, cz) in (None, 'minecraft:air'): g.set(cx, 1, cz, r.choice(['sbm:kovernapolny_3', 'sbm:kovernapolny_5']), facing='north')
+        if nm == 'хлев':
+            for (x, z) in cs:
+                if not exposed(x, z) and g.get(x, 1, z) in (None, 'minecraft:air') and r.random() < .3: g.set(x, 1, z, r.choice(['grass', 'dead_bush']))
+    for (x, z), f in win.items():                                            # занавески на окнах жилых комнат
+        if rooms[(x, z)] in ('горница', 'спальня', 'детская', 'кухня') and r.random() < .75:
+            ddx, ddz = OUT_DIR[f]; ix, iz = x - ddx * 0, z - ddz * 0
+            if g.get(ix, 2, iz) and 'window' in g.get(ix, 2, iz):
+                n = (x - ddx, z - ddz)
+                if n in F and g.get(n[0], 2, n[1]) in (None, 'minecraft:air'): g.set(n[0], 2, n[1], 'zcraft_decorations:curtain_' + str(r.choice((2, 3, 5))), facing=OPP[f])
+    # крыльцо: навес на столбах над наружной дверью
+    if kind in ('classic', 'four', 'small', 'long'):
+        x0 = dx - 1
+        for (px_, pz_) in ((x0, -2), (x0 + 2, -2)):
+            for y in (1, 2): g.set(px_, y, pz_, 'spruce_fence')
+        for x in range(x0, x0 + 3):
+            for z in (-2, -1): g.set(x, 0, z, 'spruce_planks')
+        gable_roof(g, x0, -3, 3, 2, 'z', 2, LK['roof'], gable=False)
+    # разруха: мусор, обвал потолка и крыши
+    for (x, z) in F:
+        if g.get(x, 1, z) in (None, 'minecraft:air') and r.random() < 0.12 + ruin * 0.5:
+            g.set(x, 1, z, SH + ('debris_plaster' if r.random() < .6 else 'debris_paper'))
     if ruin > 0.3:
-        cx, cz = r.randint(2, L - 3), r.randint(2, W - 3)
-        for x in range(L):
-            for z in range(-1, W + 1):
-                d = math.hypot(x - cx, z - cz)
-                if d < 1.2 + ruin * 2.5 and r.random() < 0.85:
-                    if g.get(x, 3, z) == SH + 'ceiling': g.b[(x, 3, z)] = ('minecraft:air', ())
-                    for y in range(3, 4 + W // 2):
-                        if (g.get(x, y, z) or '').startswith(SH + 'roof') and d < 0.8 + ruin * 2.2: g.b[(x, y, z)] = ('minecraft:air', ())
-                    if g.get(x, 1, z) is None or g.get(x, 1, z) == 'minecraft:air': g.set(x, 1, z, SH + 'debris_plaster')
+        cx, cz = r.choice(sorted(F))
+        for (x, z) in list(F):
+            d = math.hypot(x - cx, z - cz)
+            if d < 1.2 + ruin * 2.5 and r.random() < 0.85:
+                if g.get(x, H, z) == SH + 'ceiling': g.b[(x, H, z)] = ('minecraft:air', ())
+                for y in range(H, max(tops) + 2):
+                    nm_ = g.get(x, y, z) or ''
+                    if (nm_.startswith(SH + 'roof') or nm_.startswith(SH + 'ridge')) and d < 0.8 + ruin * 2.2: g.b[(x, y, z)] = ('minecraft:air', ())
+                if g.get(x, 1, z) in (None, 'minecraft:air'): g.set(x, 1, z, SH + 'debris_plaster')
+    return g
+
+# ------------------------------------------------------------------ МНОГОЭТАЖКИ из панелей SBM
+PANELS = {   # (низ/середина этажа: левый, средний, правый), (верхний ряд этажа со швом: левый, средний, правый)
+    'blue':  (('sbm:sinyayapanelvertikall', 'sbm:sinyayapanel', 'sbm:sinyayapanelvertikalr'),
+              ('sbm:sinyayapanelkrestl', 'sbm:sinyayapanelgorizontal_2', 'sbm:sinyayapanelkrestr')),
+    'green': (('sbm:zelenayapanelvertikallevo', 'sbm:zelenayapanel', 'sbm:zelenayapanelvertikalpravo'),
+              ('sbm:zelenayapanelkrestlevo', 'sbm:zelenayapanelgorizontal', 'sbm:zelenayapanelkrestpravo')),
+}
+def panelka(seed, color='blue', floors=5, L=24, D=12, entrances=(7, 16), win='sbm:oknotemnoe', balconies=True, ruin=0.2):
+    """панельный дом: фасад из панелей 3×3 со швами, окна 1×2 в каждой панели, балконы, подъезды с лестницами,
+    плоская крыша с парапетом и будкой выхода. Фасад (z=0) к улице, пол первого этажа на уровне земли (y=0)."""
+    r = random.Random(seed); g = G(); FH = 3; top = floors * FH; low, hi = PANELS[color]
+    def facade(x, z, y, u, out):
+        """клетка фасада: u — позиция вдоль стены (для шва), y — высота"""
+        row = (y - 1) % FH; col = u % 3; blk = (hi if row == FH - 1 else low)[col]
+        if y == 1: blk = 'sbm:beton'                                            # цоколь
+        g.set(x, y, z, blk)
+    walls = []                                                                  # (x, z, u, наружу)
+    for x in range(L): walls += [(x, 0, x, 'north'), (x, D - 1, L - 1 - x, 'south')]
+    for z in range(1, D - 1): walls += [(0, z, D - 1 - z, 'west'), (L - 1, z, z, 'east')]
+    holes = set()
+    for (x, z, u, out) in walls:
+        for y in range(1, top + 1): facade(x, z, y, u, out)
+    # перекрытия, воздух внутри
+    for x in range(1, L - 1):
+        for z in range(1, D - 1):
+            for f in range(floors + 1): g.set(x, f * FH, z, 'sbm:beton' if f < floors else 'smooth_stone')
+            for f in range(floors):
+                for y in (f * FH + 1, f * FH + 2): g.air(x, y, z)
+    for x in range(L):
+        for z in range(D): g.set(x, 0, z, 'sbm:beton')
+    # окна: середина каждой панели, начиная со 2-го ряда этажа; над окном — продолжение модели
+    def put_win(x, z, y, out):
+        if g.get(x, y, z) is None: return
+        k = r.random()
+        if k < ruin * .25: g.set(x, y, z, 'air'); g.set(x, y + 1, z, 'air'); return          # выбитое окно
+        g.set(x, y, z, win, facing=out); g.set(x, y + 1, z, 'air')
+    ent = set(entrances)
+    for (x, z, u, out) in walls:
+        if u % 3 != 1 or x in (0, L - 1) and z in (0, D - 1): continue
+        for f in range(floors):
+            y = f * FH + 2
+            if out == 'north' and x in ent:                                     # окно лестничной клетки — между этажами
+                if f < floors - 1: put_win(x, z, y + 1, out)
+                continue
+            if out in ('west', 'east') and r.random() < .5: continue            # в торцах окон меньше
+            put_win(x, z, y, out)
+    # балконы на заднем фасаде: плита, ограждение, иногда застеклены
+    if balconies:
+        for px in range(1, L // 3 - 1):
+            if r.random() < .25: continue
+            cx = px * 3 + 1
+            for f in range(1, floors):
+                y = f * FH
+                for x in (cx - 1, cx, cx + 1):
+                    g.set(x, y, D, 'smooth_stone_slab', type='top')
+                    g.set(x, y + 1, D, 'sbm:balkon_1m', facing='north')
+                for side in (cx - 1, cx + 1):                                   # боковые стойки
+                    g.set(side, y + 1, D, 'sbm:balkon_1m', facing='north')
+                g.set(cx, y + 1, D - 1, 'air'); g.set(cx, y + 2, D - 1, 'air')    # балконная дверь — проём
+                if r.random() < .3:
+                    for x in (cx - 1, cx, cx + 1): g.set(x, y + 2, D, 'glass_pane', east='true', west='true')
+    # подъезды: дверь, козырёк, лестница зигзагом
+    for ex in entrances:
+        g.set(ex, 1, 0, 'iron_door', facing='south', half='lower', hinge='left', open='false')
+        g.set(ex, 2, 0, 'iron_door', facing='south', half='upper', hinge='left', open='false')
+        if ruin > .5: g.set(ex, 1, 0, 'air'); g.set(ex, 2, 0, 'air')
+        for x in (ex - 1, ex, ex + 1): g.set(x, 3, -1, 'smooth_stone_slab', type='bottom'); g.set(x, 0, -1, 'sbm:beton')
+        g.set(ex - 1, 0, -2, 'stone_brick_stairs', facing='south'); g.set(ex, 0, -2, 'stone_brick_stairs', facing='south'); g.set(ex + 1, 0, -2, 'stone_brick_stairs', facing='south')
+        sx = ex - 1
+        for x in range(sx, sx + 3):                                             # стены лестничной клетки
+            for f in range(floors):
+                for y in (f * FH + 1, f * FH + 2): g.air(x, y, 1); g.air(x, y, 2); g.air(x, y, 3)
+        for z in range(1, 5):
+            for f in range(floors):
+                for y in (f * FH + 1, f * FH + 2):
+                    for x in (sx - 1, sx + 3):
+                        if not (z == 4 and y == f * FH + 1 or z == 4 and y == f * FH + 2): g.set(x, y, z, 'white_concrete')
+        for f in range(floors):
+            base = f * FH; lane = sx if f % 2 == 0 else sx + 2
+            steps = [(1, 'south'), (2, 'south'), (3, 'south')] if f % 2 == 0 else [(3, 'north'), (2, 'north'), (1, 'north')]
+            for i, (z, fc) in enumerate(steps):
+                g.set(lane, base + 1 + i, z, 'stone_brick_stairs', facing=fc)
+                g.set(lane, base + 2 + i, z, 'air') if base + 2 + i < (f + 1) * FH else None
+            for (z, _) in steps[1:]: g.set(lane, base + FH, z, 'air')           # проём в перекрытии над лестницей
+            g.set(lane, base + FH, steps[-1][0], 'stone_brick_stairs', facing=steps[-1][1])
+    # квартиры: перегородки из белого бетона с проёмами, батареи, немного мебели и мусора
+    for f in range(floors):
+        base = f * FH
+        for px in range(1, L // 3):
+            x = px * 3
+            if any(abs(x - e) <= 2 for e in entrances): continue
+            for z in range(1, D - 1):
+                if z in (D // 2, D // 2 + 1): continue
+                for y in (base + 1, base + 2): g.set(x, y, z, 'white_concrete')
+        for x in range(1, L - 1):
+            if any(abs(x - e) <= 2 for e in entrances): continue
+            for z in (D // 2 - 1,):
+                if x % 3 in (1,): continue
+                for y in (base + 1, base + 2): g.set(x, y, z, 'white_concrete')
+        for x in range(2, L - 2):
+            for z in range(2, D - 2):
+                if g.get(x, base + 1, z) not in (None, 'minecraft:air') or any(abs(x - e) <= 2 for e in entrances) and z <= 4: continue
+                k = r.random()
+                if k < .04: g.set(x, base + 1, z, r.choice(['sbm:krovat', 'sbm:shkaf', 'sbm:stol', 'sbm:divan', 'sbm:holodilnik', 'sbm:tumba']), facing=r.choice(list(OUT_DIR)))
+                elif k < .04 + .12 + ruin * .3: g.set(x, base + 1, z, SH + r.choice(['debris_plaster', 'debris_paper']))
+        for (x, z, u, out) in walls:                                            # батареи под окнами
+            if u % 3 == 1 and not (out == 'north' and x in ent) and 0 < x < L - 1 and 0 < z < D - 1 or False: pass
+    # крыша: парапет, будки выхода над лестницами, антенны, вентшахты
+    for (x, z, u, out) in walls: g.set(x, top + 1, z, 'sbm:beton')
+    for ex in entrances:
+        for x in range(ex - 2, ex + 3):
+            for z in range(1, 6):
+                for y in (top + 1, top + 2, top + 3):
+                    if x in (ex - 2, ex + 2) or z in (1, 5): g.set(x, y, z, 'sbm:beton')
+                g.set(x, top + 4, z, 'smooth_stone_slab', type='bottom')
+        g.set(ex, top + 1, 5, 'iron_door', facing='north', half='lower', hinge='left', open='false')
+        g.set(ex, top + 2, 5, 'iron_door', facing='north', half='upper', hinge='left', open='false')
+    for i in range(3):
+        ax = r.randint(2, L - 3); az = r.randint(7, D - 2)
+        for y in range(top + 1, top + 5): g.set(ax, y, az, 'iron_bars')
+        g.set(ax - 1, top + 4, az, 'iron_bars'); g.set(ax + 1, top + 4, az, 'iron_bars')
+    # разруха: обвал угла, плющ, выбитые панели
+    if ruin > .4:
+        cx = r.choice((1, L - 2)); cz = r.choice((1, D - 2)); R = 2 + ruin * 4
         for (x, y, z) in list(g.b):
-            if (g.get(x, y, z) or '').startswith(SH + 'ridge') and (x, 3 + W // 2, z) not in g.b: pass
+            if math.hypot(x - cx, z - cz) + max(0, top - y) * .35 < R and r.random() < .9: g.b[(x, y, z)] = ('minecraft:air', ())
+        for _ in range(int(40 * ruin)):
+            x = r.randint(cx - 4, cx + 4); z = r.randint(cz - 4, cz + 4)
+            if 0 <= x < L and 0 <= z < D: g.set(x, 1, z, r.choice(['sbm:beton', 'gravel', 'cobblestone', SH + 'debris_plaster']))
+    for (x, z, u, out) in walls:
+        if r.random() < .08 + ruin * .2:
+            ddx, ddz = OUT_DIR[out]
+            for y in range(1, r.randint(4, 3 + top // 2)):
+                if g.get(x + ddx, y, z + ddz) in (None, 'minecraft:air'): g.set(x + ddx, y, z + ddz, 'vine', **{OPP[out]: 'true'})
     return g
 
 # ------------------------------------------------------------------ ХОЗПОСТРОЙКИ
@@ -429,7 +667,7 @@ def yard(g, r, x0, z0, pw, pd, north_street, house_seed, style, ruin, GY):
     # тропинка от калитки к крыльцу
     # дом фасадом (крыльцом) к улице: стена фасада в 4 клетках от забора
     w, d = (9, 11) if r.random() < 0.5 else (7, 9)
-    if HATA and r.random() < 0.7: h = hata(house_seed, r.choice((11, 13, 15)), r.choice((8, 8, 10)), r.choice(('slate', 'slate', 'tin')), ruin, r.choice(('white', 'white', 'brick')))
+    if HATA and r.random() < 0.75: h = hata(house_seed, r.choice(('classic', 'veranda', 'lshape', 'four', 'small', 'long')), ruin, r.choice(list(LOOKS)))
     else: h = izba(house_seed, w, d, style, ruin)
     W_, D_ = (lambda bb: (bb[2] - bb[0] + 1, bb[3] - bb[1] + 1))(h.bbox())
     if north_street:
@@ -495,7 +733,7 @@ if __name__ == '__main__':
         miny = min(k[1] for k in g.b)
         size = g.save(os.path.join(sd, name + '.nbt'))
         yoff = -(yoff - miny) - 1                                  # yoff тут — y верхнего слоя земли в сетке
-        cat['stalvillage:' + name] = {'name': title, 'cat': 'Деревня Зоны', 'yoff': yoff, **({'desc': desc} if desc else {})}
+        cat['stalvillage:' + name] = {'name': title, 'cat': 'Зона: многоэтажки' if name.startswith('panel') else 'Деревня Зоны', 'yoff': yoff, **({'desc': desc} if desc else {})}
         print(name, size)
     n = 0
     for st, title in (('log', 'Изба бревенчатая'), ('dark', 'Изба тёмная'), ('hata', 'Хата белёная')):
@@ -503,13 +741,22 @@ if __name__ == '__main__':
             n += 1
             add(f'izba_{st}_{int(ruin * 10)}', izba(1000 + n, 9, 11, st, ruin), title + rt, 0)
     add('izba_small', izba(77, 7, 9, 'log', 0.2), 'Изба малая', 0)
-    for nm, (LL, WW, rf, ru, ou, title) in ({} if not HATA else {'hata_1': (13, 8, 'slate', 0.0, 'white', 'Хата под шифером'),
-                                         'hata_2': (13, 8, 'slate', 0.5, 'white', 'Хата под шифером (полуразрушенная)'),
-                                         'hata_3': (15, 10, 'slate', 0.85, 'brick', 'Большая хата (развалины)'),
-                                         'hata_4': (11, 8, 'tin', 0.3, 'white', 'Хата под жестью'),
-                                         'hata_5': (15, 10, 'tin', 0.0, 'brick', 'Большая хата под жестью'),
-                                         'hata_6': (9, 8, 'slate', 0.6, 'white', 'Малая хата (заброшенная)')}).items():
-        add(nm, hata(sum(map(ord, nm)) * 7, LL, WW, rf, ru, ou), title, 0)
+    HATAS = {'hata_classic': ('classic', 0.0, 'white', 'Хата: сени, кухня, горница'),
+             'hata_classic_r': ('classic', 0.6, 'yellow', 'Хата жёлтая (полуразрушенная)'),
+             'hata_veranda': ('veranda', 0.1, 'blue', 'Дом с застеклённой верандой'),
+             'hata_veranda_r': ('veranda', 0.7, 'white', 'Дом с верандой (развалины)'),
+             'hata_lshape': ('lshape', 0.0, 'green', 'Г-образный дом с пристройкой'),
+             'hata_lshape_r': ('lshape', 0.5, 'silicate', 'Г-образный дом из белого кирпича (заброшен)'),
+             'hata_four': ('four', 0.2, 'redbrick', 'Кирпичный пятистенок, 4 комнаты'),
+             'hata_four_r': ('four', 0.85, 'redbrick', 'Кирпичный пятистенок (развалины)'),
+             'hata_small': ('small', 0.3, 'green', 'Маленькая хатка'),
+             'hata_long': ('long', 0.2, 'white', 'Длинный дом с хлевом')}
+    for nm, (kind, ru, look, title) in (HATAS.items() if HATA else []):
+        add(nm, hata(sum(map(ord, nm)) * 7, kind, ru, look), title, 0)
+    if HATA:
+        add('panel_blue', panelka(31, 'blue', 5, ruin=.25), 'Хрущёвка из синих панелей, 5 этажей', 0)
+        add('panel_green', panelka(32, 'green', 4, 21, 12, (6, 14), 'sbm:okno_2', True, .15), 'Панельный дом из зелёных панелей, 4 этажа', 0)
+        add('panel_green_r', panelka(33, 'green', 5, 24, 12, (7, 16), 'sbm:oknotemnoe', True, .8), 'Зелёная панелька (полуразрушена)', 0)
     add('shed', shed(5), 'Сарай', 0)
     add('outhouse', outhouse(), 'Туалет во дворе', 0)
     add('well', well(), 'Колодец', 0)
