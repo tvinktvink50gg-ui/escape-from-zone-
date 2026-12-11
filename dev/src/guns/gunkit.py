@@ -81,8 +81,8 @@ def region(name, x0, y0, x1, y1, kind, seed):
         img = cuts(img, r, w * h // 12000, base)
         img = rust(img, r, seed + 11, .16 if kind != 'tube' else .22)
         img = dirt(img, seed + 13, .2, (58, 56, 52))
-    elif kind == 'poly':                                   # чёрный полимер с мелкой фактурой, потёртости белесые
-        base = (34, 35, 33); f = fbm(seed, (h, w)); img = np.array(base, np.float32) * (.85 + .3 * f[..., None])
+    elif kind in ('poly', 'magpoly'):                      # полимер с мелкой фактурой, потёртости белесые
+        base = (34, 35, 33) if kind == 'poly' else (46, 36, 32); f = fbm(seed, (h, w)); img = np.array(base, np.float32) * (.85 + .3 * f[..., None])
         img *= (.88 + .24 * noise(.6, seed + 1, (h, w)))[..., None]
         sc = np.clip((fbm(seed + 2, (h, w), (1, 2, 6, 15)) - .64) / .08, 0, 1)[..., None]
         img = img * (1 - sc * .5) + np.array([78, 80, 80], np.float32) * sc * .5
@@ -124,9 +124,10 @@ region('tube',    0, 640, 256, 768, 'tube', 7)
 region('brass', 256, 640, 384, 704, 'case', 8)
 region('tip',   384, 640, 448, 704, 'tip', 9)
 region('rubber', 448, 640, 576, 704, 'rubber', 10)
+region('magpoly', 0, 800, 512, 1024, 'magpoly', 11)
 # наклейки на крупные грани: заклёпки ствольной коробки, штамповка крышки
 def decal(name, x0, y0, x1, y1, src, seed, draw):
-    sx0, sy0, sx1, sy1 = REG[src]; ATL[y0:y1, x0:x1] = ATL[sy0 + 7:sy0 + 7 + (y1 - y0), sx0 + 13:sx0 + 13 + (x1 - x0)]
+    sx0, sy0, sx1, sy1 = REG[src]; ATL[y0:y1, x0:x1] = ATL[sy0:sy0 + (y1 - y0), sx0 + 13:sx0 + 13 + (x1 - x0)]
     img = ATL[y0:y1, x0:x1, :3].copy(); draw(img); ATL[y0:y1, x0:x1, :3] = np.clip(img, 0, 255); REG[name] = (x0, y0, x1, y1)
 def rivet(img, x, y, rr=4):
     cv2.circle(img, (x + 1, y + 1), rr, (22, 22, 22), -1, cv2.LINE_AA); cv2.circle(img, (x, y), rr, (92, 94, 95), -1, cv2.LINE_AA)
@@ -145,11 +146,20 @@ decal('lower_side', 576, 640, 832, 672, 'steel', 1, d_lower)
 decal('cover_side', 576, 672, 832, 720, 'steel', 2, d_cover)
 decal('lower_side2', 576, 720, 832, 752, 'steel', 3, d_lower)
 decal('cover_side2', 576, 752, 832, 800, 'steel', 4, d_cover)
+def d_mag(img):                                            # боковина магазина 6Л24: выштамповка-«змейка»
+    h, w = img.shape[:2]; n = 7; xs = np.linspace(w * .14, w * .86, n); y0, y1 = int(h * .12), int(h * .86)
+    pts = []
+    for i, x in enumerate(xs):
+        a, b = (y0, y1) if i % 2 == 0 else (y1, y0); pts += [(int(x), a), (int(x), b)]
+    for off, col, th in ((2, (70, 60, 56), 5), (0, (16, 13, 12), 5)):
+        cv2.polylines(img, [np.int32([(x + off, y + off) for x, y in pts])], False, col, th, cv2.LINE_AA)
+    cv2.rectangle(img, (0, 0), (w - 1, 6), (24, 20, 18), -1)
+decal('mag_side', 832, 640, 960, 864, 'magpoly', 5, d_mag)
 
 PX = 20.0  # текселей на единицу модели
 def uvface(mat, a, b, k):
     x0, y0, x1, y1 = REG[mat]
-    if mat.endswith('_side') or mat.endswith('_side2'): return {'uv': [float(x0), float(y0)], 'uv_size': [float(x1 - x0), float(y1 - y0)]}
+    if mat.endswith('_side') or mat.endswith('_side2') or mat == 'mag_side': return {'uv': [float(x0), float(y0)], 'uv_size': [float(x1 - x0), float(y1 - y0)]}
     w, h = min(x1 - x0 - 1, max(1, a * PX)), min(y1 - y0 - 1, max(1, b * PX))
     r = np.random.default_rng(k)
     return {'uv': [float(x0 + r.integers(0, max(1, int(x1 - x0 - w)))), float(y0 + r.integers(0, max(1, int(y1 - y0 - h))))], 'uv_size': [round(w, 2), round(h, 2)]}
@@ -172,6 +182,7 @@ class Gun:
         if rot: c['rotation'] = list(rot); c['pivot'] = list(piv)
         s.bones[bone]['cubes'].append(c)
     def rbox(s, bone, a, b, mat, rot, piv):
+        """(устар.)"""
         s.box(bone, a, b, mat, rot, piv)
     def cyl(s, bone, axis, c, r, l0, l1, mat, n=16):
         """цилиндр: n=8 или 16 граней; r — до грани; axis 'z' / 'x'; c — центр в двух других осях"""
@@ -196,13 +207,17 @@ class Gun:
             for (hu, hv) in ((cr, t), (t, cr)):
                 if axis == 'z': B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 0, 45], [pu, pv, (l0 + l1) / 2])
                 else: B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 45, 0], [pu, (l0 + l1) / 2, pv])
+    def tilt(s, parent, name, pivot, rx=0.0, ry=0.0):
+        """дочерняя кость с наклоном (градусы, как в TACZ: rx>0 поднимает то, что сзади пивота): для наклонных трубок, затыльников"""
+        b = s.bone(name, parent, pivot); b['rotation'] = [rx, ry, 0]; return name
     def geo(s):
         return {'format_version': '1.12.0', 'minecraft:geometry': [{
             'description': {'identifier': 'geometry.unknown', 'texture_width': TW, 'texture_height': TW,
                             'visible_bounds_width': 4, 'visible_bounds_height': 3, 'visible_bounds_offset': [0, 0.5, 0]},
             'bones': [{k: v for k, v in s.bones[n].items() if k != 'cubes' or v} for n in s.order]}]}
 
-def skeleton(G, body):
+def skeleton(G, body, sight_y=10.82):
+    """sight_y — высота линии прицеливания (верх мушки и прорези целика)"""
     """иерархия костей как у автоматов TACZ (имена нужны анимациям)"""
     G.bone('root', None, (0, 7.3, 2.3)); G.bone('ak74_default', 'root', (0, 7.3, 2.3))
     G.bone('mag_and_lefthand', 'ak74_default', (0, 3.4, -3.5)); G.bone('mag_and_bullet', 'mag_and_lefthand', (0, 3.4, -3.5))
@@ -223,7 +238,7 @@ def skeleton(G, body):
     G.bone('additional_magazine', body, (0, 3.4, -3.5)); G.bone('constraint', body, (0, 7.75, -3))
     G.bone('righthand', 'gun_and_righthand', (6, 19, 0)); G.bone('righthand_pos', 'righthand', (0, 8, 0))
     G.bone('camera', None, (3.3, 12.6, 11.5)); G.bone('views', None, (0, 0, 0))
-    for n, pv in (('idle_view', (3.3, 12, 11.5)), ('iron_view', (0, 10.82, 9.5)), ('refit_view', (25.5, 9, -7)), ('refit_muzzle_view', (12, 9, -33)),
+    for n, pv in (('idle_view', (3.3, 12, 11.5)), ('iron_view', (0, sight_y, 9.5)), ('refit_view', (25.5, 9, -7)), ('refit_muzzle_view', (12, 9, -33)),
                   ('refit_stock_view', (12, 7, 10)), ('refit_scope_view', (10, 12, 9)), ('refit_extended_mag_view', (8.5, 1.3, 0.8)),
                   ('refit_grip_view', (11, 6, -11)), ('refit_laser_view', (-7, 6.5, -21))):
         G.bone(n, 'views', pv)
@@ -290,6 +305,16 @@ def suppressor(G, hg_mat, hg_len, vss_hg=False):
             for sx in (-1, 1): G.box('handguard_default', (sx * 1.36 - 0.02, 8.05, z0 - 0.7), (sx * 1.36 + 0.02, 8.95, z0), 'rubber')
             G.box('handguard_default', (-0.25, 9.84, z0 - 0.7), (0.25, 9.88, z0), 'rubber')
 
+def mag_poly(G, rounds):
+    """полимерный магазин 9×39 как у «Вала» на фото: прямой, широкий, боковины с выштамповкой-«змейкой», крышка с бортиком"""
+    B = 'mag_standard'; rp = G.rprism; H = 4.6 if rounds >= 20 else 2.6; y1 = 6.45; y0 = y1 - H
+    rp(B, 'y', -0.58, 0.58, -4.85, -1.9, y0, y1, 'magpoly', 0.25)                  # корпус
+    G.box(B, (-0.592, y0 + 0.15, -4.6), (0.592, y1 - 0.25, -2.15), 'magpoly', faces={'east': 'mag_side', 'west': 'mag_side'})
+    rp(B, 'y', -0.46, 0.46, -5.0, -4.75, y0 + 0.1, y1 - 0.1, 'magpoly', 0.12)       # передняя кромка
+    rp(B, 'y', -0.65, 0.65, -5.15, -1.75, y0 - 0.3, y0 + 0.02, 'magpoly', 0.22)     # крышка
+    rp(B, 'y', -0.5, 0.5, -2.2, -1.85, 6.0, 7.0, 'magst', 0.12)                     # зацеп
+    rp(B, 'z', -0.5, 0.5, 6.4, 6.75, -4.6, -2.0, 'magst', 0.15)                     # губки
+
 def mag(G, rounds):
     """стальной магазин 9×39: 20 патр. (немного изогнут) или 10 патр.; рёбра на боковинах, задняя стенка с зацепом,
     губки с патроном, крышка с выступом спереди"""
@@ -317,8 +342,9 @@ class Spec:
     kind: str = 'rifle'; iron_zoom: float = 1.33; aim_time: float = 0.22; weight: float = 2.6
     en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
 
-def _R(rot):
+def _R(rot, tacz=False):
     rx, ry, rz = [math.radians(v) for v in rot]
+    if tacz: rx, rz = -rx, -rz
     X = np.array([[1, 0, 0], [0, math.cos(rx), -math.sin(rx)], [0, math.sin(rx), math.cos(rx)]])
     Y = np.array([[math.cos(ry), 0, math.sin(ry)], [0, 1, 0], [-math.sin(ry), 0, math.cos(ry)]])
     Z = np.array([[math.cos(rz), -math.sin(rz), 0], [math.sin(rz), math.cos(rz), 0], [0, 0, 1]])
@@ -336,7 +362,13 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
             o = np.array(c['origin'], float); sz = np.array(c['size'], float)
             P = np.array([[o[0] + sz[0] * i, o[1] + sz[1] * j, o[2] + sz[2] * k] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
             Rm = np.eye(3)
-            if 'rotation' in c: pv = np.array(c['pivot'], float); Rm = _R(c['rotation']); P = (P - pv) @ Rm.T + pv
+            if 'rotation' in c: pv = np.array(c['pivot'], float); Rm = _R(c['rotation'], True); P = (P - pv) @ Rm.T + pv
+            bn = n
+            while bn:
+                bb = G.bones[bn]
+                if bb.get('rotation') and any(bb['rotation']):
+                    Rb = _R(bb['rotation'], True); pv = np.array(bb['pivot'], float); P = (P - pv) @ Rb.T + pv; Rm = Rb @ Rm
+                bn = bb.get('parent')
             P = (P - np.array([0, cy, cz])) @ V.T
             for f, (ix, nrm) in FACES.items():
                 nv = V @ (Rm @ np.array(nrm, float))
