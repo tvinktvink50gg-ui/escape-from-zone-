@@ -2035,12 +2035,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/92ca47f122541da145658cece3e233ece9394b75"
     },
     {
-     "path": "mods/stalmil-1.0.0.jar",
-     "sha1": "05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39",
-     "size": 136063169,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/05f3d1c85f9ea7b5d0b6c4980cd4d6b0a41e5f39.1"
-    },
-    {
      "path": "mods/stalarts-1.20.1-1.3.0.jar",
      "sha1": "3e34674adf7e506d8c04c97aa952ae7767acc426",
      "size": 99926882,
@@ -2069,6 +2063,12 @@
      "sha1": "f423877cf5c8b497e9ad904e306528bf971f1ff4",
      "size": 40940981,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/f423877cf5c8b497e9ad904e306528bf971f1ff4"
+    },
+    {
+     "path": "mods/stalmil-1.0.0.jar",
+     "sha1": "0060fe8236daf35b8a8100029967e221b4d10785",
+     "size": 136063735,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0060fe8236daf35b8a8100029967e221b4d10785.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0060fe8236daf35b8a8100029967e221b4d10785.1"
     }
    ]
   }

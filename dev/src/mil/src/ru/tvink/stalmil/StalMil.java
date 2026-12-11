@@ -30,8 +30,10 @@ public class StalMil {
         ALL.add(r); return r;
     }
 
-    static {   // список костюмов: assets/stalmil/suits.txt — «id класс» в строке
-        try (var in = StalMil.class.getResourceAsStream("/assets/stalmil/suits.txt");
+    static {   // список костюмов: stalmil/suits.txt (копия assets/stalmil/suits.txt вне assets: сервер получает большие jar без assets/)
+        var in0 = StalMil.class.getResourceAsStream("/stalmil/suits.txt");
+        if (in0 == null) in0 = StalMil.class.getResourceAsStream("/assets/stalmil/suits.txt");
+        try (var in = in0;
              var r = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) {
                 String[] a = line.trim().split("\\s+");
