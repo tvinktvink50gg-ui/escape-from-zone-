@@ -59,12 +59,13 @@ public class StalUnder {
     static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, "stalunder");
     static final DeferredRegister<BlockEntityType<?>> BES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "stalunder");
     // ---- звуки подземки: id, название, петля, пресет {мин. пауза, макс. пауза (с), радиус, громкость}
-    public static final String[] SND = {"drip", "plop", "flow", "rats", "scurry", "creak", "knock", "steam", "hum", "wind", "rumble", "pebbles", "steps", "spark", "howl"};
+    public static final String[] SND = {"drip", "plop", "flow", "rats", "scurry", "creak", "knock", "steam", "hum", "wind", "rumble", "pebbles", "steps", "spark", "howl", "crow", "dog", "shots"};
     public static final String[] SND_RU = {"Капли", "Капли в лужу", "Журчание воды", "Писк крыс", "Крысы бегают", "Скрип металла", "Стук в трубах",
-            "Шипение пара", "Гул трансформатора", "Сквозняк", "Далёкий обвал", "Осыпаются камешки", "Шаги вдали", "Искрит проводка", "Вой вдали"};
-    public static final boolean[] LOOP = {false, false, true, false, false, false, false, false, true, true, false, false, false, false, false};
+            "Шипение пара", "Гул трансформатора", "Сквозняк", "Далёкий обвал", "Осыпаются камешки", "Шаги вдали", "Искрит проводка", "Вой вдали",
+            "Вороны", "Собаки вдали", "Выстрелы вдали"};
+    public static final boolean[] LOOP = {false, false, true, false, false, false, false, false, true, true, false, false, false, false, false, false, false, false};
     public static final float[][] PRESET = {{1, 5, 12, .7f}, {2, 8, 12, .7f}, {0, 0, 10, .6f}, {8, 30, 16, .7f}, {10, 40, 14, .6f}, {10, 40, 24, .6f},
-            {15, 60, 32, .7f}, {10, 40, 14, .6f}, {0, 0, 8, .5f}, {0, 0, 16, .5f}, {40, 180, 48, .8f}, {15, 60, 14, .6f}, {60, 240, 32, .5f}, {5, 25, 10, .6f}, {90, 300, 64, .6f}};
+            {15, 60, 32, .7f}, {10, 40, 14, .6f}, {0, 0, 8, .5f}, {0, 0, 16, .5f}, {40, 180, 48, .8f}, {15, 60, 14, .6f}, {60, 240, 32, .5f}, {5, 25, 10, .6f}, {90, 300, 64, .6f}, {15, 60, 32, .6f}, {40, 150, 64, .5f}, {60, 240, 96, .6f}};
     public static final List<RegistryObject<SoundEvent>> SEV = new ArrayList<>();
     static { for (String id : SND) SEV.add(SOUNDS.register("amb." + id, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation("stalunder", "amb." + id)))); }
     public static RegistryObject<Block> EMITTER;
@@ -94,6 +95,11 @@ public class StalUnder {
         reg("pipe", () -> new Pipe(metal().noOcclusion(), 4));
         reg("cable", () -> new Wall(metal().noOcclusion(), 0));
         reg("lamp", () -> new Wall(metal().noOcclusion().lightLevel(s -> 13), 1));
+        reg("lamp_flicker", () -> new Lamp(metal().noOcclusion().randomTicks().lightLevel(s -> s.getValue(Lamp.LEVEL)), 0));
+        reg("lamp_faulty", () -> new Lamp(metal().noOcclusion().randomTicks().lightLevel(s -> s.getValue(Lamp.LEVEL)), 1));
+        reg("lamp_alarm", () -> new Lamp(metal().noOcclusion().randomTicks().lightLevel(s -> s.getValue(Lamp.LEVEL)), 2));
+        reg("lamp_red", () -> new Wall(metal().noOcclusion().lightLevel(s -> 8), 1));
+        reg("lamp_broken", () -> new Wall(metal().noOcclusion(), 1));
         EMITTER = reg("sound", () -> new Emitter(BlockBehaviour.Properties.of().strength(0.5F).noOcclusion().noCollission().sound(SoundType.WOOL)));
         reg("germodoor", () -> new Germo(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.METAL).noOcclusion()));
     }
@@ -115,6 +121,43 @@ public class StalUnder {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(bus); ITEMS.register(bus); TABS.register(bus); SOUNDS.register(bus); BES.register(bus);
         NET.registerMessage(0, SetMsg.class, SetMsg::enc, SetMsg::new, SetMsg::handle);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> ru.tvink.stalunder.client.UnderClient::initClient);
+    }
+
+    /** лампа со сбоями: 0 — мигает (в основном горит), 1 — неисправна (в основном тёмная, вспышки), 2 — аварийная (мерно пульсирует) */
+    public static class Lamp extends Wall {
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty LEVEL =
+                net.minecraft.world.level.block.state.properties.IntegerProperty.create("level", 0, 15);
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty PHASE =
+                net.minecraft.world.level.block.state.properties.IntegerProperty.create("phase", 0, 7);
+        final int mode;
+        public Lamp(Properties p, int mode) {
+            super(p, 1); this.mode = mode;
+            registerDefaultState(defaultBlockState().setValue(LEVEL, mode == 1 ? 0 : mode == 2 ? 10 : 13).setValue(PHASE, 0));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LEVEL, PHASE); }
+        @Override public void onPlace(BlockState s, Level l, BlockPos p, BlockState old, boolean moved) {
+            if (!l.isClientSide && !old.is(this)) l.scheduleTick(p, this, 10);
+        }
+        @Override public void randomTick(BlockState s, net.minecraft.server.level.ServerLevel l, BlockPos p, net.minecraft.util.RandomSource r) {
+            if (!l.getBlockTicks().hasScheduledTick(p, this)) l.scheduleTick(p, this, 5);      // запуск для ламп из генератора
+        }
+        @Override public void tick(BlockState s, net.minecraft.server.level.ServerLevel l, BlockPos p, net.minecraft.util.RandomSource r) {
+            int lv = s.getValue(LEVEL), ph = s.getValue(PHASE), next;
+            int on = mode == 1 ? 0 : 13;                                       // «обычное» состояние
+            if (mode == 2) { lv = lv >= 8 ? 2 : 10; next = 12; }           // аварийная: мерная пульсация
+            else if (ph > 0) {                                              // идёт серия сбоев
+                if (mode == 0) lv = lv >= 10 ? r.nextInt(6) : 8 + r.nextInt(6);
+                else lv = lv == 0 ? 6 + r.nextInt(8) : 0;
+                ph--; next = 1 + r.nextInt(4);
+                if (ph == 0) { lv = on; next = mode == 0 ? 40 + r.nextInt(200) : 60 + r.nextInt(340); }
+            } else {                                                        // начало новой серии
+                ph = 2 + r.nextInt(6); lv = mode == 0 ? r.nextInt(5) : 6 + r.nextInt(8); next = 1 + r.nextInt(3);
+                l.playSound(null, p, SEV.get(13).get(), net.minecraft.sounds.SoundSource.BLOCKS, .18f, 1.6f + r.nextFloat() * .3f);
+            }
+            l.setBlock(p, s.setValue(LEVEL, lv).setValue(PHASE, ph), 2);
+            l.scheduleTick(p, this, next);
+        }
     }
 
     // ================= невидимый источник звука =================

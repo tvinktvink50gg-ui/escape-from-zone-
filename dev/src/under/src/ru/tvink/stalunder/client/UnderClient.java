@@ -32,8 +32,53 @@ public class UnderClient {
 
     static Vec3 cam() { return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(); }
 
+    public static void initClient() {
+        if (init) return; init = true;
+        MinecraftForge.EVENT_BUS.addListener(UnderClient::render);
+        MinecraftForge.EVENT_BUS.addListener(UnderClient::ambient);
+        loadCfg();
+    }
+
+    // ================= фон поверхности: вороны, собаки вдали, далёкие выстрелы =================
+    // настройки: config/stalunder-ambient.properties (enabled, crows, dogs, shots — множители частоты, 0 — выключить)
+    static boolean ambOn = true; static double kCrow = 1, kDog = 1, kShot = 1;
+    static int tCrow = 400, tDog = 900, tShot = 1200;
+    static void loadCfg() {
+        java.nio.file.Path f = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("stalunder-ambient.properties");
+        java.util.Properties p = new java.util.Properties();
+        try {
+            if (java.nio.file.Files.exists(f)) try (var in = java.nio.file.Files.newBufferedReader(f)) { p.load(in); }
+            else {
+                p.setProperty("enabled", "true"); p.setProperty("crows", "1.0"); p.setProperty("dogs", "1.0"); p.setProperty("shots", "1.0");
+                try (var out = java.nio.file.Files.newBufferedWriter(f)) { p.store(out, "Fon poverkhnosti: vorony, sobaki, vystrely. Mnozhiteli chastoty (0 = vykl)"); }
+            }
+            ambOn = Boolean.parseBoolean(p.getProperty("enabled", "true"));
+            kCrow = Double.parseDouble(p.getProperty("crows", "1")); kDog = Double.parseDouble(p.getProperty("dogs", "1")); kShot = Double.parseDouble(p.getProperty("shots", "1"));
+        } catch (Exception ignored) {}
+    }
+    static int next(double avgSec, double k) { return k <= 0 ? Integer.MAX_VALUE : (int) (20 * avgSec / k * (0.4 + RND.nextDouble() * 1.2)); }
+    static void ambient(net.minecraftforge.event.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !ambOn) return;
+        Minecraft mc = Minecraft.getInstance(); if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        BlockPos bp = BlockPos.containing(cam());
+        boolean outside = mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, bp) >= 8;   // под открытым небом или у окна
+        long day = mc.level.getDayTime() % 24000; boolean night = day > 13000 && day < 23000; boolean rain = mc.level.isRaining();
+        if (--tCrow <= 0) { tCrow = next(night ? 400 : 45, kCrow * (rain ? .3 : 1)); if (outside && !night) amb(15, 0.55f, 20, 45); }
+        if (--tDog <= 0) { tDog = next(night ? 50 : 110, kDog); if (outside) amb(16, 0.35f, 60, 160); }
+        if (--tShot <= 0) { tShot = next(150, kShot); amb(17, outside ? 0.55f : 0.18f, 150, 400); }
+    }
+    /** звук «издалека»: случайное направление, громкость по удалённости, тон чуть плавает */
+    static void amb(int snd, float vol, double dMin, double dMax) {
+        Minecraft mc = Minecraft.getInstance(); Vec3 c = cam();
+        double ang = RND.nextDouble() * Math.PI * 2, dist = dMin + RND.nextDouble() * (dMax - dMin);
+        float v = (float) (vol * (1.15 - 0.55 * (dist - dMin) / Math.max(1, dMax - dMin)));
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(StalUnder.SEV.get(snd).get().getLocation(),
+                SoundSource.AMBIENT, v, 0.92f + RND.nextFloat() * 0.16f, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE,
+                c.x + Math.cos(ang) * 12, c.y + 3 + RND.nextDouble() * 4, c.z + Math.sin(ang) * 12, false));
+    }
+
     public static void tick(EmitterBE be) {
-        if (!init) { init = true; MinecraftForge.EVENT_BUS.addListener(UnderClient::render); }
+        initClient();
         LIVE.add(be);
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null) return;
         double d = cam().distanceTo(Vec3.atCenterOf(be.getBlockPos()));

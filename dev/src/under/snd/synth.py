@@ -128,4 +128,60 @@ def howl(f0, d=3.2):
     x = sum(bp(saw, fm * .9, fm * 1.1) * g for fm, g in ((600, 1), (1100, .6), (2500, .25))) * np.sin(np.pi * n / d) ** 1.2
     return verb(lp(x, 2000), .6, far=True, tail=3)
 for i, f in enumerate((170, 135)): save(f'howl{i + 1}', howl(f))
+# ================= поверхность: вороны, собаки вдали, далёкие выстрелы =================
+def ir_out(sec=3.0):
+    n = noise(sec) * np.exp(-t(sec) / .35) * .25; n = lp(n, 2500)
+    for k in range(9):                                                          # эхо от леса и домов
+        i = int(R.uniform(.12, 1.6) * SR); n[i:i + 400] += lp(noise(400 / SR), 1800) * np.exp(-i / SR / .7) * R.uniform(.6, 1.2)
+    n[0] = 1; return n / np.sqrt(np.sum(n ** 2))
+IR_OUT = ir_out()
+def outdoor(x, wet=.35, cut=6000, tail=2.0):
+    x = lp(np.concatenate([x, np.zeros(int(tail * SR))]), cut); w = ss.fftconvolve(x, IR_OUT)[:len(x)]
+    return x * (1 - wet) + w * wet * 2.5
+def formants(src, fs):
+    return sum(bp(src, f * .85, f * 1.15) * g for f, g in fs)
+def caw(d, f0):
+    n = t(d); f = f0 * (1.08 - .2 * n / d) * (1 + .03 * noise(d) * 0)
+    ph = np.cumsum(f) / SR; src = (np.mod(ph, 1) < .3).astype(float) - .3 + .35 * noise(d)
+    src *= 1 + .5 * np.sin(2 * np.pi * 70 * n)                                   # хрип
+    x = formants(src, ((1150, 1), (1900, .8), (3000, .45)))
+    e = np.minimum(1, n / .015) * np.exp(-np.maximum(0, n - d * .55) / (d * .18)); return x * e
+def crows(k, f0):
+    x = np.zeros(int((k * .5 + .6) * SR)); tt = .05
+    for _ in range(k): place(x, caw(R.uniform(.22, .36), f0 * R.uniform(.95, 1.05)), tt); tt += R.uniform(.36, .52)
+    return outdoor(x, .3, 5500)
+for i, (k, f) in enumerate(((3, 600), (2, 520), (4, 660))): save(f'crow{i + 1}', crows(k, f))
+def bark(f0):
+    d = .17; n = t(d); f = f0 * (1 + .35 * np.sin(np.pi * n / d)); ph = np.cumsum(f) / SR
+    src = 2 * np.mod(ph, 1) - 1 + .6 * noise(d); x = formants(src, ((750, 1), (1400, .7), (2600, .35)))
+    return x * np.minimum(1, n / .008) * np.exp(-n / .07)
+def dogs(k, f0, answer):
+    x = np.zeros(int(5.0 * SR)); tt = .05
+    for _ in range(k): place(x, bark(f0 * R.uniform(.93, 1.07)), tt); tt += R.uniform(.28, .5)
+    if answer:                                                                  # отвечает другая собака, ещё дальше
+        tt += R.uniform(.4, .9)
+        for _ in range(R.integers(2, 4)): place(x, lp(bark(f0 * 1.3), 1200) * .45, tt); tt += R.uniform(.3, .45)
+    return outdoor(x[:int((tt + .3) * SR)], .55, 1700, 2.5)
+for i, (k, f, a) in enumerate(((3, 420, False), (5, 380, True), (2, 470, False))): save(f'dog{i + 1}', dogs(k, f, a))
+def shot(cut=1100, power=1.0):
+    d = .5; n = t(d)
+    crack = hp(noise(.006), 1500) * np.exp(-t(.006) / .0015)
+    boom = lp(noise(d), 280) * np.exp(-n / .11) * 6 + np.sin(2 * np.pi * 55 * n) * np.exp(-n / .09) * 1.2
+    x = boom.copy(); x[:len(crack)] += crack * .4
+    return lp(x, cut) * power
+def shots(pattern):
+    x = np.zeros(int(6.0 * SR))
+    if pattern == 'single': place(x, shot(), .05); end = .6
+    elif pattern == 'double': place(x, shot(), .05); place(x, shot(), .05 + R.uniform(.5, .9)); end = 1.2
+    elif pattern == 'burst':
+        tt = .05
+        for _ in range(R.integers(4, 8)): place(x, shot(1300, R.uniform(.8, 1)), tt); tt += .095
+        end = tt + .2
+    else:                                                                       # перестрелка: два ствола на разном удалении
+        tt = .05
+        for _ in range(14):
+            far = R.random() < .5; place(x, shot(800 if far else 1300, .55 if far else 1.0), tt); tt += R.uniform(.08, .5)
+        end = tt + .2
+    return outdoor(x[:int(end * SR)], .6, 1600, 3.0)
+for i, ptn in enumerate(('single', 'double', 'burst', 'fight')): save(f'shots{i + 1}', shots(ptn))
 print('sounds ok', len([f for f in os.listdir(OUT) if f.endswith('.ogg')]))
