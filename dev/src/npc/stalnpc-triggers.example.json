@@ -1,0 +1,234 @@
+{
+  "hearRadius": 32.0,
+  "reinforceRadius": 64.0,
+  "shouts": {
+    "grenade": [
+      "Граната!",
+      "Лови подарочек!",
+      "Получай!"
+    ],
+    "grenade_seen": [
+      "Граната! Ложись!",
+      "Граната, в сторону!"
+    ],
+    "reload": [
+      "Перезаряжаюсь!",
+      "Прикройте, перезаряжаюсь!"
+    ],
+    "covering": [
+      "Прикрываю!",
+      "Давай, я прикрою!"
+    ],
+    "flank": [
+      "Обхожу!",
+      "Захожу с фланга!"
+    ],
+    "surrender": [
+      "Не стреляй! Сдаюсь!",
+      "Всё, всё, не стреляй!"
+    ],
+    "reinforce": [
+      "Братва, сюда! Тут чужой!",
+      "Все сюда!"
+    ],
+    "betrayal": [
+      "Ах ты гад! Сдался, а сам стреляешь?!"
+    ]
+  },
+  "rules": [
+    {
+      "id": "provocation",
+      "match": [
+        "трус",
+        "трусы",
+        "слабак",
+        "лох",
+        "лохи",
+        "выходи",
+        "иди сюда",
+        "кишка тонка"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.4,
+        "grenade": 0.25,
+        "reinforce": false,
+        "surrenderCheck": false,
+        "ceasefire": 0,
+        "push": false,
+        "calm": false,
+        "evade": false
+      },
+      "reply": [
+        "Ну держись!",
+        "Сейчас ты у меня попляшешь!",
+        "Сам напросился!"
+      ],
+      "replyRefuse": []
+    },
+    {
+      "id": "threat",
+      "match": [
+        "убью",
+        "порву",
+        "вам конец",
+        "всех перебью",
+        "re:(за)?валю (вас|всех)"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.25,
+        "grenade": 0.0,
+        "reinforce": true,
+        "surrenderCheck": false,
+        "ceasefire": 0,
+        "push": false,
+        "calm": false,
+        "evade": false
+      },
+      "reply": [
+        "Мужики, к бою!"
+      ],
+      "replyRefuse": []
+    },
+    {
+      "id": "surrender_demand",
+      "match": [
+        "сдавайся",
+        "сдавайтесь",
+        "бросай оружие",
+        "руки вверх",
+        "оружие на землю"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.0,
+        "grenade": 0.0,
+        "reinforce": false,
+        "surrenderCheck": true,
+        "ceasefire": 0,
+        "push": false,
+        "calm": false,
+        "evade": false
+      },
+      "reply": [
+        "Не стреляй! Сдаюсь!",
+        "Ладно, ладно, твоя взяла!"
+      ],
+      "replyRefuse": [
+        "Хрен тебе!",
+        "Сам сдавайся!",
+        "Мечтай!"
+      ]
+    },
+    {
+      "id": "player_surrender",
+      "match": [
+        "сдаюсь",
+        "не стреляйте",
+        "не стреляй",
+        "я свой",
+        "я с миром"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.0,
+        "grenade": 0.0,
+        "reinforce": false,
+        "surrenderCheck": false,
+        "ceasefire": 400,
+        "push": false,
+        "calm": false,
+        "evade": false
+      },
+      "reply": [
+        "Руки чтоб я видел. Медленно...",
+        "Стоять! Не дёргайся."
+      ],
+      "replyRefuse": []
+    },
+    {
+      "id": "retreat_bluff",
+      "match": [
+        "отходим",
+        "отступаем",
+        "уходим",
+        "сваливаем"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.0,
+        "grenade": 0.0,
+        "reinforce": false,
+        "surrenderCheck": false,
+        "ceasefire": 0,
+        "push": true,
+        "calm": false,
+        "evade": false
+      },
+      "reply": [
+        "Бегут! Дави их!"
+      ],
+      "replyRefuse": []
+    },
+    {
+      "id": "grenade_bluff",
+      "match": [
+        "граната",
+        "ложись",
+        "лови гранату"
+      ],
+      "factions": [],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.0,
+        "grenade": 0.0,
+        "reinforce": false,
+        "surrenderCheck": false,
+        "ceasefire": 0,
+        "push": false,
+        "calm": false,
+        "evade": true
+      },
+      "reply": [],
+      "replyRefuse": []
+    },
+    {
+      "id": "code_word",
+      "match": [
+        "монолит велик",
+        "слава монолиту"
+      ],
+      "factions": [
+        "monolith"
+      ],
+      "chance": 1.0,
+      "cooldown": 100,
+      "effects": {
+        "aggression": 0.0,
+        "grenade": 0.0,
+        "reinforce": false,
+        "surrenderCheck": false,
+        "ceasefire": 0,
+        "push": false,
+        "calm": true,
+        "evade": false
+      },
+      "reply": [
+        "Свой. Иди с миром, брат."
+      ],
+      "replyRefuse": []
+    }
+  ]
+}

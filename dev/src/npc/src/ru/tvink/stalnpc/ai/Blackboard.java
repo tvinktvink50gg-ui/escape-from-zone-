@@ -1,0 +1,74 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayDeque;
+import java.util.UUID;
+
+/**
+ * «Доска» — память одного НПС. Сенсоры (Perception) пишут сюда факты, действия (Actions) их читают.
+ * Ничего тяжёлого тут не считается — только данные.
+ */
+public final class Blackboard {
+    /** роль в отряде: сдерживает огнём или заходит с фланга */
+    public enum Role { RIFLEMAN, SUPPRESSOR, FLANKER }
+    /** настроение — меняется от боя и от фраз игрока */
+    public enum Mood { CALM, COMBAT, SURRENDER }
+
+    // ---- цель ----
+    public LivingEntity target;
+    public boolean sees;              // цель видна прямо сейчас (обновляется раз в losInterval)
+    public int seeTicks;              // сколько тиков подряд видна (прицеливание)
+    public int lostTicks;             // сколько тиков не видна
+    public Vec3 lastSeen;             // где видели в последний раз
+    public long lastSeenAt;
+    public double dist;               // дистанция до цели
+    public boolean targetInCover;     // цель прячется: не видна, но была рядом с укрытием (её можно «выкурить» гранатой)
+    public Vec3 targetVel = Vec3.ZERO;// сглаженная скорость цели (для упреждения и обхода)
+
+    // ---- состояние самого НПС ----
+    public float suppression;         // 0..1 — под огнём: точность хуже, тянет в укрытие
+    public long lastHurtAt = -1000;
+    public float lastHp;
+    public boolean lowHp;
+    public boolean reloading;
+    public float aggression;          // -1..1: < 0 — осторожен, > 0 — лезет в атаку (растёт от провокаций)
+    public Mood mood = Mood.CALM;
+    public long moodUntil;            // когда настроение (сдача) само пройдёт
+
+    // ---- отряд ----
+    public Role role = Role.RIFLEMAN;
+    public int flankSide = 1;         // +1 — заходить справа, -1 — слева
+    public int allies;                // союзники в бою рядом
+    public int enemies;               // враги рядом с целью
+    public boolean allyNeedsCover;    // союзник перебегает/перезаряжается — прикрыть огнём
+
+    // ---- укрытие ----
+    public CoverFinder.Spot cover;    // текущее выбранное укрытие
+    public boolean coverCompromised;  // нас обошли: укрытие больше не прикрывает от цели
+    public long coverSearchAt;        // когда последний раз искали (не искать каждую секунду)
+
+    // ---- гранаты и угрозы ----
+    public int grenades;
+    public long grenadeReadyAt;
+    public float grenadeUrge;         // 0..1 — от фраз («граната!», провокации)
+    public Vec3 dangerPos;            // рядом граната/взрывчатка — убегать
+    public long dangerUntil;
+
+    // ---- реакции на чат ----
+    public UUID ceasefireFor;         // игрок сдался — не стрелять в него до ceasefireUntil
+    public long ceasefireUntil;
+    public boolean pushOrder;         // игрок крикнул «отходим» — давить
+
+    // ---- навигация ----
+    public final ArrayDeque<BlockPos> badSpots = new ArrayDeque<>(); // где застревали — туда больше не ходим
+    public void markBad(BlockPos p) { if (p == null) return; badSpots.addLast(p); if (badSpots.size() > 12) badSpots.removeFirst(); }
+    public boolean isBad(BlockPos p) { for (BlockPos b : badSpots) if (b.distSqr(p) < 4) return true; return false; }
+
+    public void resetCombat() {
+        target = null; sees = false; seeTicks = 0; lostTicks = 0; lastSeen = null; cover = null; coverCompromised = false;
+        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN;
+    }
+}

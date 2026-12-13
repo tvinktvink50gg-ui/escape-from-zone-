@@ -1,0 +1,116 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import ru.tvink.stalnpc.AiConfig;
+
+/**
+ * Поиск укрытий.
+ * Укрытие — клетка, где сидящего НПС цель НЕ видит (твёрдый блок между ними, и он рядом — не «гора вдали»),
+ * а выглянуть можно: встать (peek == null) или шагнуть вбок на соседнюю клетку (peek != null).
+ * Поиск дорогой (десятки лучей), поэтому:
+ *  • на весь сервер не больше AiConfig.coverBudget поисков за тик (остальные НПС подождут тик-другой);
+ *  • выборка случайная — 28 точек в кольце, а не перебор всех блоков.
+ */
+public final class CoverFinder {
+    private CoverFinder() {}
+
+    /** найденное укрытие */
+    public static final class Spot {
+        public final BlockPos pos;      // где сидеть
+        public final BlockPos peek;     // куда шагнуть, чтобы выстрелить (null — просто встать)
+        public final Vec3 threat;       // от кого прячемся (точка, для проверки «нас обошли»)
+        Spot(BlockPos pos, BlockPos peek, Vec3 threat) { this.pos = pos; this.peek = peek; this.threat = threat; }
+    }
+
+    // ---- общий на сервер бюджет поисков ----
+    private static long budgetTick = -1;
+    private static int budgetUsed;
+    static boolean takeBudget(Level lv) {
+        long t = lv.getGameTime();
+        if (t != budgetTick) { budgetTick = t; budgetUsed = 0; }
+        if (budgetUsed >= AiConfig.coverBudget) return false;
+        budgetUsed++; return true;
+    }
+
+    public enum Mode { NEAR, AWAY, FORWARD }
+
+    /**
+     * @param self    кто ищет
+     * @param threat  глаза угрозы (цели)
+     * @param mode    NEAR — ближайшее; AWAY — подальше от цели (отход/лечение); FORWARD — ближе к цели (перебежка в атаке)
+     * @param bb      память — чтобы не идти туда, где уже застревали, и не толпиться
+     * @return укрытие или null (нет бюджета или ничего не нашли)
+     */
+    public static Spot find(Entity self, Vec3 threat, Mode mode, int minR, int maxR, Blackboard bb, double wantDist) {
+        Level lv = self.level();
+        if (!takeBudget(lv)) return null;
+        RandomSource r = self.level().getRandom();
+        Spot best = null; double bestScore = -1e9;
+        Vec3 me = self.position();
+        Vec3 toThreat = threat.subtract(me).multiply(1, 0, 1).normalize();
+        for (int i = 0; i < 28; i++) {
+            double ang = r.nextDouble() * Math.PI * 2, rad = minR + r.nextDouble() * (maxR - minR);
+            BlockPos p = ground(lv, Mth.floor(me.x + Math.cos(ang) * rad), self.getBlockY(), Mth.floor(me.z + Math.sin(ang) * rad));
+            if (p == null || bb.isBad(p)) continue;
+            Vec3 low = new Vec3(p.getX() + 0.5, p.getY() + 0.9, p.getZ() + 0.5);
+            if (!blocked(lv, low, threat, self)) continue;                       // сидя видно — не укрытие
+            Vec3 dir = threat.subtract(low).normalize();
+            if (!blocked(lv, low, low.add(dir.scale(2.5)), self)) continue;     // преграда не вплотную — это не укрытие, а просто «за горой»
+            // как выглянуть: встать или шагнуть вбок
+            BlockPos peek = null;
+            boolean standSees = !blocked(lv, new Vec3(low.x, p.getY() + 1.62, low.z), threat, self);
+            if (!standSees) {
+                Vec3 side = new Vec3(-dir.z, 0, dir.x);
+                for (int s = -1; s <= 1 && peek == null; s += 2) {
+                    BlockPos q = ground(lv, Mth.floor(low.x + side.x * s * 1.2), p.getY(), Mth.floor(low.z + side.z * s * 1.2));
+                    if (q != null && !blocked(lv, new Vec3(q.getX() + 0.5, q.getY() + 1.5, q.getZ() + 0.5), threat, self)) peek = q;
+                }
+            }
+            double dMe = Math.sqrt(p.distToCenterSqr(me));
+            double dT = Math.sqrt(p.distToCenterSqr(threat));
+            double score = (standSees || peek != null ? 5 : 0) - dMe * 0.45;     // хорошее укрытие — откуда можно стрелять
+            switch (mode) {
+                case NEAR -> score -= Math.abs(dT - wantDist) * 0.12;
+                case AWAY -> score += dT * 0.5;
+                case FORWARD -> score -= dT * 0.35;
+            }
+            // путь к укрытию не должен идти прямо на цель (иначе «укрытие» за её спиной)
+            Vec3 toP = new Vec3(p.getX() + 0.5 - me.x, 0, p.getZ() + 0.5 - me.z);
+            if (mode != Mode.FORWARD && toP.lengthSqr() > 1 && toP.normalize().dot(toThreat) > 0.6) score -= 4;
+            // не толпиться: союзник в 2.5 блоках или уже занял — минус
+            score -= 4 * lv.getEntitiesOfClass(self.getClass(), new AABB(p).inflate(2.5), e -> e != self).size();
+            if (score > bestScore) { bestScore = score; best = new Spot(p, peek, threat); }
+        }
+        return best;
+    }
+
+    /** укрытие всё ещё прикрывает от угрозы (дешёвая проверка: один луч) */
+    public static boolean stillCovers(Entity self, Spot s, Vec3 threat) {
+        Vec3 low = new Vec3(s.pos.getX() + 0.5, s.pos.getY() + 0.9, s.pos.getZ() + 0.5);
+        return blocked(self.level(), low, threat, self);
+    }
+
+    public static boolean blocked(Level lv, Vec3 a, Vec3 b, Entity who) {
+        return lv.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who)).getType() != HitResult.Type.MISS;
+    }
+
+    /** ближайшая точка, где можно стоять: твёрдо под ногами и два блока свободно */
+    public static BlockPos ground(Level lv, int x, int y, int z) {
+        for (int dy = 3; dy >= -4; dy--) {
+            BlockPos p = new BlockPos(x, y + dy, z);
+            if (lv.getBlockState(p.below()).isFaceSturdy(lv, p.below(), net.minecraft.core.Direction.UP)
+                    && lv.getBlockState(p).getCollisionShape(lv, p).isEmpty()
+                    && lv.getBlockState(p.above()).getCollisionShape(lv, p.above()).isEmpty()
+                    && lv.getFluidState(p).isEmpty()) return p;
+        }
+        return null;
+    }
+}

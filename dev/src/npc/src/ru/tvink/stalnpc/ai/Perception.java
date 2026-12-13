@@ -1,0 +1,107 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.phys.Vec3;
+import ru.tvink.stalnpc.AiConfig;
+import ru.tvink.stalnpc.NpcAccess;
+import ru.tvink.stalnpc.NpcEntity;
+import ru.tvink.stalnpc.TaczBridge;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Сенсоры. Каждый работает со своим интервалом и со сдвигом по id сущности,
+ * чтобы проверки разных НПС не попадали в один и тот же тик:
+ *  • линия видимости — раз в losInterval тиков (по умолчанию 3);
+ *  • отряд и численность врагов — раз в 20 тиков;
+ *  • опасность (граната/ТНТ рядом) — раз в 5 тиков;
+ *  • здоровье, перезарядка, подавление — каждый тик (это просто чтение полей).
+ */
+public final class Perception {
+    private final NpcEntity npc;
+    private final Blackboard bb;
+    private Vec3 prevTargetPos;
+
+    Perception(NpcEntity npc, Blackboard bb) { this.npc = npc; this.bb = bb; }
+
+    void tick(long now) {
+        LivingEntity t = npc.getTarget();
+        if (t != bb.target) { bb.target = t; bb.seeTicks = 0; bb.lostTicks = 0; bb.cover = null; prevTargetPos = null; }
+        int phase = npc.getId();
+
+        // --- своё состояние (дёшево) ---
+        float hp = npc.getHealth();
+        if (hp < bb.lastHp) onHurt(now, bb.lastHp - hp);
+        bb.lastHp = hp;
+        bb.lowHp = hp / npc.getMaxHealth() * 100f < AiConfig.retreatHp;
+        bb.reloading = NpcAccess.reloadLeft(npc) > 0;
+        bb.suppression = Math.max(0f, bb.suppression - 0.008f);
+        bb.aggression *= 0.9985f;                                   // провокации со временем «остывают»
+        bb.grenadeUrge = Math.max(0, bb.grenadeUrge - 0.002f);
+        if (bb.mood == Blackboard.Mood.SURRENDER && now > bb.moodUntil) bb.mood = Blackboard.Mood.CALM;
+
+        if (t == null) return;
+        bb.dist = npc.distanceTo(t);
+
+        // --- линия видимости ---
+        if ((now + phase) % (int) AiConfig.losInterval == 0) {
+            boolean s = npc.getSensing().hasLineOfSight(t);
+            int step = (int) AiConfig.losInterval;
+            if (s) {
+                bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
+                if (prevTargetPos != null) bb.targetVel = bb.targetVel.scale(0.5).add(t.position().subtract(prevTargetPos).scale(0.5 / step));
+                prevTargetPos = t.position();
+            } else { bb.seeTicks = 0; bb.lostTicks += step; prevTargetPos = null; }
+            bb.sees = s;
+            // цель «засела»: не видна, но недавно была тут же — кандидат на гранату и обход
+            bb.targetInCover = !s && bb.lastSeen != null && bb.lostTicks > 20 && bb.lostTicks < 400;
+            // нас обошли: из укрытия цель видна сидя
+            if (bb.cover != null && s && npc.blockPosition().closerThan(bb.cover.pos, 1.5)
+                    && !CoverFinder.stillCovers(npc, bb.cover, t.getEyePosition())) bb.coverCompromised = true;
+        }
+
+        // --- отряд ---
+        if ((now + phase) % 20 == 0) scanSquad(t);
+
+        // --- опасность рядом ---
+        if ((now + phase) % 5 == 0) {
+            bb.dangerPos = null;
+            for (var e : npc.level().getEntities(npc, npc.getBoundingBox().inflate(7),
+                    e -> e instanceof GrenadeEntity || e instanceof PrimedTnt)) { bb.dangerPos = e.position(); bb.dangerUntil = now + 40; break; }
+        }
+    }
+
+    void onHurt(long now, float dmg) {
+        bb.lastHurtAt = now;
+        if (AiConfig.suppression) bb.suppression = Math.min(1f, bb.suppression + 0.25f + dmg / Math.max(1f, npc.getMaxHealth()) * 2f);
+        if (bb.cover != null) bb.coverCompromised |= npc.blockPosition().closerThan(bb.cover.pos, 1.5) && npc.isCrouching();
+        if (bb.mood == Blackboard.Mood.SURRENDER) { bb.mood = Blackboard.Mood.COMBAT; bb.aggression = 1f; } // стрелять в сдавшегося — плохая идея
+    }
+
+    /** союзники в бою рядом, роли в отряде, сколько врагов у цели */
+    private void scanSquad(LivingEntity t) {
+        List<NpcEntity> squad = new ArrayList<>(npc.level().getEntitiesOfClass(NpcEntity.class, npc.getBoundingBox().inflate(AiConfig.squadRadius),
+                e -> e.isAlive() && (e == npc || npc.isFriend(e)) && TaczBridge.holdsGun(e) && e.getTarget() != null));
+        bb.allies = squad.size() - (squad.contains(npc) ? 1 : 0);
+        bb.allyNeedsCover = false;
+        for (NpcEntity o : squad) {
+            if (o == npc) continue;
+            Brain b = Brain.of(o);
+            if (NpcAccess.reloadLeft(o) > 0 || (b != null && b.isRelocating())) { bb.allyNeedsCover = true; break; }
+        }
+        // роли: стабильный порядок по id, первые N% — фланговые (через одного справа/слева), остальные сдерживают огнём
+        squad.sort(Comparator.comparingInt(NpcEntity::getId));
+        int idx = squad.indexOf(npc);
+        if (squad.size() < 2 || idx < 0) bb.role = Blackboard.Role.RIFLEMAN;
+        else {
+            int flank = Math.round(squad.size() * AiConfig.flankers / 100f);
+            bb.role = idx < flank ? Blackboard.Role.FLANKER : Blackboard.Role.SUPPRESSOR;
+            bb.flankSide = (idx % 2 == 0) ? 1 : -1;
+        }
+        bb.enemies = npc.level().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(10),
+                e -> e.isAlive() && (e == t || npc.isEnemy(e))).size();
+    }
+}

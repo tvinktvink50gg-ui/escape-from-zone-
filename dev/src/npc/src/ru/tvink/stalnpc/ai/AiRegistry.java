@@ -1,0 +1,38 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegisterEvent;
+
+/** Регистрация гранаты (предмет + сущность). Шина мода. */
+@Mod.EventBusSubscriber(modid = "stalnpc", bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class AiRegistry {
+    private AiRegistry() {}
+    public static final ResourceLocation GRENADE = new ResourceLocation("stalnpc", "grenade");
+    public static EntityType<GrenadeEntity> GRENADE_TYPE;
+    public static Item GRENADE_ITEM;
+
+    @SubscribeEvent
+    public static void register(RegisterEvent e) {
+        e.register(ForgeRegistries.Keys.ITEMS, h -> {
+            GRENADE_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8));
+            h.register(GRENADE, GRENADE_ITEM);
+        });
+        e.register(ForgeRegistries.Keys.ENTITY_TYPES, h -> {
+            GRENADE_TYPE = EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build(GRENADE.toString());
+            h.register(GRENADE, GRENADE_TYPE);
+        });
+    }
+
+    @SubscribeEvent
+    public static void tabs(BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey().location().getPath().equals("combat")) e.accept(GRENADE_ITEM);
+    }
+}

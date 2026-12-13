@@ -1,0 +1,123 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Pose;
+import ru.tvink.stalnpc.AiConfig;
+import ru.tvink.stalnpc.NpcAccess;
+import ru.tvink.stalnpc.NpcEntity;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * «Мозг» НПС — Utility AI.
+ *
+ *   Perception (сенсоры) ──► Blackboard (память) ──► Brain.think(): у каждого действия своя оценка 0..1,
+ *                                                   выигрывает лучшее ──► Action.tick() каждый тик
+ *                                                                          ├─ Nav (движение, анти-застревание)
+ *                                                                          └─ Gunner (очереди, разброс)
+ *
+ * Выбор действия — раз в thinkInterval тиков (по умолчанию 5), а не каждый тик.
+ * Чтобы НПС не «дёргался» между двумя близкими вариантами — гистерезис: текущее действие получает +0.15
+ * и не прерывается раньше своего minTicks (кроме срочных: граната рядом, сдача).
+ */
+public final class Brain {
+    private static final Map<NpcEntity, Brain> ALL = Collections.synchronizedMap(new WeakHashMap<>());
+    public static Brain of(NpcEntity n) { return ALL.get(n); }
+    public static Iterable<Brain> all() { synchronized (ALL) { return List.copyOf(ALL.values()); } }
+
+    public final NpcEntity npc;
+    public final Blackboard bb = new Blackboard();
+    final Perception perception;
+    public final Gunner gun;
+    public final Nav nav;
+    private final List<Actions.Action> actions = Actions.all();
+    private Actions.Action current;
+    private int currentTicks;
+    private long lastShout = -1000;
+
+    public Brain(NpcEntity npc) {
+        this.npc = npc;
+        perception = new Perception(npc, bb);
+        gun = new Gunner(npc, bb);
+        nav = new Nav(npc, bb);
+        bb.lastHp = npc.getHealth();
+        bb.grenades = Math.round(AiConfig.grenadeCount);
+        ALL.put(npc, this);
+    }
+
+    public long now() { return npc.level().getGameTime(); }
+    public boolean mobile() { return !NpcAccess.stationary(npc); }
+    public boolean isRelocating() { return current != null && current.relocating; }
+
+    public void start() { bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT; }
+
+    public void stop() {
+        if (current != null) current.stop(this);
+        current = null; nav.stop(); crouch(false);
+        bb.resetCombat();
+        bb.grenades = Math.round(AiConfig.grenadeCount);   // после боя «пополнил» гранаты
+        if (bb.mood == Blackboard.Mood.COMBAT) bb.mood = Blackboard.Mood.CALM;
+    }
+
+    public void tick() {
+        long now = now();
+        perception.tick(now);
+        nav.tick();
+        if (bb.target == null) return;
+        if (now % 40 == 0) gun.updateWeapon();
+        if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
+
+        boolean finished = current != null && current.done;
+        if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);
+        if (current != null) {
+            currentTicks++;
+            if (!current.tick(this)) current.done = true;
+        }
+    }
+
+    /** выбрать лучшее действие */
+    private void think(boolean finished) {
+        Actions.Action best = null; float bestScore = 0.01f;
+        for (Actions.Action a : actions) {
+            if (a.needsMove && !mobile()) continue;
+            float s = a.score(this);
+            if (a == current && !finished) s += 0.15f;                       // гистерезис
+            if (s > bestScore) { bestScore = s; best = a; }
+        }
+        if (best == current && !finished) return;
+        // не бросать начатое раньше времени, если новое не срочное
+        if (current != null && !finished && currentTicks < current.minTicks && bestScore < 0.95f) return;
+        if (current != null) current.stop(this);
+        current = best; currentTicks = 0;
+        if (current != null) {
+            current.done = false;
+            if (AiConfig.debug) System.out.printf("[stalnpc-ai] %s -> %s (%.2f) role=%s sees=%s dist=%d%n", npc.getName().getString(), current.name, bestScore, bb.role, bb.sees, (int) bb.dist);
+            current.start(this);
+        }
+    }
+
+    public void crouch(boolean c) {
+        if (!AiConfig.crouch) c = false;
+        Pose want = c ? Pose.CROUCHING : Pose.STANDING;
+        if (npc.getPose() != want) npc.setPose(want);
+    }
+
+    /** короткая реплика ближайшим игрокам (не чаще раза в 5 с) */
+    public void shout(String key) {
+        if (!AiConfig.shout || now() - lastShout < 100) return;
+        String line = Triggers.shout(key, npc.getRandom());
+        if (line == null) return;
+        lastShout = now();
+        say(line);
+    }
+
+    /** сказать фразу игрокам в 24 блоках (в чат, от имени НПС) */
+    public void say(String line) {
+        Component msg = Component.literal("§7<" + npc.getName().getString() + "> §f" + line);
+        for (ServerPlayer p : npc.level().getEntitiesOfClass(ServerPlayer.class, npc.getBoundingBox().inflate(24))) p.sendSystemMessage(msg);
+    }
+}

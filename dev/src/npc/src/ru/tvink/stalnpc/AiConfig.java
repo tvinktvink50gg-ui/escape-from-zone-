@@ -32,6 +32,22 @@ public final class AiConfig {
     public static float pursuit = 40;       // радиус преследования при штурме, блоков
     public static float cautiousDist = 18;  // дистанция в осторожном бою, блоков
     public static boolean doors = true;     // открывать двери
+    // --- тактика v2 (только в файле config/stalnpc-ai.properties) ---
+    public static boolean grenades = true;  // бросать гранаты
+    public static float grenadeCount = 2;   // гранат у НПС на бой
+    public static float grenadeCooldown = 12; // пауза между бросками одного НПС, сек
+    public static float grenadePower = 2.6f; // сила взрыва (ТНТ = 4)
+    public static float grenadeFuse = 3.2f; // запал, сек
+    public static boolean grenadeBreaksBlocks = false; // ломает ли граната блоки
+    public static float grenadeMinDist = 7; // ближе не бросают (заденет самих)
+    public static float grenadeMaxDist = 26; // дальше не добрасывают
+    public static float thinkInterval = 5;  // как часто НПС «думает» (выбор действия), тиков
+    public static float losInterval = 3;    // как часто проверять линию видимости, тиков
+    public static float coverBudget = 3;    // поисков укрытия на весь сервер за тик
+    public static float flankers = 50;      // доля фланговых в отряде, %
+    public static boolean triggers = true;  // реакция на фразы в чате (config/stalnpc-triggers.json)
+    public static boolean shout = true;     // НПС выкрикивают «Граната!», «Прикрой!» и т.п.
+    public static boolean debug = false;    // писать решения ИИ в лог
 
     private static boolean loaded;
 
@@ -62,6 +78,22 @@ public final class AiConfig {
         pursuit = f(p, "pursuit", pursuit, 10, 96);
         cautiousDist = f(p, "cautiousDist", cautiousDist, 6, 48);
         doors = b(p, "doors", doors);
+        grenades = b(p, "grenades", grenades);
+        grenadeCount = f(p, "grenadeCount", grenadeCount, 0, 10);
+        grenadeCooldown = f(p, "grenadeCooldown", grenadeCooldown, 2, 120);
+        grenadePower = f(p, "grenadePower", grenadePower, 0.5f, 6);
+        grenadeFuse = f(p, "grenadeFuse", grenadeFuse, 1, 8);
+        grenadeBreaksBlocks = b(p, "grenadeBreaksBlocks", grenadeBreaksBlocks);
+        grenadeMinDist = f(p, "grenadeMinDist", grenadeMinDist, 4, 20);
+        grenadeMaxDist = f(p, "grenadeMaxDist", grenadeMaxDist, 8, 40);
+        thinkInterval = f(p, "thinkInterval", thinkInterval, 1, 40);
+        losInterval = f(p, "losInterval", losInterval, 1, 20);
+        coverBudget = f(p, "coverBudget", coverBudget, 1, 50);
+        flankers = f(p, "flankers", flankers, 0, 100);
+        triggers = b(p, "triggers", triggers);
+        shout = b(p, "shout", shout);
+        debug = b(p, "debug", debug);
+        if (p.getProperty("grenades") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -73,6 +105,11 @@ public final class AiConfig {
         p.setProperty("retreatHp", "" + retreatHp);
         p.setProperty("assault", "" + assault); p.setProperty("squadRadius", "" + squadRadius); p.setProperty("pushMin", "" + pushMin);
         p.setProperty("pursuit", "" + pursuit); p.setProperty("cautiousDist", "" + cautiousDist); p.setProperty("doors", "" + doors);
+        p.setProperty("grenades", "" + grenades); p.setProperty("grenadeCount", "" + grenadeCount); p.setProperty("grenadeCooldown", "" + grenadeCooldown);
+        p.setProperty("grenadePower", "" + grenadePower); p.setProperty("grenadeFuse", "" + grenadeFuse); p.setProperty("grenadeBreaksBlocks", "" + grenadeBreaksBlocks);
+        p.setProperty("grenadeMinDist", "" + grenadeMinDist); p.setProperty("grenadeMaxDist", "" + grenadeMaxDist);
+        p.setProperty("thinkInterval", "" + thinkInterval); p.setProperty("losInterval", "" + losInterval); p.setProperty("coverBudget", "" + coverBudget);
+        p.setProperty("flankers", "" + flankers); p.setProperty("triggers", "" + triggers); p.setProperty("shout", "" + shout); p.setProperty("debug", "" + debug);
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "StalNPC: настройки боевого ИИ (меняются в меню мода)"); } catch (Exception ignored) {}
     }
 

@@ -1,0 +1,18 @@
+package ru.tvink.stalnpc.ai.client;
+
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import ru.tvink.stalnpc.ai.AiRegistry;
+
+/** Граната в полёте рисуется своим предметом (как снежок). */
+@Mod.EventBusSubscriber(modid = "stalnpc", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class AiClientRender {
+    private AiClientRender() {}
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+        e.registerEntityRenderer(AiRegistry.GRENADE_TYPE, ThrownItemRenderer::new);
+    }
+}

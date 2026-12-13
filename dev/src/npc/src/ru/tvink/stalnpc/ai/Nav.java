@@ -1,0 +1,62 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Движение с защитой от застревания.
+ * Раз в 20 тиков сравниваем, сколько прошли: если почти стоим, а путь не закончен — «застряли» (угол, дверь, забор).
+ * Тогда: прыжок + шаг вбок; после второй неудачи точка попадает в чёрный список, действие получает stuck=true
+ * и само выбирает другую позицию.
+ */
+public final class Nav {
+    private final PathfinderMob mob;
+    private final Blackboard bb;
+    private Vec3 goal;
+    private double speed;
+    private Vec3 checkPos;
+    private int checkT, fails, repathT;
+    public boolean stuck;
+
+    Nav(PathfinderMob mob, Blackboard bb) { this.mob = mob; this.bb = bb; }
+
+    public void go(Vec3 to, double speed) {
+        if (goal == null || goal.distanceToSqr(to) > 2.25) { fails = 0; stuck = false; checkPos = mob.position(); checkT = 0; }
+        goal = to; this.speed = speed; repathT = 0;
+        mob.getNavigation().moveTo(to.x, to.y, to.z, speed);
+    }
+
+    public void go(BlockPos p, double speed) { go(Vec3.atBottomCenterOf(p), speed); }
+
+    public void stop() { goal = null; stuck = false; mob.getNavigation().stop(); }
+
+    public boolean arrived(double r) { return goal == null || mob.position().distanceToSqr(goal) < r * r; }
+
+    public boolean moving() { return goal != null; }
+
+    /** вызывать каждый тик, пока идём */
+    void tick() {
+        if (goal == null) return;
+        if (arrived(1.1)) { mob.getNavigation().stop(); goal = null; return; }
+        if (++repathT >= 30 && mob.getNavigation().isDone()) {           // путь сбросился (дверь, толкнули) — перестроить
+            repathT = 0; mob.getNavigation().moveTo(goal.x, goal.y, goal.z, speed);
+        }
+        if (++checkT < 20) return;
+        checkT = 0;
+        double moved = mob.position().distanceToSqr(checkPos);
+        checkPos = mob.position();
+        if (moved > 0.6) { fails = 0; return; }
+        fails++;
+        if (fails == 1) {                                                // попытка выбраться: прыжок и шаг вбок
+            mob.getJumpControl().jump();
+            Vec3 d = goal.subtract(mob.position()).multiply(1, 0, 1).normalize();
+            Vec3 side = new Vec3(-d.z, 0, d.x).scale(mob.getRandom().nextBoolean() ? 2 : -2);
+            Vec3 s = mob.position().add(side);
+            mob.getNavigation().moveTo(s.x, s.y, s.z, speed);
+        } else {                                                         // не вышло — эту точку запомнить как плохую
+            bb.markBad(BlockPos.containing(goal));
+            stuck = true; mob.getNavigation().stop(); goal = null;
+        }
+    }
+}
