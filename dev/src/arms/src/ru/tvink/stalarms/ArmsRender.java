@@ -55,7 +55,12 @@ public final class ArmsRender {
 
     // ---------------------------------------------------------------- настройки
     static boolean enabled = true, suitSleeve = true;
-    static float rightYaw = 90, leftYaw = 0, handScale = 1f, handOut = 0.03f;
+    static float handScale = 1f;
+    /**
+     * кисть на оружии: куда смотрит ладонь (x,y,z в системе камеры: x вправо, y вверх, z к себе),
+     * где центр хвата относительно запястья (к ладони, вдоль руки — в долях руки), пальцы: раскрыты, расслаблены, кулак, цевьё
+     */
+    static float[] gunR = {-1, -0.15f, 0, 0.082f, 0.145f, 0, 0, 1, 0}, gunL = {0.35f, 1, 0, 0.09f, 0.13f, 0, 0, 0, 1};
     static float[] tint = {1, 1, 1};
     static long cfgStamp = -1, cfgCheck;
 
@@ -65,17 +70,16 @@ public final class ArmsRender {
         cfgCheck = now + 2000;                                  // раз в 2 с смотрим, не поменялся ли файл
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalarms.properties");
         try {
-            if (!Files.exists(f) || !Files.readString(f).contains("version=2")) {
+            if (!Files.exists(f) || !Files.readString(f).contains("version=4")) {
                 Files.writeString(f, String.join("\n",
-                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=2",
+                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=4",
                         "# включить реалистичные руки от первого лица",
                         "enabled=true",
                         "# рукав надетого костюма stalmil вместо куртки",
                         "suitSleeve=true",
-                        "# поворот кисти на оружии вокруг оси руки, градусы (если ладонь «смотрит не туда»: 0, 90, 180, 270)",
-                        "gunRightTurn=90", "gunLeftTurn=0",
-                        "# насколько отодвинуть кисть от оружия наружу, блоки (чтобы не заходила внутрь)",
-                        "gunHandOut=0.03",
+                        "# кисть на оружии (правая/левая): куда смотрит ладонь x,y,z (камера: x вправо, y вверх, z к себе),",
+                        "# центр хвата от запястья (к ладони, вдоль руки), пальцы: раскрыты, расслаблены, кулак, цевьё",
+                        "gunRight=-1,-0.15,0,0.082,0.145,0,0,1,0", "gunLeft=0.35,1,0,0.09,0.13,0,0,0,1",
                         "# размер кисти (1 = как задумано)",
                         "handScale=1.0",
                         "# оттенок куртки R,G,B (1,1,1 — без изменений)",
@@ -88,13 +92,17 @@ public final class ArmsRender {
             try (Reader r = Files.newBufferedReader(f)) { p.load(r); }
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
             suitSleeve = Boolean.parseBoolean(p.getProperty("suitSleeve", "true"));
-            rightYaw = Float.parseFloat(p.getProperty("gunRightTurn", "90"));
-            leftYaw = Float.parseFloat(p.getProperty("gunLeftTurn", "0"));
-            handOut = Float.parseFloat(p.getProperty("gunHandOut", "0.03"));
+            arr(p.getProperty("gunRight"), gunR); arr(p.getProperty("gunLeft"), gunL);
             handScale = Math.max(0.5f, Math.min(2f, Float.parseFloat(p.getProperty("handScale", "1"))));
             String[] t = p.getProperty("tint", "1,1,1").split(",");
             for (int i = 0; i < 3 && i < t.length; i++) tint[i] = Float.parseFloat(t[i].trim());
         } catch (Exception ignored) {}
+    }
+
+    static void arr(String v, float[] out) {
+        if (v == null) return;
+        String[] t = v.split(",");
+        for (int i = 0; i < out.length && i < t.length; i++) try { out[i] = Float.parseFloat(t[i].trim()); } catch (Exception ignored) {}
     }
 
     // ---------------------------------------------------------------- загрузка меша
@@ -161,6 +169,12 @@ public final class ArmsRender {
         int ov = OverlayTexture.NO_OVERLAY;
 
         // --- рукав
+        // на оружии рукав сдвигается вдоль руки так, чтобы манжета встала к запястью у рукоятки
+        float[] g = right ? gunR : gunL;
+        Vector3f ax = pm.transformDirection(new Vector3f(1, 0, 0)), ay = pm.transformDirection(new Vector3f(0, 1, 0));
+        float sc = ax.length(), stretch = ay.length() / Math.max(1e-6f, sc);
+        float yW = gun ? 0.625f - g[4] / stretch : WRIST_Y;
+        if (gun) { ps.translate(0, yW - WRIST_Y, 0); pm = ps.last().pose(); nm = ps.last().normal(); }
         boolean suitDone = false;
         if (suitSleeve) suitDone = SuitSleeve.render(pl, right, pm, nm, buf, light, ov, WRIST_Y - 0.02f);
         if (!suitDone) {
@@ -168,17 +182,33 @@ public final class ArmsRender {
             emit(vc, MESH.get("sleeve" + side), pm, nm, light, ov, null, tint);
         }
 
-        // --- кисть: снять растяжение руки вокруг запястья, повернуть по настройке
-        Vector3f ax = pm.transformDirection(new Vector3f(1, 0, 0)), ay = pm.transformDirection(new Vector3f(0, 1, 0));
-        float stretch = ay.length() / Math.max(1e-6f, ax.length());
-        float yaw = (float) Math.toRadians(right ? rightYaw : leftYaw);
+        // --- кисть
         float cx = right ? -ARM_X : ARM_X;
-        float[] hand = MESH.get(pose + side);
-        if (hand != null) {
-            VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TEX));
-            float out = gun ? handOut * (right ? -1 : 1) : 0;
-            float[] xf = {cx, WRIST_Y, 0, 1f / stretch * handScale, handScale, (float) Math.cos(gun ? yaw : 0), (float) Math.sin(gun ? yaw : 0), out};
-            emit(vc, hand, pm, nm, light, ov, xf, null);
+        if (gun) {
+            // строим кисть прямо в системе камеры: пальцы — по оси руки, ладонь — к оружию (настройка), хват — на конце руки
+            ps.translate(0, WRIST_Y - yW, 0);                                     // вернуть сдвиг рукава
+            Matrix4f m0 = ps.last().pose();
+            Vector3f end = m0.transformPosition(new Vector3f(cx, 0.625f, 0));
+            Vector3f d = new Vector3f(ay).normalize();
+            Vector3f palm = new Vector3f(g[0], g[1], g[2]);
+            palm.sub(new Vector3f(d).mul(palm.dot(d))).normalize();
+            Vector3f hX = new Vector3f(palm).mul(right ? 1 : -1), hY = d, hZ = new Vector3f(hX).cross(hY);
+            Vector3f w = new Vector3f(end).sub(new Vector3f(d).mul(g[4] * sc)).sub(new Vector3f(palm).mul(g[3] * sc));
+            float s2 = sc * handScale;
+            float jx = cx, jy = WRIST_Y;
+            Matrix4f hm = new Matrix4f(hX.x * s2, hX.y * s2, hX.z * s2, 0, hY.x * s2, hY.y * s2, hY.z * s2, 0, hZ.x * s2, hZ.y * s2, hZ.z * s2, 0,
+                    w.x - (hX.x * jx + hY.x * jy) * s2, w.y - (hX.y * jx + hY.y * jy) * s2, w.z - (hX.z * jx + hY.z * jy) * s2, 1);
+            Matrix3f hn = new Matrix3f(hX.x, hX.y, hX.z, hY.x, hY.y, hY.z, hZ.x, hZ.y, hZ.z);
+            float[] hand = right ? (bufR = blend(bufR, side, g[5], g[6], g[7], g[8])) : (bufL = blend(bufL, side, g[5], g[6], g[7], g[8]));
+            emit(buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), hand, hm, hn, light, ov, null, null);
+        } else {
+            float[] hand = MESH.get("hand_relaxed" + side);
+            ps.pushPose();
+            ps.translate(cx, WRIST_Y, 0);
+            ps.scale(handScale, handScale / stretch, handScale);
+            ps.translate(-cx, -WRIST_Y, 0);
+            emit(buf.getBuffer(RenderType.entityCutoutNoCull(TEX)), hand, ps.last().pose(), ps.last().normal(), light, ov, null, null);
+            ps.popPose();
         }
         ps.popPose();
         return true;
@@ -208,14 +238,16 @@ public final class ArmsRender {
     }
 
     /** смесь поз пальцев (топология у поз одна): позиции и нормали — взвешенно, UV и цвет — как у расслабленной */
-    static float[] blend(float[] out, String sfx, float wo, float wr, float wg) {
-        float[] o = MESH.get("hand_open" + sfx), r = MESH.get("hand_relaxed" + sfx), g = MESH.get("hand_grip" + sfx);
-        if (o == null || r == null || g == null || o.length != r.length || g.length != r.length) return r;
-        float s = wo + wr + wg; if (s < 1e-4f) { wr = 1; s = 1; }
-        wo /= s; wr /= s; wg /= s;
+    static float[] bufR, bufL;
+    static float[] blend(float[] out, String sfx, float wo, float wr, float wg) { return blend(out, sfx, wo, wr, wg, 0); }
+    static float[] blend(float[] out, String sfx, float wo, float wr, float wg, float ws) {
+        float[] o = MESH.get("hand_open" + sfx), r = MESH.get("hand_relaxed" + sfx), g = MESH.get("hand_grip" + sfx), su = MESH.get("hand_support" + sfx);
+        if (o == null || r == null || g == null || su == null || o.length != r.length || g.length != r.length || su.length != r.length) return r;
+        float s = wo + wr + wg + ws; if (s < 1e-4f) { wr = 1; s = 1; }
+        wo /= s; wr /= s; wg /= s; ws /= s;
         if (out == null || out.length != r.length) out = r.clone();
         for (int i = 0; i < r.length; i += 11) {
-            for (int k = 0; k < 6; k++) out[i + k] = o[i + k] * wo + r[i + k] * wr + g[i + k] * wg;
+            for (int k = 0; k < 6; k++) out[i + k] = o[i + k] * wo + r[i + k] * wr + g[i + k] * wg + su[i + k] * ws;
         }
         return out;
     }
