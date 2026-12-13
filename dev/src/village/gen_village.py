@@ -828,7 +828,7 @@ if __name__ == '__main__':
         miny = min(k[1] for k in g.b)
         size = g.save(os.path.join(sd, name + '.nbt'))
         yoff = -(yoff - miny) - 1                                  # yoff тут — y верхнего слоя земли в сетке
-        cat['stalvillage:' + name] = {'name': title, 'cat': 'Зона: многоэтажки' if name.startswith('panel') else 'Деревня Зоны', 'yoff': yoff, **({'desc': desc} if desc else {})}
+        cat['stalvillage:' + name] = {'name': title, 'cat': 'Зона: Припять' if name.startswith('pr_') else 'Зона: многоэтажки' if name.startswith('panel') else 'Деревня Зоны', 'yoff': yoff, **({'desc': desc} if desc else {})}
         print(name, size)
     n = 0
     for st, title in (('log', 'Изба бревенчатая'), ('dark', 'Изба тёмная'), ('hata', 'Хата белёная')):
@@ -860,6 +860,9 @@ if __name__ == '__main__':
         add('panel_blue', panelka(31, 'blue', 5, ruin=.25), 'Хрущёвка из синих панелей, 5 этажей', 0)
         add('panel_green', panelka(32, 'green', 4, 21, 12, (6, 14), 'sbm:okno_2', True, .15), 'Панельный дом из зелёных панелей, 4 этажа', 0)
         add('panel_green_r', panelka(33, 'green', 5, 24, 12, (7, 16), 'sbm:oknotemnoe', True, .8), 'Зелёная панелька (полуразрушена)', 0)
+    if HATA:
+        import pripyat
+        for nm, (fn, title) in pripyat.BUILDINGS.items(): add(nm, fn(), title, 0)
     add('shed', shed(5), 'Сарай', 0)
     add('outhouse', outhouse(), 'Туалет во дворе', 0)
     add('well', well(), 'Колодец', 0)
