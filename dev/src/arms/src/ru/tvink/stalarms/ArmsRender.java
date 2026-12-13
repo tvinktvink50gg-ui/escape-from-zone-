@@ -202,6 +202,19 @@ public final class ArmsRender {
         }
     }
 
+    /** смесь поз пальцев (топология у поз одна): позиции и нормали — взвешенно, UV и цвет — как у расслабленной */
+    static float[] blend(float[] out, String sfx, float wo, float wr, float wg) {
+        float[] o = MESH.get("hand_open" + sfx), r = MESH.get("hand_relaxed" + sfx), g = MESH.get("hand_grip" + sfx);
+        if (o == null || r == null || g == null || o.length != r.length || g.length != r.length) return r;
+        float s = wo + wr + wg; if (s < 1e-4f) { wr = 1; s = 1; }
+        wo /= s; wr /= s; wg /= s;
+        if (out == null || out.length != r.length) out = r.clone();
+        for (int i = 0; i < r.length; i += 11) {
+            for (int k = 0; k < 6; k++) out[i + k] = o[i + k] * wo + r[i + k] * wr + g[i + k] * wg;
+        }
+        return out;
+    }
+
     /** оружие TACZ в руке (предметы tacz:*gun*) */
     static boolean isGun(ItemStack st) {
         if (st.isEmpty()) return false;
