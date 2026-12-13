@@ -134,6 +134,40 @@ def sleeve(P, seed=3):
     P.add(V, F, T_CUFF, UV)
 
 
+# =================================================================== рукав из двух частей (для пустых рук с локтем, IK)
+ELBOW_Y = WRIST_Y + 9.0          # предплечье 9 px
+SHOULDER_Y = ELBOW_Y + 9.5       # плечо 9.5 px
+
+
+def sleeve_part(P, y0, y1, r0, r1, seed, elbow_cap=False, cuff=False):
+    """кусок рукава от y0 (ближе к телу) до y1, складки; elbow_cap — шар-локоть в начале"""
+    rng = np.random.default_rng(seed)
+    n = max(8, int(abs(y0 - y1) * 2.4))
+    ys = np.linspace(y0, y1, n)
+    path = np.c_[np.full_like(ys, ARM_X), ys, np.zeros_like(ys)]
+    rad = np.linspace(r0, r1, n)
+    ph = rng.uniform(0, 6.3, 5)
+    def folds(i, th):
+        y = ys[i]; t = i / (n - 1)
+        near = math.exp(-((t - (0.0 if elbow_cap else 1.0)) / 0.25) ** 2)       # складки у локтя
+        m = 1 + 0.026 * math.sin(5 * th + y * 1.9 + ph[0]) + 0.015 * math.sin(9 * th - y * 2.7 + ph[1])
+        m += near * 0.07 * max(0.0, math.sin(y * 6.5 + ph[2] + 0.9 * math.sin(th))) ** 2 * (0.5 + 0.5 * math.cos(th - 1.2))
+        return m
+    V, F, UV, _ = frame_tube(path, rad, seg=30, cap0=False, cap1=False, rfun=folds)
+    V[:, 2] *= 0.95
+    P.add(V, F, T_SLEEVE, UV)
+    if elbow_cap:
+        V, F, UV = blob((ARM_X, y0, 0), (r0 * 1.02, r0 * 1.0, r0 * 0.98), n=12, e=0.9)
+        P.add(V, F, T_SLEEVE, UV)
+    if cuff:
+        yc = np.linspace(y1 + 1.5, y1 + 0.45, 7)
+        V, F, UV, _ = frame_tube(np.c_[np.full(7, ARM_X), yc, np.zeros(7)], [1.86, 1.98, 2.01, 2.02, 2.01, 1.98, 1.86], seg=30,
+                                 rfun=lambda i, th: 1 + 0.012 * math.sin(14 * th))
+        P.add(V, F, T_CUFF, UV)
+        V, F, UV = blob((ARM_X - 1.98, y1 + 0.95, 0), (0.14, 0.38, 0.8), n=6, e=0.4)
+        P.add(V, F, T_CUFF, UV)
+
+
 # =================================================================== кисть
 FINGERS = [  # смещение по ширине ладони z, длины фаланг, радиус
     (-1.08, (1.00, 0.63, 0.48), 0.355),   # указательный (−z, к большому)
@@ -266,10 +300,18 @@ def atlas():
         st = ((np.abs(y - yy) < 1.2) & ((x // 5) % 2 == 0)) | ((np.abs(y - yy - 6) < 1.2) & (((x + 2) // 5) % 2 == 0))
         sh = np.where(st, sh * 0.62, sh); sh = np.where(np.abs(y - yy - 3) < 3.5, sh * 0.93, sh)
     sh -= 0.15 * np.clip(tn(4, 6) - 0.7, 0, 1) * 3
+    for k in range(9):                                                         # складки-заломы кожи
+        y0 = rng.uniform(20, 236); a = rng.uniform(-0.25, 0.25); w = rng.uniform(1.2, 2.6)
+        dist = np.abs(y - (y0 + a * (x - 128) + 4 * np.sin(x / 23 + k)))
+        sh -= 0.10 * np.exp(-(dist / w) ** 2) * (0.5 + 0.5 * np.sin(x / 40 + k * 1.7))
     tiles.append(col((0.66, 0.55, 0.40), sh))
     # 2 тыл: тёмная стрейч-ткань, трикотаж
     knit = 0.5 + 0.5 * np.sin(x * math.pi / 1.5) * np.cos(y * math.pi / 2.0)
     sh = 0.80 + 0.10 * knit + 0.08 * (tn(8, 7) - 0.5) + 0.05 * (rng.random((R, R)) - 0.5)
+    for xx in (64, 192):                                                       # шов панели со строчкой
+        sh = np.where(np.abs(x - xx) < 2.0, sh * 0.78, sh)
+        sh = np.where((np.abs(x - xx - 5) < 1.0) & ((y // 5) % 2 == 0), sh * 1.35, sh)
+    sh += 0.05 * np.clip(tn(3, 11) - 0.6, 0, 1) * 3                           # пыль, потёртости
     tiles.append(col((0.25, 0.255, 0.24), sh))
     # 3 резина: соты
     hx = (np.sin(x / 7.0) + np.sin((x * 0.5 + y * 0.866) / 7.0) + np.sin((x * 0.5 - y * 0.866) / 7.0)) / 3
@@ -371,6 +413,8 @@ if __name__ == '__main__':
     A = os.path.join(out, 'assets', 'stalarms'); os.makedirs(os.path.join(A, 'textures'), exist_ok=True)
     sl = Part(); sleeve(sl)
     chunks = {'sleeve': bake_ao(sl)}
+    up = Part(); sleeve_part(up, SHOULDER_Y + 1.0, ELBOW_Y - 0.2, 2.35, 2.12, 7); chunks['upper'] = bake_ao(up)
+    fo = Part(); sleeve_part(fo, ELBOW_Y, WRIST_Y + 0.6, 2.12, 1.82, 9, elbow_cap=True, cuff=True); chunks['fore'] = bake_ao(fo)
     ref = bake_ao(hand('relaxed'))                       # AO общий для всех поз (топология одна — смешиваются без мигания)
     for pose in POSES:
         V, N, UV, T, F = hand(pose).arrays()

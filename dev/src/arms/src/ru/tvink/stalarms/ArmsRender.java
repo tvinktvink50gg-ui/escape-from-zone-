@@ -55,7 +55,7 @@ public final class ArmsRender {
 
     // ---------------------------------------------------------------- настройки
     static boolean enabled = true, suitSleeve = true;
-    static float rightYaw = 0, leftYaw = 0, handScale = 1f;
+    static float rightYaw = 90, leftYaw = 0, handScale = 1f, handOut = 0.03f;
     static float[] tint = {1, 1, 1};
     static long cfgStamp = -1, cfgCheck;
 
@@ -65,15 +65,17 @@ public final class ArmsRender {
         cfgCheck = now + 2000;                                  // раз в 2 с смотрим, не поменялся ли файл
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalarms.properties");
         try {
-            if (!Files.exists(f)) {
+            if (!Files.exists(f) || !Files.readString(f).contains("version=2")) {
                 Files.writeString(f, String.join("\n",
-                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен",
+                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=2",
                         "# включить реалистичные руки от первого лица",
                         "enabled=true",
                         "# рукав надетого костюма stalmil вместо куртки",
                         "suitSleeve=true",
-                        "# поворот кисти вокруг оси руки, градусы (если ладонь «смотрит не туда» на каком-то оружии)",
-                        "rightYaw=0", "leftYaw=0",
+                        "# поворот кисти на оружии вокруг оси руки, градусы (если ладонь «смотрит не туда»: 0, 90, 180, 270)",
+                        "gunRightTurn=90", "gunLeftTurn=0",
+                        "# насколько отодвинуть кисть от оружия наружу, блоки (чтобы не заходила внутрь)",
+                        "gunHandOut=0.03",
                         "# размер кисти (1 = как задумано)",
                         "handScale=1.0",
                         "# оттенок куртки R,G,B (1,1,1 — без изменений)",
@@ -86,8 +88,9 @@ public final class ArmsRender {
             try (Reader r = Files.newBufferedReader(f)) { p.load(r); }
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
             suitSleeve = Boolean.parseBoolean(p.getProperty("suitSleeve", "true"));
-            rightYaw = Float.parseFloat(p.getProperty("rightYaw", "0"));
-            leftYaw = Float.parseFloat(p.getProperty("leftYaw", "0"));
+            rightYaw = Float.parseFloat(p.getProperty("gunRightTurn", "90"));
+            leftYaw = Float.parseFloat(p.getProperty("gunLeftTurn", "0"));
+            handOut = Float.parseFloat(p.getProperty("gunHandOut", "0.03"));
             handScale = Math.max(0.5f, Math.min(2f, Float.parseFloat(p.getProperty("handScale", "1"))));
             String[] t = p.getProperty("tint", "1,1,1").split(",");
             for (int i = 0; i < 3 && i < t.length; i++) tint[i] = Float.parseFloat(t[i].trim());
@@ -173,7 +176,8 @@ public final class ArmsRender {
         float[] hand = MESH.get(pose + side);
         if (hand != null) {
             VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TEX));
-            float[] xf = {cx, WRIST_Y, 0, 1f / stretch * handScale, handScale, (float) Math.cos(yaw), (float) Math.sin(yaw)};
+            float out = gun ? handOut * (right ? -1 : 1) : 0;
+            float[] xf = {cx, WRIST_Y, 0, 1f / stretch * handScale, handScale, (float) Math.cos(gun ? yaw : 0), (float) Math.sin(gun ? yaw : 0), out};
             emit(vc, hand, pm, nm, light, ov, xf, null);
         }
         ps.popPose();
@@ -193,6 +197,7 @@ public final class ArmsRender {
             if (xf != null) {
                 float dx = (x - xf[0]) * xf[4], dy = (y - xf[1]) * xf[3], dz = z * xf[4];
                 float c = xf[5], s = xf[6];
+                dx += xf.length > 7 ? xf[7] : 0;
                 x = xf[0] + dx * c + dz * s; z = -dx * s + dz * c; y = xf[1] + dy;
                 float nx2 = nx * c + nz * s; nz = -nx * s + nz * c; nx = nx2;
             }
