@@ -1,0 +1,69 @@
+"""Свои позы рук TACZ (static_idle) под конкретную пушку: кисть правой руки — на рукояти, левой — под цевьём,
+плечи — сбоку-снизу, чтобы рука не проходила сквозь оружие. Прямая кинематика повторяет TACZ:
+кость = T(смещение анимации, y наоборот) · T(опора в системе MC: y вниз) · R(анимации: Rz·Ry·Rx) · S;
+рука рисуется ванильной моделью после поворота на 180° вокруг z; конец кисти — низ куба руки (y = 12 px)."""
+import math, numpy as np
+from scipy.optimize import minimize
+
+def _R(rx, ry, rz):
+    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+    Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]); Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]); Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return Rz @ Ry @ Rx
+
+def _M(R, t): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = t; return M
+
+class FK:
+    def __init__(s, bones): s.b = bones          # {имя: {'pivot', 'parent'}}
+    def part(s, n, pose):
+        b = s.b[n]; p = np.array(b['pivot'], float)
+        if b.get('parent'):
+            pp = np.array(s.b[b['parent']]['pivot'], float); pos = np.array([p[0] - pp[0], pp[1] - p[1], p[2] - pp[2]])
+        else: pos = np.array([p[0], 24 - p[1], p[2]])
+        off = np.zeros(3); R = np.eye(3); S = np.ones(3)
+        if n in pose:
+            o = pose[n].get('position', [0, 0, 0]); off = np.array([o[0], -o[1], o[2]])
+            r = [math.radians(v) for v in pose[n].get('rotation', [0, 0, 0])]; R = _R(*r)
+            S = np.array(pose[n].get('scale', [1, 1, 1]), float)
+        return _M(np.eye(3), off) @ _M(np.eye(3), pos) @ _M(R @ np.diag(S), np.zeros(3))
+    def world(s, n, pose):
+        ch = []; m = n
+        while m: ch.append(m); m = s.b[m].get('parent')
+        M = np.eye(4)
+        for m in reversed(ch): M = M @ s.part(m, pose)
+        return M
+    def arm(s, side, pose):
+        """мировые (bedrock) точки: конец кисти, плечо, «ладонь» (направление), в координатах модели"""
+        M = s.world(side + 'hand_pos', pose) @ _M(_R(0, 0, math.pi), np.zeros(3))
+        sx = -1 if side == 'right' else 1
+        def W(p): q = M @ np.r_[p, 1.0]; return np.array([q[0], 24 - q[1], q[2]])
+        hand, sh = W([sx * 6, 12, 0]), W([sx * 6, 0, 0])
+        palm = W([sx * 6 - sx * 2, 10, 0]) - W([sx * 6, 10, 0])      # внутренняя сторона руки
+        return hand, sh, palm / (np.linalg.norm(palm) + 1e-9)
+
+def solve(bones, side, hand_t, shoulder_t, palm_t):
+    fk = FK(bones); n = side + 'hand'
+    def f(x):
+        pose = {n: {'rotation': list(x[:3]), 'position': list(x[3:6]), 'scale': [1, x[6], 1]}}
+        h, s, p = fk.arm(side, pose)
+        return (np.sum((h - hand_t) ** 2) * 4 + np.sum((s - shoulder_t) ** 2) * 0.5 + 6 * (1 - np.dot(p, palm_t)) + 0.2 * (x[6] - 1.5) ** 2)
+    best = None
+    for rx in (60, 90, 120):
+        for rz in (0, 90, 180, 270):
+            r = minimize(f, [rx, 0, rz, 0, 0, 0, 1.5], method='Powell', options={'maxiter': 6000, 'xtol': 1e-3, 'ftol': 1e-6})
+            if best is None or r.fun < best.fun: best = r
+    x = best.x
+    pose = {'rotation': [round(v, 3) for v in x[:3]], 'position': [round(v, 3) for v in x[3:6]], 'scale': [1, round(x[6], 3), 1]}
+    h, s, p = fk.arm(side, {n: pose})
+    return pose, best.fun, h, s
+
+def static_idle(G, grip_top, grip_front_z, hg_bottom, hg_z, hg_halfw=0.8):
+    """grip_top — y верха рукояти; grip_front_z — z передней кромки рукояти; hg_bottom/hg_z — низ и середина цевья.
+    +x в bedrock — левая сторона игрока (TACZ зеркалит)."""
+    bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
+    r_hand = np.array([-0.5, grip_top - 1.9, grip_front_z - 0.4]); r_sh = r_hand + np.array([-4.0, -3.5, 17.0])
+    l_hand = np.array([0.6, hg_bottom - 0.4, hg_z]); l_sh = np.array([9.0, hg_bottom - 8.0, 3.0])
+    rp, rf, rh, rs = solve(bones, 'right', r_hand, r_sh, np.array([1.0, 0, 0]))
+    lp, lf, lh, ls = solve(bones, 'left', l_hand, l_sh, np.array([-0.3, 0.95, 0]) / np.linalg.norm([-0.3, 0.95, 0]))
+    import os
+    if os.environ.get('GUNDBG'): print('right', rh.round(2), rs.round(2), round(rf, 3), '| left', lh.round(2), ls.round(2), round(lf, 3))
+    return {'loop': True, 'animation_length': 0.0417, 'bones': {'righthand': rp, 'lefthand': lp}}

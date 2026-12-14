@@ -151,6 +151,22 @@ def val_decal(sc=3):
     img = np.clip(img, 0, 255).astype(np.uint8)
     return img[270 * sc:550 * sc, 40 * sc:920 * sc]
 
+
+def add_hands(G, grip_top, grip_front_z, lh_dz=12.6):
+    """свои позы рук: правая — на рукояти, левая — под оружием в lh_dz впереди рукояти (handpose)"""
+    import handpose
+    P = np.vstack([c[0] for ch in G.ext.values() for c in ch])
+    hz = max(grip_front_z - lh_dz, P[:, 2].min() + 2.0)
+    low = []                                                   # треугольники, через которые проходит сечение z = hz
+    for ch in G.ext.values():
+        for c in ch:
+            T = c[0][c[3]]; z0, z1 = T[:, :, 2].min(1), T[:, :, 2].max(1)
+            ok = (z0 <= hz + 0.3) & (z1 >= hz - 0.3) & (np.abs(T[:, :, 0]).min(1) < 2.2) & (T[:, :, 1].min(1) > grip_top - 0.5)
+            if ok.any(): low.append(T[ok][:, :, 1].min())
+    hg_bottom = min(low) if low else grip_top
+    G.anims = dict(getattr(G, 'anims', None) or {})
+    G.anims['static_idle'] = handpose.static_idle(G, grip_top, grip_front_z, hg_bottom, hz)
+
 def val_traced():
     """(запасной) АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
     K = VK; Z, Y = VZ, VY
@@ -277,6 +293,7 @@ def val():
                   ('refit_extended_mag_view', (8.5, 1.3, ZC(0.0) + 1))):
         G.bones[n]['pivot'] = list(pv)
     import val_anim; G.anims = val_anim.animations()
+    gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min())
     G.credit = '«AS Val» — Adrian Kozioł, CC BY 4.0 (sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a)'
     return G
 
@@ -311,6 +328,20 @@ def ready_gun(cfg):
     boxes = gltf_gun.comp_boxes(path)
     ax = lambda s: np.array([1.0 if s[1] == c else 0.0 for c in 'xyz']) * (1 if s[0] == '+' else -1)
     F, U = ax(cfg['fwd']), ax(cfg['up']); Rt = np.cross(F, U)
+    Lv = np.eye(3)
+    if cfg.get('level'):                                         # выровнять наклонённую модель по стволу
+        import gltfload
+        g_, parts_ = gltfload.load(path); pts = []; k_ = 0
+        for p_ in parts_:
+            for tris in gltf_gun.components(p_['P'], p_['I']):
+                if k_ in cfg['level']: pts.append(p_['P'][np.unique(p_['I'][tris])])
+                k_ += 1
+        Q = np.vstack(pts); Q = Q - Q.mean(0); d = np.linalg.svd(Q, full_matrices=False)[2][0]
+        if d @ F < 0: d = -d
+        ang = math.atan2(d @ U, d @ F); c_, s_ = math.cos(-ang), math.sin(-ang)
+        K = np.array([[0, -Rt[2], Rt[1]], [Rt[2], 0, -Rt[0]], [-Rt[1], Rt[0], 0]])
+        Lv = np.eye(3) + s_ * K + (1 - c_) * K @ K                          # Родриг: поворот вокруг Rt
+        boxes = [tuple(np.sort(np.array([b0, b1]) @ Lv.T, axis=0)) for b0, b1 in boxes]
     allb = np.array([b for bb in boxes for b in bb]); fl = allb @ F; L = fl.max() - fl.min()
     S = cfg['mm'] * VK / L
     gz, gy = GRIP_ANCHOR[cfg['anim']]
@@ -319,20 +350,25 @@ def ready_gun(cfg):
         gl = np.vstack([boxes[i][0] for i in cfg['grip']] + [boxes[i][1] for i in cfg['grip']])
         f0 = ((gl @ F).min() + (gl @ F).max()) / 2; u0 = (gl @ U).max()
     class XF:
-        R = np.array([Rt, U, -F])
-        def __call__(s, P): return np.c_[P @ Rt * S, gy + (P @ U - u0) * S, gz - (P @ F - f0) * S]
+        R = np.array([Rt, U, -F]) @ Lv
+        def __call__(s, P):
+            P = P @ Lv.T
+            return np.c_[P @ Rt * S, gy + (P @ U - u0) * S, gz - (P @ F - f0) * S]
     xf = XF()
     def pt(i, which):                                    # точка куска в координатах модели
         lo, hi = boxes[i]; c = (lo + hi) / 2
         return xf(np.array([c]))[0] if which == 'c' else xf(np.array([hi if (hi @ U) > (lo @ U) else lo]))[0]
     top = lambda ids: max(xf(np.vstack([boxes[i][0], boxes[i][1]]))[:, 1].max() for i in ids)
     zs = xf(allb)[:, 2]; ys = xf(allb)[:, 1]
-    SY = top(cfg['front']) - cfg.get('post', 0.05)
+    SY = top(cfg['front']) - cfg.get('post', 0.05) if cfg.get('front') else 0
+    if cfg.get('sight_center'): SY = np.mean([pt(i, 'c')[1] for i in cfg['sight_center']])
     if 'notch' in cfg: SY = max(SY, top(cfg['rear']) - cfg['notch'])         # прорезь целика выше мушки
-    if os.environ.get('GUNDBG'): print(cfg['dir'], 'front', round(top(cfg['front']), 2), 'rear', round(top(cfg['rear']), 2), 'SY', round(SY, 2))
+    if os.environ.get('GUNDBG'): print(cfg['dir'], 'SY', round(SY, 2))
     AXIS = np.mean([pt(i, 'c')[1] for i in cfg['barrel']])
     G = Gun(); skeleton(G, 'ak74m', SY)
-    G.bones['iron_view']['pivot'] = [0, SY, cfg.get('eye', zs.max() * 0.6)]
+    sx = [pt(i, 'c')[0] for i in (cfg.get('front') or []) + (cfg.get('rear') or [])] or [pt(i, 'c')[0] for i in cfg.get('sight_center', [])]
+    eye_x = -float(np.mean(sx)) if sx else 0.0                     # меши потом зеркалятся по x, кости — нет
+    G.bones['iron_view']['pivot'] = [eye_x, SY, cfg.get('eye', zs.max() * 0.6)]
     zm = zs.min()
     for n, dz in (('muzzle_default', 0.3), ('muzzle_pos', 0), ('muzzle_flash', -0.6)): G.bones[n]['pivot'] = [0, AXIS, zm + dz]
     rail_y = top(cfg['rail']) if cfg.get('rail') else top(cfg['rear'])
@@ -347,11 +383,17 @@ def ready_gun(cfg):
     bones = {i: None for i in cfg.get('drop', [])}
     for key, bone in (('mag', 'mag_standard'), ('bolt', 'bolt'), ('stock', 'stock_default'), ('grip', 'grip')):
         for i in cfg.get(key, []): bones[i] = bone
-    mats = sorted({m for m in cfg['mats']})
-    layout = {m: (2048 * j, 0, 2048) for j, m in enumerate(mats)}
-    G.ext, G.ext_tex = gltf_gun.build_comps(path, lambda i: bones.get(i, 'lower') if i not in cfg.get('drop', []) else None, xf, layout, 2048 * len(mats), 2048)
+    mats = list(cfg['mats']); n_ = len(mats)
+    if n_ <= 2: layout = {m: (2048 * j, 0, 2048) for j, m in enumerate(mats)}; Wt, Ht = 2048 * n_, 2048
+    else:                                                          # много материалов (часто — просто цвета): сетка 4×4 по 256
+        layout = {m: (256 * (j % 8), 256 * (j // 8), 256) for j, m in enumerate(mats)}; Wt, Ht = 2048, 256 * ((n_ + 7) // 8)
+    G.ext, G.ext_tex = gltf_gun.build_comps(path, lambda i: bones.get(i, 'lower') if i not in cfg.get('drop', []) else None, xf, layout, Wt, Ht)
     G.credit = cfg['credit']
+    if 'grip' in G.ext and not cfg.get('grip_pt'):
+        gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6))
+    else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6))
     return G
+
 
 def snd(name, silenced=False):
     pre = f'tacz:{name}/{name}'
@@ -368,9 +410,27 @@ READY = {
                   rail=[69], barrel=[36], anim='tacz:m4a1', mats=['LR_300_1', 'LR_300_2'], eye=11.0, post=0.1,
                   credit='«LR-300 ML-A» — Icaro Arrigoni, CC BY 4.0 (sketchfab.com/3d-models/ac375d2498bd4a59a23a878312b6ac43)'),
     'groza': dict(dir='groza', fwd='+z', up='+y', mm=720, grip=[0], mag=[9], bolt=[29], stock=[17], front=[64], rear=[65, 48], barrel=[24, 4], drop=[72],
-                  anim='tacz:aug', mats=['GrozaMat'], eye=11.0, post=0.15, notch=0.35,
+                  anim='tacz:aug', mats=['GrozaMat'], eye=11.0, post=0.15, notch=0.35, lh_dz=9.0,
                   credit='«OC-14 GROZA» — Vlasov Daniil, CC BY 4.0 (sketchfab.com/3d-models/237825414bd341e798a0a09321935e60)'),
 }
+
+READY.update({
+    'sgauss': dict(dir='sgauss', fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[], rear=[], sight_center=[307],
+                   barrel=[116], rail=[307], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
+                   credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
+    'pkp': dict(dir='pkp', fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[], rear=[], sight_center=[29],
+                barrel=[73], rail=[29], drop=[33, 34, 35, 32], anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
+                credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
+    'bren': dict(dir='bren', fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
+                 level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,
+                 credit='«Bren Mk1 LMG» — maximiliaanmaene, CC BY 4.0 (sketchfab.com/3d-models/df74f7e3720d469e8bf425407e7ddc34)'),
+    'mg42': dict(dir='mg42', fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
+                 mats=['checker1k', 'checker2k'], eye=12.0, post=0.05,
+                 credit='«MG42» — AxelK, CC BY 4.0 (sketchfab.com/3d-models/f00a231e6fd046ecb4defb48c8dcd817)'),
+    'm249': dict(dir='m249', fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
+                 mats=['Material'] + ['Material.%03d' % i for i in range(1, 15)], eye=12.0, post=0.05,
+                 credit='«Low-Poly M249 SAW» — TastyTony, CC BY 4.0 (sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5)'),
+})
 
 def gauss_gun():
     """«Изделие № 62» — своя модель (mk + gauss.py)"""
@@ -390,6 +450,7 @@ def gauss_gun():
     G.bone('bolt_fx', 'barrel', (0, gauss.AX, -28.6)); G.bone('rail_fx', 'barrel', (0, gauss.AX, -17))
     import gauss_anim; G.anims = gauss_anim.animations()
     G.ext = mk.chunks(M); G.ext_tex = tex
+    gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), lh_dz=13.5)
     return G
 
 GUNS = {
@@ -406,6 +467,20 @@ GUNS = {
     'lr300': Spec(ready_gun(READY['lr300']), 'LR-300 ML', 'Американская штурмовая винтовка Z-M Weapons под 5,56×45 НАТО. Лёгкая, мягкая отдача, 30 патронов.',
                   30, ['auto', 'semi'], 800, 6.5, 0.12, en='LR-300 ML', aim_time=0.2, ammo='tacz:556x45', sounds=snd('m4a1'),
                   animation_default='tacz:m4a1', state_machine='tacz:m4a1_state_machine', recipe_iron=28, recipe_logs=0),
+    'sgauss': Spec(ready_gun(READY['sgauss']), 'Гаусс-винтовка «Зона»', 'Гаусс-винтовка в исполнении сталкеров: та же катушечная схема, оптический прицел. '
+                   '5 выстрелов на заряд, огромная пробивная сила.', 5, ['semi'], 50, 42.0, 0.0, kind='sniper', iron_zoom=3.0, aim_time=0.4,
+                   en='Gauss rifle (Zone)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell',
+                   sounds={'shoot': 'zone:gauss/gauss_shoot', 'shoot_3p': 'zone:gauss/gauss_shoot_3p', 'draw': 'tacz:ak74m/ak74m_draw',
+                           'put_away': 'tacz:ak74m/ak74m_put_away', 'dry_fire': 'tacz:dry_fire', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit',
+                           'kill': 'tacz:kill', 'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}),
+    'pkp': Spec(ready_gun(READY['pkp']), 'ПКП «Печенег»', 'Единый пулемёт под 7,62×54R с оптикой. Лента на 100 патронов, бьёт далеко и сильно.',
+                100, ['auto'], 650, 9.5, 0.18, en='PKP Pecheneg', aim_time=0.35, iron_zoom=2.5, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=46, recipe_logs=0),
+    'bren': Spec(ready_gun(READY['bren']), 'Bren Mk1', 'Британский ручной пулемёт под .303. Магазин сверху на 30 патронов, неторопливый и точный.',
+                 30, ['auto', 'semi'], 500, 9.0, 0.1, en='Bren Mk1', aim_time=0.3, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=40, recipe_logs=2),
+    'mg42': Spec(ready_gun(READY['mg42']), 'MG 42', 'Немецкий единый пулемёт под 7,92×57: бешеный темп огня. Лента на 50 патронов.',
+                 50, ['auto'], 1200, 8.5, 0.25, en='MG 42', aim_time=0.35, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=44, recipe_logs=2),
+    'm249': Spec(ready_gun(READY['m249']), 'M249 SAW', 'Американский ручной пулемёт под 5,56×45. Короб на 100 патронов, лёгкий для пулемёта.',
+                 100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m4a1'), recipe_iron=42, recipe_logs=0),
     'groza': Spec(ready_gun(READY['groza']), 'ОЦ-14 «Гроза»', 'Компактный автомат-буллпап под 9×39 для спецподразделений. Короткий, тяжёлая пуля, 20 патронов.',
                   20, ['auto', 'semi'], 700, 8.0, 0.12, en='OTs-14 Groza', aim_time=0.2, sounds=snd('ak74m'),
                   animation_default='tacz:aug', state_machine='tacz:default_state_machine_v2', recipe_iron=30, recipe_logs=0),

@@ -2,12 +2,17 @@
 Детали glTF раскладываются по костям анимации (магазин, затвор, приклад…), рельеф из карт нормалей запекается в цвет."""
 import os, numpy as np, cv2, gltfload
 
-def atlas(texdir, layout, W, H):
-    """layout: {материал: (x, y, размер)} → атлас W×H (BGR)"""
+def atlas(texdir, layout, W, H, factors=None):
+    """layout: {материал: (x, y, размер)} → атлас W×H (BGR); без картинки — заливка цветом материала (baseColorFactor)"""
     AT = np.zeros((H, W, 3), np.uint8)
     for m, (x, y, s) in layout.items():
         b = cv2.imread(os.path.join(texdir, m + '_baseColor.png'))
-        if b is None: continue
+        if b is None:
+            f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
+            c = [int(255 * (v ** (1 / 2.2))) for v in f[:3]]
+            AT[y:y + s, x:x + s] = (c[2], c[1], c[0]); continue
+        if factors and m in factors and any(v < 0.999 for v in factors[m][:3]):
+            b = (b.astype(np.float32) * np.array(factors[m][2::-1], np.float32)).clip(0, 255).astype(np.uint8)
         b = cv2.resize(b, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32)
         n = cv2.imread(os.path.join(texdir, m + '_normal.png'))
         if n is not None:
@@ -70,7 +75,8 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
             U = np.clip(p['UV'][vid], 0, 1).copy(); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
             out.setdefault(b, []).append((xf(p['P'][vid]), p['N'][vid] @ xf.R.T, U, remap[p['I'][tris]]))
-    return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H)
+    fac = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in g['materials']}
+    return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H, fac)
 
 def comp_boxes(path):
     """рамки и центры связных кусков в координатах glTF (для привязки)"""
