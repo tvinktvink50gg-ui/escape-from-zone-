@@ -9,16 +9,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** Граната для игрока: ПКМ — бросок (те же физика и взрыв, что у НПС). */
+/** Граната для игрока (Ф-1 или светошумовая): ПКМ — бросок (те же физика и взрыв, что у НПС). */
 public class GrenadeItem extends Item {
-    public GrenadeItem(Properties p) { super(p); }
+    private final boolean flash;
+    public GrenadeItem(Properties p, boolean flash) { super(p); this.flash = flash; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level lv, Player pl, InteractionHand hand) {
         ItemStack st = pl.getItemInHand(hand);
         lv.playSound(null, pl.getX(), pl.getY(), pl.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6f, 0.6f);
         if (!lv.isClientSide) {
-            GrenadeEntity g = new GrenadeEntity(lv, pl);
+            GrenadeEntity g = flash ? new FlashEntity(lv, pl) : new GrenadeEntity(lv, pl);
             g.setItem(st);
             g.shootFromRotation(pl, pl.getXRot(), pl.getYRot(), 0f, 1.1f, 1.0f);
             lv.addFreshEntity(g);

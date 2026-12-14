@@ -29,6 +29,12 @@ public final class Intel {
 
     private static final Map<String, Info> ENEMY = new HashMap<>();
     private static final Map<String, Suspect> SUSPECT = new HashMap<>();
+    private static final Map<String, Long> BLAST = new HashMap<>();
+
+    /** НПС закинул гранату в помещение: взорвётся в тик at — остальные штурмующие ждут её и заходят следом */
+    public static void breachThrown(NpcEntity n, long at) { BLAST.put(key(n), at); }
+    /** тик взрыва гранаты отряда, если она ещё не взорвалась или взорвалась только что (−1 — нет) */
+    public static long breachBlast(NpcEntity n) { Long t = BLAST.get(key(n)); return t == null || now(n) > t + 40 ? -1 : t; }
 
     public static String key(NpcEntity n) {
         String s = n.getSquad();

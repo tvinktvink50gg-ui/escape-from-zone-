@@ -30,6 +30,15 @@ public final class GrenadeSolver {
     private record Cand(Vec3 v, double miss, int time) {}
 
     public static Throw solve(NpcEntity npc, Vec3 target) {
+        double blast = AiConfig.grenadePower * 2 + 1;
+        return solve(npc, target, blast + 2, blast + 1.5);
+    }
+
+    /**
+     * selfSafe — ближе к себе не бросать; allySafe — ближе к союзникам не бросать (0 — не проверять, для светошумовой:
+     * свои знают и отворачиваются).
+     */
+    public static Throw solve(NpcEntity npc, Vec3 target, double selfSafe, double allySafe) {
         Level lv = npc.level();
         Vec3 from = npc.getEyePosition().add(0, -0.1, 0);
         Vec3 aim = target.add(0, 0.2, 0);
@@ -56,14 +65,15 @@ public final class GrenadeSolver {
         }
         // точнее и быстрее (меньше времени у цели убежать) — лучше
         cands.sort((a, b) -> Double.compare(a.miss + a.time * 0.02, b.miss + b.time * 0.02));
-        double blast = AiConfig.grenadePower * 2 + 1;
-        for (int c = 0; c < Math.min(4, cands.size()); c++) {
+        for (int c = 0; c < Math.min(6, cands.size()); c++) {
             Vec3 land = trace(lv, npc, from, cands.get(c).v);
             if (land == null || land.distanceTo(aim) > 2.5) continue;      // упрётся в стену/потолок раньше
-            if (land.distanceTo(npc.position()) < blast + 2) continue;      // заденет себя
-            boolean allyRisk = !lv.getEntitiesOfClass(NpcEntity.class, new net.minecraft.world.phys.AABB(land, land).inflate(blast + 1.5),
-                    e -> e != npc && e.isAlive() && npc.isFriend(e)).isEmpty();
-            if (allyRisk) continue;                                         // заденет своих
+            if (land.distanceTo(npc.position()) < selfSafe) continue;      // заденет себя
+            if (allySafe > 0) {
+                boolean allyRisk = !lv.getEntitiesOfClass(NpcEntity.class, new net.minecraft.world.phys.AABB(land, land).inflate(allySafe),
+                        e -> e != npc && e.isAlive() && npc.isFriend(e)).isEmpty();
+                if (allyRisk) continue;                                     // заденет своих
+            }
             return new Throw(from, cands.get(c).v, land);
         }
         return null;

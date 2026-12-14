@@ -199,6 +199,9 @@ public final class Triggers {
         c.shouts.put("surrender", List.of("Не стреляй! Сдаюсь!", "Всё, всё, не стреляй!"));
         c.shouts.put("reinforce", List.of("Братва, сюда! Тут чужой!", "Все сюда!"));
         c.shouts.put("betrayal", List.of("Ах ты гад! Сдался, а сам стреляешь?!"));
+        c.shouts.put("flash", List.of("Слепим!", "Светошумовая, глаза!", "Ослепляю!"));
+        c.shouts.put("breach", List.of("Заходим!", "Пошли, пошли!", "Чистим комнату!"));
+        c.shouts.put("frag_in", List.of("Граната в дверь!", "Лови в окно!", "Граната внутрь!"));
         c.shouts.put("heal", List.of("Прикройте, перевязываюсь!", "Зацепило… сейчас, бинт…", "Лечусь, прикрой!"));
         c.rules.add(rule("provocation", List.of("трус", "трусы", "слабак", "лох", "лохи", "выходи", "иди сюда", "кишка тонка"),
                 e -> { e.aggression = 0.4f; e.grenade = 0.25f; }, List.of("Ну держись!", "Сейчас ты у меня попляшешь!", "Сам напросился!"), List.of()));

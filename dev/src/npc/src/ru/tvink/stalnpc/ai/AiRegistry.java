@@ -17,22 +17,30 @@ public final class AiRegistry {
     public static final ResourceLocation GRENADE = new ResourceLocation("stalnpc", "grenade");
     public static EntityType<GrenadeEntity> GRENADE_TYPE;
     public static Item GRENADE_ITEM;
+    public static final ResourceLocation FLASH = new ResourceLocation("stalnpc", "flashbang");
+    public static EntityType<FlashEntity> FLASH_TYPE;
+    public static Item FLASH_ITEM;
 
     @SubscribeEvent
     public static void register(RegisterEvent e) {
         e.register(ForgeRegistries.Keys.ITEMS, h -> {
-            GRENADE_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8));
+            GRENADE_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8), false);
             h.register(GRENADE, GRENADE_ITEM);
+            FLASH_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8), true);
+            h.register(FLASH, FLASH_ITEM);
         });
         e.register(ForgeRegistries.Keys.ENTITY_TYPES, h -> {
             GRENADE_TYPE = EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC)
                     .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build(GRENADE.toString());
             h.register(GRENADE, GRENADE_TYPE);
+            FLASH_TYPE = EntityType.Builder.<FlashEntity>of(FlashEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build(FLASH.toString());
+            h.register(FLASH, FLASH_TYPE);
         });
     }
 
     @SubscribeEvent
     public static void tabs(BuildCreativeModeTabContentsEvent e) {
-        if (e.getTabKey().location().getPath().equals("combat")) e.accept(GRENADE_ITEM);
+        if (e.getTabKey().location().getPath().equals("combat")) { e.accept(GRENADE_ITEM); e.accept(FLASH_ITEM); }
     }
 }

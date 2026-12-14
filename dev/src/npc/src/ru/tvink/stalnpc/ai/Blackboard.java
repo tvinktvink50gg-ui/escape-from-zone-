@@ -61,6 +61,9 @@ public final class Blackboard {
 
     // ---- гранаты и угрозы ----
     public int grenades;
+    public int flashbangs;
+    public boolean targetEnclosed;    // враг в помещении (Room.enclosed) — штурмовать, а не пасти выход
+    public long stunUntil;            // ослеплён светошумовой
     public long grenadeReadyAt;
     public float grenadeUrge;         // 0..1 — от фраз («граната!», провокации)
     public Vec3 dangerPos;            // рядом граната/взрывчатка — убегать

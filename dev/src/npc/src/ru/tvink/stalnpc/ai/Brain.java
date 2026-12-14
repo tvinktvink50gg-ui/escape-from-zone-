@@ -1,5 +1,7 @@
 package ru.tvink.stalnpc.ai;
 
+import net.minecraft.world.phys.Vec3;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
@@ -45,7 +47,7 @@ public final class Brain {
         gun = new Gunner(npc, bb);
         nav = new Nav(npc, bb);
         bb.lastHp = npc.getHealth();
-        bb.grenades = Math.round(AiConfig.grenadeCount);
+        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs;
         ALL.put(npc, this);
     }
 
@@ -53,6 +55,13 @@ public final class Brain {
     public boolean mobile() { return !NpcAccess.stationary(npc); }
     public boolean isRelocating() { return current != null && current.relocating; }
     public boolean isHealing() { return current instanceof Actions.Heal; }
+
+    /** светошумовая: оглушён на ticks тиков — бросает текущее действие */
+    public void stun(int ticks) {
+        bb.stunUntil = Math.max(bb.stunUntil, now() + ticks);
+        if (current != null) { current.stop(this); current = null; }
+        nav.stop(); crouch(false);
+    }
 
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
@@ -96,13 +105,19 @@ public final class Brain {
         if (current != null) current.stop(this);
         current = null; nav.stop(); crouch(false);
         bb.resetCombat();
-        bb.grenades = Math.round(AiConfig.grenadeCount);   // после боя «пополнил» гранаты
+        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs;  // после боя «пополнил» гранаты
         if (bb.mood == Blackboard.Mood.COMBAT) bb.mood = Blackboard.Mood.CALM;
     }
 
     public void tick() {
         long now = now();
         perception.tick(now);
+        if (now < bb.stunUntil) {                                           // ослеплён — топчется, крутит головой, не стреляет
+            nav.stop();
+            if (now % 8 == 0) { var l = npc.getEyePosition().add(Vec3.directionFromRotation((npc.getRandom().nextFloat() - 0.5f) * 60, npc.getRandom().nextFloat() * 360).scale(4));
+                npc.getLookControl().setLookAt(l.x, l.y, l.z, 40f, 40f); }
+            return;
+        }
         nav.tick();
         if (bb.target == null) return;
         refreshZone(false);

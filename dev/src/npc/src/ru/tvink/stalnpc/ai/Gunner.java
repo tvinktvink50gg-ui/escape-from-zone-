@@ -25,6 +25,7 @@ public final class Gunner {
 
     /** обычный огонь по видимой цели */
     public void fireAtTarget() {
+        if (npc.level().getGameTime() < bb.stunUntil) return;
         LivingEntity t = bb.target;
         if (t == null || !bb.sees || bb.dist > Math.min(AiConfig.range, weapon.maxRange) + 4) { shots = 0; return; }
         if (bb.seeTicks < AiConfig.reaction * 20 && bb.dist > 5) return;          // время на реакцию; вплотную — сразу
@@ -44,6 +45,7 @@ public final class Gunner {
 
     /** огонь на подавление: по месту, где цель спряталась (без линии видимости, реже и шире) */
     public void fireSuppressive() {
+        if (npc.level().getGameTime() < bb.stunUntil) return;
         if (bb.lastSeen == null || bb.dist > weapon.maxRange) return;
         if (npc.getRandom().nextInt(3) != 0 && pause == 0) return;                // экономит патроны: стреляет реже
         Vec3 aim = bb.lastSeen.add(0, 1.2, 0);

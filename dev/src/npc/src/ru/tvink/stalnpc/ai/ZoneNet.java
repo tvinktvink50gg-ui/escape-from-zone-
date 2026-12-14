@@ -49,6 +49,7 @@ public final class ZoneNet {
                     NetworkRegistry.acceptMissingOr(V), NetworkRegistry.acceptMissingOr(V));
             CH.registerMessage(0, ListPkt.class, ListPkt::write, ListPkt::read, ZoneNet::onList, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             CH.registerMessage(1, EditPkt.class, EditPkt::write, EditPkt::read, ZoneNet::onEdit, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+            CH.registerMessage(2, FlashPkt.class, FlashPkt::write, FlashPkt::read, ZoneNet::onFlash, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         });
     }
 
@@ -174,6 +175,21 @@ public final class ZoneNet {
         if (t.isEmpty()) return;
         if (s.isEmpty()) { if (t.getTag() != null) t.getTag().remove(SEL); }
         else t.getOrCreateTag().putString(SEL, s);
+    }
+
+    /** вспышка светошумовой: сила 0..1 и длительность — клиент рисует белый экран */
+    public record FlashPkt(float k, int ticks) {
+        void write(FriendlyByteBuf b) { b.writeFloat(k); b.writeVarInt(ticks); }
+        static FlashPkt read(FriendlyByteBuf b) { return new FlashPkt(b.readFloat(), b.readVarInt()); }
+    }
+
+    public static void flash(ServerPlayer p, float k, int ticks) {
+        if (CH != null) CH.send(PacketDistributor.PLAYER.with(() -> p), new FlashPkt(k, ticks));
+    }
+
+    static void onFlash(FlashPkt k, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ru.tvink.stalnpc.ai.client.FlashOverlay.flash(k.k(), k.ticks())));
+        ctx.get().setPacketHandled(true);
     }
 
     // ============================================================================================ клиент

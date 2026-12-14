@@ -45,6 +45,10 @@ public final class Perception {
 
         if (t == null) return;
         bb.dist = npc.distanceTo(t);
+        if ((now + phase) % 20 == 0) {                                     // раз в секунду: враг засел в помещении?
+            Vec3 at = bb.sees ? t.position() : bb.lastSeen;
+            bb.targetEnclosed = AiConfig.breach && at != null && npc.position().distanceToSqr(at) < 48 * 48 && Room.enclosed(npc.level(), at, npc);
+        }
 
         // --- линия видимости ---
         if ((now + phase) % (int) AiConfig.losInterval == 0) {

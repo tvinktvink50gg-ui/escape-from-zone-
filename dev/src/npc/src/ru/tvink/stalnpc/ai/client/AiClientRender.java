@@ -14,5 +14,6 @@ public final class AiClientRender {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(AiRegistry.GRENADE_TYPE, ThrownItemRenderer::new);
+        e.registerEntityRenderer(AiRegistry.FLASH_TYPE, ThrownItemRenderer::new);
     }
 }

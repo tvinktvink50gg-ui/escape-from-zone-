@@ -26,7 +26,18 @@ public class GrenadeEntity extends ThrowableItemProjectile {
 
     public GrenadeEntity(Level lv, LivingEntity owner) { super(AiRegistry.GRENADE_TYPE, owner, lv); fuse = fuseTicks(); }
 
-    private static int fuseTicks() { AiConfig.ensure(); return Math.round(AiConfig.grenadeFuse * 20); }
+    protected GrenadeEntity(EntityType<? extends GrenadeEntity> type, Level lv, LivingEntity owner) { super(type, owner, lv); fuse = fuseTicks(); }
+
+    protected int fuseTicks() { AiConfig.ensure(); return Math.round(AiConfig.grenadeFuse * 20); }
+
+    /** через сколько тиков взорвётся (для НПС, ждущих взрыва перед штурмом) */
+    public int fuseLeft() { return fuse; }
+
+    /** взрыв: осколочная — урон и отбрасывание; светошумовая переопределяет */
+    protected void detonate() {
+        level().explode(this, getX(), getY(0.0625), getZ(), AiConfig.grenadePower,
+                AiConfig.grenadeBreaksBlocks ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+    }
 
     @Override protected Item getDefaultItem() { return AiRegistry.GRENADE_ITEM; }
 
@@ -39,8 +50,7 @@ public class GrenadeEntity extends ThrowableItemProjectile {
             return;
         }
         if (--fuse <= 0) {
-            level().explode(this, getX(), getY(0.0625), getZ(), AiConfig.grenadePower,
-                    AiConfig.grenadeBreaksBlocks ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+            detonate();
             discard();
         }
     }
