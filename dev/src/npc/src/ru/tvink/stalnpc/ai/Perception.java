@@ -95,7 +95,7 @@ public final class Perception {
         for (NpcEntity o : squad) {
             if (o == npc) continue;
             Brain b = Brain.of(o);
-            if (NpcAccess.reloadLeft(o) > 0 || (b != null && b.isRelocating())) { bb.allyNeedsCover = true; break; }
+            if (NpcAccess.reloadLeft(o) > 0 || (b != null && (b.isRelocating() || b.isHealing()))) { bb.allyNeedsCover = true; break; }
         }
         // роли: стабильный порядок по id, первые N% — фланговые (через одного справа/слева), остальные сдерживают огнём
         squad.sort(Comparator.comparingInt(NpcEntity::getId));

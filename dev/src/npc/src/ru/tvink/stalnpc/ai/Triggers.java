@@ -78,6 +78,7 @@ public final class Triggers {
             if (stamp != -2) try (Reader r = Files.newBufferedReader(f)) { c = GSON.fromJson(r, Config.class); } catch (Exception e) {
                 System.out.println("[stalnpc-ai] ошибка в stalnpc-triggers.json: " + e);
             }
+            if (c != null && c.shouts != null) for (var d : defaults().shouts.entrySet()) c.shouts.putIfAbsent(d.getKey(), d.getValue()); // новые ключи в старом файле
             if (c == null) { c = defaults(); try (Writer w = Files.newBufferedWriter(f)) { GSON.toJson(c, w); } catch (Exception ignored) {} }
             for (Rule r : c.rules) {
                 r.compiled = new ArrayList<>();
@@ -198,6 +199,7 @@ public final class Triggers {
         c.shouts.put("surrender", List.of("Не стреляй! Сдаюсь!", "Всё, всё, не стреляй!"));
         c.shouts.put("reinforce", List.of("Братва, сюда! Тут чужой!", "Все сюда!"));
         c.shouts.put("betrayal", List.of("Ах ты гад! Сдался, а сам стреляешь?!"));
+        c.shouts.put("heal", List.of("Прикройте, перевязываюсь!", "Зацепило… сейчас, бинт…", "Лечусь, прикрой!"));
         c.rules.add(rule("provocation", List.of("трус", "трусы", "слабак", "лох", "лохи", "выходи", "иди сюда", "кишка тонка"),
                 e -> { e.aggression = 0.4f; e.grenade = 0.25f; }, List.of("Ну держись!", "Сейчас ты у меня попляшешь!", "Сам напросился!"), List.of()));
         c.rules.add(rule("threat", List.of("убью", "порву", "вам конец", "всех перебью", "re:(за)?валю (вас|всех)"),

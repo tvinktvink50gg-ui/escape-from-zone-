@@ -20,7 +20,7 @@ public final class Actions {
     private Actions() {}
 
     static List<Action> all() {
-        return List.of(new Surrender(), new Evade(), new ReturnToZone(), new ThrowGrenade(), new TakeCover(), new CoverFight(),
+        return List.of(new Surrender(), new Evade(), new ReturnToZone(), new ThrowGrenade(), new Heal(), new TakeCover(), new CoverFight(),
                 new Flank(), new Suppress(), new Advance(), new Engage(), new Search());
     }
 
@@ -129,6 +129,7 @@ public final class Actions {
             float s = bb.suppression * 0.6f;
             if (bb.reloading) s += 0.5f;
             if (bb.lowHp) s += 0.45f;
+            if (Heal.wants(b)) s += 0.35f;                                      // ранен, есть аптечка — сначала за укрытие
             if (b.now() - bb.lastHurtAt < 40) s += 0.25f;
             if (bb.coverCompromised) s += 0.5f;
             if (bb.sees && bb.dist > 8 && bb.cover == null) s += 0.3f;          // в открытую стоять не стоит
@@ -431,5 +432,64 @@ public final class Actions {
             if (b.bb.sees && b.bb.dist < 24 && t % 3 == 0) b.gun.fireAtTarget();
             return z != null && t < 160 && !b.nav.stuck && !z.inside(b.npc.position(), z.limit() - 2);
         }
+    }
+
+    // =====================================================================================================
+    /**
+     * Лечение: ранен (здоровья меньше AiConfig.healHp %), есть аптечка, враг не видит — присесть и перевязаться
+     * AiConfig.healTicks тиков. Получил урон или враг вылез вплотную — лечение сбито. Напарники в это время прикрывают огнём
+     * (Perception.allyNeedsCover). Аптечек AiConfig.medkits на бой, через 5 минут без боя пополняются.
+     */
+    static final class Heal extends Action {
+        Heal() { super("лечится"); minTicks = 10; }
+
+        static int kits(Brain b) {
+            var pd = b.npc.getPersistentData();
+            if (!pd.contains("stal_med") || b.now() - pd.getLong("stal_med_t") > 6000) {
+                pd.putInt("stal_med", AiConfig.medkits); pd.putLong("stal_med_t", b.now());
+            }
+            return pd.getInt("stal_med");
+        }
+
+        static boolean wants(Brain b) {
+            return b.npc.getHealth() / b.npc.getMaxHealth() * 100f < AiConfig.healHp && b.npc.getHealth() < b.npc.getMaxHealth() - 1 && kits(b) > 0;
+        }
+
+        float score(Brain b) {
+            Blackboard bb = b.bb;
+            if (!wants(b) || bb.reloading || b.now() - bb.lastHurtAt < 30) return 0;
+            boolean inCover = bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.5) && !bb.coverCompromised;
+            if (bb.sees && !inCover) return 0;                                  // на виду не лечатся — сначала в укрытие
+            if (bb.sees && bb.dist < 10) return 0;
+            return inCover ? 0.92f : (bb.lostTicks > 20 ? 0.8f : 0f);
+        }
+
+        void start(Brain b) {
+            super.start(b);
+            b.nav.stop();
+            b.crouch(true);
+            b.shout("heal");
+            hp0 = b.npc.getHealth();
+        }
+        float hp0;
+
+        boolean tick(Brain b) {
+            t++;
+            if (b.npc.getHealth() < hp0 - 0.01f) return false;                 // попали — сбили
+            if (b.bb.sees && b.bb.dist < 8) return false;                      // вплотную — не до бинтов
+            if (t % 10 == 0 && b.npc.level() instanceof net.minecraft.server.level.ServerLevel sl)
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, b.npc.getX(), b.npc.getY() + 1.0, b.npc.getZ(), 2, 0.25, 0.3, 0.25, 0);
+            if (t >= AiConfig.healTicks) {
+                var pd = b.npc.getPersistentData();
+                pd.putInt("stal_med", Math.max(0, kits(b) - 1)); pd.putLong("stal_med_t", b.now());
+                b.npc.heal(AiConfig.healAmount);
+                b.npc.level().playSound(null, b.npc.blockPosition(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER,
+                        net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.8f);
+                return false;
+            }
+            return true;
+        }
+
+        void stop(Brain b) { b.crouch(false); }
     }
 }

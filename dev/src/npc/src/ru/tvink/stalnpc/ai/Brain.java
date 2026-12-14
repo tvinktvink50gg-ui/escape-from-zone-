@@ -52,6 +52,7 @@ public final class Brain {
     public long now() { return npc.level().getGameTime(); }
     public boolean mobile() { return !NpcAccess.stationary(npc); }
     public boolean isRelocating() { return current != null && current.relocating; }
+    public boolean isHealing() { return current instanceof Actions.Heal; }
 
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
@@ -118,15 +119,23 @@ public final class Brain {
         if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);
         if (current != null) {
             currentTicks++;
-            if (!current.tick(this)) current.done = true;
+            if (!current.tick(this)) {
+                current.done = true;
+                if (currentTicks < 10) cool.put(current, now() + 40);         // сорвалось сразу (не пройти, нет земли) — не хвататься снова 2 с
+            }
         }
     }
 
     /** выбрать лучшее действие */
+    /** действия, которые только что сорвались, — на паузе (иначе мозг выбирает их каждый тик по кругу) */
+    private final java.util.Map<Actions.Action, Long> cool = new java.util.HashMap<>();
+
     private void think(boolean finished) {
         Actions.Action best = null; float bestScore = 0.01f;
         for (Actions.Action a : actions) {
             if (a.needsMove && !mobile()) continue;
+            Long cd = cool.get(a);
+            if (cd != null && now() < cd) continue;
             float s = a.score(this);
             if (a == current && !finished) s += 0.15f;                       // гистерезис
             if (s > bestScore) { bestScore = s; best = a; }

@@ -63,6 +63,11 @@ public final class AiConfig {
     public static float hearWalk = 8;       // слышно шаги, блоков
     public static float hearSprint = 16;    // слышно бег, блоков
     public static float hearShot = 64;      // слышно выстрел, блоков
+    // --- лечение в бою ---
+    public static int medkits = 2;          // аптечек у НПС на бой (пополняются через 5 мин без боя)
+    public static float healAmount = 10;    // сколько здоровья даёт аптечка
+    public static float healHp = 50;        // лечиться, если здоровья меньше, %
+    public static int healTicks = 60;       // сколько длится лечение, тиков (20 = 1 с); получил урон — сбивается
 
     private static boolean loaded;
 
@@ -121,7 +126,11 @@ public final class AiConfig {
         hearWalk = f(p, "hearWalk", hearWalk, 0, 32);
         hearSprint = f(p, "hearSprint", hearSprint, 0, 48);
         hearShot = f(p, "hearShot", hearShot, 0, 160);
-        if (p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null) save();   // старый файл — дописать новые ключи
+        medkits = (int) f(p, "medkits", medkits, 0, 20);
+        healAmount = f(p, "healAmount", healAmount, 1, 100);
+        healHp = f(p, "healHp", healHp, 5, 95);
+        healTicks = (int) f(p, "healTicks", healTicks, 10, 400);
+        if (p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -143,6 +152,8 @@ public final class AiConfig {
         p.setProperty("memory", "" + memory); p.setProperty("memoryOut", "" + memoryOut); p.setProperty("fov", "" + fov);
         p.setProperty("detect", "" + detect); p.setProperty("hearing", "" + hearing); p.setProperty("hearWalk", "" + hearWalk);
         p.setProperty("hearSprint", "" + hearSprint); p.setProperty("hearShot", "" + hearShot);
+        p.setProperty("medkits", "" + medkits); p.setProperty("healAmount", "" + healAmount);
+        p.setProperty("healHp", "" + healHp); p.setProperty("healTicks", "" + healTicks);
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "StalNPC: настройки боевого ИИ (меняются в меню мода)"); } catch (Exception ignored) {}
     }
 
