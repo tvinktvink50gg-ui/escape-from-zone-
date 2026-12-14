@@ -112,7 +112,7 @@ public final class Gunner {
         } else if (res == TaczBridge.NOT_DRAW) { TaczBridge.draw(npc); READY.put(npc, Boolean.TRUE); }
         else if (res == TaczBridge.NEED_BOLT) TaczBridge.bolt(npc);
         else if (res == TaczBridge.NO_AMMO) {
-            NpcAccess.setReload(npc, 50); shots = 0; recoil = 0; burstLen = 0;
+            NpcAccess.setReload(npc, npc.level().getGameTime() < bb.assaultUntil ? 35 : 50); shots = 0; recoil = 0; burstLen = 0; // в штурме меняют магазин быстрее
             bb.reloading = true;                            // Brain на следующем «размышлении» уведёт в укрытие
         }
     }

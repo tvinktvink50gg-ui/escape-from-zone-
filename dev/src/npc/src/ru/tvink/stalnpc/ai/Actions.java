@@ -146,12 +146,21 @@ public final class Actions {
             Vec3 threat = bb.target != null ? bb.target.getEyePosition() : bb.lastSeen;
             CoverFinder.Mode mode = bb.lowHp || bb.reloading ? CoverFinder.Mode.AWAY
                     : bb.aggression > 0.3f || bb.role == Blackboard.Role.FLANKER ? CoverFinder.Mode.FORWARD : CoverFinder.Mode.NEAR;
-            bb.cover = threat == null ? null : CoverFinder.find(b.npc, threat, mode, 2, bb.lowHp ? 18 : 12, bb, b.gun.weapon.bestRange);
+            // сначала ближнее укрытие (блок, угол стены — до 6 блоков), потом подальше
+            bb.cover = threat == null ? null : CoverFinder.find(b.npc, threat, CoverFinder.Mode.NEAR, 1, 6, bb, b.gun.weapon.bestRange);
+            if (bb.cover == null && threat != null) bb.cover = CoverFinder.find(b.npc, threat, mode, 2, bb.lowHp ? 18 : 12, bb, b.gun.weapon.bestRange);
             bb.coverCompromised = false;
+            // укрытия нет или до него далеко, а враг не дальше 24 блоков — не стоять в открытую, а сразу штурмовать
+            boolean far = bb.cover == null || b.npc.blockPosition().distSqr(bb.cover.pos) > 7 * 7;
+            if (far && AiConfig.breach && !bb.lowHp && !bb.reloading && bb.target != null && bb.dist <= 24 && b.mobile()) {
+                bb.cover = null; bb.assaultUntil = b.now() + 100; done = true; b.shout("breach");
+                return;
+            }
             if (bb.cover != null) { b.crouch(false); b.nav.go(bb.cover.pos, bb.lowHp ? 1.4 : 1.3); if (bb.reloading) b.shout("reload"); }
         }
         boolean tick(Brain b) {
             Blackboard bb = b.bb;
+            if (done) return false;
             if (bb.cover == null || b.nav.stuck) { bb.cover = null; return false; }
             t++;
             if (bb.sees && bb.dist < b.gun.weapon.maxRange && !bb.reloading) b.gun.fireAtTarget(); // на бегу — неточно (разброс ×1.7), но сразу
@@ -517,7 +526,7 @@ public final class Actions {
         GrenadeSolver.Throw plan;
         boolean flash, cornerDone;
         long waitUntil, lastAt = -1000;
-        Vec3 lastGoal;
+        Vec3 lastGoal, hide;
         int k;
 
         Breach() { super("штурм помещения"); needsMove = true; relocating = true; minTicks = 40; ownsLook = true; }
@@ -526,7 +535,7 @@ public final class Actions {
             Blackboard bb = b.bb;
             if (bb.target == null || !bb.target.isAlive()) return 0;
             // уже зашли — доводим до конца: ни укрытия, ни отход, ни «перестрелка на дистанции»
-            if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 16 && !bb.lowHp && b.mobile()) return 1.2f;
+            if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 26 && !bb.lowHp && b.mobile()) return 1.2f;
             if (!AiConfig.breach || !bb.targetEnclosed || bb.sees || bb.lastSeen == null || bb.reloading) return 0;
             if (bb.lowHp || Heal.wants(b)) return 0;
             if (b.npc.position().distanceToSqr(bb.lastSeen) > 40 * 40) return 0;
@@ -538,7 +547,7 @@ public final class Actions {
 
         void start(Brain b) {
             super.start(b);
-            plan = null; k = 0; corner = null; cornerDone = false;
+            plan = null; k = 0; corner = null; cornerDone = false; hide = null;
             if (b.now() < b.bb.assaultUntil) { goal = b.bb.target.position(); ph = Ph.PUSH; return; }  // продолжение штурма
             goal = b.bb.lastSeen; lastGoal = goal; lastAt = b.now();
             var path = b.npc.getNavigation().createPath(BlockPos.containing(goal), 1);
@@ -603,6 +612,20 @@ public final class Actions {
                 }
                 case PUSH -> {
                     bb.assaultUntil = Math.max(bb.assaultUntil, now + (bb.sees ? 100 : 60)); // пока видим/ищем — штурм идёт
+                    if (bb.reloading && bb.sees && bb.dist < 12) {                // магазин пуст в упор — за ближайший угол, не стоять столбом
+                        if (hide == null && t % 10 == 1) {
+                            CoverFinder.Spot s = CoverFinder.find(b.npc, bb.target.getEyePosition(), CoverFinder.Mode.NEAR, 1, 4, bb, 4);
+                            hide = s == null ? null : Vec3.atBottomCenterOf(s.pos);
+                            if (hide != null) b.nav.go(hide, 1.3);
+                        }
+                        b.crouch(true);
+                        break;
+                    }
+                    if (hide != null) { hide = null; b.crouch(false); }
+                    if (!bb.sees && (b.nav.stuck || (t % 20 == 0 && b.npc.getNavigation().isDone() && bb.dist > 2.5))) {
+                        Vec3 v = vantage(b);                                      // к нему не пройти — встать туда, откуда его видно
+                        if (v != null) { corner = v; cornerDone = false; b.nav.go(v, 1.3); }
+                    }
                     if (bb.sees) {
                         // контакт: стрелять на ходу и дожимать вплотную, не останавливаясь в проёме
                         b.npc.getLookControl().setLookAt(bb.target, 40f, 40f);
@@ -631,6 +654,31 @@ public final class Actions {
                 }
             }
             return t < 500;
+        }
+
+        /**
+         * Точка, откуда враг виден: кольца 2 / 3,5 / 5 блоков вокруг него, сначала дешёвая проверка луча до его глаз,
+         * потом (не больше 4 раз) — можно ли туда дойти.
+         */
+        private Vec3 vantage(Brain b) {
+            var t = b.bb.target;
+            if (t == null) return null;
+            Vec3 te = t.getEyePosition();
+            int tries = 0;
+            for (double r : new double[] { 2, 3.5, 5 }) {
+                for (int i = 0; i < 10; i++) {
+                    double a = i * Math.PI / 5 + r;
+                    BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(t.getX() + Math.cos(a) * r), Mth.floor(t.getY()), Mth.floor(t.getZ() + Math.sin(a) * r));
+                    if (g == null || b.bb.isBad(g)) continue;
+                    Vec3 eye = Vec3.atBottomCenterOf(g).add(0, 1.6, 0);
+                    if (b.npc.level().clip(new net.minecraft.world.level.ClipContext(eye, te, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, b.npc)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                    if (++tries > 4) return null;
+                    var path = b.npc.getNavigation().createPath(g, 0);
+                    if (path != null && path.canReach()) return Vec3.atBottomCenterOf(g);
+                }
+            }
+            return null;
         }
 
         /** точка «доминирования» — угол комнаты сбоку от входа: шагов 2–3 вглубь и в сторону (номер в отряде решает куда) */
