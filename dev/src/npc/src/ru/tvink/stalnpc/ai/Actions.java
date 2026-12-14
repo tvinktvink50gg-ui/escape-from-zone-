@@ -20,7 +20,7 @@ public final class Actions {
     private Actions() {}
 
     static List<Action> all() {
-        return List.of(new Surrender(), new Evade(), new ThrowGrenade(), new TakeCover(), new CoverFight(),
+        return List.of(new Surrender(), new Evade(), new ReturnToZone(), new ThrowGrenade(), new TakeCover(), new CoverFight(),
                 new Flank(), new Suppress(), new Advance(), new Engage(), new Search());
     }
 
@@ -227,7 +227,7 @@ public final class Actions {
             double rad = Mth.clamp(bb.dist * 0.6, 6, 14);
             Vec3 p = tp.add(dir.scale(rad));
             BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(p.x), Mth.floor(tp.y), Mth.floor(p.z));
-            if (g == null || bb.isBad(g)) { bb.flankSide = -bb.flankSide; done = true; return; }
+            if (g == null || bb.isBad(g) || !bb.allowed(g)) { bb.flankSide = -bb.flankSide; done = true; return; }
             b.crouch(false); b.nav.go(g, 1.25);
             b.shout("flank");
         }
@@ -261,9 +261,14 @@ public final class Actions {
     }
 
     // =====================================================================================================
-    /** Наступление: численный перевес, злость, «отходим!» от игрока, дробовик или цель далеко. */
+    /**
+     * Наступление: численный перевес, злость, «отходим!» от игрока, дробовик или цель далеко.
+     * Не по прямой: перебежками от укрытия к укрытию, а где укрытий нет — зигзагом;
+     * члены отряда расходятся веером (каждый со своего угла), так цель берут в полукольцо.
+     */
     static final class Advance extends Action {
-        int repath;
+        int repath, hold, hops;
+        boolean toCover;
         Advance() { super("наступление"); needsMove = true; relocating = true; minTicks = 30; }
         float score(Brain b) {
             Blackboard bb = b.bb;
@@ -275,25 +280,61 @@ public final class Actions {
             if (bb.pushOrder) s = Math.max(s, 0.75f);
             s += Math.max(0, bb.aggression) * 0.3f;
             if (bb.sees && bb.dist < b.gun.weapon.bestRange * 0.8 && !bb.pushOrder) s *= 0.3f; // уже на своей дистанции
+            if (bb.zone != null && bb.lastSeen != null && !bb.zone.inside(bb.lastSeen, bb.zone.limit() + 4)
+                    && !bb.zone.inside(b.npc.position(), bb.zone.limit() - 4)) s *= 0.2f;   // упёрлись в границу — дальше не лезем
             return s;
         }
-        void start(Brain b) { super.start(b); repath = 0; b.crouch(false); }
+        void start(Brain b) { super.start(b); repath = 0; hold = 0; hops = 0; toCover = false; b.crouch(false); }
         boolean tick(Brain b) {
             Blackboard bb = b.bb;
             t++;
-            if (--repath <= 0) {
-                repath = 15;
-                Vec3 goal = bb.sees && bb.target != null ? bb.target.position() : bb.lastSeen;
-                if (goal == null) return false;
-                // подходим не в лоб, а со смещением своей стороны
-                Vec3 off = goal.subtract(b.npc.position()).multiply(1, 0, 1).normalize().yRot((float) Math.toRadians(35 * bb.flankSide));
-                Vec3 to = goal.subtract(off.scale(Math.min(bb.dist * 0.5, b.gun.weapon.bestRange * 0.6)));
-                b.nav.go(to, bb.dist > 12 ? 1.25 : 1.05);
+            Vec3 goal = bb.sees && bb.target != null ? bb.target.position() : bb.lastSeen;
+            if (goal == null) return false;
+            if (hold > 0) {                                                    // добежал до укрытия — пара очередей и дальше
+                hold--;
+                b.crouch(!bb.sees);
+                if (bb.sees) b.gun.fireAtTarget();
+                if (hold == 0) { b.crouch(false); repath = 0; }
+                return t < 260;
             }
-            if (bb.sees) b.gun.fireAtTarget();
+            if (toCover && bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.3)) {
+                toCover = false; b.nav.stop(); hold = 15 + b.npc.getRandom().nextInt(20);
+                return true;
+            }
+            if (--repath <= 0 || !b.nav.moving()) {
+                repath = 35;
+                hops++;
+                Vec3 me = b.npc.position();
+                double want = Math.max(2, bb.dist - b.gun.weapon.bestRange * 0.6);
+                // 1) укрытие впереди — перебежка
+                CoverFinder.Spot s = AiConfig.cover && bb.dist > 10 ? CoverFinder.find(b.npc, goal.add(0, 1.5, 0), CoverFinder.Mode.FORWARD, 3, 10, bb, b.gun.weapon.bestRange) : null;
+                if (s != null && s.pos.distToCenterSqr(goal) < me.distanceToSqr(goal) - 9) {
+                    bb.cover = s; toCover = true;
+                    b.nav.go(s.pos, 1.3);
+                } else {
+                    // 2) зигзаг: шаг 5–7 блоков под углом к цели, сторона меняется каждую перебежку
+                    toCover = false;
+                    Vec3 dir = goal.subtract(me).multiply(1, 0, 1).normalize();
+                    float zig = (hops % 2 == 0 ? 1 : -1) * 28f;
+                    dir = dir.yRot((float) Math.toRadians(fan(bb) + zig));
+                    Vec3 to = me.add(dir.scale(Math.min(want, 5 + b.npc.getRandom().nextInt(3))));
+                    BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(to.x), Mth.floor(me.y), Mth.floor(to.z));
+                    if (g == null || bb.isBad(g)) g = CoverFinder.ground(b.npc.level(), Mth.floor(goal.x), Mth.floor(goal.y), Mth.floor(goal.z));
+                    if (g == null) return false;
+                    b.nav.go(g, bb.dist > 12 ? 1.25 : 1.05);
+                }
+            }
+            if (bb.sees && t % 2 == 0) b.gun.fireAtTarget();
             if (b.nav.stuck) return false;
-            return t < 160 && !(bb.sees && bb.dist < b.gun.weapon.bestRange * 0.7);
+            return t < 260 && !(bb.sees && bb.dist < b.gun.weapon.bestRange * 0.7);
         }
+    }
+
+    /** угол «веера» для своего места в отряде: крайние заходят сильнее сбоку, центр — прямо (+ своя сторона обхода) */
+    static float fan(Blackboard bb) {
+        if (bb.squadSize < 2) return 20f * bb.flankSide;
+        float f = (float) ((bb.squadIdx - (bb.squadSize - 1) / 2.0) * 28.0);
+        return Mth.clamp(f, -70f, 70f) + 10f * bb.flankSide;
     }
 
     // =====================================================================================================
@@ -320,8 +361,13 @@ public final class Actions {
                     Vec3 away = b.npc.position().subtract(bb.target.position()).multiply(1, 0, 1).normalize();
                     Vec3 to = b.npc.position().add(away.add(away.yRot(1.57f * strafeDir).scale(0.6)).normalize().scale(5));
                     if (t % 15 == 1) b.nav.go(to, 1.1);
-                } else if (bb.dist > w.bestRange * 1.4) {                      // далеко — потихоньку подходить
-                    if (t % 20 == 1) b.nav.go(bb.target.position(), 0.9);
+                } else if (bb.dist > w.bestRange * 1.4) {                      // далеко — подходить наискось, со своего угла
+                    if (t % 25 == 1) {
+                        Vec3 me = b.npc.position();
+                        Vec3 dir = bb.target.position().subtract(me).multiply(1, 0, 1).normalize()
+                                .yRot((float) Math.toRadians(fan(bb) + ((t / 25) % 2 == 0 ? 25 : -25)));
+                        b.nav.go(me.add(dir.scale(5)), 0.95);
+                    }
                 } else {                                                       // на своей дистанции — стрейф или присесть
                     b.nav.stop();
                     boolean steady = w == WeaponProfile.SNIPER || w == WeaponProfile.LMG || (bb.dist > 14 && !bb.reloading);
@@ -352,6 +398,33 @@ public final class Actions {
                 b.npc.getLookControl().setLookAt(l.x, l.y, l.z, 20f, 20f);
             }
             return !b.bb.sees && t < 240 && !b.nav.stuck;
+        }
+    }
+
+    // =====================================================================================================
+    /** Слишком далеко ушёл от своей территории (за границу зоны + поводок) — назад, отстреливаясь. */
+    static final class ReturnToZone extends Action {
+        ReturnToZone() { super("назад к своим"); needsMove = true; relocating = true; minTicks = 20; }
+        float score(Brain b) {
+            Zone z = b.bb.zone;
+            return z != null && !z.inside(b.npc.position(), z.limit() + 1) ? 1.0f : 0f;
+        }
+        void start(Brain b) {
+            super.start(b);
+            Zone z = b.bb.zone;
+            if (z == null) { done = true; return; }
+            b.crouch(false);
+            Vec3 to = z.clamp(b.npc.level(), b.npc.position(), Math.max(4, z.limit() - 4));
+            if (to == null) to = Vec3.atBottomCenterOf(z.center);
+            b.nav.go(to, 1.25);
+            b.bb.cover = null;
+        }
+        boolean tick(Brain b) {
+            if (done) return false;
+            t++;
+            Zone z = b.bb.zone;
+            if (b.bb.sees && b.bb.dist < 24 && t % 3 == 0) b.gun.fireAtTarget();
+            return z != null && t < 160 && !b.nav.stuck && !z.inside(b.npc.position(), z.limit() - 2);
         }
     }
 }

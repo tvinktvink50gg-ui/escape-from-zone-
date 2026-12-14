@@ -44,6 +44,15 @@ public final class Blackboard {
     public int allies;                // союзники в бою рядом
     public int enemies;               // враги рядом с целью
     public boolean allyNeedsCover;    // союзник перебегает/перезаряжается — прикрыть огнём
+    public int squadIdx, squadSize = 1; // место в отряде (по id) и сколько нас в бою — чтобы расходиться веером
+
+    // ---- территория ----
+    public Zone zone;                 // к чему привязан (зона отряда / дом), null — без поводка
+    public long zoneAt = -1000;
+    public int farTicks;              // сколько цель держится дальше, чем разрешено гоняться
+    /** точка внутри разрешённой в бою области (или null, если там нет земли) */
+    public boolean allowed(net.minecraft.world.phys.Vec3 p) { return zone == null || zone.inside(p, zone.limit()); }
+    public boolean allowed(BlockPos p) { return zone == null || zone.inside(net.minecraft.world.phys.Vec3.atBottomCenterOf(p), zone.limit()); }
 
     // ---- укрытие ----
     public CoverFinder.Spot cover;    // текущее выбранное укрытие

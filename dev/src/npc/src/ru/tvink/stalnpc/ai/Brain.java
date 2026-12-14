@@ -53,7 +53,26 @@ public final class Brain {
     public boolean mobile() { return !NpcAccess.stationary(npc); }
     public boolean isRelocating() { return current != null && current.relocating; }
 
-    public void start() { bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT; }
+    public void start() {
+        bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
+        refreshZone(true); bb.farTicks = 0;
+        alertSquad();
+    }
+
+    void refreshZone(boolean force) {
+        long t = now();
+        if (force || t - bb.zoneAt >= 40) { bb.zoneAt = t; bb.zone = ZoneData.forNpc(npc); }
+    }
+
+    /** заметил врага — поднять свой отряд (кто рядом и ещё без цели): все вместе, а не по одному */
+    private void alertSquad() {
+        net.minecraft.world.entity.LivingEntity t = npc.getTarget();
+        String sq = NpcAccess.squad(npc);
+        if (t == null || sq.isEmpty()) return;
+        double r = Math.max(AiConfig.squadRadius * 1.5, bb.zone != null && !bb.zone.home ? bb.zone.radius : 0);
+        for (NpcEntity m : ZoneData.members(npc.level(), sq, npc.position(), r))
+            if (m != npc && m.getTarget() == null && m.canAttack(t)) m.setTarget(t);
+    }
 
     public void stop() {
         if (current != null) current.stop(this);
@@ -68,6 +87,12 @@ public final class Brain {
         perception.tick(now);
         nav.tick();
         if (bb.target == null) return;
+        refreshZone(false);
+        if (bb.zone != null && (now + npc.getId()) % 20 == 0) {             // цель ушла далеко за свою территорию — бросить
+            boolean far = bb.zone.distXZ(bb.target.position()) > bb.zone.limit() + AiConfig.engage + 8;
+            bb.farTicks = far ? bb.farTicks + 20 : 0;
+            if (bb.farTicks >= 100 || (far && !bb.sees && bb.lostTicks > 60)) { npc.setTarget(null); return; }
+        }
         if (now % 40 == 0) gun.updateWeapon();
         if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
 

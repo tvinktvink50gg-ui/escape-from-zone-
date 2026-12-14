@@ -59,7 +59,7 @@ public final class CoverFinder {
         for (int i = 0; i < 28; i++) {
             double ang = r.nextDouble() * Math.PI * 2, rad = minR + r.nextDouble() * (maxR - minR);
             BlockPos p = ground(lv, Mth.floor(me.x + Math.cos(ang) * rad), self.getBlockY(), Mth.floor(me.z + Math.sin(ang) * rad));
-            if (p == null || bb.isBad(p)) continue;
+            if (p == null || bb.isBad(p) || !bb.allowed(p)) continue;       // за границей своей территории не прячемся
             Vec3 low = new Vec3(p.getX() + 0.5, p.getY() + 0.9, p.getZ() + 0.5);
             if (!blocked(lv, low, threat, self)) continue;                       // сидя видно — не укрытие
             Vec3 dir = threat.subtract(low).normalize();

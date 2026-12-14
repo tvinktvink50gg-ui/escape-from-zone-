@@ -95,6 +95,7 @@ public final class Perception {
         // роли: стабильный порядок по id, первые N% — фланговые (через одного справа/слева), остальные сдерживают огнём
         squad.sort(Comparator.comparingInt(NpcEntity::getId));
         int idx = squad.indexOf(npc);
+        bb.squadIdx = Math.max(0, idx); bb.squadSize = Math.max(1, squad.size());
         if (squad.size() < 2 || idx < 0) bb.role = Blackboard.Role.RIFLEMAN;
         else {
             int flank = Math.round(squad.size() * AiConfig.flankers / 100f);

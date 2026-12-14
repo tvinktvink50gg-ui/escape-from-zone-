@@ -22,6 +22,11 @@ public final class Nav {
     Nav(PathfinderMob mob, Blackboard bb) { this.mob = mob; this.bb = bb; }
 
     public void go(Vec3 to, double speed) {
+        if (bb.zone != null && !bb.zone.inside(to, bb.zone.limit())) {     // поводок: дальше границы зоны не идём
+            Vec3 c = bb.zone.clamp(mob.level(), to, bb.zone.limit());
+            if (c == null) { stop(); stuck = true; return; }
+            to = c;
+        }
         if (goal == null || goal.distanceToSqr(to) > 2.25) { fails = 0; stuck = false; checkPos = mob.position(); checkT = 0; }
         goal = to; this.speed = speed; repathT = 0;
         mob.getNavigation().moveTo(to.x, to.y, to.z, speed);

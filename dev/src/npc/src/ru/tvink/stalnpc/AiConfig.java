@@ -48,6 +48,12 @@ public final class AiConfig {
     public static boolean triggers = true;  // реакция на фразы в чате (config/stalnpc-triggers.json)
     public static boolean shout = true;     // НПС выкрикивают «Граната!», «Прикрой!» и т.п.
     public static boolean debug = false;    // писать решения ИИ в лог
+    // --- территория и патруль (зоны отрядов: /stalnpc zone …) ---
+    public static float leash = 32;         // радиус «дома» НПС без отрядной зоны, блоков (0 — без поводка)
+    public static float leashChase = 12;    // на сколько можно выйти за границу зоны в бою, блоков
+    public static float engage = 24;        // цели дальше границы+leashChase на столько — не берут и бросают, блоков
+    public static float patrolPause = 5;    // стоянка на точке патруля, сек
+    public static float patrolSpeed = 0.7f; // скорость патруля (1 — обычный шаг НПС)
 
     private static boolean loaded;
 
@@ -93,7 +99,12 @@ public final class AiConfig {
         triggers = b(p, "triggers", triggers);
         shout = b(p, "shout", shout);
         debug = b(p, "debug", debug);
-        if (p.getProperty("grenades") == null) save();   // старый файл — дописать новые ключи
+        leash = f(p, "leash", leash, 0, 256);
+        leashChase = f(p, "leashChase", leashChase, 0, 64);
+        engage = f(p, "engage", engage, 4, 96);
+        patrolPause = f(p, "patrolPause", patrolPause, 0, 60);
+        patrolSpeed = f(p, "patrolSpeed", patrolSpeed, 0.3f, 1.5f);
+        if (p.getProperty("grenades") == null || p.getProperty("leash") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -110,6 +121,8 @@ public final class AiConfig {
         p.setProperty("grenadeMinDist", "" + grenadeMinDist); p.setProperty("grenadeMaxDist", "" + grenadeMaxDist);
         p.setProperty("thinkInterval", "" + thinkInterval); p.setProperty("losInterval", "" + losInterval); p.setProperty("coverBudget", "" + coverBudget);
         p.setProperty("flankers", "" + flankers); p.setProperty("triggers", "" + triggers); p.setProperty("shout", "" + shout); p.setProperty("debug", "" + debug);
+        p.setProperty("leash", "" + leash); p.setProperty("leashChase", "" + leashChase); p.setProperty("engage", "" + engage);
+        p.setProperty("patrolPause", "" + patrolPause); p.setProperty("patrolSpeed", "" + patrolSpeed);
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "StalNPC: настройки боевого ИИ (меняются в меню мода)"); } catch (Exception ignored) {}
     }
 

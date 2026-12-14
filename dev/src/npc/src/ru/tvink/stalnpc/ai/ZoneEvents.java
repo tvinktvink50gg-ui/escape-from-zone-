@@ -1,0 +1,222 @@
+package ru.tvink.stalnpc.ai;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import ru.tvink.stalnpc.AiConfig;
+import ru.tvink.stalnpc.NpcEntity;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * Команды зон патруля (/stalnpc zone …), показ зоны частицами и «поводок» при выборе цели:
+ * НПС не берёт в цель того, кто дальше границы своей территории + AiConfig.engage (если тот сам не стреляет в него).
+ */
+@Mod.EventBusSubscriber(modid = "stalnpc")
+public final class ZoneEvents {
+    private ZoneEvents() {}
+
+    // ============================================================================================ поводок
+    @SubscribeEvent
+    public static void target(LivingChangeTargetEvent e) {
+        if (!(e.getEntity() instanceof NpcEntity n) || n.level().isClientSide) return;
+        LivingEntity t = e.getNewTarget();
+        if (t == null) return;
+        AiConfig.ensure();
+        if (n.getLastHurtByMob() == t && n.tickCount - n.getLastHurtByMobTimestamp() < 200) return; // в нас стреляют — отвечать
+        Zone z = ZoneData.forNpc(n);
+        if (z != null && z.distXZ(t.position()) > z.limit() + AiConfig.engage) e.setCanceled(true);
+    }
+
+    // ============================================================================================ команды
+    private static final SuggestionProvider<CommandSourceStack> SQUADS = (c, b) -> {
+        TreeSet<String> s = new TreeSet<>(ZoneData.get(c.getSource().getServer()).squads.keySet());
+        for (NpcEntity n : c.getSource().getLevel().getEntitiesOfClass(NpcEntity.class, new AABB(BlockPos.containing(c.getSource().getPosition())).inflate(96)))
+            if (n.getSquad() != null && !n.getSquad().isEmpty()) s.add(n.getSquad());
+        return SharedSuggestionProvider.suggest(s, b);
+    };
+
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent e) {
+        CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
+        d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(   // тот же допуск, что у корня в NpcCommands
+                Commands.literal("zone").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("set").then(Commands.argument("radius", IntegerArgumentType.integer(4, 256))
+                        .then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::set))))
+                .then(Commands.literal("radius").then(Commands.argument("radius", IntegerArgumentType.integer(4, 256))
+                        .then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::radius))))
+                .then(Commands.literal("point").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::point)))
+                .then(Commands.literal("undo").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::undo)))
+                .then(Commands.literal("clear").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::clear)))
+                .then(Commands.literal("show").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::show)))
+                .then(Commands.literal("list").executes(ZoneEvents::list))
+                .then(Commands.literal("home").executes(c -> home(c, 6))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64)).executes(c -> home(c, IntegerArgumentType.getInteger(c, "radius")))))));
+    }
+
+    private static String dim(CommandContext<CommandSourceStack> c) { return c.getSource().getLevel().dimension().location().toString(); }
+    private static BlockPos here(CommandContext<CommandSourceStack> c) { return BlockPos.containing(c.getSource().getPosition()); }
+    private static void ok(CommandContext<CommandSourceStack> c, String m) { c.getSource().sendSuccess(() -> Component.literal(m), false); }
+    private static String sq(CommandContext<CommandSourceStack> c) { return StringArgumentType.getString(c, "squad").trim(); }
+    private static int members(CommandContext<CommandSourceStack> c, String squad, Zone z) {
+        return ZoneData.members(c.getSource().getLevel(), squad, Vec3.atCenterOf(z.center), z.radius + 64).size();
+    }
+
+    private static int set(CommandContext<CommandSourceStack> c) {
+        ZoneData d = ZoneData.get(c.getSource().getServer());
+        String s = sq(c); int r = IntegerArgumentType.getInteger(c, "radius");
+        Zone old = d.squads.get(s);
+        Zone z = new Zone(dim(c), here(c), r, false);
+        if (old != null && old.dim.equals(z.dim)) z.points.addAll(old.points);
+        d.squads.put(s, z); d.setDirty();
+        ok(c, "§aЗона отряда «" + s + "»: центр " + z.center.toShortString() + ", радиус " + r + ", точек маршрута " + z.points.size()
+                + ". Рядом НПС этого отряда: " + members(c, s, z) + ".");
+        startShow(c, z);
+        return 1;
+    }
+
+    private static int radius(CommandContext<CommandSourceStack> c) {
+        ZoneData d = ZoneData.get(c.getSource().getServer());
+        Zone z = d.squads.get(sq(c));
+        if (z == null) { c.getSource().sendFailure(Component.literal("У отряда «" + sq(c) + "» нет зоны: /stalnpc zone set <радиус> <отряд>")); return 0; }
+        z.radius = IntegerArgumentType.getInteger(c, "radius"); d.setDirty();
+        ok(c, "§aРадиус зоны «" + sq(c) + "» = " + z.radius); startShow(c, z);
+        return 1;
+    }
+
+    private static int point(CommandContext<CommandSourceStack> c) {
+        ZoneData d = ZoneData.get(c.getSource().getServer());
+        String s = sq(c); BlockPos p = here(c);
+        Zone z = d.squads.get(s);
+        if (z == null || !z.dim.equals(dim(c))) { z = new Zone(dim(c), p, 16, false); d.squads.put(s, z); }
+        z.points.add(p);
+        String grow = "";
+        if (z.points.size() > 1) {                                   // центр — середина маршрута, радиус — чтобы влезли все точки
+            long x = 0, y = 0, zz = 0;
+            for (BlockPos q : z.points) { x += q.getX(); y += q.getY(); zz += q.getZ(); }
+            int n = z.points.size();
+            z.center = new BlockPos((int) (x / n), (int) (y / n), (int) (zz / n));
+            double need = 0;
+            for (BlockPos q : z.points) need = Math.max(need, z.distXZ(q));
+            if (need + 6 > z.radius) { z.radius = (int) Math.ceil(need + 6); grow = ", радиус увеличен до " + z.radius; }
+        }
+        d.setDirty();
+        ok(c, "§aТочка маршрута №" + z.points.size() + " отряда «" + s + "»: " + p.toShortString() + grow);
+        startShow(c, z);
+        return 1;
+    }
+
+    private static int undo(CommandContext<CommandSourceStack> c) {
+        ZoneData d = ZoneData.get(c.getSource().getServer());
+        Zone z = d.squads.get(sq(c));
+        if (z == null || z.points.isEmpty()) { c.getSource().sendFailure(Component.literal("Точек маршрута у «" + sq(c) + "» нет")); return 0; }
+        z.points.remove(z.points.size() - 1); d.setDirty();
+        ok(c, "§eУбрана последняя точка, осталось " + z.points.size());
+        startShow(c, z);
+        return 1;
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> c) {
+        ZoneData d = ZoneData.get(c.getSource().getServer());
+        if (d.squads.remove(sq(c)) == null) { c.getSource().sendFailure(Component.literal("У отряда «" + sq(c) + "» нет зоны")); return 0; }
+        d.setDirty();
+        ok(c, "§eЗона отряда «" + sq(c) + "» удалена — отряд держится дома командира (радиус " + Math.round(AiConfig.leash) + ")");
+        return 1;
+    }
+
+    private static int show(CommandContext<CommandSourceStack> c) {
+        Zone z = ZoneData.get(c.getSource().getServer()).squads.get(sq(c));
+        if (z == null) { c.getSource().sendFailure(Component.literal("У отряда «" + sq(c) + "» нет зоны")); return 0; }
+        ok(c, "Зона «" + sq(c) + "»: центр " + z.center.toShortString() + ", радиус " + z.radius + ", точек " + z.points.size() + ", НПС рядом " + members(c, sq(c), z));
+        startShow(c, z);
+        return 1;
+    }
+
+    private static int list(CommandContext<CommandSourceStack> c) {
+        Map<String, Zone> m = ZoneData.get(c.getSource().getServer()).squads;
+        if (m.isEmpty()) { ok(c, "Зон патруля нет. Создать: /stalnpc zone set <радиус> <отряд>"); return 0; }
+        for (var e : m.entrySet()) {
+            Zone z = e.getValue();
+            ok(c, "• «" + e.getKey() + "» " + z.dim.replace("minecraft:", "") + " " + z.center.toShortString() + " r=" + z.radius + " точек=" + z.points.size());
+        }
+        return m.size();
+    }
+
+    private static int home(CommandContext<CommandSourceStack> c, int r) {
+        int n = 0;
+        for (NpcEntity e : c.getSource().getLevel().getEntitiesOfClass(NpcEntity.class, new AABB(BlockPos.containing(c.getSource().getPosition())).inflate(r))) {
+            ZoneData.setHome(e, e.blockPosition()); n++;
+        }
+        ok(c, "§aДом (центр поводка, радиус " + Math.round(AiConfig.leash) + ") запомнен на текущем месте у " + n + " НПС");
+        return n;
+    }
+
+    // ============================================================================================ показ частицами
+    private static final class Show { ServerPlayer p; Zone z; int left; }
+    private static final List<Show> SHOWS = new ArrayList<>();
+
+    private static void startShow(CommandContext<CommandSourceStack> c, Zone z) {
+        if (!(c.getSource().getEntity() instanceof ServerPlayer p)) return;
+        SHOWS.removeIf(s -> s.p == p);
+        Show s = new Show(); s.p = p; s.z = z; s.left = 300; SHOWS.add(s);
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || SHOWS.isEmpty()) return;
+        for (Iterator<Show> it = SHOWS.iterator(); it.hasNext(); ) {
+            Show s = it.next();
+            s.left -= 1;
+            if (s.left <= 0 || s.p.isRemoved() || !s.z.sameDim(s.p.level())) { it.remove(); continue; }
+            if (s.left % 10 != 0) continue;
+            ServerLevel lv = s.p.serverLevel();
+            Zone z = s.z;
+            int n = Math.max(16, (int) (z.radius * Math.PI));                 // точка каждые ~2 блока
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n;
+                dot(lv, s.p, ParticleTypes.HAPPY_VILLAGER, z.center.getX() + 0.5 + Math.cos(a) * z.radius, z.center.getY(), z.center.getZ() + 0.5 + Math.sin(a) * z.radius);
+            }
+            dot(lv, s.p, ParticleTypes.FLAME, z.center.getX() + 0.5, z.center.getY(), z.center.getZ() + 0.5);
+            for (int i = 0; i < z.points.size(); i++) {                      // маршрут: столбики на точках и пунктир между ними
+                BlockPos a = z.points.get(i), b = z.points.get((i + 1) % z.points.size());
+                for (int k = 0; k < 4; k++) lv.sendParticles(s.p, ParticleTypes.END_ROD, true, a.getX() + 0.5, a.getY() + 0.3 + k * 0.6, a.getZ() + 0.5, 1, 0, 0, 0, 0);
+                if (z.points.size() < 2) break;
+                Vec3 va = Vec3.atBottomCenterOf(a), vb = Vec3.atBottomCenterOf(b);
+                int m = (int) (va.distanceTo(vb) / 1.5);
+                for (int k = 1; k < m; k++) {
+                    Vec3 q = va.lerp(vb, k / (double) m);
+                    lv.sendParticles(s.p, ParticleTypes.ELECTRIC_SPARK, true, q.x, q.y + 0.4, q.z, 1, 0, 0, 0, 0);
+                }
+            }
+        }
+    }
+
+    private static void dot(ServerLevel lv, ServerPlayer p, ParticleOptions t, double x, int y, double z) {
+        BlockPos g = CoverFinder.ground(lv, (int) Math.floor(x), y, (int) Math.floor(z));
+        double yy = g != null ? g.getY() + 0.2 : y + 0.2;
+        lv.sendParticles(p, t, true, x, yy, z, 1, 0, 0, 0, 0);
+    }
+}
