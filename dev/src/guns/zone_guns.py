@@ -1,116 +1,159 @@
+import os
 """Оружие Зоны: АС «Вал» и ВСС «Винторез».  python3 zone_guns.py <папка пака>"""
-import sys
+import sys, math
+import numpy as np, cv2
 from gunkit import *
 
+# ---------------------------------------------------------------- АС «Вал»
+# Обмер по фото сбоку (белый фон, 1 px ≈ 1 мм, длина 857 px = 875 мм). Все контуры — в пикселях фото (x — к дулу, y — вниз),
+# из них же строится и модель, и рисованная текстура (сама фотография в пак не идёт).
+VK = 0.0489                                       # единиц модели на пиксель
+VZ = lambda x: 4.0 - (x - 350) * VK
+VY = lambda y: 6.5 + (349 - y) * VK
+VAL = {
+    'cover':   [(320, 303), (323, 296), (331, 293), (500, 293), (500, 326), (320, 326)],
+    'lower':   [(318, 322), (503, 322), (503, 367), (443, 375), (431, 372), (428, 349), (330, 349), (318, 346)],
+    'guard':   [(374, 349), (378, 349), (378, 374), (425, 374), (425, 349), (429, 349), (429, 378), (374, 378)],
+    'trigger': [(386, 347), (391, 347), (397, 355), (399, 365), (396, 373), (394, 372), (395, 365), (392, 357)],
+    'lever':   [(366, 334), (372, 331), (432, 323), (434, 329), (372, 341), (366, 340)],
+    'grip':    [(331, 338), (373, 338), (374, 352), (372, 365), (366, 378), (362, 392), (358, 405), (354, 420), (352, 435), (349, 443),
+                (338, 446), (318, 444), (306, 440), (310, 420), (316, 400), (322, 380), (326, 365), (330, 349)],
+    'mag':     [(444, 360), (442, 375), (446, 400), (452, 425), (460, 450), (470, 477), (480, 500), (490, 522), (496, 533), (510, 528), (530, 518),
+                (552, 506), (540, 487), (530, 465), (520, 439), (510, 405), (504, 385), (500, 368), (499, 358)],
+    'hguard':  [(497, 293), (600, 294), (602, 300), (602, 342), (590, 343), (560, 348), (520, 355), (497, 360)],
+    'rsbase':  [(606, 306), (606, 299), (615, 296), (652, 294), (656, 300), (656, 306)],
+    'fspost':  [(889, 307), (889, 293), (892, 290), (895, 293), (895, 307)],
+    'hinge':   [(270, 322), (323, 320), (323, 360), (270, 360)],
+    'latch':   [(158, 331), (190, 331), (190, 340), (178, 372), (168, 372), (160, 345)],
+    'butt':    [(51, 343), (55, 335), (68, 335), (70, 345), (69, 425), (65, 432), (54, 432), (50, 425)],
+}
+V_UPTUBE = [(272, 334), (60, 341)]
+V_LOWTUBE = [(272, 352), (250, 355.5), (200, 377), (150, 400), (110, 417.5), (90, 421.5), (60, 424)]
+V_BORE = 323.5; V_SUP = (602, 905, 17.5)          # ось, глушитель: от, до, радиус (px)
+
+def val_decal(sc=3):
+    """рисованная текстура «Вала» в координатах фото (×sc): сталь, полимер, рёбра магазина, окно, потёртости по краям"""
+    W, H = 959 * sc, 640 * sc
+    rng = np.random.default_rng(7)
+    img = np.zeros((H, W, 3), np.float32)
+    def poly(name, col, pts=None):
+        p = np.round(np.array(pts or VAL[name], float) * sc * 4).astype(np.int32)
+        cv2.fillPoly(img, [p], col, cv2.LINE_AA, shift=2)
+    steel, poly_c, black = (54, 55, 58), (42, 42, 44), (30, 30, 32)
+    img[:] = steel
+    for n in ('hguard', 'grip', 'mag'): poly(n, poly_c)
+    sup = (np.array([V_SUP[0], V_BORE - V_SUP[2] - 6, V_SUP[1] + 4, V_BORE + V_SUP[2] + 6]) * sc).astype(int)
+    img[sup[1]:sup[3], sup[0]:sup[2]] = (50, 51, 54)
+    # шум: мелкая «пупырка» полимера и зерно стали
+    nz = rng.normal(0, 1, (H // 2, W // 2)).astype(np.float32); nz = cv2.resize(nz, (W, H))
+    fine = rng.normal(0, 1, (H, W)).astype(np.float32)
+    img += (nz * 2.2 + fine * 2.6)[:, :, None]
+    # глушитель: продольные потёртости, светлый поясок
+    for _ in range(140):
+        x = rng.uniform(V_SUP[0] + 20, V_SUP[1] - 5); y = V_BORE + rng.uniform(-V_SUP[2], V_SUP[2]) * 0.9; L = rng.uniform(4, 30)
+        c = rng.uniform(8, 26)
+        cv2.line(img, (int(x * sc), int(y * sc)), (int((x + L) * sc), int((y + rng.uniform(-1, 1)) * sc)), (44 + c, 45 + c, 48 + c), 1, cv2.LINE_AA)
+    img[sup[1]:sup[3], int(684 * sc):int(698 * sc)] += 16
+    img[sup[1]:sup[3], int(602 * sc):int(612 * sc)] -= 6
+    # ствольная коробка: канавка, окно с крышкой, заклёпки, стык крышки
+    L = lambda a, b, c, t=1: cv2.line(img, (int(a[0] * sc), int(a[1] * sc)), (int(b[0] * sc), int(b[1] * sc)), c, max(1, int(t * sc)), cv2.LINE_AA)
+    L((320, 326), (500, 326), black, 1.2)
+    L((332, 300), (500, 300), (52, 53, 56), 0.6)
+    cv2.rectangle(img, (int(430 * sc), int(303 * sc)), (int(500 * sc), int(324 * sc)), black, -1)
+    cv2.rectangle(img, (int(433 * sc), int(305 * sc)), (int(497 * sc), int(322 * sc)), (38, 38, 41), -1)
+    for (x, y) in ((338, 312), (372, 312), (406, 340), (482, 343), (300, 340)):
+        cv2.circle(img, (int(x * sc), int(y * sc)), int(2.2 * sc), (58, 59, 62), -1, cv2.LINE_AA)
+        cv2.circle(img, (int(x * sc), int(y * sc)), int(1.2 * sc), (36, 36, 39), -1, cv2.LINE_AA)
+    L((372, 326), (372, 349), black, 0.6); L((428, 326), (428, 349), black, 0.6)
+    # цевьё: стык с коробкой и нижняя кромка
+    L((500, 293), (500, 360), black, 1.0); L((503, 352), (600, 338), (29, 29, 31), 0.8)
+    # рукоять: насечка (точки) и выемка под палец
+    for _ in range(2600):
+        x, y = rng.uniform(306, 374), rng.uniform(352, 444)
+        if cv2.pointPolygonTest(np.array(VAL['grip'], np.float32), (x, y), True) > 2:
+            img[int(y * sc), int(x * sc)] += rng.choice([-9, 9])
+    # магазин: поперечные рёбра по изгибу, кромка, номер-пятно
+    rear, front = VAL['mag'][:8], VAL['mag'][10:][::-1]
+    def along(pts, t):
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(pts, float), axis=0), axis=1))]; s_ = t * d[-1]
+        i = min(np.searchsorted(d, s_) - 1, len(pts) - 2); i = max(i, 0); f = (s_ - d[i]) / max(d[i + 1] - d[i], 1e-9)
+        return np.array(pts[i], float) * (1 - f) + np.array(pts[i + 1], float) * f
+    for k in range(1, 12):
+        t = 0.06 + k * 0.078
+        a, c = along(rear, t), along(front, t); a2, c2 = a + (c - a) * 0.16, a + (c - a) * 0.84
+        L(a2, c2, (24, 24, 26), 1.3); L(a2 + (0, 1.6), c2 + (0, 1.6), (44, 44, 47), 0.6)
+    L(along(front, 0.02) - (3, 0), along(front, 0.97) - (3, 0), (40, 40, 43), 0.7)
+    # приклад: трубки чернёные с бликом сверху
+    for pts in ([V_UPTUBE[0], V_UPTUBE[1]], V_LOWTUBE):
+        for i in range(len(pts) - 1): L(pts[i], pts[i + 1], (29, 29, 31), 11); L(np.array(pts[i]) - (0, 3), np.array(pts[i + 1]) - (0, 3), (50, 50, 54), 1.5)
+    poly('hinge', steel); poly('latch', (40, 40, 43)); poly('butt', black)
+    # потёртость краёв: светлее у силуэта
+    m = np.zeros((H, W), np.uint8)
+    for n in ('cover', 'lower', 'grip', 'mag', 'hguard', 'butt'):
+        cv2.fillPoly(m, [np.round(np.array(VAL[n], float) * sc).astype(np.int32)], 255)
+    d = cv2.distanceTransform(m, cv2.DIST_L2, 3)
+    edge = np.clip(1 - d / (2.5 * sc), 0, 1) * (m > 0) * (0.5 + 0.5 * (nz > 0.6))
+    img += (edge * 22)[:, :, None]
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    return img[270 * sc:550 * sc, 40 * sc:920 * sc]
+
 def val():
-    """АС «Вал», обмерен по фото сбоку (dev/src/guns/ref/as_val_side.png): точки фото (x, y в пикселях) → модель.
-    Глушитель: задняя часть тоньше, передняя толще, узкий наконечник с мушкой; короткое коробчатое цевьё выше коробки;
-    коробка с крышкой и длинным рычагом предохранителя справа; рукоять с наклоном назад; прямой магазин с наклоном вперёд;
-    скелетный приклад из двух трубок: верхняя почти горизонтальная, нижняя идёт вниз к затыльнику."""
-    K = 0.029                                         # единиц модели на пиксель фото
-    Z = lambda x: 4.0 - (x - 555) * K                # x фото → z модели (к дулу — минус)
-    Y = lambda y: 6.5 + (165 - y) * K                # y фото → y модели
-    SY = 10.84                                        # линия прицеливания (камера прицеливания TACZ)
-    AX = Y(76)                                        # ось ствола/глушителя
+    """АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
+    K = VK; Z, Y = VZ, VY
+    zy = lambda pts: [(Z(x), Y(y)) for x, y in pts]
+    SY = Y(290.3)                                     # линия прицеливания: прорезь целика и вершина мушки
+    AX = Y(V_BORE)
     G = Gun(); skeleton(G, 'ak74m', SY)
-    G.bones['iron_view']['pivot'] = [0, SY, 12.0]                # глаз дальше от крышки — она меньше закрывает обзор
-    for n, z in (('muzzle_default', Z(1462)), ('muzzle_pos', Z(1470)), ('muzzle_flash', Z(1490))): G.bones[n]['pivot'] = [0, AX, z]
-    rp = G.rprism; cy = G.cyl
+    G.bones['iron_view']['pivot'] = [0, SY, 12.0]
+    for n, z in (('muzzle_default', Z(906)), ('muzzle_pos', Z(912)), ('muzzle_flash', Z(930))): G.bones[n]['pivot'] = [0, AX, z]
+    rp = G.rprism; cy = G.cyl; pf = G.prof
 
-    def seg(parent, name, x0, y0, x1, y1, r, mat, n=12):
-        """трубка между двумя точками фото (в своей наклонной кости)"""
-        z0, yy0, z1, yy1 = Z(x0), Y(y0), Z(x1), Y(y1)
-        ang = math.degrees(math.atan2(yy1 - yy0, z1 - z0)); L = math.hypot(z1 - z0, yy1 - yy0)
+    def seg(parent, name, a, b_, r, mat, n=12):
+        z0, yy0, z1, yy1 = Z(a[0]), Y(a[1]), Z(b_[0]), Y(b_[1])
+        ang = math.degrees(math.atan2(yy1 - yy0, z1 - z0)); Ln = math.hypot(z1 - z0, yy1 - yy0)
         G.tilt(parent, name, (0, yy0, z0), rx=ang)
-        cy(name, 'z', (0, yy0), r, z0 - r * 0.6, z0 + L + r * 0.6, mat, n)
+        cy(name, 'z', (0, yy0), r, z0 - r * 0.5, z0 + Ln + r * 0.5, mat, n)
 
-    def plate(parent, name, xo, x0, y0, x1, y1, h, t, mat):
-        """плоская планка между двумя точками фото на боку (xo — смещение по x)"""
-        z0, yy0, z1, yy1 = Z(x0), Y(y0), Z(x1), Y(y1)
-        ang = math.degrees(math.atan2(yy1 - yy0, z1 - z0)); L = math.hypot(z1 - z0, yy1 - yy0)
-        G.tilt(parent, name, (xo, yy0, z0), rx=ang)
-        rp(name, 'z', xo - t / 2, xo + t / 2, yy0 - h / 2, yy0 + h / 2, z0 - 0.05, z0 + L + 0.05, mat, min(h, t) * 0.45)
-
-    # ---------------- ствольная коробка
-    rp('lower', 'z', -0.72, 0.72, Y(168), Y(100), Z(830), Z(492), 'steel', 0.22)          # корпус
-    G.box('lower', (-0.73, Y(160), Z(820)), (0.73, Y(106), Z(500)), 'steel', faces={'east': 'lower_side', 'west': 'lower_side2'})
-    rp('lower', 'z', -0.74, 0.74, Y(113), Y(109), Z(760), Z(520), 'rubber', 0.02)          # продольная канавка
-    rp('lower', 'z', -0.6, 0.6, Y(152), Y(100), Z(495), Z(482), 'steel', 0.25)             # задний торец
-    rp('lower', 'z', -0.66, 0.66, Y(176), Y(160), Z(838), Z(728), 'steel', 0.12)           # горловина магазина
-    rp('cover', 'z', -0.66, 0.66, Y(100), Y(64), Z(830), Z(590), 'steel', 0.42)            # крышка
-    rp('cover', 'z', -0.68, 0.68, Y(100), Y(61), Z(592), Z(503), 'steel', 0.5)             # задняя часть крышки (выше)
-    rp('cover', 'z', -0.67, 0.67, Y(80), Y(66), Z(694), Z(688), 'steel', 0.05)             # стык крышки
-    # рычаг предохранителя справа: ось у рукояти, длинное перо вперёд-вверх
-    cy('selector', 'x', (Y(138), Z(605)), 0.2, 0.7, 0.86, 'steel', 12)
-    plate('selector', 'sel_a', 0.8, 605, 138, 722, 104, 0.3, 0.1, 'steel')
-    plate('selector', 'sel_b', 0.8, 720, 104, 812, 93, 0.26, 0.1, 'steel')
-    # рукоятка затвора справа у передней части крышки
-    rp('bolt', 'z', 0.62, 1.0, Y(98), Y(84), Z(822), Z(806), 'steel', 0.08)
-    cy('bolt', 'x', (Y(86), Z(812)), 0.17, 0.95, 1.22, 'steel', 12)
-    # спусковая скоба и крючок
-    cy('lower', 'x', (Y(206), Z(612)), 0.1, -0.16, 0.16, 'steel', 10)
-    rp('lower', 'y', -0.16, 0.16, Z(712), Z(612), Y(212), Y(202), 'steel', 0.06)          # низ скобы
-    rp('lower', 'z', -0.16, 0.16, Y(208), Y(166), Z(716), Z(706), 'steel', 0.06)          # передняя стойка
-    rp('lower', 'z', -0.16, 0.16, Y(204), Y(160), Z(606), Z(596), 'steel', 0.06)          # задняя стойка
-    seg('lower', 'trig_a', 655, 166, 652, 185, 0.07, 'steel', 8)                              # спуск: изогнутый
-    seg('lower', 'trig_b', 652, 185, 664, 199, 0.07, 'steel', 8)
-    # ---------------- рукоять: наклон назад, утолщение спереди, расширение у основания
-    n = 10
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        ya, yb = 152 + (325 - 152) * t0, 152 + (325 - 152) * t1
-        xr = lambda t: 507 - 22 * t                                                           # задний край
-        xf = lambda t: 614 - 42 * t - 10 * math.sin(t * math.pi)                              # передний край
-        w = 0.6 + 0.05 * math.sin(t0 * math.pi) + (0.06 if i == n - 1 else 0)
-        rp('grip', 'y', -w, w, Z(xf((t0 + t1) / 2)), Z(xr((t0 + t1) / 2)), Y(yb), Y(ya) + 0.02, 'poly', 0.5)
-    rp('grip', 'y', -0.66, 0.66, Z(575), Z(483), Y(330), Y(318), 'poly', 0.5)              # основание
-    # ---------------- магазин: прямой, с наклоном вперёд ~20°, боковины со «змейкой»
-    mz, myy = (Z(737) + Z(835)) / 2, Y(172)
-    ang = -math.degrees(math.atan2((800 - 735) * K, (355 - 172) * K))
-    G.tilt('mag_standard', 'mag_tilt', (0, myy, mz), rx=ang)
-    H = (355 - 172) * K / math.cos(math.radians(ang)); D = (835 - 737) * K
-    m0, m1 = mz - D / 2, mz + D / 2
-    rp('mag_tilt', 'y', -0.56, 0.56, m0, m1, myy - H, myy + 0.1, 'magpoly', 0.22)
-    G.box('mag_tilt', (-0.57, myy - H + 0.35, m0 + 0.25), (0.57, myy - 0.35, m1 - 0.25), 'magpoly', faces={'east': 'mag_side', 'west': 'mag_side'})
-    rp('mag_tilt', 'y', -0.62, 0.62, m0 - 0.12, m1 + 0.08, myy - H - 0.28, myy - H + 0.05, 'magpoly', 0.2)   # крышка
-    rp('mag_tilt', 'y', -0.48, 0.48, m0 - 0.1, m0 + 0.15, myy - H + 0.2, myy - 0.1, 'magpoly', 0.1)          # передняя кромка
-    rp('mag_tilt', 'y', -0.42, 0.42, m1 - 0.3, m1 + 0.05, myy - 0.4, myy + 0.45, 'magst', 0.1)              # зацеп
-    # ---------------- цевьё: коробчатое, выше коробки, к носу ниже
-    for (xa, xb, ytop, ybot, hw) in ((830, 900, 45, 165, 0.98), (900, 960, 46, 156, 0.96), (960, 1000, 48, 147, 0.93)):
-        rp('handguard_default', 'z', -hw, hw, Y(ybot), Y(ytop), Z(xb), Z(xa), 'magpoly', 0.36)
-    # ---------------- глушитель
-    cy('barrel', 'z', (0, AX), 0.86, Z(1013), Z(1000), 'steel')                               # кольцо за цевьём
-    cy('barrel', 'z', (0, AX), 0.70, Z(1180), Z(1010), 'sup')                                 # задняя часть
-    cy('barrel', 'z', (0, AX), 0.84, Z(1190), Z(1176), 'steel')                               # стык
-    cy('barrel', 'z', (0, AX), 0.81, Z(1430), Z(1186), 'sup')                                 # передняя часть
-    cy('barrel', 'z', (0, AX), 0.68, Z(1465), Z(1428), 'steel')                               # наконечник
-    cy('barrel', 'z', (0, AX), 0.28, Z(1467), Z(1463), 'rubber', 12)                          # канал
-    # целик на глушителе перед цевьём: основание, планка, колодка с прорезью
-    rp('barrel', 'z', -0.32, 0.32, AX + 0.6, Y(44), Z(1072), Z(982), 'steel', 0.1)
-    rp('barrel', 'z', -0.24, 0.24, Y(46), Y(38), Z(1060), Z(990), 'steel', 0.06)
-    rp('barrel', 'z', -0.3, 0.3, Y(40), Y(30), Z(1072), Z(1058), 'steel', 0.06)              # передний упор
-    for sx in (-1, 1): rp('barrel', 'z', sx * 0.36 - 0.13, sx * 0.36 + 0.13, Y(44), SY + 0.12, Z(1000), Z(984), 'steel', 0.05)   # гривка с прорезью
-    rp('barrel', 'z', -0.28, 0.28, Y(44), SY - 0.32, Z(1000), Z(984), 'steel', 0.05)
-    # мушка: хомут на конце глушителя, стойка, намушник
-    cy('barrel', 'z', (0, AX), 0.9, Z(1442), Z(1405), 'steel', 16)
-    rp('barrel', 'z', -0.07, 0.07, AX + 0.8, SY + 0.03, Z(1428), Z(1418), 'steel', 0.03)
-    for sx in (-1, 1): rp('barrel', 'z', sx * 0.3 - 0.06, sx * 0.3 + 0.06, AX + 0.8, SY + 0.22, Z(1440), Z(1408), 'steel', 0.04)
-    # ---------------- приклад: шарнир с пружиной и антабкой, две трубки, защёлка, затыльник
-    rp('stock_default', 'z', -0.55, 0.55, Y(185), Y(105), Z(495), Z(410), 'steel', 0.3)
-    cy('stock_default', 'x', (Y(122), Z(462)), 0.15, 0.55, 0.85, 'steel', 10)              # пружина
-    cy('stock_default', 'x', (Y(122), Z(462)), 0.11, 0.85, 0.95, 'steel', 10)
-    for (xa, ya, xb, yb) in ((420, 112, 446, 112), (446, 112, 446, 160), (446, 160, 420, 160), (420, 160, 420, 112)):   # антабка-рамка
-        seg('stock_default', 'sw%d_%d' % (xa, ya), xa, ya, xb, yb, 0.05, 'steel', 8)
-    seg('stock_default', 'tube_up', 492, 124, 52, 166, 0.21, 'tube')
-    seg('stock_default', 'tube_low', 456, 172, 38, 318, 0.21, 'tube')
-    rp('stock_default', 'y', -0.13, 0.13, Z(276), Z(220), Y(232), Y(146), 'steel', 0.06)    # защёлка
-    rp('stock_default', 'y', -0.22, 0.22, Z(262), Z(236), Y(214), Y(196), 'steel', 0.08)
-    nb = 8
-    for i in range(nb):                                                                    # затыльник: узкая П-рама, низ отведён назад
-        t0, t1 = i / nb, (i + 1) / nb
-        ya, yb = 158 + 170 * t0, 158 + 170 * t1; xs = 62 - 14 * (t0 + t1) / 2
-        rp('stock_default', 'y', -0.6, 0.6, Z(xs), Z(xs - 42), Y(yb) - 0.01, Y(ya), 'steel', 0.3)
-    rp('stock_default', 'y', -0.62, 0.62, Z(22), Z(14), Y(330), Y(156), 'rubber', 0.22)
+    pf('cover', zy(VAL['cover']), -0.68, 0.68, 'steel', 0.16, 0)
+    pf('lower', zy(VAL['lower']), -0.72, 0.72, 'steel', 0.14, 0)
+    pf('lower', zy(VAL['guard']), -0.14, 0.14, 'steel', 0.05, 0)
+    pf('lower', zy(VAL['trigger']), -0.08, 0.08, 'steel', 0.03, 0)
+    pf('selector', zy(VAL['lever']), 0.7, 0.8, 'steel', 0.03)
+    cy('selector', 'x', (Y(337), Z(369)), 0.17, 0.68, 0.84, 'steel', 12)
+    pf('bolt', zy([(431, 303), (499, 303), (499, 325), (431, 325)]), 0.66, 0.76, 'steel', 0.04, 0)     # крышка окна
+    cy('bolt', 'x', (Y(318), Z(490)), 0.2, 0.6, 1.0, 'steel', 12)                       # рукоятка затвора
+    pf('grip', zy(VAL['grip']), -0.62, 0.62, 'poly', 0.28)
+    pf('mag_standard', zy(VAL['mag']), -0.6, 0.6, 'magpoly', 0.16)
+    pf('handguard_default', zy(VAL['hguard']), -0.95, 0.95, 'magpoly', 0.3, 0)
+    # глушитель
+    x0, x1, r = V_SUP
+    cy('barrel', 'z', (0, AX), r * K, Z(x1 - 3), Z(x0), 'sup', 28)
+    cy('barrel', 'z', (0, AX), (r - 1.5) * K, Z(x1 + 3), Z(x1 - 4), 'sup', 28)
+    cy('barrel', 'z', (0, AX), (r + 3.5) * K, Z(612), Z(600), 'steel', 28)          # муфта у цевья
+    cy('barrel', 'z', (0, AX), (r + 0.6) * K, Z(698), Z(684), 'steel', 28)          # поясок
+    cy('barrel', 'z', (0, AX), 6 * K, Z(x1 + 3.2), Z(x1 + 2), 'rubber', 12)          # канал
+    # целик: основание на глушителе, гребень с прорезью, хомутик
+    pf('barrel', zy(VAL['rsbase']), -0.3, 0.3, 'steel', 0.05)
+    for sx in (-1, 1): pf('barrel', zy([(604, 300), (604, 287.5), (611, 287.5), (611, 300)]), sx * 0.2 - 0.1, sx * 0.2 + 0.1, 'steel', 0.03, 0)
+    pf('barrel', zy([(604, 300), (604, 291), (611, 291), (611, 300)]), -0.12, 0.12, 'steel', 0.02, 0)
+    pf('barrel', zy([(638, 296), (638, 291), (650, 291), (650, 296)]), -0.36, 0.36, 'steel', 0.05, 0)
+    # мушка: хомут, стойка, намушник (кольцо сбоку)
+    cy('barrel', 'z', (0, AX), (r + 1.5) * K, Z(902), Z(880), 'steel', 28)
+    pf('barrel', zy(VAL['fspost']), -0.07, 0.07, 'steel', 0.03, 0)
+    for sx in (-1, 1):
+        ring = [(892 + 8 * math.cos(a), 297 - 8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+        pf('barrel', zy(ring), sx * 0.3 - 0.06, sx * 0.3 + 0.06, 'steel', 0.03, 0)
+    # приклад
+    pf('stock_default', zy(VAL['hinge']), -0.55, 0.55, 'steel', 0.18, 0)
+    loop = [(279, 321), (299, 321), (301, 350), (281, 352)]
+    for i in range(4): seg('stock_default', 'sling%d' % i, loop[i], loop[(i + 1) % 4], 0.05, 'steel', 8)
+    seg('stock_default', 'tube_up', V_UPTUBE[0], V_UPTUBE[1], 6 * K, 'tube')
+    for i in range(len(V_LOWTUBE) - 1): seg('stock_default', 'tube_low%d' % i, V_LOWTUBE[i], V_LOWTUBE[i + 1], 6 * K, 'tube')
+    pf('stock_default', zy(VAL['latch']), -0.16, 0.16, 'steel', 0.05)
+    pf('stock_default', zy(VAL['butt']), -0.5, 0.5, 'steel', 0.2)
+    pf('stock_default', zy([(50, 345), (54, 345), (54, 425), (50, 425)]), -0.52, 0.52, 'rubber', 0.15)
+    sc = 3
+    G.photo = {'array': val_decal(sc), 'proj': lambda z, y: ((350 + (4.0 - z) / K - 40) * sc, (349 - (y - 6.5) / K - 270) * sc), 'bg_areas': []}
     return G
 
 def vss():

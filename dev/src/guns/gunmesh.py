@@ -10,7 +10,7 @@
 Соглашения координат/UV (FLIP_X, FLIP_V) — проверены в игре через stalcam.
 """
 import math
-import numpy as np
+import numpy as np, cv2
 
 BEVEL = 0.18      # скругление = 18% меньшей стороны бруска
 MAXB = 0.22       # но не больше 0.22 ед. (≈ 1/5 «пикселя» модели в 1 ед.)
@@ -180,6 +180,66 @@ def rprism(m, pr, REG):
             m.quad(ps, nn, uvs)
 
 
+def _earclip(P):
+    """треугольники многоугольника (ушная обрезка); P — (n,2), обход против часовой"""
+    idx = list(range(len(P))); tris = []
+    def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    guard = 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1; n = len(idx); found = False
+        for i in range(n):
+            ia, ib, ic = idx[i - 1], idx[i], idx[(i + 1) % n]
+            a, b, c = P[ia], P[ib], P[ic]
+            if cross(a, b, c) <= 1e-12: continue
+            ok = True
+            for j in idx:
+                if j in (ia, ib, ic): continue
+                p = P[j]
+                if cross(a, b, p) >= 0 and cross(b, c, p) >= 0 and cross(c, a, p) >= 0: ok = False; break
+            if ok: tris.append((ia, ib, ic)); idx.pop(i); found = True; break
+        if not found: tris.append((idx[-1], idx[0], idx[1])); idx.pop(0)
+    if len(idx) == 3: tris.append(tuple(idx))
+    return tris
+
+def prof(m, pr, REG):
+    """контур (z,y), выдавленный по x, со скруглёнными краями"""
+    P = np.array(pr['pts'], float); x0, x1, b = pr['x0'], pr['x1'], pr['b']
+    rx0, ry0, rx1, ry1 = REG[pr['mat']]; uv = ((rx0 + rx1) / 2 / TW, (ry0 + ry1) / 2 / TW)
+    area = 0.5 * np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1])
+    if area < 0: P = P[::-1]
+    b = max(0.0, min(b, (x1 - x0) / 2 - 1e-3))
+    n = len(P); E = np.roll(P, -1, 0) - P; En = np.stack([E[:, 1], -E[:, 0]], 1); En /= np.linalg.norm(En, axis=1, keepdims=True) + 1e-12
+    Vn = En + np.roll(En, 1, 0); Vn /= np.linalg.norm(Vn, axis=1, keepdims=True) + 1e-12
+    mit = 1 / np.clip(np.sum(Vn * En, 1), 0.5, 1)                  # длина «митры» для отступа внутрь
+    K = 4; rings = []                                              # кольца скругления: φ 0..90°
+    for side in (1, -1):
+        rs = []
+        for k in range(K + 1):
+            f = math.pi / 2 * k / K; ins = b * (1 - math.cos(f))
+            xv = (x1 - b + b * math.sin(f)) if side > 0 else (x0 + b - b * math.sin(f))
+            Q = P - Vn * (ins * mit)[:, None]
+            nor = np.c_[np.full(n, side * math.sin(f)), Vn[:, 1] * math.cos(f), Vn[:, 0] * math.cos(f)]
+            rs.append((np.c_[np.full(n, xv), Q[:, 1], Q[:, 0]], nor))
+        rings.append(rs)
+    def put(ps, nn):
+        ps = [np.array(p) for p in ps]; nn = [np.array(q) / max(1e-9, np.linalg.norm(q)) for q in nn]
+        cr = np.cross(ps[1] - ps[0], ps[2] - ps[0])
+        if np.linalg.norm(cr) < 1e-12: cr = np.cross(ps[2] - ps[0], ps[3] - ps[0])
+        if np.dot(cr, nn[0] + nn[2]) < 0: ps, nn = ps[::-1], nn[::-1]
+        m.quad(ps, nn, [uv] * 4)
+    def band(A, B):
+        (pa, na), (pb, nb_) = A, B
+        for i in range(n):
+            j = (i + 1) % n
+            put([pa[i], pa[j], pb[j], pb[i]], [na[i], na[j], nb_[j], nb_[i]])
+    band(rings[0][0], rings[1][0])                                 # боковая стенка
+    for s_ in (0, 1):
+        for k in range(K): band(rings[s_][k], rings[s_][k + 1])
+        pc, _ = rings[s_][K]; side = 1 if s_ == 0 else -1
+        for (a, b_, c) in _earclip(P):
+            put([pc[a], pc[b_], pc[c], pc[c]], [(side, 0, 0)] * 4)
+
+
 KEEP_CUBES = ('lefthand_pos', 'righthand_pos')   # места рук — служебные кубики, не трогаем
 
 
@@ -197,9 +257,86 @@ def meshify(geo, prims, REG):
             if c.get('_prim'): continue
             rounded_box(m, c)
         for p in pr:
-            (cylinder if p['type'] == 'cyl' else rprism)(m, p, REG)
+            {'cyl': cylinder, 'rprism': rprism, 'prof': prof}[p['type']](m, p, REG)
         b.pop('cubes', None)
         if m.Q: b['poly_mesh'] = m.json(); total += len(m.Q)
     for b in bones:
         for c in b.get('cubes', []): c.pop('_prim', None)
     return geo, total
+
+
+# ---------------------------------------------------------------- текстура с фотографии
+def _bone_mats(bones):
+    by = {b['name']: b for b in bones}
+    def M(name):
+        T = np.eye(4); chain = []
+        while name: chain.append(name); name = by[name].get('parent')
+        for n in reversed(chain):
+            b = by[n]
+            if b.get('rotation'):
+                p = np.array(b['pivot'], float); R = R_cube(b['rotation']); A = np.eye(4); A[:3, :3] = R; A[:3, 3] = p - R @ p; T = T @ A
+        return T
+    return {b['name']: M(b['name']) for b in bones}
+
+def photo_texture(geo, ph, atlas_bgra, TS=2048, PY=1100, INSET=6):
+    """Наложить фото оружия сбоку (проекция вдоль оси x) на poly_mesh.
+    ph: {'img': путь, 'crop': (y0, y1, x0, x1), 'proj': f(z, y) -> (px, py) в пикселях вырезки,
+         'bg_areas': [(y0, y1, x0, x1), ...] — где на фото внутри силуэта может проглядывать фон}.
+    Бока (|nx| большая) получают фото как есть, верх/низ/торцы — край фото, сдвинутый внутрь на INSET px.
+    Возвращает (geo, текстура BGRA TS×TS): атлас — в левом верхнем углу, фото — с строки PY."""
+    y0, y1, x0, x1 = ph.get('crop', (0, 0, 0, 0))
+    photo = ph['array'] if 'array' in ph else cv2.imread(ph['img'])[y0:y1, x0:x1]
+    H, W = photo.shape[:2]
+    bones = geo['minecraft:geometry'][0]['bones']; mats = _bone_mats(bones)
+    # силуэт модели на фото
+    sil = np.zeros((H, W), np.uint8)
+    for b in bones:
+        pm = b.get('poly_mesh')
+        if not pm: continue
+        M = mats[b['name']]; P = np.array(pm['positions']) @ M[:3, :3].T + M[:3, 3]
+        XY = np.array([ph['proj'](z, y) for z, y in zip(P[:, 2], P[:, 1])])
+        for poly in pm['polys']:
+            cv2.fillConvexPoly(sil, np.round(XY[[a[0] for a in poly]] * 4).astype(np.int32), 255, shift=2)
+    # фон (асфальт: светлый и пёстрый) там, где он может попасть внутрь силуэта
+    v = cv2.cvtColor(photo, cv2.COLOR_BGR2HSV)[:, :, 2].astype(np.float32)
+    vb = cv2.blur(v, (7, 7)); sd = np.sqrt(np.maximum(cv2.blur(v * v, (7, 7)) - vb * vb, 0))
+    area = np.zeros((H, W), bool)
+    for (a, b_, c, d) in ph.get('bg_areas', []): area[a:b_, c:d] = True
+    area |= (sil > 0) & (cv2.erode(sil, np.ones((9, 9), np.uint8)) == 0)
+    gun = ((sil > 0) & ~((vb > 105) & (sd > 14) & area)).astype(np.uint8) * 255
+    gun = cv2.morphologyEx(gun, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    # всё, что не оружие, — цветом ближайшего пикселя оружия (края не цепляют асфальт)
+    _, lab = cv2.distanceTransformWithLabels((gun == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(gun == 0)  # метки нулевых пикселей (оружия) → координаты
+    zy, zx = np.nonzero(gun); idx = np.zeros(lab.max() + 1, np.int64)
+    zl = lab[zy, zx]; idx[zl] = np.arange(len(zy))
+    fill = photo.copy(); bgm = gun == 0
+    k = idx[lab[bgm]]; fill[bgm] = photo[zy[k], zx[k]]
+    s = TS / W
+    tex = np.zeros((TS, TS, 4), np.uint8); tex[:atlas_bgra.shape[0], :atlas_bgra.shape[1]] = atlas_bgra
+    ph_s = cv2.resize(fill, (TS, int(round(H * s))), interpolation=cv2.INTER_AREA)
+    tex[PY:PY + ph_s.shape[0], :, :3] = ph_s[:TS - PY]; tex[PY:PY + ph_s.shape[0], :, 3] = 255
+    sa = atlas_bgra.shape[1] / TS
+    for b in bones:
+        pm = b.get('poly_mesh')
+        if not pm: continue
+        M = mats[b['name']]; P = np.array(pm['positions']) @ M[:3, :3].T + M[:3, 3]
+        N = np.array(pm['normals']) @ M[:3, :3].T; UV = np.array(pm['uvs'])
+        new_uv = {}; polys = []
+        def uid(u):
+            k = (round(u[0], 5), round(u[1], 5))
+            if k not in new_uv: new_uv[k] = len(new_uv)
+            return new_uv[k]
+        for poly in pm['polys']:
+            n = N[[a[1] for a in poly]].mean(0); n /= (np.linalg.norm(n) + 1e-9)
+            out = []
+            for (pi, ni, ui) in poly:
+                if abs(n[0]) > 0.45:
+                    px, py = ph['proj'](P[pi, 2], P[pi, 1])
+                else:
+                    px, py = ph['proj'](P[pi, 2], P[pi, 1]); px += n[2] * INSET; py += n[1] * INSET
+                u = (np.clip(px, 0, W - 1) * s / TS, 1 - (PY + np.clip(py, 0, H - 1) * s) / TS)
+                out.append([pi, ni, uid(u)])
+            polys.append(out)
+        pm['uvs'] = [list(k) for k in new_uv]; pm['polys'] = polys
+    return geo, tex

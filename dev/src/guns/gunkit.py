@@ -218,6 +218,27 @@ class Gun:
                 if axis == 'z': B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 0, 45], [pu, pv, (l0 + l1) / 2])
                 else: B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 45, 0], [pu, (l0 + l1) / 2, pv])
         for c in s.bones[bone]['cubes'][st:]: c['_prim'] = True
+    def prof(s, bone, pts, x0, x1, mat, b=0.1, smooth=1):
+        """плита по контуру: pts — многоугольник (z, y) в координатах модели, толщина по x от x0 до x1, фаска-скругление b.
+        В сглаженной модели — настоящий контур со скруглёнными краями; в кубиках (значки) — полосы по контуру."""
+        P = [tuple(map(float, p)) for p in pts]
+        for _ in range(smooth):                                      # Чайкин: мягкие углы
+            Q = []
+            for i in range(len(P)):
+                a, c = P[i], P[(i + 1) % len(P)]
+                Q += [(0.75 * a[0] + 0.25 * c[0], 0.75 * a[1] + 0.25 * c[1]), (0.25 * a[0] + 0.75 * c[0], 0.25 * a[1] + 0.75 * c[1])]
+            P = Q
+        st = len(s.bones[bone]['cubes'])
+        ys = [p[1] for p in P]; ya, yb = min(ys), max(ys); nb = max(2, min(10, int((yb - ya) / 0.35)))
+        for k in range(nb):                                          # кубики-полосы для значков
+            yc = ya + (k + 0.5) * (yb - ya) / nb; xs = []
+            for i in range(len(P)):
+                (za, y0_), (zb, y1_) = P[i], P[(i + 1) % len(P)]
+                if (y0_ - yc) * (y1_ - yc) < 0: xs.append(za + (yc - y0_) / (y1_ - y0_) * (zb - za))
+            xs.sort()
+            for j in range(0, len(xs) - 1, 2):
+                if xs[j + 1] - xs[j] > 0.02: s.box(bone, (x0, ya + k * (yb - ya) / nb, xs[j]), (x1, ya + (k + 1) * (yb - ya) / nb, xs[j + 1]), mat)
+        s._mark(bone, st, {'type': 'prof', 'pts': P, 'x0': x0, 'x1': x1, 'mat': mat, 'b': b})
     def tilt(s, parent, name, pivot, rx=0.0, ry=0.0):
         """дочерняя кость с наклоном (градусы, как в TACZ: rx>0 поднимает то, что сзади пивота): для наклонных трубок, затыльников"""
         b = s.bone(name, parent, pivot); b['rotation'] = [rx, ry, 0]; return name
@@ -412,6 +433,10 @@ def write_pack(OUT, guns):
         if os.environ.get('MESH', '1') == '1':                       # сглаженная модель (tacz-mesh-loader)
             import copy, gunmesh
             geo, nq = gunmesh.meshify(copy.deepcopy(geo), G.prims, REG); print(gid, 'poly_mesh quads', nq)
+        texname = 'atlas'
+        if getattr(G, 'photo', None) and os.environ.get('MESH', '1') == '1':   # текстура с фото (вид сбоку)
+            geo, ptex = gunmesh.photo_texture(geo, G.photo, tex); texname = gid
+            cv2.imwrite(os.path.join(A, 'textures/gun/uv', gid + '.png'), ptex)
         else:
             for b in geo['minecraft:geometry'][0]['bones']:
                 for c in b.get('cubes', []): c.pop('_prim', None)
@@ -420,7 +445,7 @@ def write_pack(OUT, guns):
         cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), render(G, 1.45, 64, 32))
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
-            'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/atlas', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
+            'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
             'animation': 'tacz:ak74m', 'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
