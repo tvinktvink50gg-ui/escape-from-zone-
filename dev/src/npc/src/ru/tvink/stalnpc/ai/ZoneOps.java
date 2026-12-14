@@ -85,14 +85,14 @@ public final class ZoneOps {
     }
 
     /** настройки поводка и патруля (их видно в меню зон) */
-    public static final String[] CFG = { "leash", "leashChase", "engage", "patrolPause", "patrolSpeed", "memory", "detect" };
+    public static final String[] CFG = { "leash", "leashChase", "engage", "patrolPause", "patrolSpeed", "memory", "detect", "reaction" };
 
     public static float cfgGet(String k) {
         AiConfig.ensure();
         return switch (k) {
             case "leash" -> AiConfig.leash; case "leashChase" -> AiConfig.leashChase; case "engage" -> AiConfig.engage;
             case "patrolPause" -> AiConfig.patrolPause; case "patrolSpeed" -> AiConfig.patrolSpeed;
-            case "memory" -> AiConfig.memory; case "detect" -> AiConfig.detect; default -> 0;
+            case "memory" -> AiConfig.memory; case "detect" -> AiConfig.detect; case "reaction" -> AiConfig.reaction; default -> 0;
         };
     }
 
@@ -106,6 +106,7 @@ public final class ZoneOps {
             case "patrolSpeed" -> AiConfig.patrolSpeed = clamp(v, 0.3f, 1.5f);
             case "memory" -> AiConfig.memory = clamp(v, 5, 600);
             case "detect" -> AiConfig.detect = clamp(v, 10, 500);
+            case "reaction" -> AiConfig.reaction = clamp(v, 0, 3);
             default -> { return; }
         }
         AiConfig.save();

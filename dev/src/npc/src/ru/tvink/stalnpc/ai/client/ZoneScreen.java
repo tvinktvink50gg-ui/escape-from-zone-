@@ -96,7 +96,7 @@ public class ZoneScreen extends Screen {
         // ---- вкладки ----
         addRenderableWidget(Button.builder(Component.literal(page == 0 ? "§e[ Зона отряда ]" : "Зона отряда"), b -> { page = 0; rebuildWidgets(); })
                 .bounds(R, T + 4, half, 18).build());
-        addRenderableWidget(Button.builder(Component.literal(page == 1 ? "§e[ Поводок и патруль ]" : "Поводок и патруль"), b -> { page = 1; rebuildWidgets(); })
+        addRenderableWidget(Button.builder(Component.literal(page == 1 ? "§e[ Поведение НПС ]" : "Поведение НПС"), b -> { page = 1; rebuildWidgets(); })
                 .bounds(R + half + 6, T + 4, half, 18).build());
 
         if (page == 0) zonePage(); else cfgPage();
@@ -139,9 +139,9 @@ public class ZoneScreen extends Screen {
         }
     }
 
-    private static final String[] CFG_NAME = { "Поводок одиночек", "Выход за зону в бою", "Не брать цели дальше", "Стоянка на точке", "Скорость патруля", "Память о враге в зоне", "Скорость обнаружения" };
-    private static final String[] CFG_UNIT = { " бл.", " бл.", " бл.", " с", "", " с", "%" };
-    private static final float[][] CFG_RANGE = { { 0, 128 }, { 0, 64 }, { 4, 96 }, { 0, 30 }, { 0.3f, 1.5f }, { 5, 300 }, { 10, 300 } };
+    private static final String[] CFG_NAME = { "Поводок одиночек", "Выход за зону в бою", "Не брать цели дальше", "Стоянка на точке", "Скорость патруля", "Память о враге в зоне", "Скорость обнаружения", "Реакция (до 1-го выстрела)" };
+    private static final String[] CFG_UNIT = { " бл.", " бл.", " бл.", " с", "", " с", "%", " с" };
+    private static final float[][] CFG_RANGE = { { 0, 128 }, { 0, 64 }, { 4, 96 }, { 0, 30 }, { 0.3f, 1.5f }, { 5, 300 }, { 10, 300 }, { 0, 1.5f } };
     private static final String[] CFG_TIP = {
             "Радиус вокруг «дома» для НПС без зоны отряда. 0 — без поводка (бродят где угодно)",
             "На сколько блоков НПС может выйти за границу своей зоны, пока идёт бой",
@@ -149,14 +149,15 @@ public class ZoneScreen extends Screen {
             "Сколько ведущий стоит на точке патруля и осматривается (одиночки — втрое дольше)",
             "Шаг в патруле: 1 — обычная скорость НПС",
             "Сколько НПС ищут врага на своей территории после последнего контакта (увидели, услышали, напарник сообщил)",
-            "Как быстро НПС замечают врага. Ближе, в поле зрения, бегом — быстрее; присев, в темноте, сбоку — медленнее" };
+            "Как быстро НПС замечают врага. Ближе, в поле зрения, бегом — быстрее; присев, в темноте, сбоку — медленнее",
+            "Сколько НПС целится, прежде чем открыть огонь по только что замеченному врагу. Вплотную, при штурме и если снова увидел того, кого потерял меньше 3 с назад, — без задержки" };
 
     private void cfgPage() {
         for (int i = 0; i < ZoneOps.CFG.length; i++) {
             final int k = i;
             float lo = CFG_RANGE[i][0], hi = CFG_RANGE[i][1];
-            int dec = i == 4 ? 2 : 0;
-            AbstractSliderButton s = new AbstractSliderButton(R, T + 28 + i * 22, RW, 20, Component.empty(), (data.cfg[i] - lo) / (hi - lo)) {
+            int dec = i == 4 || i == 7 ? 2 : 0;
+            AbstractSliderButton s = new AbstractSliderButton(R, T + 26 + i * 21, RW, 20, Component.empty(), (data.cfg[i] - lo) / (hi - lo)) {
                 { updateMessage(); }
                 float val() { float v = lo + (float) value * (hi - lo); float m = (float) Math.pow(10, dec); return Math.round(v * m) / m; }
                 @Override protected void updateMessage() {
@@ -199,7 +200,7 @@ public class ZoneScreen extends Screen {
         if (data.list.size() > VIS) g.drawString(font, "§7колёсико: " + (scroll + 1) + "–" + Math.min(data.list.size(), scroll + VIS) + " из " + data.list.size(), L + 8, T + 176, 0xFFFFFFFF);
 
         if (page == 0) drawZone(g); else {
-            g.drawString(font, "§7Общие для всех НПС, меняются на сервере сразу", R, T + 186, 0xFFFFFFFF);
+            g.drawString(font, "§7Общие для всех НПС, меняются на сервере сразу", R, T + 199, 0xFFFFFFFF);
         }
         if (!data.status.isEmpty()) g.drawString(font, cut(data.status, 70), L + 6, T + H - 10, 0xFFFFFFFF);
         super.render(g, mx, my, pt);
