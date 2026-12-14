@@ -378,6 +378,7 @@ class Spec:
     G: object; name: str; desc: str; rounds: int; modes: list; rpm: int; dmg: float; aimacc: float
     kind: str = 'rifle'; iron_zoom: float = 1.33; aim_time: float = 0.22; weight: float = 2.6
     en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
+    ammo: str = '9x39'; sounds: dict = None; animation_default: str = 'tacz:ak74m'; spread: float = 0
 
 def _R(rot, tacz=False):
     rx, ry, rz = [math.radians(v) for v in rot]
@@ -474,14 +475,14 @@ def write_pack(OUT, guns):
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
             'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
-            **({'animation': f'{NS}:{gid}', 'default_animation': 'tacz:ak74m'} if getattr(G, 'anims', None) else {'animation': 'tacz:ak74m'}),
+            **({'animation': f'{NS}:{gid}', 'default_animation': sp.animation_default} if getattr(G, 'anims', None) else {'animation': sp.animation_default}),
             'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
             'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
             'shell': {'initial_velocity': [5, 2, 1], 'random_velocity': [1, 1, 0.25], 'acceleration': [0.0, -10, 0.0], 'angular_velocity': [360, -1200, 90], 'living_time': 1.0},
             'ammo': {'tracer_color': '#FFDDAA', 'enable_bullet_hole': True},
-            'sounds': {'shoot': 'tacz:ak74m/ak74m_silence', 'shoot_3p': 'tacz:ak74m/ak74m_silence_3p', 'silence': 'tacz:ak74m/ak74m_silence',
+            'sounds': sp.sounds or {'shoot': 'tacz:ak74m/ak74m_silence', 'shoot_3p': 'tacz:ak74m/ak74m_silence_3p', 'silence': 'tacz:ak74m/ak74m_silence',
                        'silence_3p': 'tacz:ak74m/ak74m_silence_3p', 'draw': 'tacz:ak74m/ak74m_draw', 'put_away': 'tacz:ak74m/ak74m_put_away',
                        'dry_fire': 'tacz:dry_fire', 'fire_select': 'tacz:fire_select', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit', 'kill': 'tacz:kill',
                        'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'},
@@ -490,7 +491,7 @@ def write_pack(OUT, guns):
         J(os.path.join(D, 'index/guns', gid + '.json'), {'name': f'zone.gun.{gid}.name', 'display': f'{NS}:{gid}_display', 'data': f'{NS}:{gid}_data',
                                                          'tooltip': f'zone.gun.{gid}.desc', 'type': sp.kind, 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
-            'allow_ammo_unload': True, 'ammo': f'{NS}:9x39', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
+            'allow_ammo_unload': True, 'ammo': f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
             'bullet': {'life': 0.8, 'bullet_amount': 1, 'damage': dmg, 'tracer_count_interval': 0,
                        'extra_damage': {'armor_ignore': 0.35, 'head_shot_multiplier': 2.0,
                                         'damage_adjust': [{'distance': 25, 'damage': dmg}, {'distance': 60, 'damage': dmg * 0.75}, {'distance': 'infinite', 'damage': dmg * 0.5}]},
@@ -521,8 +522,19 @@ def write_pack(OUT, guns):
     cv2.imwrite(os.path.join(A, 'textures/ammo/slot', '9x39.png'), ic)
     J(os.path.join(D, 'recipes/ammo', '9x39.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'ammo', 'id': f'{NS}:9x39', 'count': 30},
         'materials': [{'item': {'tag': 'forge:ingots/copper'}, 'count': 14}, {'item': {'tag': 'forge:gunpowder'}, 'count': 3}, {'item': {'tag': 'forge:ingots/iron'}, 'count': 2}]})
+    if any(sp.ammo == 'gauss_cell' for sp in guns.values()):          # батарея «Изделия № 62»
+        J(os.path.join(D, 'index/ammo', 'gauss_cell.json'), {'name': 'zone.ammo.gauss_cell.name', 'display': f'{NS}:gauss_cell_display', 'stack_size': 16, 'sort': 4})
+        J(os.path.join(A, 'display/ammo', 'gauss_cell_display.json'), {'model': 'tacz:ammo/762x39', 'texture': 'tacz:ammo/uv/762x39', 'slot': f'{NS}:ammo/slot/gauss_cell',
+            'tracer_color': '#88DDFF', 'transform': {'scale': {'thirdperson': [0.9, 0.9, 0.9], 'ground': [0.9, 0.9, 0.9], 'fixed': [1.25, 1.25, 1.25]}}})
+        ic = np.zeros((16, 16, 4), np.uint8)
+        cv2.rectangle(ic, (4, 3), (11, 14), (50, 60, 55, 255), -1); cv2.rectangle(ic, (6, 5), (9, 12), (255, 230, 120, 255), -1); cv2.rectangle(ic, (6, 1), (9, 2), (150, 150, 150, 255), -1)
+        cv2.imwrite(os.path.join(A, 'textures/ammo/slot', 'gauss_cell.png'), ic)
+        J(os.path.join(D, 'recipes/ammo', 'gauss_cell.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'ammo', 'id': f'{NS}:gauss_cell', 'count': 4},
+            'materials': [{'item': {'tag': 'forge:ingots/copper'}, 'count': 6}, {'item': {'tag': 'forge:dusts/redstone'}, 'count': 8}, {'item': {'tag': 'forge:gems/lapis'}, 'count': 2}]})
+        lang['zone.ammo.gauss_cell.name'] = 'Заряд гаусс-винтовки'
+        import gauss_snd; gauss_snd.make(os.path.join(A, 'tacz_sounds', 'gauss'))
     J(os.path.join(A, 'lang', 'ru_ru.json'), lang)
-    en = dict(lang); en.update({f'zone.gun.{g}.name': sp.en or sp.name for g, sp in guns.items()}); en['zone.ammo.9x39.name'] = '9x39 SP-6'
+    en = dict(lang); en.update({f'zone.gun.{g}.name': sp.en or sp.name for g, sp in guns.items()}); en['zone.ammo.9x39.name'] = '9x39 SP-6'; en['zone.ammo.gauss_cell.name'] = 'Gauss rifle charge'
     J(os.path.join(A, 'lang', 'en_us.json'), en)
     # превью
     rows = [np.concatenate([render(guns[g].G, 9.5, 440, 190), render(guns[g].G, 9.5, 440, 190, yaw=35, pitch=18)], 1) for g in guns]

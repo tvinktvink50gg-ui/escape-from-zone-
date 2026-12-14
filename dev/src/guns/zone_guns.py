@@ -1,6 +1,7 @@
 import os
 """Оружие Зоны: АС «Вал» и ВСС «Винторез».  python3 zone_guns.py <папка пака>"""
 import sys, math
+import mk
 import numpy as np, cv2
 from gunkit import *
 
@@ -296,11 +297,40 @@ def vss():
     return G
 
 # ================= иконки =================
+def gauss_gun():
+    """«Изделие № 62» — своя модель (mk + gauss.py)"""
+    import gauss
+    M, tex = gauss.build()
+    G = Gun(); skeleton(G, 'ak74m', gauss.SY)
+    G.bones['iron_view']['pivot'] = [0, gauss.SY, 13.0]
+    for n, z in (('muzzle_default', -29.4), ('muzzle_pos', -29.6), ('muzzle_flash', -30.2)): G.bones[n]['pivot'] = [0, gauss.AX, z]
+    G.bones['scope_pos']['pivot'] = [0, 10.22, 1.0]
+    G.bones['laser_pos']['pivot'] = [-1.1, 7.4, -3.0]
+    G.bones['shell']['pivot'] = [0.6, 8.4, -2.0]
+    for n, pv in (('refit_view', (34, 7.0, -5.0)), ('refit_scope_view', (10, 13.2, 8.0)), ('refit_laser_view', (-7, 6.5, -9.5)),
+                  ('refit_muzzle_view', (12, 7.4, -36))):
+        G.bones[n]['pivot'] = list(pv)
+    G.ext = mk.chunks(M); G.ext_tex = tex
+    return G
+
 GUNS = {
+    'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
+                  'огромная пробивная сила, но заряда хватает на 5 выстрелов, а конденсаторы долго заряжаются.', 5, ['semi'], 50, 42.0, 0.0,
+                  kind='sniper', iron_zoom=1.5, aim_time=0.35, en='Product No. 62 (gauss rifle)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell',
+                  sounds={'shoot': 'zone:gauss/gauss_shoot', 'shoot_3p': 'zone:gauss/gauss_shoot_3p', 'draw': 'tacz:ak74m/ak74m_draw',
+                          'put_away': 'tacz:ak74m/ak74m_put_away', 'dry_fire': 'tacz:dry_fire', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit',
+                          'kill': 'tacz:kill', 'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}),
     'as_val': Spec(val(), 'АС «Вал»', 'Бесшумный автомат под 9×39. Тяжёлая пуля, тихий выстрел, 20 патронов.', 20, ['auto', 'semi'], 900, 8.5, 0.10,
                    en='AS Val', aim_time=0.22),
     'vss': Spec(vss(), 'ВСС «Винторез»', 'Бесшумная снайперская винтовка под 9×39. Точная и тихая, магазин на 20 патронов.', 20, ['semi'], 600, 10.5, 0.02,
                 kind='sniper', iron_zoom=1.6, aim_time=0.3, en='VSS Vintorez', recipe_iron=30, recipe_logs=4),
 }
 if __name__ == '__main__':
-    write_pack(sys.argv[1], GUNS); print('ok')
+    write_pack(sys.argv[1], GUNS)
+    import json                                                     # гаусс: быстрый, почти без падения, прошивает и броню, и цели
+    p = os.path.join(sys.argv[1], 'data/zone/data/guns/gauss_data.json'); d = json.load(open(p, encoding='utf-8'))
+    d['bullet'].update({'speed': 600, 'gravity': 0.02, 'pierce': 4, 'knockback': 0.6, 'life': 1.5})
+    d['bullet']['extra_damage'].update({'armor_ignore': 0.8, 'head_shot_multiplier': 2.5,
+        'damage_adjust': [{'distance': 60, 'damage': 42.0}, {'distance': 150, 'damage': 36.0}, {'distance': 'infinite', 'damage': 30.0}]})
+    d['bullet']['tracer_count_interval'] = 1
+    json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('ok')

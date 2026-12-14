@@ -36,6 +36,7 @@ def poly_mesh(chunks):
     off = np.cumsum([0] + [len(c[0]) for c in chunks[:-1]])
     I = np.vstack([c[3] + o for c, o in zip(chunks, off)])
     U = U.copy(); U[:, 1] = 1 - U[:, 1]
+    P = P * [-1, 1, 1]; N = N * [-1, 1, 1]; I = I[:, ::-1]      # TACZ рисует модель зеркально по x: правый бок (+x у нас) должен стать правым в игре
     def uniq(A, nd):
         r = np.round(A, nd); _, first, inv = np.unique(r, axis=0, return_index=True, return_inverse=True)
         return r[first].tolist(), inv.ravel()
