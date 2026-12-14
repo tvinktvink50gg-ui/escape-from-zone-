@@ -13,7 +13,7 @@ public final class AiConfig {
     private AiConfig() {}
 
     public static float accuracy = 55;      // меткость, %
-    public static float reaction = 0.6f;    // реакция, сек
+    public static float reaction = 0.25f;   // реакция, сек (снова увидел того же, кого потерял < 3 с назад, или идёт штурм — сразу)
     public static float range = 40;         // дальность боя, блоков
     public static boolean cover = true;     // искать укрытия
     public static boolean crouch = true;    // приседать
@@ -42,7 +42,7 @@ public final class AiConfig {
     public static float grenadeMinDist = 7; // ближе не бросают (заденет самих)
     public static float grenadeMaxDist = 26; // дальше не добрасывают
     public static float thinkInterval = 5;  // как часто НПС «думает» (выбор действия), тиков
-    public static float losInterval = 3;    // как часто проверять линию видимости, тиков
+    public static float losInterval = 2;    // как часто проверять линию видимости, тиков
     public static float coverBudget = 3;    // поисков укрытия на весь сервер за тик
     public static float flankers = 50;      // доля фланговых в отряде, %
     public static boolean triggers = true;  // реакция на фразы в чате (config/stalnpc-triggers.json)
@@ -141,11 +141,17 @@ public final class AiConfig {
         healAmount = f(p, "healAmount", healAmount, 1, 100);
         healHp = f(p, "healHp", healHp, 5, 95);
         healTicks = (int) f(p, "healTicks", healTicks, 10, 400);
-        if (p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null) save();   // старый файл — дописать новые ключи
+        int ver = (int) f(p, "cfgVersion", 1, 1, 100);
+        if (ver < 2) {                          // v2: быстрее реакция и проверка видимости (старые 0,6 с / 3 тика — заменить)
+            if (reaction >= 0.6f) reaction = 0.25f;
+            if (losInterval >= 3) losInterval = 2;
+        }
+        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
         Properties p = new Properties();
+        p.setProperty("cfgVersion", "2");
         p.setProperty("accuracy", "" + accuracy); p.setProperty("reaction", "" + reaction); p.setProperty("range", "" + range);
         p.setProperty("cover", "" + cover); p.setProperty("crouch", "" + crouch); p.setProperty("reposition", "" + reposition);
         p.setProperty("hideTime", "" + hideTime); p.setProperty("burst", "" + burst); p.setProperty("burstPause", "" + burstPause);

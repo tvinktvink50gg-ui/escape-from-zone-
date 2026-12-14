@@ -28,7 +28,8 @@ public final class Gunner {
         if (npc.level().getGameTime() < bb.stunUntil) return;
         LivingEntity t = bb.target;
         if (t == null || !bb.sees || bb.dist > Math.min(AiConfig.range, weapon.maxRange) + 4) { shots = 0; return; }
-        if (bb.seeTicks < AiConfig.reaction * 20 && bb.dist > 5) return;          // время на реакцию; вплотную — сразу
+        boolean assault = npc.level().getGameTime() < bb.assaultUntil;
+        if (!assault && bb.seeTicks < AiConfig.reaction * 20 && bb.dist > 5) return;   // время на реакцию; вплотную и при штурме — сразу
         // упреждение: где цель будет, когда долетит пуля
         double flight = bb.dist / weapon.bulletSpeed;
         double k = AiConfig.lead / 100.0 * flight;

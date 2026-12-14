@@ -30,6 +30,9 @@ public class GrenadeEntity extends ThrowableItemProjectile {
 
     protected int fuseTicks() { AiConfig.ensure(); return Math.round(AiConfig.grenadeFuse * 20); }
 
+    /** граната «выдержана» в руке перед броском: до взрыва осталось не больше ticks */
+    public void cook(int ticks) { fuse = Math.min(fuse, Math.max(4, ticks)); }
+
     /** через сколько тиков взорвётся (для НПС, ждущих взрыва перед штурмом) */
     public int fuseLeft() { return fuse; }
 

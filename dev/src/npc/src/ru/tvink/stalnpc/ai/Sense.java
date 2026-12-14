@@ -58,7 +58,7 @@ public final class Sense {
         else if (now - a.at > 30) a.v *= (float) Math.pow(0.5, (now - a.at) / 30.0);   // давно не видел — шкала спала
         a.at = now;
         double d = m.distanceTo(c);
-        float g = d < 5 ? 1.2f : d < 12 ? 0.45f : d < 24 ? 0.22f : 0.12f;
+        float g = d < 6 ? 1.2f : d < 12 ? 0.75f : d < 24 ? 0.4f : 0.22f;
         // конус зрения: угол между взглядом и направлением на цель
         Vec3 look = Vec3.directionFromRotation(0, m.getYHeadRot());
         Vec3 to = c.position().subtract(m.position()).multiply(1, 0, 1);

@@ -55,6 +55,8 @@ public final class Perception {
             boolean s = npc.getSensing().hasLineOfSight(t);
             int step = (int) AiConfig.losInterval;
             if (s) {
+                // снова увидел того, кого потерял недавно (выглянул из-за угла, вбежал в комнату) — ствол уже туда смотрит
+                if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 60) bb.seeTicks = Math.round(AiConfig.reaction * 20);
                 bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
                 Intel.report(npc, t, t.position(), true);
                 if (prevTargetPos != null) bb.targetVel = bb.targetVel.scale(0.5).add(t.position().subtract(prevTargetPos).scale(0.5 / step));

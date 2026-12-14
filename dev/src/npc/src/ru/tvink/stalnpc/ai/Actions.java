@@ -559,18 +559,17 @@ public final class Actions {
             t++;
             if (bb.target == null || !bb.target.isAlive()) return false;
             long now = b.now();
-            if (bb.sees && ph == Ph.STACK) return false;                      // ещё не начали, а он вылез — обычная перестрелка
+            if (bb.sees && ph != Ph.PUSH) { plan = null; push(b); }            // контакт до броска — сразу в бой, без пауз
             switch (ph) {
                 case STACK -> {
-                    if (b.npc.position().distanceToSqr(stack) < 2.5 || t > 200) { ph = Ph.THROW; b.nav.stop(); k = 0; }
-                    else if (t % 10 == 1) b.nav.go(stack, 1.15);
+                    boolean near = b.npc.position().distanceToSqr(stack) < 2.5 || (entry != null && b.npc.position().distanceToSqr(entry) < 25);
+                    if (near || t > 200) { ph = Ph.THROW; b.nav.stop(); k = 0; }
+                    else if (t % 8 == 1) b.nav.go(stack, 1.3);
                     if (b.nav.stuck) { ph = Ph.THROW; k = 0; }
                 }
                 case THROW -> {
-                    b.crouch(true);
-                    if (bb.sees) { b.gun.fireAtTarget(); }
                     long sq = Intel.breachBlast(b.npc);
-                    if (k == 0 && sq > 0) { ph = Ph.WAIT; waitUntil = sq + 2; break; }  // напарник уже кинул — ждём его
+                    if (k == 0 && sq > 0) { ph = Ph.WAIT; waitUntil = sq; break; }      // напарник уже кинул — заходим по его взрыву
                     if (k == 0) {
                         plan = choose(b);
                         if (plan == null) { push(b); break; }
@@ -578,22 +577,23 @@ public final class Actions {
                     k++;
                     Vec3 look = b.npc.getEyePosition().add(plan.velocity().normalize().scale(5));
                     b.npc.getLookControl().setLookAt(look.x, look.y, look.z, 40f, 40f);
-                    if (k == 6) {
+                    if (k == 3) {
                         b.npc.swing(InteractionHand.OFF_HAND);
                         GrenadeEntity g = flash ? new FlashEntity(b.npc.level(), b.npc) : new GrenadeEntity(b.npc.level(), b.npc);
                         g.setPos(plan.from().x, plan.from().y, plan.from().z);
                         g.setDeltaMovement(plan.velocity());
+                        g.cook(flash ? 12 : 20);                                  // выдержал в руке — рванёт почти сразу, не успеет выкинуть
                         b.npc.level().addFreshEntity(g);
                         if (flash) bb.flashbangs--; else bb.grenades--;
-                        // светошумовую — заходить сразу после хлопка (пока ослеплён); после Ф-1 — переждать осколки
-                        waitUntil = now + g.fuseLeft() + (flash ? 1 : 4);
+                        // светошумовую — заходить в момент хлопка (пока ослеплён); после Ф-1 — через 2 тика
+                        waitUntil = now + g.fuseLeft() + (flash ? 0 : 2);
                         Intel.breachThrown(b.npc, now + g.fuseLeft());
                         b.shout(flash ? "flash" : "frag_in");
                         ph = Ph.WAIT;
                     }
                 }
                 case WAIT -> {
-                    b.crouch(true); b.nav.stop();
+                    b.nav.stop();
                     if (entry != null) {                                      // отвернуться от проёма (вспышка, осколки)
                         Vec3 away = b.npc.getEyePosition().add(b.npc.getEyePosition().subtract(entry).multiply(1, 0, 1).normalize().scale(4));
                         b.npc.getLookControl().setLookAt(away.x, away.y, away.z, 30f, 30f);
