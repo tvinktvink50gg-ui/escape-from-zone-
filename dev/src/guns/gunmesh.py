@@ -333,8 +333,9 @@ def photo_texture(geo, ph, atlas_bgra, TS=2048, PY=1100, INSET=6):
             for (pi, ni, ui) in poly:
                 if abs(n[0]) > 0.45:
                     px, py = ph['proj'](P[pi, 2], P[pi, 1])
-                else:
-                    px, py = ph['proj'](P[pi, 2], P[pi, 1]); px += n[2] * INSET; py += n[1] * INSET
+                else:                                                     # верх/низ/торцы: «разворачиваем» внутрь силуэта,
+                    d = 0.15 + 0.5 * max(0.0, 1.0 - abs(P[pi, 0]))         # чем ближе к середине по x, тем глубже
+                    px, py = ph['proj'](P[pi, 2] - n[2] * d, P[pi, 1] - n[1] * d)
                 u = (np.clip(px, 0, W - 1) * s / TS, 1 - (PY + np.clip(py, 0, H - 1) * s) / TS)
                 out.append([pi, ni, uid(u)])
             polys.append(out)

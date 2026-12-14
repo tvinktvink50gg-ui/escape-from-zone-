@@ -21,9 +21,9 @@ VAL = {
     'mag':     [(444, 360), (442, 375), (446, 400), (452, 425), (460, 450), (470, 477), (480, 500), (490, 522), (496, 533), (510, 528), (530, 518),
                 (552, 506), (540, 487), (530, 465), (520, 439), (510, 405), (504, 385), (500, 368), (499, 358)],
     'hguard':  [(497, 293), (600, 294), (602, 300), (602, 342), (590, 343), (560, 348), (520, 355), (497, 360)],
-    'rsbase':  [(606, 306), (606, 299), (615, 296), (652, 294), (656, 300), (656, 306)],
-    'fspost':  [(889, 307), (889, 293), (892, 290), (895, 293), (895, 307)],
-    'hinge':   [(270, 322), (323, 320), (323, 360), (270, 360)],
+    'rsbase':  [(606, 306), (606, 295), (615, 291), (652, 289), (656, 296), (656, 306)],
+    'fspost':  [(889, 307), (889, 287), (892, 284), (895, 287), (895, 307)],
+    'hinge':   [(323, 318), (323, 362), (305, 364), (288, 362), (274, 358), (266, 350), (265, 332), (271, 325), (290, 319)],
     'latch':   [(158, 331), (190, 331), (190, 340), (178, 372), (168, 372), (160, 345)],
     'butt':    [(51, 343), (55, 335), (68, 335), (70, 345), (69, 425), (65, 432), (54, 432), (50, 425)],
 }
@@ -31,69 +31,122 @@ V_UPTUBE = [(272, 334), (60, 341)]
 V_LOWTUBE = [(272, 352), (250, 355.5), (200, 377), (150, 400), (110, 417.5), (90, 421.5), (60, 424)]
 V_BORE = 323.5; V_SUP = (602, 905, 17.5)          # ось, глушитель: от, до, радиус (px)
 
+def _spline(pts, n):
+    """Катмулл-Ром по точкам, n отрезков"""
+    P = np.array(pts, float); P = np.vstack([P[0] * 2 - P[1], P, P[-1] * 2 - P[-2]])
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[1:-1], axis=0), axis=1))]
+    out = []
+    for t in np.linspace(0, d[-1], n + 1):
+        i = min(max(np.searchsorted(d, t) - 1, 0), len(d) - 2); u = (t - d[i]) / max(d[i + 1] - d[i], 1e-9)
+        p0, p1, p2, p3 = P[i], P[i + 1], P[i + 2], P[i + 3]
+        out.append(0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3))
+    return [tuple(p) for p in out]
+
 def val_decal(sc=3):
-    """рисованная текстура «Вала» в координатах фото (×sc): сталь, полимер, рёбра магазина, окно, потёртости по краям"""
+    """рисованная текстура «Вала» в координатах фото (×sc). Свои материалы для каждой части:
+    воронёная сталь коробки, матовая крышка, полимер цевья/рукояти/магазина, крашеный глушитель и трубки приклада;
+    потёртости до металла по кромкам, сколы краски, царапины, грязь в стыках, пыль, клейма."""
     W, H = 959 * sc, 640 * sc
     rng = np.random.default_rng(7)
     img = np.zeros((H, W, 3), np.float32)
-    def poly(name, col, pts=None):
-        p = np.round(np.array(pts or VAL[name], float) * sc * 4).astype(np.int32)
-        cv2.fillPoly(img, [p], col, cv2.LINE_AA, shift=2)
-    steel, poly_c, black = (54, 55, 58), (42, 42, 44), (30, 30, 32)
-    img[:] = steel
-    for n in ('hguard', 'grip', 'mag'): poly(n, poly_c)
-    sup = (np.array([V_SUP[0], V_BORE - V_SUP[2] - 6, V_SUP[1] + 4, V_BORE + V_SUP[2] + 6]) * sc).astype(int)
-    img[sup[1]:sup[3], sup[0]:sup[2]] = (50, 51, 54)
-    # шум: мелкая «пупырка» полимера и зерно стали
-    nz = rng.normal(0, 1, (H // 2, W // 2)).astype(np.float32); nz = cv2.resize(nz, (W, H))
-    fine = rng.normal(0, 1, (H, W)).astype(np.float32)
-    img += (nz * 2.2 + fine * 2.6)[:, :, None]
-    # глушитель: продольные потёртости, светлый поясок
-    for _ in range(140):
-        x = rng.uniform(V_SUP[0] + 20, V_SUP[1] - 5); y = V_BORE + rng.uniform(-V_SUP[2], V_SUP[2]) * 0.9; L = rng.uniform(4, 30)
-        c = rng.uniform(8, 26)
-        cv2.line(img, (int(x * sc), int(y * sc)), (int((x + L) * sc), int((y + rng.uniform(-1, 1)) * sc)), (44 + c, 45 + c, 48 + c), 1, cv2.LINE_AA)
-    img[sup[1]:sup[3], int(684 * sc):int(698 * sc)] += 16
-    img[sup[1]:sup[3], int(602 * sc):int(612 * sc)] -= 6
-    # ствольная коробка: канавка, окно с крышкой, заклёпки, стык крышки
-    L = lambda a, b, c, t=1: cv2.line(img, (int(a[0] * sc), int(a[1] * sc)), (int(b[0] * sc), int(b[1] * sc)), c, max(1, int(t * sc)), cv2.LINE_AA)
-    L((320, 326), (500, 326), black, 1.2)
-    L((332, 300), (500, 300), (52, 53, 56), 0.6)
-    cv2.rectangle(img, (int(430 * sc), int(303 * sc)), (int(500 * sc), int(324 * sc)), black, -1)
-    cv2.rectangle(img, (int(433 * sc), int(305 * sc)), (int(497 * sc), int(322 * sc)), (38, 38, 41), -1)
-    for (x, y) in ((338, 312), (372, 312), (406, 340), (482, 343), (300, 340)):
-        cv2.circle(img, (int(x * sc), int(y * sc)), int(2.2 * sc), (58, 59, 62), -1, cv2.LINE_AA)
-        cv2.circle(img, (int(x * sc), int(y * sc)), int(1.2 * sc), (36, 36, 39), -1, cv2.LINE_AA)
-    L((372, 326), (372, 349), black, 0.6); L((428, 326), (428, 349), black, 0.6)
-    # цевьё: стык с коробкой и нижняя кромка
-    L((500, 293), (500, 360), black, 1.0); L((503, 352), (600, 338), (29, 29, 31), 0.8)
-    # рукоять: насечка (точки) и выемка под палец
-    for _ in range(2600):
-        x, y = rng.uniform(306, 374), rng.uniform(352, 444)
-        if cv2.pointPolygonTest(np.array(VAL['grip'], np.float32), (x, y), True) > 2:
-            img[int(y * sc), int(x * sc)] += rng.choice([-9, 9])
-    # магазин: поперечные рёбра по изгибу, кромка, номер-пятно
-    rear, front = VAL['mag'][:8], VAL['mag'][10:][::-1]
+    P = lambda pts: np.round(np.array(pts, float) * sc * 4).astype(np.int32)
+    def fill(pts, col): cv2.fillPoly(img, [P(pts)], col, cv2.LINE_AA, shift=2)
+    def mask(pts):
+        m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [P(pts)], 255, cv2.LINE_AA, shift=2); return m.astype(np.float32) / 255
+    L = lambda a, b, c, t=1: cv2.line(img, (int(a[0] * sc), int(a[1] * sc)), (int(b[0] * sc), int(b[1] * sc)), c, max(1, int(round(t * sc))), cv2.LINE_AA)
+    def text(t, x, y, size, col):
+        m = np.zeros((H, W), np.uint8)
+        cv2.putText(m, t, (int(x * sc), int(y * sc)), cv2.FONT_HERSHEY_PLAIN, size * sc, 255, max(1, sc // 2), cv2.LINE_AA)
+        k = (m.astype(np.float32) / 255)[:, :, None]; img[:] = img * (1 - k) + np.array(col, np.float32) * k
+    def noise(cell, seed):
+        r = np.random.default_rng(seed).normal(0, 1, (H // cell + 2, W // cell + 2)).astype(np.float32)
+        return cv2.resize(r, (W, H), interpolation=cv2.INTER_CUBIC)[:H, :W]
+    n_big, n_mid, n_fine = noise(60 * sc, 1), noise(8 * sc, 2), rng.normal(0, 1, (H, W)).astype(np.float32)
+    blued, satin, dark_st = (58, 55, 50), (60, 60, 61), (50, 49, 47)          # BGR: воронение с синевой
+    paint, poly_c, grip_c, mag_c = (38, 38, 40), (42, 42, 43), (38, 39, 40), (44, 45, 47)
+    img[:] = blued
+    sup_box = [(600, V_BORE - 23), (910, V_BORE - 23), (910, V_BORE + 23), (600, V_BORE + 23)]
+    fill(sup_box, paint)
+    for pts in (_spline(V_LOWTUBE, 24), [V_UPTUBE[0], V_UPTUBE[1]]):
+        for i in range(len(pts) - 1): L(pts[i], pts[i + 1], paint, 14)
+    fill(VAL['lower'], dark_st); fill(VAL['cover'], satin)
+    fill(VAL['hguard'], poly_c); fill(VAL['grip'], grip_c); fill(VAL['mag'], mag_c)
+    fill(VAL['hinge'], dark_st); fill(VAL['butt'], paint); fill(VAL['latch'], blued)
+    # фактуры: пупырка полимера, зерно стали, мягкие пятна
+    polym = np.clip(mask(VAL['hguard']) + mask(VAL['grip']) + mask(VAL['mag']), 0, 1)
+    img += ((n_fine * (2 + 4 * polym) + n_mid * 2.5 + n_big * 5))[:, :, None]
+    # рукоять: насечка ромбом + гладкая рамка
+    g = mask(VAL['grip']); gi = cv2.erode(g, np.ones((int(5 * sc), int(5 * sc)), np.float32))
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / sc
+    knurl = (np.sin((xx + yy) * 2.2) * np.sin((xx - yy) * 2.2) > 0.25).astype(np.float32)
+    img += (gi * (knurl * 9 - 4))[:, :, None]
+    # магазин: рамка-ребро по краю, поперечные рёбра по изгибу, номер
+    rear, front = VAL['mag'][1:9], VAL['mag'][11:-1][::-1]
     def along(pts, t):
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(pts, float), axis=0), axis=1))]; s_ = t * d[-1]
-        i = min(np.searchsorted(d, s_) - 1, len(pts) - 2); i = max(i, 0); f = (s_ - d[i]) / max(d[i + 1] - d[i], 1e-9)
+        i = max(min(np.searchsorted(d, s_) - 1, len(pts) - 2), 0); f = (s_ - d[i]) / max(d[i + 1] - d[i], 1e-9)
         return np.array(pts[i], float) * (1 - f) + np.array(pts[i + 1], float) * f
-    for k in range(1, 12):
-        t = 0.06 + k * 0.078
-        a, c = along(rear, t), along(front, t); a2, c2 = a + (c - a) * 0.16, a + (c - a) * 0.84
-        L(a2, c2, (24, 24, 26), 1.3); L(a2 + (0, 1.6), c2 + (0, 1.6), (44, 44, 47), 0.6)
-    L(along(front, 0.02) - (3, 0), along(front, 0.97) - (3, 0), (40, 40, 43), 0.7)
-    # приклад: трубки чернёные с бликом сверху
-    for pts in ([V_UPTUBE[0], V_UPTUBE[1]], V_LOWTUBE):
-        for i in range(len(pts) - 1): L(pts[i], pts[i + 1], (29, 29, 31), 11); L(np.array(pts[i]) - (0, 3), np.array(pts[i + 1]) - (0, 3), (50, 50, 54), 1.5)
-    poly('hinge', steel); poly('latch', (40, 40, 43)); poly('butt', black)
-    # потёртость краёв: светлее у силуэта
+    for k in range(13):
+        t = 0.07 + k * 0.068
+        a, c = along(rear, t), along(front, t); a2, c2 = a + (c - a) * 0.2, a + (c - a) * 0.78
+        L(a2, c2, (28, 28, 30), 1.4); L(a2 + (0.3, 1.5), c2 + (0.3, 1.5), (58, 58, 61), 0.5)
+    for f_ in (0.12, 0.86):
+        pts = [tuple(along(rear, t) + (along(front, t) - along(rear, t)) * f_) for t in np.linspace(0.04, 0.96, 20)]
+        for i in range(19): L(pts[i], pts[i + 1], (33, 33, 35), 0.8)
+    text('8119', 468, 520, 0.55, (70, 70, 72))
+    # ствольная коробка: канавка, крышка окна, заклёпки, стыки, клейма
+    L((320, 326), (500, 326), (26, 26, 28), 1.3); L((320, 327.5), (500, 327.5), (70, 68, 64), 0.4)
+    L((332, 300), (500, 300), (68, 67, 66), 0.5)
+    cv2.rectangle(img, (int(430 * sc), int(302 * sc)), (int(500 * sc), int(326 * sc)), (30, 30, 32), -1)
+    cv2.rectangle(img, (int(432 * sc), int(304 * sc)), (int(498 * sc), int(324 * sc)), (55, 54, 52), -1)
+    for x in range(440, 495, 6): L((x, 306), (x, 322), (50, 49, 48), 0.4)
+    for (x, y) in ((338, 312), (372, 312), (406, 340), (482, 343), (300, 340), (412, 312), (330, 338)):
+        cv2.circle(img, (int(x * sc), int(y * sc)), int(2.4 * sc), (80, 79, 77), -1, cv2.LINE_AA)
+        cv2.circle(img, (int(x * sc), int(y * sc)), int(1.3 * sc), (44, 43, 42), -1, cv2.LINE_AA)
+    L((372, 326), (372, 349), (28, 28, 30), 0.6); L((428, 326), (428, 349), (28, 28, 30), 0.6)
+    text('0473', 440, 348, 0.5, (82, 82, 84))
+    text('1991', 395, 321, 0.42, (78, 78, 80))
+    for k, y in enumerate((331, 336)):                                         # метки переводчика
+        L((358, y), (364, y), (90, 90, 92), 0.6)
+    # цевьё: литейный шов, винт, кромка
+    L((500, 293), (500, 360), (24, 24, 26), 1.2); L((503, 352), (600, 338), (30, 30, 32), 0.8); L((505, 310), (598, 310), (47, 47, 48), 0.4)
+    cv2.circle(img, (int(585 * sc), int(320 * sc)), int(3 * sc), (66, 66, 68), -1, cv2.LINE_AA); L((582, 320), (588, 320), (30, 30, 32), 0.6)
+    # глушитель: голый металл на пояске и муфте, царапины, сколы, рыжина
+    for x0, x1 in ((684, 698), (600, 612), (880, 902)):
+        img[int((V_BORE - 23) * sc):int((V_BORE + 23) * sc), int(x0 * sc):int(x1 * sc)] = (72, 72, 74) if x0 == 684 else (48, 48, 50)
+    for _ in range(110):
+        x = rng.uniform(612, 904); y = V_BORE + rng.uniform(-17, 17); Ln = rng.exponential(5) + 2; c = rng.uniform(10, 30)
+        L((x, y), (x + Ln, y + rng.uniform(-0.8, 0.8)), (38 + c, 38 + c, 40 + c), 0.35)
+    for _ in range(5):
+        x = rng.uniform(620, 900); y = V_BORE + rng.uniform(-14, 14)
+        cv2.ellipse(img, (int(x * sc), int(y * sc)), (int(rng.uniform(2, 6) * sc), int(rng.uniform(1, 3) * sc)), rng.uniform(0, 180), 0, 360, (40, 45, 52), -1, cv2.LINE_AA)
+    # трубки приклада: блик сверху, стёртость на изгибах
+    for pts in (_spline(V_LOWTUBE, 24), [V_UPTUBE[0], V_UPTUBE[1]]):
+        for i in range(len(pts) - 1): L(np.array(pts[i]) - (0, 3.5), np.array(pts[i + 1]) - (0, 3.5), (62, 62, 66), 1.4)
+    for (x, y) in ((92, 421), (66, 424), (64, 341), (270, 352), (272, 334)):
+        cv2.circle(img, (int(x * sc), int(y * sc)), int(5 * sc), (64, 64, 67), -1, cv2.LINE_AA)
+    # грязь в стыках
+    dirt = np.zeros((H, W), np.float32)
+    for a_, b_ in (((320, 326), (500, 326)), ((500, 293), (500, 360)), ((320, 300), (320, 350)), ((602, 300), (602, 345)),
+                   ((330, 349), (374, 352)), ((442, 375), (500, 368)), ((270, 322), (270, 360))):
+        cv2.line(dirt, (int(a_[0] * sc), int(a_[1] * sc)), (int(b_[0] * sc), int(b_[1] * sc)), 1.0, int(3 * sc), cv2.LINE_AA)
+    dirt = cv2.GaussianBlur(dirt, (0, 0), 2 * sc)
+    img *= (1 - 0.35 * dirt)[:, :, None]
+    # потёртость до металла по кромкам + сколы краски
     m = np.zeros((H, W), np.uint8)
-    for n in ('cover', 'lower', 'grip', 'mag', 'hguard', 'butt'):
+    for n in ('cover', 'lower', 'grip', 'mag', 'hguard', 'butt', 'hinge', 'latch'):
         cv2.fillPoly(m, [np.round(np.array(VAL[n], float) * sc).astype(np.int32)], 255)
+    cv2.rectangle(m, (int(600 * sc), int((V_BORE - 17) * sc)), (int(905 * sc), int((V_BORE + 17) * sc)), 255, -1)
     d = cv2.distanceTransform(m, cv2.DIST_L2, 3)
-    edge = np.clip(1 - d / (2.5 * sc), 0, 1) * (m > 0) * (0.5 + 0.5 * (nz > 0.6))
-    img += (edge * 22)[:, :, None]
+    wear = np.clip(1 - d / (2.8 * sc), 0, 1) * (m > 0) * np.clip(0.4 + n_mid * 0.5, 0, 1)
+    chips = ((noise(3 * sc, 5) > 1.9) & (m > 0)).astype(np.float32) * np.clip(1 - d / (10 * sc), 0, 1)
+    metal = np.array((92, 92, 95), np.float32)
+    k_ = np.clip(wear * 0.8 + chips, 0, 1)[:, :, None]
+    img = img * (1 - k_) + metal * k_
+    # пыль и общий разнотон
+    img *= (1 + 0.05 * n_big)[:, :, None]
+    dust = np.clip(n_big * 0.5 + 0.2, 0, 1) * 6
+    img += np.stack([dust * 0.6, dust * 0.9, dust], 2)
     img = np.clip(img, 0, 255).astype(np.uint8)
     return img[270 * sc:550 * sc, 40 * sc:920 * sc]
 
@@ -101,7 +154,7 @@ def val():
     """АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
     K = VK; Z, Y = VZ, VY
     zy = lambda pts: [(Z(x), Y(y)) for x, y in pts]
-    SY = Y(290.3)                                     # линия прицеливания: прорезь целика и вершина мушки
+    SY = Y(284.3)                                     # линия прицеливания: прорезь целика и вершина мушки (прицел на 6 мм выше фото, чтобы крышка не закрывала мушку)
     AX = Y(V_BORE)
     G = Gun(); skeleton(G, 'ak74m', SY)
     G.bones['iron_view']['pivot'] = [0, SY, 12.0]
@@ -134,24 +187,43 @@ def val():
     cy('barrel', 'z', (0, AX), 6 * K, Z(x1 + 3.2), Z(x1 + 2), 'rubber', 12)          # канал
     # целик: основание на глушителе, гребень с прорезью, хомутик
     pf('barrel', zy(VAL['rsbase']), -0.3, 0.3, 'steel', 0.05)
-    for sx in (-1, 1): pf('barrel', zy([(604, 300), (604, 287.5), (611, 287.5), (611, 300)]), sx * 0.2 - 0.1, sx * 0.2 + 0.1, 'steel', 0.03, 0)
-    pf('barrel', zy([(604, 300), (604, 291), (611, 291), (611, 300)]), -0.12, 0.12, 'steel', 0.02, 0)
-    pf('barrel', zy([(638, 296), (638, 291), (650, 291), (650, 296)]), -0.36, 0.36, 'steel', 0.05, 0)
+    for sx in (-1, 1): pf('barrel', zy([(604, 296), (604, 281.5), (611, 281.5), (611, 296)]), sx * 0.2 - 0.1, sx * 0.2 + 0.1, 'steel', 0.03, 0)
+    pf('barrel', zy([(604, 296), (604, 285), (611, 285), (611, 296)]), -0.12, 0.12, 'steel', 0.02, 0)
+    pf('barrel', zy([(638, 291), (638, 286), (650, 286), (650, 291)]), -0.36, 0.36, 'steel', 0.05, 0)
     # мушка: хомут, стойка, намушник (кольцо сбоку)
     cy('barrel', 'z', (0, AX), (r + 1.5) * K, Z(902), Z(880), 'steel', 28)
     pf('barrel', zy(VAL['fspost']), -0.07, 0.07, 'steel', 0.03, 0)
     for sx in (-1, 1):
-        ring = [(892 + 8 * math.cos(a), 297 - 8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+        ring = [(892 + 8 * math.cos(a), 291 - 8 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
         pf('barrel', zy(ring), sx * 0.3 - 0.06, sx * 0.3 + 0.06, 'steel', 0.03, 0)
-    # приклад
-    pf('stock_default', zy(VAL['hinge']), -0.55, 0.55, 'steel', 0.18, 0)
-    loop = [(279, 321), (299, 321), (301, 350), (281, 352)]
-    for i in range(4): seg('stock_default', 'sling%d' % i, loop[i], loop[(i + 1) % 4], 0.05, 'steel', 8)
-    seg('stock_default', 'tube_up', V_UPTUBE[0], V_UPTUBE[1], 6 * K, 'tube')
-    for i in range(len(V_LOWTUBE) - 1): seg('stock_default', 'tube_low%d' % i, V_LOWTUBE[i], V_LOWTUBE[i + 1], 6 * K, 'tube')
+    # приклад: плавный узел складывания, муфты трубок, ось шарнира, антабка, защёлка с кнопкой
+    pf('lower', zy([(315, 319), (323, 319), (323, 352), (315, 350)]), -0.74, 0.74, 'steel', 0.06, 0)   # задняя плита коробки
+    pf('stock_default', zy(VAL['hinge']), -0.56, 0.56, 'steel', 0.2, 2)
+    cy('stock_default', 'x', (Y(352), Z(311)), 3.5 * K, -0.64, 0.64, 'steel', 14)
+    for sx in (-1, 1): cy('stock_default', 'x', (Y(352), Z(311)), 5.5 * K, sx * 0.56 if sx > 0 else -0.68, 0.68 if sx > 0 else -0.56, 'steel', 16)
+    cy('stock_default', 'x', (Y(330), Z(290)), 3 * K, -0.62, 0.62, 'steel', 12)
+    loop = _spline([(282, 336), (279, 324), (290, 319), (301, 325), (300, 340), (290, 352), (282, 348)], 10)
+    for i in range(len(loop) - 1): seg('stock_default', 'sling%d' % i, loop[i], loop[i + 1], 0.06, 'steel', 8)
+    seg('stock_default', 'col_up', (275, 334), (259, 334.5), 8 * K, 'steel', 16)
+    seg('stock_default', 'col_low', (276, 351.5), (261, 354.5), 8 * K, 'steel', 16)
+    seg('stock_default', 'tube_up', V_UPTUBE[0], V_UPTUBE[1], 6 * K, 'tube', 14)
+    lt = _spline(V_LOWTUBE, 16)
+    for i in range(len(lt) - 1): seg('stock_default', 'tube_low%d' % i, lt[i], lt[i + 1], 6 * K, 'tube', 14)
     pf('stock_default', zy(VAL['latch']), -0.16, 0.16, 'steel', 0.05)
-    pf('stock_default', zy(VAL['butt']), -0.5, 0.5, 'steel', 0.2)
+    cy('stock_default', 'x', (Y(347), Z(176)), 3 * K, -0.26, 0.26, 'steel', 12)
+    pf('stock_default', zy([(159, 355), (166, 353), (167, 366), (160, 366)]), -0.12, 0.12, 'steel', 0.03, 0)
+    for (yy, zz) in ((341, 64), (424, 64)): seg('stock_default', 'bend%d' % yy, (60, yy), (72, yy - (0 if yy == 341 else 0.5)), 6.6 * K, 'tube', 14)
+    pf('stock_default', zy(VAL['butt']), -0.5, 0.5, 'steel', 0.2, 2)
     pf('stock_default', zy([(50, 345), (54, 345), (54, 425), (50, 425)]), -0.52, 0.52, 'rubber', 0.15)
+    # мелочи коробки, цевья, глушителя
+    cy('lower', 'x', (Y(343), Z(381)), 2.6 * K, -0.8, 0.8, 'steel', 12)                       # переводчик за спуском
+    pf('lower', zy([(430, 371), (436, 371), (441, 386), (437, 389), (432, 379)]), -0.13, 0.13, 'steel', 0.03, 0)  # защёлка магазина
+    for sx in (-1, 1):
+        for (x, y) in ((338, 312), (372, 312), (406, 340), (482, 343), (412, 312), (330, 338)):
+            cy('lower', 'x', (Y(y), Z(x)), 2.2 * K, 0.7 if sx > 0 else -0.76, 0.76 if sx > 0 else -0.7, 'steel', 10)
+    for sx in (-1, 1): cy('handguard_default', 'x', (Y(320), Z(585)), 3 * K, 0.9 if sx > 0 else -0.99, 0.99 if sx > 0 else -0.9, 'steel', 12)
+    pf('barrel', zy([(612, 329), (642, 329), (647, 333), (642, 337), (612, 337)]), -0.95, -0.82, 'steel', 0.03, 0)  # защёлка глушителя
+    for sx in (-1, 1): cy('barrel', 'x', (Y(296), Z(891)), 2 * K, 0.36 if sx > 0 else -0.42, 0.42 if sx > 0 else -0.36, 'steel', 10)
     sc = 3
     G.photo = {'array': val_decal(sc), 'proj': lambda z, y: ((350 + (4.0 - z) / K - 40) * sc, (349 - (y - 6.5) / K - 270) * sc), 'bg_areas': []}
     return G
