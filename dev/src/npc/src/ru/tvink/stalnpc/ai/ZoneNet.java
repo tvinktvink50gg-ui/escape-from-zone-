@@ -37,7 +37,7 @@ import java.util.function.Supplier;
 @Mod.EventBusSubscriber(modid = "stalnpc", bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ZoneNet {
     private ZoneNet() {}
-    static final String V = "1";
+    static final String V = "2";
     public static SimpleChannel CH;
     public static final String TOOL = "stalnpc:npc_tool";
     public static final String SEL = "stal_zone_squad";
@@ -49,6 +49,7 @@ public final class ZoneNet {
                     NetworkRegistry.acceptMissingOr(V), NetworkRegistry.acceptMissingOr(V));
             CH.registerMessage(0, ListPkt.class, ListPkt::write, ListPkt::read, ZoneNet::onList, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             CH.registerMessage(1, EditPkt.class, EditPkt::write, EditPkt::read, ZoneNet::onEdit, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+            CH.registerMessage(3, SmokePkt.class, SmokePkt::write, SmokePkt::read, ZoneNet::onSmoke, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             CH.registerMessage(2, FlashPkt.class, FlashPkt::write, FlashPkt::read, ZoneNet::onFlash, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         });
     }
@@ -73,6 +74,7 @@ public final class ZoneNet {
     // ============================================================================================ пакеты
     public static final class Entry {
         public String name; public boolean zone, here; public BlockPos center = BlockPos.ZERO; public int radius, members;
+        public BlockPos camp;                                       // null — ночлега нет
         public final List<BlockPos> points = new ArrayList<>();
     }
 
@@ -90,6 +92,7 @@ public final class ZoneNet {
                 b.writeUtf(e.name); b.writeBoolean(e.zone); b.writeBoolean(e.here); b.writeBlockPos(e.center);
                 b.writeVarInt(e.radius); b.writeVarInt(e.members);
                 b.writeVarInt(e.points.size()); for (BlockPos p : e.points) b.writeBlockPos(p);
+                b.writeBoolean(e.camp != null); if (e.camp != null) b.writeBlockPos(e.camp);
             }
             for (float f : cfg) b.writeFloat(f);
         }
@@ -102,6 +105,7 @@ public final class ZoneNet {
                 e.name = b.readUtf(); e.zone = b.readBoolean(); e.here = b.readBoolean(); e.center = b.readBlockPos();
                 e.radius = b.readVarInt(); e.members = b.readVarInt();
                 int m = b.readVarInt(); for (int j = 0; j < m; j++) e.points.add(b.readBlockPos());
+                if (b.readBoolean()) e.camp = b.readBlockPos();
                 p.list.add(e);
             }
             for (int i = 0; i < p.cfg.length; i++) p.cfg[i] = b.readFloat();
@@ -128,7 +132,7 @@ public final class ZoneNet {
         for (var z : ZoneData.get(p.server).squads.entrySet()) {
             Entry e = new Entry(); Zone zn = z.getValue();
             e.name = z.getKey(); e.zone = true; e.here = zn.dim.equals(dim); e.center = zn.center; e.radius = zn.radius;
-            e.points.addAll(zn.points);
+            e.points.addAll(zn.points); e.camp = zn.camp;
             if (e.here) e.members = ZoneData.members(lv, e.name, Vec3.atCenterOf(zn.center), zn.radius + 64).size();
             m.put(e.name, e);
         }
@@ -160,6 +164,7 @@ public final class ZoneNet {
                 case "point" -> msg = ZoneOps.point(lv, s, p.blockPosition());
                 case "delpoint" -> msg = ZoneOps.delPoint(lv, s, k.a);
                 case "clear" -> msg = ZoneOps.clear(lv, s);
+                case "camp" -> msg = ZoneOps.camp(lv, s, p.blockPosition(), k.a == 1);
                 case "home" -> msg = ZoneOps.home(lv, p.position(), Math.max(1, Math.min(64, k.a)));
                 case "select" -> { select(p, s); msg = s.isEmpty() ? "" : "Выбран отряд «" + s + "»: Shift+ПКМ Настройщиком по земле — точка маршрута"; }
                 case "cfg" -> { ZoneOps.cfgSet(s, k.f); msg = ""; }
@@ -181,6 +186,21 @@ public final class ZoneNet {
     public record FlashPkt(float k, int ticks) {
         void write(FriendlyByteBuf b) { b.writeFloat(k); b.writeVarInt(ticks); }
         static FlashPkt read(FriendlyByteBuf b) { return new FlashPkt(b.readFloat(), b.readVarInt()); }
+    }
+
+    /** дымовая завеса: клиент сам рисует облако частиц */
+    public record SmokePkt(double x, double y, double z, float r, int ticks) {
+        void write(FriendlyByteBuf b) { b.writeDouble(x); b.writeDouble(y); b.writeDouble(z); b.writeFloat(r); b.writeVarInt(ticks); }
+        static SmokePkt read(FriendlyByteBuf b) { return new SmokePkt(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readVarInt()); }
+    }
+
+    public static void smoke(ServerPlayer p, Vec3 c, float r, int ticks) {
+        if (CH != null) CH.send(PacketDistributor.PLAYER.with(() -> p), new SmokePkt(c.x, c.y, c.z, r, ticks));
+    }
+
+    static void onSmoke(SmokePkt k, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ru.tvink.stalnpc.ai.client.SmokeClient.add(k.x(), k.y(), k.z(), k.r(), k.ticks())));
+        ctx.get().setPacketHandled(true);
     }
 
     public static void flash(ServerPlayer p, float k, int ticks) {

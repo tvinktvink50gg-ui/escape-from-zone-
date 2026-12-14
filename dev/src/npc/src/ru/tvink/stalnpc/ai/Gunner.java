@@ -41,7 +41,8 @@ public final class Gunner {
         LivingEntity t = bb.target;
         if (t == null || !bb.sees || bb.dist > Math.min(AiConfig.range, weapon.maxRange) + 4) { shots = 0; return; }
         boolean assault = npc.level().getGameTime() < bb.assaultUntil;
-        if (!assault && bb.seeTicks < AiConfig.reaction * 20 && bb.dist > 5) return;   // время на реакцию; вплотную и при штурме — сразу
+        if (bb.panic) return;                                                      // в панике не до стрельбы
+        if (!assault && bb.seeTicks < AiConfig.reaction * bb.persona.reaction * 20 && bb.dist > 5) return;   // время на реакцию; вплотную и при штурме — сразу
         // упреждение: где цель будет, когда долетит пуля
         double flight = bb.dist / weapon.bulletSpeed;
         double k = AiConfig.lead / 100.0 * flight;
@@ -67,6 +68,14 @@ public final class Gunner {
         shoot(aim, 2.2f);
     }
 
+    /** огонь вслепую из-за укрытия: ствол над укрытием, по месту, где видели врага, с большим разбросом */
+    public void fireBlind() {
+        if (npc.level().getGameTime() < bb.stunUntil || bb.panic || bb.lastSeen == null) return;
+        Vec3 aim = bb.lastSeen.add(0, 1.1, 0);
+        if (!clear(npc.getEyePosition(), aim, 1000)) return;                       // в своё же укрытие не палить
+        shoot(aim, 3.5f);
+    }
+
     /** луч от глаз до точки свободен от блоков; nearEnd > 0 — можно упереться в блок не дальше nearEnd от точки */
     private boolean clear(Vec3 from, Vec3 to, double nearEnd) {
         net.minecraft.world.phys.HitResult h = npc.level().clip(new net.minecraft.world.level.ClipContext(from, to,
@@ -87,7 +96,7 @@ public final class Gunner {
         float pitch = (float) -(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
 
         // разброс в градусах: меткость × оружие × дистанция × движение × поза × подавление × отдача × прицеливание
-        float spread = ((100f - AiConfig.accuracy) / 100f * 4.0f + 0.3f) * weapon.spread * spreadMul;
+        float spread = ((100f - AiConfig.accuracy) / 100f * 4.0f + 0.3f) * weapon.spread * spreadMul * bb.persona.spread;
         spread *= 1f + (float) bb.dist / 40f;
         if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) spread *= 1.7f;
         if (bb.targetVel.horizontalDistanceSqr() > 0.01) spread *= 1.25f;
@@ -103,6 +112,7 @@ public final class Gunner {
         int res = TaczBridge.shoot(npc, pitch, yaw);
         if (res == TaczBridge.OK) {
             shots++; recoil++;
+            if (weapon == WeaponProfile.SNIPER) bb.postShots++;
             boolean close = bb.dist < 8;                   // вплотную — длинные очереди почти без пауз
             if (burstLen == 0) burstLen = Math.max(close ? 3 : 1, Math.round(weapon.burst * AiConfig.burst / 5f * (0.6f + r.nextFloat() * 0.8f) * (close ? 2f : 1f)));
             if (shots >= burstLen) {                       // очередь кончилась — пауза: перевести дух, поправить прицел

@@ -82,4 +82,13 @@ public final class Intel {
     }
 
     public static void clearSuspicion(NpcEntity n) { Suspect s = SUSPECT.get(key(n)); if (s != null) s.pos = null; }
+
+    // ---- тела после боя (осмотреть) ----
+    private static final Map<String, Suspect> CORPSE = new HashMap<>();
+    public static void corpse(NpcEntity n, Vec3 pos) { Suspect s = CORPSE.computeIfAbsent(key(n), k -> new Suspect()); s.pos = pos; s.at = now(n); }
+    public static Suspect corpseFor(NpcEntity n, long maxAge) {
+        Suspect s = CORPSE.get(key(n));
+        return s == null || s.pos == null || now(n) - s.at > maxAge ? null : s;
+    }
+    public static void corpseDone(NpcEntity n) { Suspect s = CORPSE.get(key(n)); if (s != null) s.pos = null; }
 }

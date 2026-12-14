@@ -36,10 +36,11 @@ public final class Perception {
         float hp = npc.getHealth();
         if (hp < bb.lastHp) onHurt(now, bb.lastHp - hp);
         bb.lastHp = hp;
-        bb.lowHp = hp / npc.getMaxHealth() * 100f < AiConfig.retreatHp;
+        bb.lowHp = hp / npc.getMaxHealth() * 100f < AiConfig.retreatHp * bb.persona.retreat;
         bb.reloading = NpcAccess.reloadLeft(npc) > 0;
         bb.suppression = Math.max(0f, bb.suppression - 0.008f);
-        bb.aggression *= 0.9985f;                                   // провокации со временем «остывают»
+        float base = bb.persona.aggr + Math.max(0, bb.morale - 1f) * 1.2f;   // победы — наглеют
+        bb.aggression = base + (bb.aggression - base) * 0.9985f;   // провокации «остывают» к своему характеру
         bb.grenadeUrge = Math.max(0, bb.grenadeUrge - 0.002f);
         if (bb.mood == Blackboard.Mood.SURRENDER && now > bb.moodUntil) bb.mood = Blackboard.Mood.CALM;
 
@@ -54,11 +55,13 @@ public final class Perception {
 
         // --- линия видимости ---
         if ((now + phase) % (int) AiConfig.losInterval == 0) {
-            boolean s = npc.getSensing().hasLineOfSight(t);
+            boolean s = npc.getSensing().hasLineOfSight(t) && !Smoke.blocks(npc.level(), npc.getEyePosition(), t.getEyePosition());
             int step = (int) AiConfig.losInterval;
             if (s) {
                 // снова увидел того, кого потерял недавно (выглянул из-за угла, вбежал в комнату) — ствол уже туда смотрит
                 if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 60) bb.seeTicks = Math.round(AiConfig.reaction * 20);
+                if (bb.ambushReady) bb.seeTicks = Math.max(bb.seeTicks, 100);   // из засады — ствол уже наведён
+                bb.ambushDone = false;
                 bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
                 Intel.report(npc, t, t.position(), true);
                 if (prevTargetPos != null) bb.targetVel = bb.targetVel.scale(0.5).add(t.position().subtract(prevTargetPos).scale(0.5 / step));
@@ -122,6 +125,9 @@ public final class Perception {
         else {
             int flank = Math.round(squad.size() * AiConfig.flankers / 100f);
             bb.role = idx < flank ? Blackboard.Role.FLANKER : Blackboard.Role.SUPPRESSOR;
+            WeaponProfile w = WeaponProfile.of(npc.getMainHandItem());           // роль по оружию сильнее очереди
+            if (w == WeaponProfile.LMG || w == WeaponProfile.SNIPER) bb.role = Blackboard.Role.SUPPRESSOR;
+            else if (w == WeaponProfile.SHOTGUN || w == WeaponProfile.SMG) bb.role = Blackboard.Role.FLANKER;
             bb.flankSide = (idx % 2 == 0) ? 1 : -1;
         }
         bb.enemies = npc.level().getEntitiesOfClass(LivingEntity.class, t.getBoundingBox().inflate(10),

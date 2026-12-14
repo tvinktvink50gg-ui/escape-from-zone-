@@ -20,6 +20,11 @@ public final class AiRegistry {
     public static final ResourceLocation FLASH = new ResourceLocation("stalnpc", "flashbang");
     public static EntityType<FlashEntity> FLASH_TYPE;
     public static Item FLASH_ITEM;
+    public static final ResourceLocation SMOKE = new ResourceLocation("stalnpc", "smoke");
+    public static EntityType<SmokeEntity> SMOKE_TYPE;
+    public static Item SMOKE_ITEM;
+    public static final ResourceLocation TRIP = new ResourceLocation("stalnpc", "tripwire");
+    public static EntityType<TripwireEntity> TRIP_TYPE;
 
     @SubscribeEvent
     public static void register(RegisterEvent e) {
@@ -28,6 +33,8 @@ public final class AiRegistry {
             h.register(GRENADE, GRENADE_ITEM);
             FLASH_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8), true);
             h.register(FLASH, FLASH_ITEM);
+            SMOKE_ITEM = new GrenadeItem(new Item.Properties().stacksTo(8), false).smoke();
+            h.register(SMOKE, SMOKE_ITEM);
         });
         e.register(ForgeRegistries.Keys.ENTITY_TYPES, h -> {
             GRENADE_TYPE = EntityType.Builder.<GrenadeEntity>of(GrenadeEntity::new, MobCategory.MISC)
@@ -36,11 +43,17 @@ public final class AiRegistry {
             FLASH_TYPE = EntityType.Builder.<FlashEntity>of(FlashEntity::new, MobCategory.MISC)
                     .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build(FLASH.toString());
             h.register(FLASH, FLASH_TYPE);
+            SMOKE_TYPE = EntityType.Builder.<SmokeEntity>of(SmokeEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build(SMOKE.toString());
+            h.register(SMOKE, SMOKE_TYPE);
+            TRIP_TYPE = EntityType.Builder.<TripwireEntity>of(TripwireEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.25f).clientTrackingRange(6).updateInterval(20).build(TRIP.toString());
+            h.register(TRIP, TRIP_TYPE);
         });
     }
 
     @SubscribeEvent
     public static void tabs(BuildCreativeModeTabContentsEvent e) {
-        if (e.getTabKey().location().getPath().equals("combat")) { e.accept(GRENADE_ITEM); e.accept(FLASH_ITEM); }
+        if (e.getTabKey().location().getPath().equals("combat")) { e.accept(GRENADE_ITEM); e.accept(FLASH_ITEM); e.accept(SMOKE_ITEM); }
     }
 }

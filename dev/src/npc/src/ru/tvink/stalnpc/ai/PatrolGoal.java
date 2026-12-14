@@ -34,10 +34,16 @@ public class PatrolGoal extends Goal {
     private boolean checking;            // идём проверить подозрительное место (шорох, силуэт)
     private Vec3 checkPos;
     private long checkedAt = -1;
+    private int listen, sitT;                  // услышал шорох — замер и вслушивается (как в засаде), потом идёт проверять
+    private boolean looting;             // идёт осмотреть тело
+    private boolean camping, campAnnounced;
+    private long nextChat = -1, replyAt = -1;
+    private NpcEntity replier;
 
     public PatrolGoal(NpcEntity npc) {
         this.npc = npc;
         GoalFix.unlockStale(npc);                                          // после смены настроек старые цели не держат MOVE
+        GoalFix.safeNav(npc);
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
@@ -74,7 +80,17 @@ public class PatrolGoal extends Goal {
     @Override public boolean canContinueToUse() { return canUse(); }
     @Override public boolean requiresUpdateEveryTick() { return true; }
     @Override public void start() { dest = null; pause = 0; repath = 0; waitT = 0; checking = false; }
-    @Override public void stop() { npc.getNavigation().stop(); dest = null; }
+    @Override public void stop() { npc.getNavigation().stop(); dest = null; sit(false); camping = false; }
+
+    private void sit(boolean s) {
+        net.minecraft.world.entity.Pose want = s ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING;
+        if (npc.getPose() != want) npc.setPose(want);
+    }
+
+    private boolean night() {
+        long t = npc.level().getDayTime() % 24000;
+        return t >= 13000 && t < 23000;
+    }
 
     @Override public void tick() {
         refresh();
@@ -96,7 +112,47 @@ public class PatrolGoal extends Goal {
             dest = null; pause = 0;
             return;
         }
+        chatter();
+        // 2) ночь и у отряда есть ночлег — к нему, сесть кругом
+        if (AiConfig.nightCamp && zone != null && !zone.home && zone.camp != null && night()) { camp(); return; }
+        if (camping) { camping = false; campAnnounced = false; sit(false); }
         if (leader != null) follow(); else lead();
+    }
+
+    // ---------------------------------------------------------------------------------------------- ночлег
+    private void camp() {
+        camping = true;
+        if (leader == null && !campAnnounced) { campAnnounced = Brain.shoutAs(npc, "night"); }
+        int n = Math.max(1, squad.size()), i = Math.max(0, squad.indexOf(npc));
+        Vec3 c = Vec3.atBottomCenterOf(zone.camp);
+        double a = i * Math.PI * 2 / n + 0.4;
+        Vec3 want = c.add(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6);
+        BlockPos g = CoverFinder.ground(npc.level(), Mth.floor(want.x), zone.camp.getY(), Mth.floor(want.z));
+        Vec3 to = g != null ? Vec3.atBottomCenterOf(g) : want;
+        if (npc.position().distanceToSqr(to) > 1.5) {
+            sit(false);
+            if (--repath <= 0 || npc.getNavigation().isDone()) { repath = 30; npc.getNavigation().moveTo(to.x, to.y, to.z, AiConfig.patrolSpeed); }
+        } else {
+            npc.getNavigation().stop();
+            sit(true);                                                     // «сидит» у костра
+            if (now() % 60 == npc.getId() % 60) npc.getLookControl().setLookAt(c.x, c.y + 0.5, c.z, 10f, 10f);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------- разговоры
+    /** раз в 1–2 минуты ведущий что-нибудь говорит, кто-то из отряда отвечает (только если рядом есть игрок) */
+    private void chatter() {
+        if (!AiConfig.chatter || leader != null || squad.size() < 2) return;
+        long t = now();
+        if (replier != null && t >= replyAt) { Brain.shoutAs(replier, "idle_reply"); replier = null; }
+        if (nextChat < 0) nextChat = t + 600 + npc.getRandom().nextInt(1200);
+        if (t < nextChat) return;
+        nextChat = t + (camping ? 900 : 1400) + npc.getRandom().nextInt(1200);
+        if (npc.level().getNearestPlayer(npc, 20) == null) return;
+        if (Brain.shoutAs(npc, "idle")) {
+            NpcEntity r = squad.get(npc.getRandom().nextInt(squad.size()));
+            if (r != npc) { replier = r; replyAt = t + 40 + npc.getRandom().nextInt(40); }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------- ведущий
@@ -104,6 +160,13 @@ public class PatrolGoal extends Goal {
         // услышали шорох / мелькнул силуэт — сходить проверить (в пределах зоны), прервав обход
         Intel.Suspect sus = Intel.suspicion(npc, 20 * 20);
         if (sus != null && !checking && sus.at > checkedAt) {
+            if (listen == 0) {                                             // сначала замереть, присесть и вслушаться
+                listen = 40 + npc.getRandom().nextInt(30);
+                npc.getNavigation().stop(); sit(true);
+            }
+            npc.getLookControl().setLookAt(sus.pos.x, sus.pos.y + 1.5, sus.pos.z, 30f, 30f);
+            if (--listen > 0) return;
+            sit(false);
             Vec3 to = zone != null ? zone.clamp(npc.level(), sus.pos, zone.radius) : sus.pos;
             if (to != null) {
                 checking = true; checkPos = sus.pos; checkedAt = sus.at; dest = to; pause = 0;
@@ -111,9 +174,22 @@ public class PatrolGoal extends Goal {
                 repath = 30; waitT = 200;
                 return;
             }
+            checkedAt = sus.at;
+        }
+        listen = 0;
+        // после боя — осмотреть тело (если оно на своей территории)
+        if (AiConfig.loot && !checking && !looting && dest == null && pause == 0) {
+            Intel.Suspect body = Intel.corpseFor(npc, 20 * 120);
+            if (body != null && (zone == null || zone.inside(body.pos, zone.limit()))) {
+                looting = true; dest = body.pos;
+                npc.getNavigation().moveTo(dest.x, dest.y, dest.z, 0.85);
+                repath = 30; waitT = 200;
+                return;
+            }
         }
         if (pause > 0) {
             pause--;
+            if (sitT > 0) { sit(--sitT > 0); npc.getLookControl().setLookAt(npc.getX(), npc.getY() - 1, npc.getZ() + 0.5, 20f, 20f); return; }
             if (pause % 40 == 20 && npc.getRandom().nextInt(2) == 0) {    // на остановке — осмотреться по сторонам
                 Vec3 l = npc.getEyePosition().add(Vec3.directionFromRotation(0, npc.getYRot() + (npc.getRandom().nextFloat() - 0.5f) * 220f).scale(6));
                 npc.getLookControl().setLookAt(l.x, l.y, l.z, 20f, 20f);
@@ -134,7 +210,10 @@ public class PatrolGoal extends Goal {
             if (checking) {                                                // на месте шороха — постоять подольше, повертеть головой
                 checking = false; pause = Math.max(pause, 100); Intel.clearSuspicion(npc);
                 if (checkPos != null) npc.getLookControl().setLookAt(checkPos.x, checkPos.y + 1.5, checkPos.z, 30f, 30f);
-            }
+            } else if (looting) {                                          // присесть над телом, «обыскать»
+                looting = false; pause = Math.max(pause, 80); sitT = 80;
+                Intel.corpseDone(npc); Brain.shoutAs(npc, "loot");
+            } else maybeTrap();
             return;
         }
         if (squadLags() && !checking) {                                 // строй растянулся — подождать
@@ -146,6 +225,29 @@ public class PatrolGoal extends Goal {
             if (!npc.getNavigation().moveTo(dest.x, dest.y, dest.z, checking ? 0.85 : AiConfig.patrolSpeed)) { dest = null; checking = false; } // туда не пройти — другая точка
         }
     }
+
+    /** на точке маршрута отряд иногда ставит растяжку (не больше AiConfig.tripwireMax на отряд) */
+    private void maybeTrap() {
+        if (!AiConfig.tripwires || zone == null || zone.home || zone.points.isEmpty() || npc.getRandom().nextFloat() > 0.2f) return;
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        java.util.List<java.util.UUID> mine = TRAPS.computeIfAbsent(Intel.key(npc), k -> new java.util.ArrayList<>());
+        mine.removeIf(u -> sl.getEntity(u) == null);
+        if (mine.size() >= AiConfig.tripwireMax) return;
+        for (int i = 0; i < 6; i++) {
+            double a = npc.getRandom().nextDouble() * Math.PI * 2, d = 2 + npc.getRandom().nextDouble() * 2;
+            BlockPos g = CoverFinder.ground(sl, Mth.floor(npc.getX() + Math.cos(a) * d), npc.getBlockY(), Mth.floor(npc.getZ() + Math.sin(a) * d));
+            if (g == null) continue;
+            Vec3 at = Vec3.atBottomCenterOf(g);
+            if (!sl.getEntitiesOfClass(TripwireEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(4)).isEmpty()) return;
+            TripwireEntity t = new TripwireEntity(sl, npc, at);
+            sl.addFreshEntity(t);
+            mine.add(t.getUUID());
+            npc.swing(net.minecraft.world.InteractionHand.OFF_HAND);
+            Brain.shoutAs(npc, "tripwire");
+            return;
+        }
+    }
+    private static final java.util.Map<String, java.util.List<java.util.UUID>> TRAPS = new java.util.HashMap<>();
 
     private boolean alone() { return npc.getSquad() == null || npc.getSquad().isEmpty(); }
 

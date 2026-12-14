@@ -23,6 +23,8 @@ public final class Zone {
     public BlockPos center;
     public int radius;
     public final List<BlockPos> points = new ArrayList<>();
+    /** точка ночлега (костёр): ночью отряд собирается вокруг неё; null — ночуют, где патрулируют */
+    public BlockPos camp;
     /** true — это не отрядная зона, а «дом» одиночки (место, где его поставили) */
     public final boolean home;
 
@@ -65,12 +67,14 @@ public final class Zone {
         ListTag l = new ListTag();
         for (BlockPos p : points) { CompoundTag q = new CompoundTag(); q.putLong("p", p.asLong()); l.add(q); }
         t.put("pts", l);
+        if (camp != null) t.putLong("camp", camp.asLong());
         return t;
     }
 
     static Zone load(CompoundTag t) {
         Zone z = new Zone(t.getString("dim"), BlockPos.of(t.getLong("c")), t.getInt("r"), false);
         for (Tag q : t.getList("pts", Tag.TAG_COMPOUND)) z.points.add(BlockPos.of(((CompoundTag) q).getLong("p")));
+        if (t.contains("camp")) z.camp = BlockPos.of(t.getLong("camp"));
         return z;
     }
 }

@@ -51,6 +51,7 @@ public final class Sense {
         boolean hurtBy = m.getLastHurtByMob() == c && m.tickCount - m.getLastHurtByMobTimestamp() < 200;
         if (!hurtBy && z != null && z.distXZ(c.position()) > z.limit() + AiConfig.engage) return false;
         if (hurtBy) return true;
+        if (Smoke.blocks(m.level(), m.getEyePosition(), c.getEyePosition())) return false;          // сквозь дым не видно
         if (m instanceof NpcEntity n && Intel.about(n, c, 200) != null) return true;     // отряд уже знает про него
         Aw a = AWARE.computeIfAbsent(m, k -> new Aw());
         long now = m.level().getGameTime();
@@ -91,7 +92,7 @@ public final class Sense {
         if (z != null && !hurtBy && z.distXZ(t.position()) > z.limit() + AiConfig.engage + 8) return false; // ушёл с территории
         long[] s = SEEN.computeIfAbsent(m, k -> new long[] { now, -1 });
         if (s[1] != t.getId()) { s[0] = now; s[1] = t.getId(); }
-        if (m.getSensing().hasLineOfSight(t)) {
+        if (m.getSensing().hasLineOfSight(t) && !Smoke.blocks(m.level(), m.getEyePosition(), t.getEyePosition())) {
             s[0] = now;
             if (m instanceof NpcEntity n) Intel.report(n, t, t.position(), true);
             return true;

@@ -27,6 +27,33 @@ public final class GoalFix {
         }
     }
 
+    /** своя навигация с обходом аномалий (один раз на сущность) */
+    public static void safeNav(Mob m) {
+        if (m.getNavigation() instanceof SafeNav || m.level().isClientSide) return;
+        try {
+            var old = m.getNavigation().getNodeEvaluator();               // перенести настройки старой навигации (плавать, двери)
+            SafeNav nav = new SafeNav(m, m.level());
+            nav.setCanFloat(old.canFloat());
+            nav.setCanOpenDoors(old.canOpenDoors());
+            nav.setCanPassDoors(true);
+            ObfuscationReflectionHelper.setPrivateValue(Mob.class, m, nav, "f_21344_");
+            m.setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DAMAGE_OTHER, 16f);
+        } catch (Exception e) { Log.info("[ИИ] SafeNav: " + e); }
+    }
+
+    /** сами бьются с мутантами/враждебными мобами и с НПС враждебных фракций (обнаружение и память — как у прочих целей) */
+    public static void hostileTargets(ru.tvink.stalnpc.NpcEntity n) {
+        try {
+            GoalSelector ts = ObfuscationReflectionHelper.getPrivateValue(Mob.class, n, "f_21346_");
+            if (ts == null) return;
+            ts.addGoal(3, new SenseTargetGoal<>(n, Mob.class, 10, true, false, e -> {
+                if (e == n || !e.isAlive()) return false;
+                if (e instanceof ru.tvink.stalnpc.NpcEntity o) return ru.tvink.stalnpc.AiConfig.fightFactions && n.isEnemy(o);
+                return ru.tvink.stalnpc.AiConfig.fightMutants && e instanceof net.minecraft.world.entity.monster.Enemy;
+            }));
+        } catch (Exception e) { Log.info("[ИИ] hostileTargets: " + e); }
+    }
+
     private static void clean(GoalSelector gs) {
         if (gs == null) return;
         Map<?, WrappedGoal> locked = ObfuscationReflectionHelper.getPrivateValue(GoalSelector.class, gs, "f_25344_");

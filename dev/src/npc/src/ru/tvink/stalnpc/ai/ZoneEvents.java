@@ -111,9 +111,15 @@ public final class ZoneEvents {
                         .then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::radius))))
                 .then(Commands.literal("point").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::point)))
                 .then(Commands.literal("undo").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::undo)))
+                .then(Commands.literal("camp").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS)
+                        .executes(c -> { ok(c, ZoneOps.camp(c.getSource().getLevel(), sq(c), here(c), false)); return 1; })))
                 .then(Commands.literal("clear").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::clear)))
                 .then(Commands.literal("show").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::show)))
                 .then(Commands.literal("list").executes(ZoneEvents::list))
+                .then(Commands.literal("persona").executes(c -> persona(c, null))
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Persona.values()).filter(p -> p != Persona.NEUTRAL).map(p -> p.title), b))
+                                .executes(c -> persona(c, StringArgumentType.getString(c, "type")))))
                 .then(Commands.literal("home").executes(c -> home(c, 6))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64)).executes(c -> home(c, IntegerArgumentType.getInteger(c, "radius")))))));
     }
@@ -206,6 +212,27 @@ public final class ZoneEvents {
         return m.size();
     }
 
+    /** НПС, на которого смотрит игрок (до 16 блоков) */
+    private static NpcEntity looked(CommandContext<CommandSourceStack> c) {
+        if (!(c.getSource().getEntity() instanceof ServerPlayer p)) return null;
+        Vec3 eye = p.getEyePosition(), end = eye.add(p.getViewVector(1f).scale(16));
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p.level(), p, eye, end,
+                p.getBoundingBox().expandTowards(p.getViewVector(1f).scale(16)).inflate(1), e -> e instanceof NpcEntity);
+        return hit != null && hit.getEntity() instanceof NpcEntity n ? n : null;
+    }
+
+    private static int persona(CommandContext<CommandSourceStack> c, String type) {
+        NpcEntity n = looked(c);
+        if (n == null) { c.getSource().sendFailure(Component.literal("Посмотрите на НПС (до 16 блоков)")); return 0; }
+        if (type == null) { ok(c, n.getName().getString() + ": характер — §e" + Persona.of(n).title); return 1; }
+        Persona p = Persona.byTitle(type);
+        if (p == null) { c.getSource().sendFailure(Component.literal("Нет такого характера: " + type)); return 0; }
+        Persona.set(n, p);
+        Brain b = Brain.of(n); if (b != null) b.bb.persona = p;
+        ok(c, "§a" + n.getName().getString() + " теперь — " + p.title);
+        return 1;
+    }
+
     private static int home(CommandContext<CommandSourceStack> c, int r) {
         int n = 0;
         for (NpcEntity e : c.getSource().getLevel().getEntitiesOfClass(NpcEntity.class, new AABB(BlockPos.containing(c.getSource().getPosition())).inflate(r))) {
@@ -275,6 +302,8 @@ public final class ZoneEvents {
             if (!mine) continue;
             dot(lv, p, ParticleTypes.FLAME, z.center.getX() + 0.5, z.center.getY(), z.center.getZ() + 0.5);
             route(lv, p, z);
+            if (z.camp != null) for (int k = 0; k < 5; k++)
+                lv.sendParticles(p, ParticleTypes.SOUL_FIRE_FLAME, true, z.camp.getX() + 0.5, z.camp.getY() + 0.2 + k * 0.5, z.camp.getZ() + 0.5, 1, 0, 0, 0, 0);
             for (NpcEntity m : ZoneData.members(lv, sel, Vec3.atCenterOf(z.center), z.radius + 64))
                 lv.sendParticles(p, ParticleTypes.END_ROD, true, m.getX(), m.getY() + m.getBbHeight() + 0.5, m.getZ(), 1, 0, 0, 0, 0);
         }
@@ -297,7 +326,7 @@ public final class ZoneEvents {
                     }
                 } catch (Exception ex) { g.append(ex); }
                 LivingEntity t = n.getTarget();
-                Log.info(String.format("[НПС] %s отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s", n.getName().getString(), n.getSquad(),
+                Log.info(String.format("[НПС] %s (%s) отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s", n.getName().getString(), Persona.of(n).title, n.getSquad(),
                         ru.tvink.stalnpc.NpcAccess.stationary(n), n.isNoAi(), t == null ? "-" : t.getName().getString(),
                         n.getNavigation().isDone() ? "нет" : String.valueOf(n.getNavigation().getTargetPos()), n.getSpeed(), g));
             }

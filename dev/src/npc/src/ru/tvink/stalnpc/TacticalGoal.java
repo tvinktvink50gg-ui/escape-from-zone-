@@ -19,7 +19,9 @@ public class TacticalGoal extends Goal {
         this.npc = npc;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         AiConfig.ensure();
+        ru.tvink.stalnpc.ai.GoalFix.safeNav(npc);                         // до настройки дверей — навигация с обходом аномалий
         brain = new Brain(npc);
+        ru.tvink.stalnpc.ai.GoalFix.hostileTargets(npc);
         ru.tvink.stalnpc.ai.GoalFix.unlockStale(npc);
         if (AiConfig.doors && npc.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation g) {
             g.setCanOpenDoors(true);                                   // двери — чтобы не застревать в домах

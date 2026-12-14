@@ -37,7 +37,8 @@ public final class Brain {
     public final Gunner gun;
     public final Nav nav;
     private final List<Actions.Action> actions = Actions.all();
-    private Actions.Action current;
+    Actions.Action current;
+    boolean relocatingNow;            // перебегает внутри действия (отход перекатами) — напарники прикрывают
     private int currentTicks;
     private long lastShout = -1000;
 
@@ -47,13 +48,15 @@ public final class Brain {
         gun = new Gunner(npc, bb);
         nav = new Nav(npc, bb);
         bb.lastHp = npc.getHealth();
-        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs;
+        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;
+        bb.persona = Persona.of(npc);
+        if (bb.persona == Persona.MANIAC) bb.grenades++;
         ALL.put(npc, this);
     }
 
     public long now() { return npc.level().getGameTime(); }
     public boolean mobile() { return !NpcAccess.stationary(npc); }
-    public boolean isRelocating() { return current != null && current.relocating; }
+    public boolean isRelocating() { return current != null && (current.relocating || relocatingNow); }
     public boolean isHealing() { return current instanceof Actions.Heal; }
 
     /** светошумовая: оглушён на ticks тиков — бросает текущее действие */
@@ -66,6 +69,8 @@ public final class Brain {
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
         refreshZone(true); bb.farTicks = 0; bb.combatStart = now();
+        bb.persona = Persona.of(npc);
+        bb.aggression = Math.max(bb.aggression, bb.persona.aggr);
         Gunner.ready(npc);
         rememberLonger();
         alertSquad();
@@ -106,7 +111,8 @@ public final class Brain {
         if (current != null) current.stop(this);
         current = null; nav.stop(); crouch(false);
         bb.resetCombat();
-        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs;  // после боя «пополнил» гранаты
+        bb.grenades = Math.round(AiConfig.grenadeCount) + (bb.persona == Persona.MANIAC ? 1 : 0); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;  // после боя «пополнил» гранаты
+        bb.panic = false;
         if (bb.mood == Blackboard.Mood.COMBAT) bb.mood = Blackboard.Mood.CALM;
     }
 
@@ -129,6 +135,16 @@ public final class Brain {
         }
         if ((now + npc.getId()) % 20 == 0 && !Sense.keep(npc, bb.target)) { npc.setTarget(null); return; } // забыли — назад к патрулю
         if (now % 40 == 0) gun.updateWeapon();
+        if ((now + npc.getId()) % 20 == 0) bb.morale = AiConfig.morale ? Morale.get(npc) : 1f;
+        if (bb.panic && now > bb.panicUntil) bb.panic = false;
+        if (!bb.panic && AiConfig.morale && bb.morale < 0.25f && bb.persona.panic > 0 && (bb.allies == 0 || bb.lowHp) && now > bb.panicRollAt) {
+            bb.panicRollAt = now + 100;                                     // раз в 5 с — не сорвался ли
+            if (npc.getRandom().nextFloat() < bb.persona.panic) { bb.panic = true; bb.panicUntil = now + 200 + npc.getRandom().nextInt(120); shout("panic"); }
+        }
+        if (AiConfig.breach && bb.sees && !bb.lowHp && !bb.panic && mobile()) {                // дробовик и ПП — сближаться и давить
+            if ((gun.weapon == WeaponProfile.SHOTGUN && bb.dist < 16) || (gun.weapon == WeaponProfile.SMG && bb.dist < 10))
+                bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
+        }
         if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
         else if (now < bb.assaultUntil && bb.dist < 8 && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 40f, 40f); // ствол туда, где он есть
 
@@ -176,6 +192,23 @@ public final class Brain {
     }
 
     /** короткая реплика ближайшим игрокам (не чаще раза в 5 с) */
+    private static final java.util.Map<NpcEntity, Long> SAID = new java.util.WeakHashMap<>();
+
+    /** выкрик от имени любого НПС (и без «мозга» — в патруле), не чаще раза в 5 с на НПС */
+    public static boolean shoutAs(NpcEntity n, String key) {
+        AiConfig.ensure();
+        long t = n.level().getGameTime();
+        Long last = SAID.get(n);
+        if (!AiConfig.shout || (last != null && t - last < 100)) return false;
+        String line = Triggers.shout(key, n.getRandom());
+        if (line == null) return false;
+        SAID.put(n, t);
+        net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.literal("§7<" + n.getName().getString() + "> §f" + line);
+        for (net.minecraft.server.level.ServerPlayer p : n.level().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, n.getBoundingBox().inflate(20)))
+            p.sendSystemMessage(msg);
+        return true;
+    }
+
     public void shout(String key) {
         if (!AiConfig.shout || now() - lastShout < 100) return;
         String line = Triggers.shout(key, npc.getRandom());

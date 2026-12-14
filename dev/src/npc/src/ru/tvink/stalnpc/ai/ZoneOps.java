@@ -71,6 +71,18 @@ public final class ZoneOps {
         return "§eТочка №" + (idx + 1) + " убрана, осталось " + z.points.size();
     }
 
+    public static String camp(ServerLevel lv, String squad, BlockPos at, boolean remove) {
+        ZoneData d = ZoneData.get(lv.getServer());
+        Zone z = d.squads.get(squad);
+        if (z == null || !z.dim.equals(dim(lv))) return "§cСначала создайте зону отряда «" + squad + "»";
+        if (remove) { z.camp = null; d.setDirty(); return "§eНочлег отряда «" + squad + "» убран — ночью патрулируют как днём"; }
+        z.camp = at; d.setDirty();
+        String fire = "";
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -2, -6), at.offset(6, 2, 6)))
+            if (lv.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.CampfireBlock) { fire = " (рядом костёр — сядут вокруг него)"; break; }
+        return "§aНочлег отряда «" + squad + "»: " + at.toShortString() + fire;
+    }
+
     public static String clear(ServerLevel lv, String squad) {
         ZoneData d = ZoneData.get(lv.getServer());
         if (d.squads.remove(squad) == null) return "§cУ отряда «" + squad + "» нет зоны";

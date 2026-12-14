@@ -63,6 +63,18 @@ public final class AiConfig {
     public static float hearWalk = 8;       // слышно шаги, блоков
     public static float hearSprint = 16;    // слышно бег, блоков
     public static float hearShot = 64;      // слышно выстрел, блоков
+    // --- характеры, мораль, A-Life ---
+    public static boolean personas = true;  // у НПС разные характеры (ветеран, новичок, трус, отморозок, осторожный, фанатик)
+    public static boolean morale = true;    // мораль отряда: потери → отход перекатами, паника; победы → наглеют
+    public static int smokes = 1;           // дымовых у НПС на бой
+    public static boolean tripwires = true; // отряды ставят растяжки на точках патруля
+    public static int tripwireMax = 2;      // растяжек на отряд
+    public static boolean loot = true;      // после боя осматривают тела
+    public static boolean nightCamp = true; // ночью отряд идёт на ночлег (точка в меню зоны)
+    public static boolean chatter = true;   // переговариваются в патруле и у костра
+    public static boolean fightMutants = true;  // сами бьются с мутантами и враждебными мобами
+    public static boolean fightFactions = true; // сами бьются с НПС враждебных фракций
+    public static float anomalyAvoid = 2.5f; // обходить аномалии stalarts на столько блоков (0 — не обходить)
     // --- штурм помещений ---
     public static boolean breach = true;    // заходить за врагом в помещение (сначала граната)
     public static int flashbangs = 1;       // светошумовых у НПС на бой
@@ -132,6 +144,12 @@ public final class AiConfig {
         hearWalk = f(p, "hearWalk", hearWalk, 0, 32);
         hearSprint = f(p, "hearSprint", hearSprint, 0, 48);
         hearShot = f(p, "hearShot", hearShot, 0, 160);
+        personas = b(p, "personas", personas); morale = b(p, "morale", morale);
+        smokes = (int) f(p, "smokes", smokes, 0, 10); tripwires = b(p, "tripwires", tripwires);
+        tripwireMax = (int) f(p, "tripwireMax", tripwireMax, 0, 10); loot = b(p, "loot", loot);
+        nightCamp = b(p, "nightCamp", nightCamp); chatter = b(p, "chatter", chatter);
+        fightMutants = b(p, "fightMutants", fightMutants); fightFactions = b(p, "fightFactions", fightFactions);
+        anomalyAvoid = f(p, "anomalyAvoid", anomalyAvoid, 0, 8);
         breach = b(p, "breach", breach);
         flashbangs = (int) f(p, "flashbangs", flashbangs, 0, 10);
         breachFlash = f(p, "breachFlash", breachFlash, 0, 1);
@@ -146,7 +164,7 @@ public final class AiConfig {
             if (reaction >= 0.6f) reaction = 0.25f;
             if (losInterval >= 3) losInterval = 2;
         }
-        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null) save();   // старый файл — дописать новые ключи
+        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -169,6 +187,11 @@ public final class AiConfig {
         p.setProperty("memory", "" + memory); p.setProperty("memoryOut", "" + memoryOut); p.setProperty("fov", "" + fov);
         p.setProperty("detect", "" + detect); p.setProperty("hearing", "" + hearing); p.setProperty("hearWalk", "" + hearWalk);
         p.setProperty("hearSprint", "" + hearSprint); p.setProperty("hearShot", "" + hearShot);
+        p.setProperty("personas", "" + personas); p.setProperty("morale", "" + morale); p.setProperty("smokes", "" + smokes);
+        p.setProperty("tripwires", "" + tripwires); p.setProperty("tripwireMax", "" + tripwireMax); p.setProperty("loot", "" + loot);
+        p.setProperty("nightCamp", "" + nightCamp); p.setProperty("chatter", "" + chatter);
+        p.setProperty("fightMutants", "" + fightMutants); p.setProperty("fightFactions", "" + fightFactions);
+        p.setProperty("anomalyAvoid", "" + anomalyAvoid);
         p.setProperty("breach", "" + breach); p.setProperty("flashbangs", "" + flashbangs); p.setProperty("breachFlash", "" + breachFlash);
         p.setProperty("flashRadius", "" + flashRadius); p.setProperty("flashFuse", "" + flashFuse);
         p.setProperty("medkits", "" + medkits); p.setProperty("healAmount", "" + healAmount);

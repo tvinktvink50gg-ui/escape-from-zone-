@@ -15,5 +15,7 @@ public final class AiClientRender {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(AiRegistry.GRENADE_TYPE, ThrownItemRenderer::new);
         e.registerEntityRenderer(AiRegistry.FLASH_TYPE, ThrownItemRenderer::new);
+        e.registerEntityRenderer(AiRegistry.SMOKE_TYPE, ThrownItemRenderer::new);
+        e.registerEntityRenderer(AiRegistry.TRIP_TYPE, c -> new ThrownItemRenderer<>(c, 0.7f, true));
     }
 }

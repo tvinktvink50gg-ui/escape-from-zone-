@@ -166,7 +166,7 @@ public final class Triggers {
                 // мораль: здоровье, одиночество, подавление, злость
                 float hp = b.npc.getHealth() / b.npc.getMaxHealth();
                 float morale = hp + bb.allies * 0.25f - bb.suppression * 0.4f + bb.aggression * 0.3f - (bb.enemies - 1) * 0.15f;
-                if (morale < 0.45f && b.npc.getTarget() == pl) {
+                if (morale < 0.45f * bb.persona.surrender && b.npc.getTarget() == pl) {
                     bb.mood = Blackboard.Mood.SURRENDER; bb.moodUntil = now + 600; anyAgreed = true;
                 } else { bb.aggression = Math.min(1f, bb.aggression + 0.2f); anyRefused = true; }
             }
@@ -202,6 +202,20 @@ public final class Triggers {
         c.shouts.put("flash", List.of("Слепим!", "Светошумовая, глаза!", "Ослепляю!"));
         c.shouts.put("breach", List.of("Заходим!", "Пошли, пошли!", "Чистим комнату!"));
         c.shouts.put("frag_in", List.of("Граната в дверь!", "Лови в окно!", "Граната внутрь!"));
+        c.shouts.put("ally_down", List.of("Минус один у нас!", "Братишку завалили!", "Сашку убили, гады!"));
+        c.shouts.put("leader_down", List.of("Командира убили!", "Старшего положили! Что делать?!"));
+        c.shouts.put("kill", List.of("Минус один!", "Готов.", "Отбегался."));
+        c.shouts.put("panic", List.of("Мамочки!", "Я жить хочу!", "Не стреляйте, я ухожу!"));
+        c.shouts.put("retreat", List.of("Отходим! Прикрываю!", "Назад, назад!"));
+        c.shouts.put("medic", List.of("Держись, братишка, сейчас перевяжу!", "Не дёргайся, бинтую!"));
+        c.shouts.put("ambush", List.of("Тихо… ждём.", "Пусть сам выйдет."));
+        c.shouts.put("smoke", List.of("Дым!", "Ставлю дым!"));
+        c.shouts.put("loot", List.of("Глянем, что у него было…", "Обыщу."));
+        c.shouts.put("tripwire", List.of("Растяжку поставил, не наступите.", "Тут растяжка, обходите."));
+        c.shouts.put("night", List.of("Темнеет. Все к костру.", "Ночуем тут."));
+        c.shouts.put("idle", List.of("Тихо сегодня…", "Курить есть?", "Слышал, выброс скоро.", "Эх, сейчас бы горячего.",
+                "Говорят, на Свалке опять стреляли.", "Не нравится мне эта тишина.", "Анекдот хочешь?", "Ноги гудят."));
+        c.shouts.put("idle_reply", List.of("Угу.", "Не каркай.", "Держи.", "Давай без этого.", "Ага, слышал.", "Потом расскажешь."));
         c.shouts.put("heal", List.of("Прикройте, перевязываюсь!", "Зацепило… сейчас, бинт…", "Лечусь, прикрой!"));
         c.rules.add(rule("provocation", List.of("трус", "трусы", "слабак", "лох", "лохи", "выходи", "иди сюда", "кишка тонка"),
                 e -> { e.aggression = 0.4f; e.grenade = 0.25f; }, List.of("Ну держись!", "Сейчас ты у меня попляшешь!", "Сам напросился!"), List.of()));

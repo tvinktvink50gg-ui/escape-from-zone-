@@ -37,6 +37,17 @@ public final class Blackboard {
     public boolean reloading;
     public float aggression;          // -1..1: < 0 — осторожен, > 0 — лезет в атаку (растёт от провокаций)
     public Mood mood = Mood.CALM;
+    public Persona persona = Persona.NEUTRAL; // характер (Persona.of при начале боя)
+    public int smokes;
+    public long smokeUntil;           // своя дымовая ещё стоит — можно перебегать/лечиться
+    public boolean panic;             // запаниковал — бежит, не стреляет
+    public long panicUntil, panicRollAt;
+    public float morale = 1f;         // мораль отряда (Morale.get), 1 — норма
+    public Vec3 post;                 // снайперская позиция
+    public int postShots;             // выстрелов с неё (после 3 — сменить)
+    public long postSearchAt = -1000;
+    public boolean ambushDone;        // засада на это исчезновение врага уже была
+    public boolean ambushReady;       // сидит в засаде — ствол наведён, огонь без задержки
     public long moodUntil;            // когда настроение (сдача) само пройдёт
 
     // ---- отряд ----

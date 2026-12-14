@@ -21,7 +21,7 @@ import java.util.function.IntConsumer;
  * Всё меняется на сервере (ZoneNet.EditPkt), сервер присылает обновлённый список — меню перерисовывается.
  */
 public class ZoneScreen extends Screen {
-    private static final int W = 420, H = 246, VIS = 8, PVIS = 5;
+    private static final int W = 420, H = 246, VIS = 8, PVIS = 4;
     private ZoneNet.ListPkt data;
     private String sel;
     private int page, scroll, pscroll, newRadius = 24;
@@ -123,6 +123,13 @@ public class ZoneScreen extends Screen {
                 x.setTooltip(Tooltip.create(Component.literal("Убрать точку №" + (idx + 1))));
                 addRenderableWidget(x);
             }
+            Button cp = Button.builder(Component.literal("Ночлег — где я стою"), b -> send("camp", 0)).bounds(R, T + 164, half, 20).build();
+            cp.setTooltip(Tooltip.create(Component.literal("Ночью отряд соберётся здесь и сядет вокруг (если рядом костёр — вокруг костра), будут переговариваться.\nУтром — снова в патруль.")));
+            addRenderableWidget(cp);
+            if (e.camp != null) {
+                Button cr = Button.builder(Component.literal("Убрать ночлег"), b -> send("camp", 1)).bounds(R + half + 6, T + 164, half, 20).build();
+                addRenderableWidget(cr);
+            }
             Button p = Button.builder(Component.literal("+ Точка — где я стою"), b -> send("point", 0)).bounds(R, T + 186, half, 20).build();
             p.setTooltip(Tooltip.create(Component.literal("Добавить точку маршрута там, где вы стоите.\nБыстрее: закройте меню и жмите Shift+ПКМ Настройщиком по земле.")));
             addRenderableWidget(p);
@@ -213,13 +220,14 @@ public class ZoneScreen extends Screen {
         if (e.zone && e.here) {
             int d = (int) Math.sqrt(e.center.distSqr(new BlockPos(data.me.getX(), e.center.getY(), data.me.getZ())));
             g.drawString(font, "§7Центр §f" + e.center.toShortString() + " §7(до него " + d + " бл.)", R, T + 39, 0xFFFFFFFF);
-            g.drawString(font, "§7НПС отряда в зоне: §f" + e.members + (e.members == 0 ? " §c— проверьте поле «отряд»" : ""), R, T + 50, 0xFFFFFFFF);
+            g.drawString(font, "§7НПС в зоне: §f" + e.members + (e.members == 0 ? " §c(проверьте поле «отряд»)" : "")
+                    + " §7ночлег: §f" + (e.camp == null ? "нет" : e.camp.getX() + " " + e.camp.getY() + " " + e.camp.getZ()), R, T + 50, 0xFFFFFFFF);
             g.drawString(font, "§fМаршрут: " + (e.points.isEmpty() ? "§7нет — ходят по случайным местам в зоне" : "§a" + e.points.size() + " точ. по порядку, по кругу"), R, T + 88, 0xFFFFFFFF);
             for (int i = 0; i < PVIS && pscroll + i < e.points.size(); i++) {
                 BlockPos p = e.points.get(pscroll + i);
                 g.drawString(font, "§7" + (pscroll + i + 1) + ". §f" + p.getX() + " " + p.getY() + " " + p.getZ(), R + 4, T + 105 + i * 16, 0xFFFFFFFF);
             }
-            if (e.points.size() > PVIS) g.drawString(font, "§7колёсико — ещё точки", R + 4, T + 105 + PVIS * 16, 0xFFFFFFFF);
+            if (e.points.size() > PVIS) g.drawString(font, "§7▲▼ колёсико", R + RW - 70, T + 88, 0xFFFFFFFF);
         } else if (e.zone) {
             g.drawString(font, "§cЗона в другом измерении", R, T + 39, 0xFFFFFFFF);
             g.drawString(font, "§7Создайте новую здесь — старая заменится", R, T + 50, 0xFFFFFFFF);
@@ -228,7 +236,7 @@ public class ZoneScreen extends Screen {
             g.drawString(font, "§7(радиус поводка — вкладка справа). НПС: §f" + e.members, R, T + 50, 0xFFFFFFFF);
             g.drawString(font, "§7Встаньте в центр будущей зоны и создайте её.", R, T + 92, 0xFFFFFFFF);
         }
-        g.drawString(font, "§8Пока Настройщик в руке, зоны видны частицами", R, T + 166, 0xFFFFFFFF);
+        if (!(e.zone && e.here)) g.drawString(font, "§8Пока Настройщик в руке, зоны видны частицами", R, T + 166, 0xFFFFFFFF);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double d) {
