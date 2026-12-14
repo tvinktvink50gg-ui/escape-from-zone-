@@ -166,7 +166,11 @@ def uvface(mat, a, b, k):
 
 # ================= геометрия =================
 class Gun:
-    def __init__(s): s.bones = {}; s.order = []; s.k = 0
+    def __init__(s): s.bones = {}; s.order = []; s.k = 0; s.prims = {}
+    def _mark(s, bone, start, prim):
+        """кубики, из которых собран примитив, помечаются — в сглаженной модели их заменит настоящий цилиндр/призма"""
+        for c in s.bones[bone]['cubes'][start:]: c['_prim'] = True
+        s.prims.setdefault(bone, []).append(prim)
     def bone(s, name, parent=None, pivot=(0, 0, 0)):
         if name not in s.bones:
             s.bones[name] = {'name': name, 'pivot': list(pivot), 'cubes': []}
@@ -186,6 +190,7 @@ class Gun:
         s.box(bone, a, b, mat, rot, piv)
     def cyl(s, bone, axis, c, r, l0, l1, mat, n=16):
         """цилиндр: n=8 или 16 граней; r — до грани; axis 'z' / 'x'; c — центр в двух других осях"""
+        st = len(s.bones[bone]['cubes'])
         t = r * math.tan(math.pi / n); steps = [0, 45] if n == 8 else [0, 22.5, 45, 67.5]
         for ang in steps:
             for (hu, hv) in ((r, t), (t, r)):
@@ -194,19 +199,25 @@ class Gun:
                 else:
                     cy, cz = c; a, b = (l0, cy - hu, cz - hv), (l1, cy + hu, cz + hv); rot = [ang, 0, 0]; piv = [(l0 + l1) / 2, cy, cz]
                 s.box(bone, a, b, mat, rot if ang else None, piv if ang else None)
+        s._mark(bone, st, {'type': 'cyl', 'axis': axis, 'c': tuple(c), 'r': r, 'l0': l0, 'l1': l1, 'mat': mat})
     def rprism(s, bone, axis, u0, u1, v0, v1, l0, l1, mat, cr):
         """скруглённый брусок вдоль оси (z или y): сечение u×v (z: u=x,v=y; y: u=x,v=z), радиус скругления cr (по 8-гранной дуге)"""
         cr = min(cr, (u1 - u0) / 2 - 1e-3, (v1 - v0) / 2 - 1e-3)
+        st = len(s.bones[bone]['cubes'])
+        s.prims.setdefault(bone, []).append({'type': 'rprism', 'axis': axis, 'u0': u0, 'u1': u1, 'v0': v0, 'v1': v1, 'l0': l0, 'l1': l1, 'mat': mat, 'cr': cr})
         def B(uu0, uu1, vv0, vv1, rot=None, piv=None):
             if axis == 'z': s.box(bone, (uu0, vv0, l0), (uu1, vv1, l1), mat, rot, piv)
             else: s.box(bone, (uu0, l0, vv0), (uu1, l1, vv1), mat, rot, piv)
         B(u0, u1, v0 + cr, v1 - cr); B(u0 + cr, u1 - cr, v0, v1)
-        if cr < 0.02: return
+        if cr < 0.02:
+            for c in s.bones[bone]['cubes'][st:]: c['_prim'] = True
+            return
         t = cr * math.tan(math.pi / 8)
         for pu, pv in ((u0 + cr, v0 + cr), (u1 - cr, v0 + cr), (u0 + cr, v1 - cr), (u1 - cr, v1 - cr)):
             for (hu, hv) in ((cr, t), (t, cr)):
                 if axis == 'z': B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 0, 45], [pu, pv, (l0 + l1) / 2])
                 else: B(pu - hu, pu + hu, pv - hv, pv + hv, [0, 45, 0], [pu, (l0 + l1) / 2, pv])
+        for c in s.bones[bone]['cubes'][st:]: c['_prim'] = True
     def tilt(s, parent, name, pivot, rx=0.0, ry=0.0):
         """дочерняя кость с наклоном (градусы, как в TACZ: rx>0 поднимает то, что сзади пивота): для наклонных трубок, затыльников"""
         b = s.bone(name, parent, pivot); b['rotation'] = [rx, ry, 0]; return name
@@ -397,7 +408,14 @@ def write_pack(OUT, guns):
             'zone.ammo.9x39.name': 'Патрон 9×39 СП-6'}
     for gid, sp in guns.items():
         G, nm, desc, rounds, modes, rpm, dmg, aimacc = sp.G, sp.name, sp.desc, sp.rounds, sp.modes, sp.rpm, sp.dmg, sp.aimacc
-        J(os.path.join(A, 'geo_models/gun', gid + '_geo.json'), G.geo())
+        geo = G.geo()
+        if os.environ.get('MESH', '1') == '1':                       # сглаженная модель (tacz-mesh-loader)
+            import copy, gunmesh
+            geo, nq = gunmesh.meshify(copy.deepcopy(geo), G.prims, REG); print(gid, 'poly_mesh quads', nq)
+        else:
+            for b in geo['minecraft:geometry'][0]['bones']:
+                for c in b.get('cubes', []): c.pop('_prim', None)
+        J(os.path.join(A, 'geo_models/gun', gid + '_geo.json'), geo)
         cv2.imwrite(os.path.join(A, 'textures/gun/uv', 'atlas.png'), tex)
         cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), render(G, 1.45, 64, 32))
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))

@@ -1,0 +1,17 @@
+[
+ {"cmd":"run","text":"gamemode creative"},
+ {"cmd":"run","text":"time set 6000"},
+ {"cmd":"run","text":"weather clear"},
+ {"cmd":"gui","hide":true},
+ {"cmd":"view","mode":0},
+ {"cmd":"look","pitch":5},
+ {"cmd":"slot","n":0},
+ {"cmd":"run","text":"item replace entity @s hotbar.0 with tacz:modern_kinetic_gun{GunId:\"zone:as_val\",GunFireMode:\"AUTO\",HasBulletInBarrel:1b,GunCurrentAmmoCount:20}"},
+ {"cmd":"wait","ticks":40},
+ {"cmd":"shot","name":"cam_val_fp"},
+ {"cmd":"view","mode":2},
+ {"cmd":"wait","ticks":10},
+ {"cmd":"shot","name":"cam_val_front"},
+ {"cmd":"view","mode":0},
+ {"cmd":"gui","hide":false}
+]
