@@ -20,7 +20,6 @@ public class TacticalGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         AiConfig.ensure();
         brain = new Brain(npc);
-        ru.tvink.stalnpc.ai.Climb.setup(npc);
         if (AiConfig.doors && npc.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation g) {
             g.setCanOpenDoors(true);                                   // двери — чтобы не застревать в домах
             try {

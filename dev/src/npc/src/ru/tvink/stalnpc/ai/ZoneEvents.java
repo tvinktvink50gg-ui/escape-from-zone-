@@ -51,7 +51,7 @@ public final class ZoneEvents {
         if (t == null) return;
         AiConfig.ensure();
         if (n.getLastHurtByMob() == t && n.tickCount - n.getLastHurtByMobTimestamp() < 200) return; // в нас стреляют — отвечать
-        Zone z = ZoneData.forNpc(n);
+        Zone z = Sense.zone(n);
         if (z != null && z.distXZ(t.position()) > z.limit() + AiConfig.engage) e.setCanceled(true);
     }
 
@@ -229,7 +229,7 @@ public final class ZoneEvents {
     public static void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         if (e.getServer().getTickCount() % 10 == 0) for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) held(p);
-        if (AiConfig.debug && e.getServer().getTickCount() % 100 == 0) debug(e.getServer());
+        if (e.getServer().getTickCount() % 100 == 0) { AiConfig.ensure(); if (AiConfig.debug) debug(e.getServer()); }
         if (SHOWS.isEmpty()) return;
         for (Iterator<Show> it = SHOWS.iterator(); it.hasNext(); ) {
             Show s = it.next();
@@ -297,9 +297,9 @@ public final class ZoneEvents {
                     }
                 } catch (Exception ex) { g.append(ex); }
                 LivingEntity t = n.getTarget();
-                System.out.printf("[stalnpc-debug] %s отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s%n", n.getName().getString(), n.getSquad(),
+                Log.info(String.format("[НПС] %s отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s", n.getName().getString(), n.getSquad(),
                         ru.tvink.stalnpc.NpcAccess.stationary(n), n.isNoAi(), t == null ? "-" : t.getName().getString(),
-                        n.getNavigation().isDone() ? "нет" : String.valueOf(n.getNavigation().getTargetPos()), n.getSpeed(), g);
+                        n.getNavigation().isDone() ? "нет" : String.valueOf(n.getNavigation().getTargetPos()), n.getSpeed(), g));
             }
     }
 

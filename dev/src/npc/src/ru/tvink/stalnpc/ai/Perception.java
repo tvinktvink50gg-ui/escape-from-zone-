@@ -52,9 +52,14 @@ public final class Perception {
             int step = (int) AiConfig.losInterval;
             if (s) {
                 bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
+                Intel.report(npc, t, t.position(), true);
                 if (prevTargetPos != null) bb.targetVel = bb.targetVel.scale(0.5).add(t.position().subtract(prevTargetPos).scale(0.5 / step));
                 prevTargetPos = t.position();
-            } else { bb.seeTicks = 0; bb.lostTicks += step; prevTargetPos = null; }
+            } else {
+                bb.seeTicks = 0; bb.lostTicks += step; prevTargetPos = null;
+                Intel.Info in = Intel.about(npc, t, (long) (AiConfig.memory * 20));      // напарник видит/слышал — знаем, где он
+                if (in != null && in.at > bb.lastSeenAt) { bb.lastSeen = in.pos; bb.lastSeenAt = in.at; }
+            }
             bb.sees = s;
             // цель «засела»: не видна, но недавно была тут же — кандидат на гранату и обход
             bb.targetInCover = !s && bb.lastSeen != null && bb.lostTicks > 20 && bb.lostTicks < 400;

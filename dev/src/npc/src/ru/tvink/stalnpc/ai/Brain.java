@@ -72,7 +72,7 @@ public final class Brain {
             net.minecraft.world.entity.ai.goal.GoalSelector ts = net.minecraftforge.fml.util.ObfuscationReflectionHelper
                     .getPrivateValue(net.minecraft.world.entity.Mob.class, npc, "f_21346_");
             if (ts != null) for (var w : ts.getAvailableGoals())
-                if (w.getGoal() instanceof net.minecraft.world.entity.ai.goal.target.TargetGoal g) g.setUnseenMemoryTicks(600);
+                if (w.getGoal() instanceof net.minecraft.world.entity.ai.goal.target.TargetGoal g) g.setUnseenMemoryTicks((int) (AiConfig.memory * 20));
         } catch (Exception ignored) {}
     }
 
@@ -110,7 +110,7 @@ public final class Brain {
             bb.farTicks = far ? bb.farTicks + 20 : 0;
             if (bb.farTicks >= 100 || (far && !bb.sees && bb.lostTicks > 60)) { npc.setTarget(null); return; }
         }
-        if (!bb.sees && bb.lostTicks > 640) { npc.setTarget(null); return; }   // искали полминуты — не нашли, назад к патрулю
+        if ((now + npc.getId()) % 20 == 0 && !Sense.keep(npc, bb.target)) { npc.setTarget(null); return; } // забыли — назад к патрулю
         if (now % 40 == 0) gun.updateWeapon();
         if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
 
@@ -138,7 +138,7 @@ public final class Brain {
         current = best; currentTicks = 0;
         if (current != null) {
             current.done = false;
-            if (AiConfig.debug) System.out.printf("[stalnpc-ai] %s -> %s (%.2f) role=%s sees=%s dist=%d%n", npc.getName().getString(), current.name, bestScore, bb.role, bb.sees, (int) bb.dist);
+            if (AiConfig.debug) Log.info(String.format("[ИИ] %s -> %s (%.2f) роль=%s видит=%s дист=%d", npc.getName().getString(), current.name, bestScore, bb.role, bb.sees, (int) bb.dist));
             current.start(this);
         }
     }

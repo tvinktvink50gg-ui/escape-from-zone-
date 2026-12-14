@@ -54,6 +54,15 @@ public final class AiConfig {
     public static float engage = 24;        // цели дальше границы+leashChase на столько — не берут и бросают, блоков
     public static float patrolPause = 5;    // стоянка на точке патруля, сек
     public static float patrolSpeed = 0.7f; // скорость патруля (1 — обычный шаг НПС)
+    // --- восприятие (как в Tarkov) ---
+    public static float memory = 90;        // сколько помнят врага на своей территории после последнего контакта, сек
+    public static float memoryOut = 20;     // … за её пределами, сек
+    public static float fov = 150;          // угол зрения, градусов (сбоку и сзади замечают в 6–7 раз медленнее)
+    public static float detect = 100;       // скорость обнаружения, %
+    public static boolean hearing = true;   // слышат шаги и выстрелы
+    public static float hearWalk = 8;       // слышно шаги, блоков
+    public static float hearSprint = 16;    // слышно бег, блоков
+    public static float hearShot = 64;      // слышно выстрел, блоков
 
     private static boolean loaded;
 
@@ -104,7 +113,15 @@ public final class AiConfig {
         engage = f(p, "engage", engage, 4, 96);
         patrolPause = f(p, "patrolPause", patrolPause, 0, 60);
         patrolSpeed = f(p, "patrolSpeed", patrolSpeed, 0.3f, 1.5f);
-        if (p.getProperty("grenades") == null || p.getProperty("leash") == null) save();   // старый файл — дописать новые ключи
+        memory = f(p, "memory", memory, 5, 600);
+        memoryOut = f(p, "memoryOut", memoryOut, 3, 300);
+        fov = f(p, "fov", fov, 60, 360);
+        detect = f(p, "detect", detect, 10, 500);
+        hearing = b(p, "hearing", hearing);
+        hearWalk = f(p, "hearWalk", hearWalk, 0, 32);
+        hearSprint = f(p, "hearSprint", hearSprint, 0, 48);
+        hearShot = f(p, "hearShot", hearShot, 0, 160);
+        if (p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -123,6 +140,9 @@ public final class AiConfig {
         p.setProperty("flankers", "" + flankers); p.setProperty("triggers", "" + triggers); p.setProperty("shout", "" + shout); p.setProperty("debug", "" + debug);
         p.setProperty("leash", "" + leash); p.setProperty("leashChase", "" + leashChase); p.setProperty("engage", "" + engage);
         p.setProperty("patrolPause", "" + patrolPause); p.setProperty("patrolSpeed", "" + patrolSpeed);
+        p.setProperty("memory", "" + memory); p.setProperty("memoryOut", "" + memoryOut); p.setProperty("fov", "" + fov);
+        p.setProperty("detect", "" + detect); p.setProperty("hearing", "" + hearing); p.setProperty("hearWalk", "" + hearWalk);
+        p.setProperty("hearSprint", "" + hearSprint); p.setProperty("hearShot", "" + hearShot);
         try (Writer w = Files.newBufferedWriter(file())) { p.store(w, "StalNPC: настройки боевого ИИ (меняются в меню мода)"); } catch (Exception ignored) {}
     }
 

@@ -55,7 +55,7 @@ public final class Nav {
         if (moved > 0.6) { fails = 0; return; }
         fails++;
         if (fails == 1) {                                                // попытка выбраться: прыжок и шаг вбок
-            mob.getJumpControl().jump();
+            if (mob.horizontalCollision) mob.getJumpControl().jump();
             Vec3 d = goal.subtract(mob.position()).multiply(1, 0, 1).normalize();
             Vec3 side = new Vec3(-d.z, 0, d.x).scale(mob.getRandom().nextBoolean() ? 2 : -2);
             Vec3 s = mob.position().add(side);

@@ -30,7 +30,10 @@ public class PatrolGoal extends Goal {
     private int slot;                    // место в строю, 1..n
     private List<NpcEntity> squad = List.of();
     private Vec3 dest, fwd = new Vec3(0, 0, 1);
-    private int wp = -1, pause, repath, waitT, lookT;
+    private int wp = -1, pause, repath, waitT, lookT, backTries;
+    private boolean checking;            // идём проверить подозрительное место (шорох, силуэт)
+    private Vec3 checkPos;
+    private long checkedAt = -1;
 
     public PatrolGoal(NpcEntity npc) {
         this.npc = npc;
@@ -69,23 +72,24 @@ public class PatrolGoal extends Goal {
     }
     @Override public boolean canContinueToUse() { return canUse(); }
     @Override public boolean requiresUpdateEveryTick() { return true; }
-    @Override public void start() { dest = null; pause = 0; repath = 0; waitT = 0; }
+    @Override public void start() { dest = null; pause = 0; repath = 0; waitT = 0; checking = false; }
     @Override public void stop() { npc.getNavigation().stop(); dest = null; }
 
     @Override public void tick() {
         refresh();
         Climb.assist(npc);
         if (AiConfig.debug && (now() + npc.getId()) % 100 == 0)
-            System.out.printf("[stalnpc-patrol] %s zone=%s leader=%s slot=%d dest=%s pause=%d navDone=%s pos=%s%n", npc.getName().getString(),
+            Log.info(String.format("[патруль] %s зона=%s ведущий=%s место=%d цель=%s пауза=%d проверка=%s путь=%s поз=%s", npc.getName().getString(),
                     zone == null ? "-" : (zone.home ? "дом " : "отряд ") + zone.center.toShortString() + " r" + zone.radius + " точек " + zone.points.size(),
-                    leader == null ? "-" : leader.getName().getString(), slot, dest, pause, npc.getNavigation().isDone(), npc.blockPosition().toShortString());
+                    leader == null ? "-" : leader.getName().getString(), slot, dest, pause, checking, npc.getNavigation().isDone() ? "нет" : "идёт", npc.blockPosition().toShortString()));
         // 1) за границей зоны — домой
         if (zone != null && !zone.inside(npc.position(), zone.radius + 1.5)) {
-            if (--repath <= 0) {
-                repath = 20;
-                Vec3 to = zone.clamp(npc.level(), npc.position(), zone.radius * 0.7);
-                if (to == null) to = Vec3.atBottomCenterOf(zone.center);
-                npc.getNavigation().moveTo(to.x, to.y, to.z, 1.0);
+            checking = false;
+            if (--repath <= 0) {                                             // путь не нашёлся — пробовать другие точки зоны
+                repath = npc.getNavigation().isDone() ? 15 : 40;
+                Vec3 to = backTries++ % 3 == 0 ? zone.clamp(npc.level(), npc.position(), zone.radius * 0.7)
+                        : backTries % 3 == 1 ? Vec3.atBottomCenterOf(zone.center) : randomGround(Vec3.atBottomCenterOf(zone.center), zone.radius - 1, 0);
+                if (to != null) npc.getNavigation().moveTo(to.x, to.y, to.z, 1.0);
             }
             dest = null; pause = 0;
             return;
@@ -95,8 +99,23 @@ public class PatrolGoal extends Goal {
 
     // ---------------------------------------------------------------------------------------------- ведущий
     private void lead() {
+        // услышали шорох / мелькнул силуэт — сходить проверить (в пределах зоны), прервав обход
+        Intel.Suspect sus = Intel.suspicion(npc, 20 * 20);
+        if (sus != null && !checking && sus.at > checkedAt) {
+            Vec3 to = zone != null ? zone.clamp(npc.level(), sus.pos, zone.radius) : sus.pos;
+            if (to != null) {
+                checking = true; checkPos = sus.pos; checkedAt = sus.at; dest = to; pause = 0;
+                npc.getNavigation().moveTo(dest.x, dest.y, dest.z, Math.max(AiConfig.patrolSpeed, 0.85));
+                repath = 30; waitT = 200;
+                return;
+            }
+        }
         if (pause > 0) {
             pause--;
+            if (pause % 40 == 20 && npc.getRandom().nextInt(2) == 0) {    // на остановке — осмотреться по сторонам
+                Vec3 l = npc.getEyePosition().add(Vec3.directionFromRotation(0, npc.getYRot() + (npc.getRandom().nextFloat() - 0.5f) * 220f).scale(6));
+                npc.getLookControl().setLookAt(l.x, l.y, l.z, 20f, 20f);
+            }
             if (squadLags() && waitT++ < 200) pause = Math.max(pause, 10); // ждать отставших (не дольше 10 с)
             return;
         }
@@ -110,15 +129,19 @@ public class PatrolGoal extends Goal {
         if (npc.position().distanceToSqr(dest) < 2.5) {                  // дошёл — постоять, осмотреться
             npc.getNavigation().stop(); dest = null; waitT = 0;
             pause = (int) (AiConfig.patrolPause * 20 * (0.6 + npc.getRandom().nextFloat() * 0.8) * (alone() ? 3 : 1));
+            if (checking) {                                                // на месте шороха — постоять подольше, повертеть головой
+                checking = false; pause = Math.max(pause, 100); Intel.clearSuspicion(npc);
+                if (checkPos != null) npc.getLookControl().setLookAt(checkPos.x, checkPos.y + 1.5, checkPos.z, 30f, 30f);
+            }
             return;
         }
-        if (squadLags()) {                                              // строй растянулся — подождать
+        if (squadLags() && !checking) {                                 // строй растянулся — подождать
             npc.getNavigation().stop(); repath = 0;
             if (waitT++ < 200) return;                                  // не дождались за 10 с — идём дальше
         }
         if (--repath <= 0 || npc.getNavigation().isDone()) {
             repath = 40;
-            if (!npc.getNavigation().moveTo(dest.x, dest.y, dest.z, AiConfig.patrolSpeed)) dest = null; // туда не пройти — другая точка
+            if (!npc.getNavigation().moveTo(dest.x, dest.y, dest.z, checking ? 0.85 : AiConfig.patrolSpeed)) { dest = null; checking = false; } // туда не пройти — другая точка
         }
     }
 

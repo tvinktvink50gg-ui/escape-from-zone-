@@ -139,22 +139,24 @@ public class ZoneScreen extends Screen {
         }
     }
 
-    private static final String[] CFG_NAME = { "Поводок одиночек", "Выход за зону в бою", "Не брать цели дальше", "Стоянка на точке", "Скорость патруля" };
-    private static final String[] CFG_UNIT = { " бл.", " бл.", " бл.", " с", "" };
-    private static final float[][] CFG_RANGE = { { 0, 128 }, { 0, 64 }, { 4, 96 }, { 0, 30 }, { 0.3f, 1.5f } };
+    private static final String[] CFG_NAME = { "Поводок одиночек", "Выход за зону в бою", "Не брать цели дальше", "Стоянка на точке", "Скорость патруля", "Память о враге в зоне", "Скорость обнаружения" };
+    private static final String[] CFG_UNIT = { " бл.", " бл.", " бл.", " с", "", " с", "%" };
+    private static final float[][] CFG_RANGE = { { 0, 128 }, { 0, 64 }, { 4, 96 }, { 0, 30 }, { 0.3f, 1.5f }, { 5, 300 }, { 10, 300 } };
     private static final String[] CFG_TIP = {
             "Радиус вокруг «дома» для НПС без зоны отряда. 0 — без поводка (бродят где угодно)",
             "На сколько блоков НПС может выйти за границу своей зоны, пока идёт бой",
             "Цели дальше границы зоны (с выходом) ещё на столько блоков НПС не замечают и бросают",
             "Сколько ведущий стоит на точке патруля и осматривается (одиночки — втрое дольше)",
-            "Шаг в патруле: 1 — обычная скорость НПС" };
+            "Шаг в патруле: 1 — обычная скорость НПС",
+            "Сколько НПС ищут врага на своей территории после последнего контакта (увидели, услышали, напарник сообщил)",
+            "Как быстро НПС замечают врага. Ближе, в поле зрения, бегом — быстрее; присев, в темноте, сбоку — медленнее" };
 
     private void cfgPage() {
         for (int i = 0; i < ZoneOps.CFG.length; i++) {
             final int k = i;
             float lo = CFG_RANGE[i][0], hi = CFG_RANGE[i][1];
             int dec = i == 4 ? 2 : 0;
-            AbstractSliderButton s = new AbstractSliderButton(R, T + 32 + i * 26, RW, 20, Component.empty(), (data.cfg[i] - lo) / (hi - lo)) {
+            AbstractSliderButton s = new AbstractSliderButton(R, T + 28 + i * 22, RW, 20, Component.empty(), (data.cfg[i] - lo) / (hi - lo)) {
                 { updateMessage(); }
                 float val() { float v = lo + (float) value * (hi - lo); float m = (float) Math.pow(10, dec); return Math.round(v * m) / m; }
                 @Override protected void updateMessage() {
@@ -197,8 +199,7 @@ public class ZoneScreen extends Screen {
         if (data.list.size() > VIS) g.drawString(font, "§7колёсико: " + (scroll + 1) + "–" + Math.min(data.list.size(), scroll + VIS) + " из " + data.list.size(), L + 8, T + 176, 0xFFFFFFFF);
 
         if (page == 0) drawZone(g); else {
-            g.drawString(font, "§7Общие для всех НПС (config/stalnpc-ai.properties)", R, T + 164, 0xFFFFFFFF);
-            g.drawString(font, "§7Меняются на сервере сразу.", R, T + 175, 0xFFFFFFFF);
+            g.drawString(font, "§7Общие для всех НПС, меняются на сервере сразу", R, T + 186, 0xFFFFFFFF);
         }
         if (!data.status.isEmpty()) g.drawString(font, cut(data.status, 70), L + 6, T + H - 10, 0xFFFFFFFF);
         super.render(g, mx, my, pt);
