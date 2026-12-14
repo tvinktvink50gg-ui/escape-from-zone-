@@ -65,7 +65,8 @@ public final class Brain {
 
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
-        refreshZone(true); bb.farTicks = 0;
+        refreshZone(true); bb.farTicks = 0; bb.combatStart = now();
+        Gunner.ready(npc);
         rememberLonger();
         alertSquad();
     }

@@ -133,6 +133,7 @@ public final class Actions {
             if (b.now() - bb.lastHurtAt < 40) s += 0.25f;
             if (bb.coverCompromised) s += 0.5f;
             if (bb.sees && bb.dist > 8 && bb.cover == null) s += 0.3f;          // в открытую стоять не стоит
+            if (b.now() - bb.combatStart < 60 && bb.dist > 8) s += 0.35f;      // бой только начался — к укрытию, отстреливаясь
             if (bb.aggression > 0.5f) s *= 0.6f;                               // разозлили — меньше прячется
             if (b.now() < bb.assaultUntil && !bb.lowHp) s *= 0.2f;             // штурм — не прятаться
             if (bb.dist < 4) s *= 0.3f;                                        // вплотную бегать бесполезно — отстреливаться
@@ -153,7 +154,7 @@ public final class Actions {
             Blackboard bb = b.bb;
             if (bb.cover == null || b.nav.stuck) { bb.cover = null; return false; }
             t++;
-            if (bb.sees && bb.dist < 18 && !bb.reloading) b.gun.fireAtTarget(); // на бегу — редко и неточно (разброс ×1.7)
+            if (bb.sees && bb.dist < b.gun.weapon.maxRange && !bb.reloading) b.gun.fireAtTarget(); // на бегу — неточно (разброс ×1.7), но сразу
             if (b.npc.blockPosition().closerThan(bb.cover.pos, 1.3)) { b.nav.stop(); return false; }
             return t < 140;
         }

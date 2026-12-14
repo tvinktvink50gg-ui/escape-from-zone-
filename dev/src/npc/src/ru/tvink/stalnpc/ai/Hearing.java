@@ -77,6 +77,7 @@ public final class Hearing {
 
     static void hear(NpcEntity n, LivingEntity src, Vec3 pos, boolean loud) {
         if (n.getMode() == 0 || !hostile(n, src)) return;
+        Gunner.ready(n);
         Zone z = Sense.zone(n);
         if (z != null && z.distXZ(pos) > z.limit() + AiConfig.engage) return;
         double spread = loud ? 3 : 1.5;                                          // на слух — примерно

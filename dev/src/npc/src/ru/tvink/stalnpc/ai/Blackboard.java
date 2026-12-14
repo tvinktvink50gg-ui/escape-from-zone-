@@ -31,6 +31,7 @@ public final class Blackboard {
     // ---- состояние самого НПС ----
     public float suppression;         // 0..1 — под огнём: точность хуже, тянет в укрытие
     public long lastHurtAt = -1000;
+    public long combatStart = -1000;  // когда начался бой — первые 3 с: стрелять и сразу уходить в укрытие
     public float lastHp;
     public boolean lowHp;
     public boolean reloading;

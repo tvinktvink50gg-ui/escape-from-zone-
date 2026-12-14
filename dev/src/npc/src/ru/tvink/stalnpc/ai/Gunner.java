@@ -21,6 +21,18 @@ public final class Gunner {
 
     Gunner(NpcEntity npc, Blackboard bb) { this.npc = npc; this.bb = bb; }
 
+    private static final java.util.Map<NpcEntity, Boolean> READY = new java.util.WeakHashMap<>();
+
+    /**
+     * Достать оружие заранее (в патруле, при шорохе): TACZ не даёт стрелять, пока ствол не «достан», а доставание длится
+     * до секунды — раньше это съедало первую секунду боя. Один раз на сущность (повторный draw сбросил бы готовность).
+     */
+    public static void ready(NpcEntity n) {
+        if (READY.containsKey(n) || n.level().isClientSide || !TaczBridge.isGun(n.getMainHandItem())) return;
+        READY.put(n, Boolean.TRUE);
+        TaczBridge.draw(n);
+    }
+
     void updateWeapon() { weapon = WeaponProfile.of(npc.getMainHandItem()); }
 
     /** обычный огонь по видимой цели */
@@ -97,7 +109,7 @@ public final class Gunner {
                 shots = 0; recoil = 0; burstLen = 0;
                 pause = (int) (weapon.burstPause * AiConfig.burstPause / 0.8f * 20 * (0.6f + r.nextFloat() * 0.8f) * (bb.dist > 30 ? 1.4f : bb.dist < 8 ? 0.3f : 1f));
             }
-        } else if (res == TaczBridge.NOT_DRAW) TaczBridge.draw(npc);
+        } else if (res == TaczBridge.NOT_DRAW) { TaczBridge.draw(npc); READY.put(npc, Boolean.TRUE); }
         else if (res == TaczBridge.NEED_BOLT) TaczBridge.bolt(npc);
         else if (res == TaczBridge.NO_AMMO) {
             NpcAccess.setReload(npc, 50); shots = 0; recoil = 0; burstLen = 0;

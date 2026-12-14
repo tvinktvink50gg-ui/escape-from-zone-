@@ -77,6 +77,7 @@ public class PatrolGoal extends Goal {
 
     @Override public void tick() {
         refresh();
+        Gunner.ready(npc);                                                 // ствол наготове ещё до боя
         Climb.assist(npc);
         if (AiConfig.debug && (now() + npc.getId()) % 100 == 0)
             Log.info(String.format("[патруль] %s зона=%s ведущий=%s место=%d цель=%s пауза=%d проверка=%s путь=%s поз=%s", npc.getName().getString(),
