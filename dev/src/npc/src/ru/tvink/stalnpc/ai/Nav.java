@@ -43,6 +43,7 @@ public final class Nav {
     /** вызывать каждый тик, пока идём */
     void tick() {
         if (goal == null) return;
+        Climb.assist(mob);
         if (arrived(1.1)) { mob.getNavigation().stop(); goal = null; return; }
         if (++repathT >= 30 && mob.getNavigation().isDone()) {           // путь сбросился (дверь, толкнули) — перестроить
             repathT = 0; mob.getNavigation().moveTo(goal.x, goal.y, goal.z, speed);

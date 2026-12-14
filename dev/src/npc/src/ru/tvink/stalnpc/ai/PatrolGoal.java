@@ -74,6 +74,11 @@ public class PatrolGoal extends Goal {
 
     @Override public void tick() {
         refresh();
+        Climb.assist(npc);
+        if (AiConfig.debug && (now() + npc.getId()) % 100 == 0)
+            System.out.printf("[stalnpc-patrol] %s zone=%s leader=%s slot=%d dest=%s pause=%d navDone=%s pos=%s%n", npc.getName().getString(),
+                    zone == null ? "-" : (zone.home ? "дом " : "отряд ") + zone.center.toShortString() + " r" + zone.radius + " точек " + zone.points.size(),
+                    leader == null ? "-" : leader.getName().getString(), slot, dest, pause, npc.getNavigation().isDone(), npc.blockPosition().toShortString());
         // 1) за границей зоны — домой
         if (zone != null && !zone.inside(npc.position(), zone.radius + 1.5)) {
             if (--repath <= 0) {

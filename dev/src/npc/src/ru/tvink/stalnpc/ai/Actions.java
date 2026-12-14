@@ -165,7 +165,9 @@ public final class Actions {
         float score(Brain b) {
             Blackboard bb = b.bb;
             if (bb.cover == null || bb.coverCompromised) return 0;
-            return b.npc.blockPosition().closerThan(bb.cover.pos, 1.5) ? 0.7f : 0f;
+            if (!b.npc.blockPosition().closerThan(bb.cover.pos, 1.5)) return 0;
+            if (!bb.sees && bb.lostTicks > 40 && !bb.reloading && !bb.lowHp) return 0.35f;   // цель пропала — сидеть незачем, искать
+            return 0.7f;
         }
         void start(Brain b) {
             super.start(b); peeking = false; phaseT = 0; phaseLen = hideLen(b);
@@ -202,7 +204,7 @@ public final class Actions {
             if (b.now() >= relocateAt && !(bb.allyNeedsCover && AiConfig.coverAllies) && !bb.reloading && b.mobile()) {
                 bb.cover = null; return false;
             }
-            return bb.lostTicks < 200 || bb.role == Blackboard.Role.SUPPRESSOR;
+            return bb.sees || bb.lostTicks < 60 || bb.reloading || bb.lowHp;
         }
         void stop(Brain b) { b.crouch(false); }
     }
@@ -245,7 +247,7 @@ public final class Actions {
         Suppress() { super("подавление"); ownsLook = true; minTicks = 40; }
         float score(Brain b) {
             Blackboard bb = b.bb;
-            if (bb.role != Blackboard.Role.SUPPRESSOR || bb.sees || !bb.targetInCover || bb.reloading) return 0;
+            if (bb.role != Blackboard.Role.SUPPRESSOR || bb.sees || !bb.targetInCover || bb.reloading || bb.allies < 1 || bb.lostTicks > 120) return 0;
             return 0.55f;
         }
         boolean tick(Brain b) {
@@ -256,7 +258,7 @@ public final class Actions {
             b.npc.getLookControl().setLookAt(p.x, p.y + 1.2, p.z, 30f, 30f);
             b.crouch(b.gun.weapon == WeaponProfile.LMG || b.gun.weapon == WeaponProfile.SNIPER);
             b.gun.fireSuppressive();
-            return t < 100 && !b.bb.sees;
+            return t < 60 && !b.bb.sees;
         }
     }
 
@@ -274,12 +276,14 @@ public final class Actions {
             Blackboard bb = b.bb;
             if (bb.lowHp || bb.reloading || (bb.lastSeen == null && !bb.sees)) return 0;
             float s = 0;
-            if (bb.dist > b.gun.weapon.maxRange * 0.9 || (!bb.sees && bb.lostTicks > 40 && bb.lostTicks < 100)) s = 0.5f; // не достать — подойти
+            if (bb.dist > b.gun.weapon.bestRange * 1.2) s = 0.58f;                         // далеко — сближаться
+            if (!bb.sees && bb.lostTicks > 30) s = 0.62f;                                   // спрятался — идти за ним (обходом/перебежками)
             if (AiConfig.assault && bb.allies + 1 >= AiConfig.pushMin && bb.allies + 1 > bb.enemies) s = Math.max(s, 0.55f);
             if (b.gun.weapon == WeaponProfile.SHOTGUN && bb.dist > 8) s = Math.max(s, 0.6f);
             if (bb.pushOrder) s = Math.max(s, 0.75f);
             s += Math.max(0, bb.aggression) * 0.3f;
             if (bb.sees && bb.dist < b.gun.weapon.bestRange * 0.8 && !bb.pushOrder) s *= 0.3f; // уже на своей дистанции
+            if (!bb.sees && bb.lastSeen != null && b.npc.position().distanceToSqr(bb.lastSeen) < 9) s = 0;  // дошли до места — дальше поиск
             if (bb.zone != null && bb.lastSeen != null && !bb.zone.inside(bb.lastSeen, bb.zone.limit() + 4)
                     && !bb.zone.inside(b.npc.position(), bb.zone.limit() - 4)) s *= 0.2f;   // упёрлись в границу — дальше не лезем
             return s;
@@ -290,6 +294,7 @@ public final class Actions {
             t++;
             Vec3 goal = bb.sees && bb.target != null ? bb.target.position() : bb.lastSeen;
             if (goal == null) return false;
+            if (!bb.sees && b.npc.position().distanceToSqr(goal) < 9) return false;      // пришли туда, где видели, — пусть ищет
             if (hold > 0) {                                                    // добежал до укрытия — пара очередей и дальше
                 hold--;
                 b.crouch(!bb.sees);
@@ -388,7 +393,7 @@ public final class Actions {
     /** Цель пропала надолго — осторожно идти туда, где её видели последний раз, и осмотреться. */
     static final class Search extends Action {
         Search() { super("поиск"); needsMove = true; minTicks = 40; }
-        float score(Brain b) { return !b.bb.sees && b.bb.lostTicks > 100 && b.bb.lastSeen != null ? 0.4f : 0f; }
+        float score(Brain b) { return !b.bb.sees && b.bb.lostTicks > 40 && b.bb.lastSeen != null ? 0.45f : 0f; }
         void start(Brain b) { super.start(b); b.crouch(false); b.nav.go(b.bb.lastSeen, 0.85); }
         boolean tick(Brain b) {
             t++;

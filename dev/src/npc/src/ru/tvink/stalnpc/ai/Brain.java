@@ -56,7 +56,24 @@ public final class Brain {
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
         refreshZone(true); bb.farTicks = 0;
+        rememberLonger();
         alertSquad();
+    }
+
+    private boolean memorySet;
+    /**
+     * Ванильные цели выбора врага (mustSee) забывают его через 3 с без прямой видимости — НПС тут же «терял» спрятавшегося
+     * игрока и не шёл за ним. Даём памяти 30 с: за это время ИИ обходит, ищет, а потом сам бросает цель (см. tick).
+     */
+    private void rememberLonger() {
+        if (memorySet) return;
+        memorySet = true;
+        try {
+            net.minecraft.world.entity.ai.goal.GoalSelector ts = net.minecraftforge.fml.util.ObfuscationReflectionHelper
+                    .getPrivateValue(net.minecraft.world.entity.Mob.class, npc, "f_21346_");
+            if (ts != null) for (var w : ts.getAvailableGoals())
+                if (w.getGoal() instanceof net.minecraft.world.entity.ai.goal.target.TargetGoal g) g.setUnseenMemoryTicks(600);
+        } catch (Exception ignored) {}
     }
 
     void refreshZone(boolean force) {
@@ -93,6 +110,7 @@ public final class Brain {
             bb.farTicks = far ? bb.farTicks + 20 : 0;
             if (bb.farTicks >= 100 || (far && !bb.sees && bb.lostTicks > 60)) { npc.setTarget(null); return; }
         }
+        if (!bb.sees && bb.lostTicks > 640) { npc.setTarget(null); return; }   // искали полминуты — не нашли, назад к патрулю
         if (now % 40 == 0) gun.updateWeapon();
         if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
 

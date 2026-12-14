@@ -229,6 +229,7 @@ public final class ZoneEvents {
     public static void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         if (e.getServer().getTickCount() % 10 == 0) for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) held(p);
+        if (AiConfig.debug && e.getServer().getTickCount() % 100 == 0) debug(e.getServer());
         if (SHOWS.isEmpty()) return;
         for (Iterator<Show> it = SHOWS.iterator(); it.hasNext(); ) {
             Show s = it.next();
@@ -277,6 +278,29 @@ public final class ZoneEvents {
             for (NpcEntity m : ZoneData.members(lv, sel, Vec3.atCenterOf(z.center), z.radius + 64))
                 lv.sendParticles(p, ParticleTypes.END_ROD, true, m.getX(), m.getY() + m.getBbHeight() + 0.5, m.getZ(), 1, 0, 0, 0, 0);
         }
+    }
+
+    /** debug=true в config/stalnpc-ai.properties: раз в 5 с — что делает каждый НПС возле игроков */
+    private static void debug(net.minecraft.server.MinecraftServer srv) {
+        java.util.Set<NpcEntity> seen = new java.util.HashSet<>();
+        for (ServerPlayer p : srv.getPlayerList().getPlayers())
+            for (NpcEntity n : p.serverLevel().getEntitiesOfClass(NpcEntity.class, p.getBoundingBox().inflate(96))) {
+                if (!seen.add(n)) continue;
+                StringBuilder g = new StringBuilder();
+                try {
+                    net.minecraft.world.entity.ai.goal.GoalSelector gs = net.minecraftforge.fml.util.ObfuscationReflectionHelper
+                            .getPrivateValue(net.minecraft.world.entity.Mob.class, n, "f_21345_");
+                    if (gs != null) {
+                        gs.getRunningGoals().forEach(w -> g.append(w.getGoal().getClass().getSimpleName()).append(' '));
+                        g.append("| всего: ");
+                        gs.getAvailableGoals().forEach(w -> g.append(w.getPriority()).append(':').append(w.getGoal().getClass().getSimpleName()).append(' '));
+                    }
+                } catch (Exception ex) { g.append(ex); }
+                LivingEntity t = n.getTarget();
+                System.out.printf("[stalnpc-debug] %s отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s%n", n.getName().getString(), n.getSquad(),
+                        ru.tvink.stalnpc.NpcAccess.stationary(n), n.isNoAi(), t == null ? "-" : t.getName().getString(),
+                        n.getNavigation().isDone() ? "нет" : String.valueOf(n.getNavigation().getTargetPos()), n.getSpeed(), g);
+            }
     }
 
     private static void route(ServerLevel lv, ServerPlayer p, Zone z) {

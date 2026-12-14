@@ -31,7 +31,14 @@ public final class Gunner {
         // упреждение: где цель будет, когда долетит пуля
         double flight = bb.dist / weapon.bulletSpeed;
         double k = AiConfig.lead / 100.0 * flight;
-        Vec3 aim = new Vec3(t.getX() + bb.targetVel.x * k, t.getY(0.6), t.getZ() + bb.targetVel.z * k);
+        double lx = bb.targetVel.x * k, lz = bb.targetVel.z * k;
+        // линия огня: пуля должна долететь — сначала в корпус, иначе в голову (из-за подоконника/забора), иначе не стрелять
+        Vec3 eye = npc.getEyePosition();
+        Vec3 aim = new Vec3(t.getX() + lx, t.getY(0.6), t.getZ() + lz);
+        if (!clear(eye, new Vec3(t.getX(), t.getY(0.6), t.getZ()), 0)) {
+            aim = new Vec3(t.getX() + lx, t.getEyeY() - 0.1, t.getZ() + lz);
+            if (!clear(eye, new Vec3(t.getX(), t.getEyeY() - 0.1, t.getZ()), 0)) { shots = 0; return; }
+        }
         shoot(aim, 1f);
     }
 
@@ -40,7 +47,18 @@ public final class Gunner {
         if (bb.lastSeen == null || bb.dist > weapon.maxRange) return;
         if (npc.getRandom().nextInt(3) != 0 && pause == 0) return;                // экономит патроны: стреляет реже
         Vec3 aim = bb.lastSeen.add(0, 1.2, 0);
+        // по укрытию цели — да, в свою же стену или в стену посреди пути — нет
+        if (!clear(npc.getEyePosition(), aim, 2.0)) return;
         shoot(aim, 2.2f);
+    }
+
+    /** луч от глаз до точки свободен от блоков; nearEnd > 0 — можно упереться в блок не дальше nearEnd от точки */
+    private boolean clear(Vec3 from, Vec3 to, double nearEnd) {
+        net.minecraft.world.phys.HitResult h = npc.level().clip(new net.minecraft.world.level.ClipContext(from, to,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, npc));
+        if (h.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return true;
+        if (nearEnd <= 0) return false;
+        return h.getLocation().distanceToSqr(to) < nearEnd * nearEnd && h.getLocation().distanceToSqr(from) > 9;
     }
 
     private void shoot(Vec3 aim, float spreadMul) {
