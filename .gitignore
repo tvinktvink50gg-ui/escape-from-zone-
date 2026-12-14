@@ -1,2 +1,3 @@
 __pycache__/
-dev/src/guns/ref/asval
+dev/src/guns/ref/*
+!dev/src/guns/ref/CREDITS.md

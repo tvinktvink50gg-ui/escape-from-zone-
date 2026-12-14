@@ -43,3 +43,39 @@ def poly_mesh(chunks):
     pos, ip = uniq(P, 4); nor, inn = uniq(N, 3); uvs, iu = uniq(U, 5)
     polys = [[[int(ip[a]), int(inn[a]), int(iu[a])], [int(ip[b]), int(inn[b]), int(iu[b])], [int(ip[c]), int(inn[c]), int(iu[c])], [int(ip[c]), int(inn[c]), int(iu[c])]] for a, b, c in I]
     return {'normalized_uvs': True, 'positions': pos, 'normals': nor, 'uvs': uvs, 'polys': polys}
+
+def components(P, I):
+    """связные куски сетки (по общим вершинам и совпадающим позициям) → список массивов индексов треугольников"""
+    key = np.round(P, 5); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+    par = np.arange(inv.max() + 1)
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for a, b, c in inv[I]:
+        ra, rb, rc = find(a), find(b), find(c)
+        par[rb] = ra; par[find(rc)] = ra
+    roots = np.array([find(v) for v in inv[I[:, 0]]])
+    return [np.nonzero(roots == r)[0] for r in np.unique(roots)]
+
+
+def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
+    """как build, но кость выбирается по номеру связного куска (порядок — части glTF, внутри — components())"""
+    g, parts = gltfload.load(path)
+    out = {}; k = 0; info = []
+    for p in parts:
+        for tris in components(p['P'], p['I']):
+            b = bone_of_comp(k); k += 1
+            if not b or p['mat'] in skip: continue
+            x, y, s = layout[p['mat']]
+            vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
+            U = np.clip(p['UV'][vid], 0, 1).copy(); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
+            out.setdefault(b, []).append((xf(p['P'][vid]), p['N'][vid] @ xf.R.T, U, remap[p['I'][tris]]))
+    return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H)
+
+def comp_boxes(path):
+    """рамки и центры связных кусков в координатах glTF (для привязки)"""
+    g, parts = gltfload.load(path); res = []
+    for p in parts:
+        for tris in components(p['P'], p['I']):
+            V = p['P'][np.unique(p['I'][tris])]; res.append((V.min(0), V.max(0)))
+    return res

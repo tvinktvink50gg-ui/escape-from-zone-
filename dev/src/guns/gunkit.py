@@ -379,6 +379,7 @@ class Spec:
     kind: str = 'rifle'; iron_zoom: float = 1.33; aim_time: float = 0.22; weight: float = 2.6
     en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
     ammo: str = '9x39'; sounds: dict = None; animation_default: str = 'tacz:ak74m'; spread: float = 0
+    state_machine: str = 'tacz:ak47_state_machine'
 
 def _R(rot, tacz=False):
     rx, ry, rz = [math.radians(v) for v in rot]
@@ -476,7 +477,7 @@ def write_pack(OUT, guns):
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
             'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
             **({'animation': f'{NS}:{gid}', 'default_animation': sp.animation_default} if getattr(G, 'anims', None) else {'animation': sp.animation_default}),
-            'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
+            'state_machine': sp.state_machine, 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
             'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
@@ -491,7 +492,7 @@ def write_pack(OUT, guns):
         J(os.path.join(D, 'index/guns', gid + '.json'), {'name': f'zone.gun.{gid}.name', 'display': f'{NS}:{gid}_display', 'data': f'{NS}:{gid}_data',
                                                          'tooltip': f'zone.gun.{gid}.desc', 'type': sp.kind, 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
-            'allow_ammo_unload': True, 'ammo': f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
+            'allow_ammo_unload': True, 'ammo': sp.ammo if ':' in sp.ammo else f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
             'bullet': {'life': 0.8, 'bullet_amount': 1, 'damage': dmg, 'tracer_count_interval': 0,
                        'extra_damage': {'armor_ignore': 0.35, 'head_shot_multiplier': 2.0,
                                         'damage_adjust': [{'distance': 25, 'damage': dmg}, {'distance': 60, 'damage': dmg * 0.75}, {'distance': 'infinite', 'damage': dmg * 0.5}]},
