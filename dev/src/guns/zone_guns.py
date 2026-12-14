@@ -152,7 +152,7 @@ def val_decal(sc=3):
     return img[270 * sc:550 * sc, 40 * sc:920 * sc]
 
 
-def add_hands(G, grip_top, grip_front_z, lh_dz=12.6):
+def add_hands(G, grip_top, grip_front_z, lh_dz=12.6, kind='under', keep=('shoot', 'static_semi', 'static_auto')):
     """свои позы рук: правая — на рукояти, левая — под оружием в lh_dz впереди рукояти (handpose)"""
     import handpose
     P = np.vstack([c[0] for ch in G.ext.values() for c in ch])
@@ -172,6 +172,9 @@ def add_hands(G, grip_top, grip_front_z, lh_dz=12.6):
     G.bones['laser_pos']['pivot'] = [-1.0, hg_bottom + 0.8, hz - 1.0]          # ЛЦУ сбоку цевья
     G.bones['refit_grip_view']['pivot'] = [11, hg_bottom - 2, hz]
     G.bones['refit_laser_view']['pivot'] = [-7, hg_bottom, hz - 7.5]
+    import anim_gen                                            # все анимации с руками от этой позы — без рывков
+    old = G.anims; G.anims = anim_gen.animations(G, kind)
+    G.anims.update({k: v for k, v in old.items() if k in keep or k == 'static_idle'})
 
 def val_traced():
     """(запасной) АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
@@ -400,8 +403,8 @@ def ready_gun(cfg):
     G.ext, G.ext_tex = gltf_gun.build_comps(path, lambda i: bones.get(i, 'lower') if i not in cfg.get('drop', []) else None, xf, layout, Wt, Ht)
     G.credit = cfg['credit']
     if 'grip' in G.ext and not cfg.get('grip_pt'):
-        gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6))
-    else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6))
+        gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
+    else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
     return G
 
 
@@ -428,16 +431,16 @@ READY.update({
     'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[172], rear=[], rail=[9], drop_box=(2.0, -1.8, 1.6), post=0.1,
                    barrel=[116], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
                    credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
-    'pkp': dict(dir='pkp', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
+    'pkp': dict(dir='pkp', kind='belt', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
                 barrel=[73], rail=[41], drop=[33, 34, 35, 32, 28], drop_box=(4.9, -7.3, -3.0), anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
                 credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
-    'bren': dict(dir='bren', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
+    'bren': dict(dir='bren', kind='top', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
                  level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,
                  credit='«Bren Mk1 LMG» — maximiliaanmaene, CC BY 4.0 (sketchfab.com/3d-models/df74f7e3720d469e8bf425407e7ddc34)'),
-    'mg42': dict(dir='mg42', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
+    'mg42': dict(dir='mg42', kind='belt0', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
                  mats=['checker1k', 'checker2k'], eye=12.0, post=0.05,
                  credit='«MG42» — AxelK, CC BY 4.0 (sketchfab.com/3d-models/f00a231e6fd046ecb4defb48c8dcd817)'),
-    'm249': dict(dir='m249', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
+    'm249': dict(dir='m249', kind='belt', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
                  mats=['Material'] + ['Material.%03d' % i for i in range(1, 15)], eye=12.0, post=0.05,
                  credit='«Low-Poly M249 SAW» — TastyTony, CC BY 4.0 (sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5)'),
 })
@@ -476,7 +479,7 @@ GUNS = {
                 kind='sniper', iron_zoom=1.6, aim_time=0.3, en='VSS Vintorez', recipe_iron=30, recipe_logs=4),
     'lr300': Spec(ready_gun(READY['lr300']), 'LR-300 ML', 'Американская штурмовая винтовка Z-M Weapons под 5,56×45 НАТО. Лёгкая, мягкая отдача, 30 патронов.',
                   30, ['auto', 'semi'], 800, 6.5, 0.12, en='LR-300 ML', aim_time=0.2, ammo='tacz:556x45', sounds=snd('m4a1'),
-                  animation_default='tacz:m4a1', state_machine='tacz:m4a1_state_machine', recipe_iron=28, recipe_logs=0),
+                  recipe_iron=28, recipe_logs=0),
     'sgauss': Spec(ready_gun(READY['sgauss']), 'Гаусс-винтовка «Зона»', 'Гаусс-винтовка в исполнении сталкеров: та же катушечная схема, оптический прицел. '
                    '5 выстрелов на заряд, огромная пробивная сила.', 5, ['semi'], 50, 42.0, 0.0, kind='sniper', iron_zoom=3.0, aim_time=0.4,
                    en='Gauss rifle (Zone)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell',
@@ -493,7 +496,7 @@ GUNS = {
                  100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m4a1'), recipe_iron=42, recipe_logs=0),
     'groza': Spec(ready_gun(READY['groza']), 'ОЦ-14 «Гроза»', 'Компактный автомат-буллпап под 9×39 для спецподразделений. Короткий, тяжёлая пуля, 20 патронов.',
                   20, ['auto', 'semi'], 700, 8.0, 0.12, en='OTs-14 Groza', aim_time=0.2, sounds=snd('ak74m'),
-                  animation_default='tacz:aug', state_machine='tacz:default_state_machine_v2', recipe_iron=30, recipe_logs=0),
+                  recipe_iron=30, recipe_logs=0),
 }
 if __name__ == '__main__':
     write_pack(sys.argv[1], GUNS)

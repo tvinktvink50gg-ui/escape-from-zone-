@@ -40,21 +40,30 @@ class FK:
         palm = W([sx * 6 - sx * 2, 10, 0]) - W([sx * 6, 10, 0])      # внутренняя сторона руки
         return hand, sh, palm / (np.linalg.norm(palm) + 1e-9)
 
-def solve(bones, side, hand_t, shoulder_t, palm_t):
+def solve(bones, side, hand_t, shoulder_t, palm_t, x0=None):
+    """x0 — продолжить с прошлой позы (для ключей анимации: углы меняются плавно, без перекрутов)"""
     fk = FK(bones); n = side + 'hand'
     def f(x):
         pose = {n: {'rotation': list(x[:3]), 'position': list(x[3:6]), 'scale': [1, x[6], 1]}}
         h, s, p = fk.arm(side, pose)
-        return (np.sum((h - hand_t) ** 2) * 4 + np.sum((s - shoulder_t) ** 2) * 0.5 + 6 * (1 - np.dot(p, palm_t)) + 0.2 * (x[6] - 1.5) ** 2)
+        c = (np.sum((h - hand_t) ** 2) * 4 + np.sum((s - shoulder_t) ** 2) * 0.5 + 6 * (1 - np.dot(p, palm_t)) + 0.2 * (x[6] - 1.5) ** 2)
+        return c if x0 is None else c + 0.0004 * np.sum((x[:3] - x0[:3]) ** 2)
     best = None
-    for rx in (60, 90, 120):
+    if x0 is not None:
+        best = minimize(f, x0, method='Powell', options={'maxiter': 8000, 'xtol': 1e-3, 'ftol': 1e-7})
+    for rx in (() if x0 is not None else (60, 90, 120)):
         for rz in (0, 90, 180, 270):
             r = minimize(f, [rx, 0, rz, 0, 0, 0, 1.5], method='Powell', options={'maxiter': 6000, 'xtol': 1e-3, 'ftol': 1e-6})
             if best is None or r.fun < best.fun: best = r
     x = best.x
     pose = {'rotation': [round(v, 3) for v in x[:3]], 'position': [round(v, 3) for v in x[3:6]], 'scale': [1, round(x[6], 3), 1]}
     h, s, p = fk.arm(side, {n: pose})
-    return pose, best.fun, h, s
+    return pose, best.fun, h, s, np.array(x)
+
+def key_pose(G, side, hand_t, shoulder_t, palm_t, x0):
+    bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
+    pose, f, h, s, x = solve(bones, side, np.asarray(hand_t, float), np.asarray(shoulder_t, float), np.asarray(palm_t, float) / np.linalg.norm(palm_t), x0)
+    return pose, x
 
 def static_idle(G, grip_top, grip_front_z, hg_bottom, hg_z, hg_halfw=0.8):
     """grip_top — y верха рукояти; grip_front_z — z передней кромки рукояти; hg_bottom/hg_z — низ и середина цевья.
@@ -63,8 +72,10 @@ def static_idle(G, grip_top, grip_front_z, hg_bottom, hg_z, hg_halfw=0.8):
     cam = np.array(G.bones['idle_view']['pivot'], float)                 # камера от бедра; плечи — около неё, снизу
     r_hand = np.array([-0.5, grip_top - 1.9, grip_front_z - 0.4]); r_sh = cam + np.array([-9.0, -9.0, 3.0])
     l_hand = np.array([0.9, hg_bottom - 0.9, hg_z]); l_sh = cam + np.array([5.0, -11.0, -1.0])   # кисть под цевьём, чуть слева
-    rp, rf, rh, rs = solve(bones, 'right', r_hand, r_sh, np.array([1.0, 0, 0]))
-    lp, lf, lh, ls = solve(bones, 'left', l_hand, l_sh, np.array([-0.3, 0.95, 0]) / np.linalg.norm([-0.3, 0.95, 0]))
+    rp, rf, rh, rs, rx = solve(bones, 'right', r_hand, r_sh, np.array([1.0, 0, 0]))
+    lp, lf, lh, ls, lx = solve(bones, 'left', l_hand, l_sh, np.array([-0.3, 0.95, 0]) / np.linalg.norm([-0.3, 0.95, 0]))
+    G.hand = dict(r_hand=r_hand, r_sh=r_sh, l_hand=l_hand, l_sh=l_sh, rx=rx, lx=lx, rp=rp, lp=lp, grip_top=grip_top, grip_front_z=grip_front_z,
+                  hg_bottom=hg_bottom, hz=hg_z)
     import os
     if os.environ.get('GUNDBG'): print('right', rh.round(2), rs.round(2), round(rf, 3), '| left', lh.round(2), ls.round(2), round(lf, 3))
     return {'loop': True, 'animation_length': 0.0417, 'bones': {'righthand': rp, 'lefthand': lp}}
