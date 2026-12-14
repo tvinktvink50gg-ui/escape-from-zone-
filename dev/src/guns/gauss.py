@@ -80,15 +80,13 @@ def build():
         mk.sweep(M, 'handguard_default', 'cable_r' if sx > 0 else 'cable', p, 0.17, n=10, steps=6)
     for z in (-23.6, -14.0):                                     # кронштейны к нижнему лонжерону
         mk.plate(M, 'handguard_default', 'steel', [(-1.5, AX - 1.3), (1.5, AX - 1.3), (1.5, AX - 3.3), (-1.5, AX - 3.3)], z, z + 0.4, 'z', fillet=0.5, bevel=0.06)
-    # цевьё-изолятор вокруг первых катушек (за него держится левая рука)
-    mk.lathe(M, 'handguard_default', 'poly', [(1.0, -5.9), (1.62, -5.9), (1.7, -6.05), (1.7, -12.3), (1.62, -12.45), (1.0, -12.45)], 'z', (0, AX, 0), n=36)
-    for z in np.linspace(-11.6, -6.8, 6):
-        mk.ring(M, 'handguard_default', 'rubber', 1.7, 0.09, z, 'z', (0, AX, 0), n=36, m=6)
-    # ---------------- «аккумулятор» (магазин)
-    mk.plate(M, 'mag_standard', 'paint2', [(-4.8, 5.4), (-1.1, 5.4), (-1.4, 1.2), (-4.4, 1.2)], -0.72, 0.72, 'x', fillet=0.3, bevel=0.12)
-    for sx in (1, -1):
-        mk.plate(M, 'mag_standard', 'glow', [(-3.9, 4.6), (-2.0, 4.6), (-2.15, 2.2), (-3.75, 2.2)], sx * 0.7, sx * 0.76, 'x', fillet=0.2, bevel=0.02, steps=1)
+    # ---------------- аккумулятор (магазин): закрытый стальной корпус, рёбра, контакты сверху, знак электроопасности
+    mk.plate(M, 'mag_standard', 'paint', [(-4.8, 5.4), (-1.1, 5.4), (-1.4, 1.2), (-4.4, 1.2)], -0.72, 0.72, 'x', fillet=0.25, bevel=0.1)
+    for y in (4.95, 4.6):
+        mk.box(M, 'mag_standard', 'paint2', -0.78, 0.78, y - 0.12, y, -4.75, -1.15, r=0.05)
     mk.box(M, 'mag_standard', 'rubber', -0.78, 0.78, 1.0, 1.35, -4.5, -1.3, r=0.12)
+    for z in (-3.9, -2.4):
+        mk.lathe(M, 'mag_standard', 'brass', [(0, 0), (0.16, 0), (0.16, 0.12), (0, 0.12)], 'y', (0, 5.38, z), n=12)
     # ---------------- пистолетная рукоять
     mk.plate(M, 'grip', 'poly', [(2.9, 5.6), (4.95, 5.6), (5.35, 4.0), (5.75, 1.6), (5.5, 1.2), (4.0, 1.1), (3.7, 1.5), (3.55, 2.4), (3.3, 2.9),
                                  (3.35, 3.5), (3.1, 4.1), (3.15, 4.6)], -0.66, 0.66, 'x', fillet=0.35, bevel=0.25)
@@ -104,10 +102,32 @@ def build():
     mk.plate(M, 'stock_default', 'rubber', [(18.85, 3.2), (19.35, 3.2), (19.35, 9.3), (18.85, 9.3)], -0.7, 0.7, 'x', fillet=0.25, bevel=0.15)
     mk.plate(M, 'stock_default', 'poly', [(10.6, 9.1), (16.6, 9.1), (16.9, 9.7), (10.9, 9.75)], -0.55, 0.55, 'x', fillet=0.25, bevel=0.15)
     mk.tube(M, 'stock_default', 'bare', 0.16, -0.62, 0.62, 'x', (0, 8.6, 9.6), n=14, bevel=0.04)       # ось складывания
+    # ---------------- разряд: дуги вокруг каждой катушки (кости arc0..arc6) и сгусток в канале (кость bolt_fx)
+    for k in range(7):
+        z0 = -26.2 + k * 2.75; z1 = z0 + 1.75; zc = (z0 + z1) / 2; bn = 'arc%d' % k
+        for j in range(7):                                         # дуги по наружной стороне, часть — высоко над лонжероном
+            a0 = j * 2 * math.pi / 7 + k; a1 = a0 + 1.7; R0, R1 = 1.5 + 0.35 * (j % 2), 1.6 + 0.45 * ((j + 1) % 2)
+            p0 = (R0 * math.cos(a0), AX + R0 * math.sin(a0), z0 - 0.2); p1 = (R1 * math.cos(a1), AX + R1 * math.sin(a1), z1 + 0.2)
+            mk.lightning(M, bn, 'glow', p0, p1, r=0.075, seg=11, jit=0.55, seed=k * 10 + j)
+        for j in range(3):
+            mk.lightning(M, bn, 'glow', (-1.1 + j * 0.9, AX + 1.75, z0 - 0.25), (-0.6 + j * 0.7, AX + 2.9, (z0 + z1) / 2), r=0.07, seg=7, jit=0.4, seed=k * 10 + 20 + j)
+        for j in range(3):                                         # искры к стержню
+            a0 = j * 2.1 + k * 0.7
+            mk.lightning(M, bn, 'glow', (1.15 * math.cos(a0), AX + 1.15 * math.sin(a0), zc), (0.4 * math.cos(a0 + 0.6), AX + 0.4 * math.sin(a0 + 0.6), zc + 0.3),
+                         r=0.03, seg=6, jit=0.18, seed=k * 10 + 7 + j)
+    mk.lathe(M, 'bolt_fx', 'glow', [(0, 0.0), (0.35, -0.5), (0.5, -2.0), (0.35, -4.0), (0, -5.0)], 'z', (0, AX, -28.6), n=18)
+    for j in range(6):
+        a0 = j * math.pi / 3
+        mk.lightning(M, 'bolt_fx', 'glow', (0.4 * math.cos(a0), AX + 0.4 * math.sin(a0), -29.0), (1.3 * math.cos(a0 + 0.9), AX + 1.3 * math.sin(a0 + 0.9), -32.5),
+                     r=0.06, seg=9, jit=0.45, seed=90 + j)
+    # вспышка вдоль стержня через все катушки (кость rail_fx)
+    mk.lightning(M, 'rail_fx', 'glow', (0, AX + 0.05, -6.0), (0, AX - 0.05, -28.8), r=0.12, seg=30, jit=0.35, seed=77)
+    mk.lightning(M, 'rail_fx', 'glow', (0.1, AX + 1.95, -6.0), (-0.1, AX + 1.95, -27.5), r=0.08, seg=26, jit=0.45, seed=78)
     # ---------------- клейма
     decals = [mk.text_decal('ИЗД. 62', (2.6, 6.35), 0.5, +1, (205, 205, 205)),
               mk.text_decal('№ 0017', (-1.4, 6.35), 0.32, +1, (190, 190, 190)),
-              mk.text_decal('30 кВ', (-1.75, 1.5), 0.34, +1, (40, 200, 235)),
+              mk.image_decal(mk.hazard_sign(), (-1.85, 2.3), 1.8, +1), mk.image_decal(mk.hazard_sign(), (-4.35, 2.3), 1.8, -1),
+              mk.text_decal('30 кВ', (-2.25, 1.5), 0.42, +1, (200, 200, 200)),
               mk.text_decal('НИИ «ЗАРЯ»', (-1.9, 6.25), 0.32, -1, (190, 190, 190))]
     tex, D = mk.bake(M, 2048, decals=decals)
     return M, tex

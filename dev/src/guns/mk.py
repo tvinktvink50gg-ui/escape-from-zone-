@@ -357,3 +357,42 @@ def text_decal(text, at, size, axis_side=+1, col=(200, 200, 200), plane='x'):
             colr[ins] = colr[ins] * (1 - a * 0.85) + np.array(col, np.float32) * a * 0.85
         return colr
     return f
+
+
+def image_decal(img, at, size, axis_side=+1, opacity=0.95):
+    """картинка BGRA на боку (+x/−x): at=(z, y) левый нижний угол, size — высота в единицах"""
+    img = img.astype(np.float32); h, w = img.shape[:2]; k = size / h; Wd = w * k
+    def f(pos, nrm, colr):
+        sel = (nrm[..., 0] * axis_side > 0.7); z = pos[..., 2]; y = pos[..., 1]
+        u = (at[0] - z) / Wd if axis_side > 0 else (z - at[0]) / Wd
+        v = 1 - (y - at[1]) / size
+        ins = sel & (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
+        if ins.any():
+            iu = np.clip((u[ins] * w).astype(int), 0, w - 1); iv = np.clip((v[ins] * h).astype(int), 0, h - 1)
+            px = img[iv, iu]; a = (px[:, 3:] / 255.0) * opacity
+            colr[ins] = colr[ins] * (1 - a) + px[:, :3] * a
+        return colr
+    return f
+
+def hazard_sign(px=128):
+    """знак «Опасность поражения электрическим током»: жёлтый треугольник, чёрная кайма и молния (BGRA)"""
+    from PIL import Image, ImageDraw
+    im = Image.new('RGBA', (px, px), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    tri = [(px * 0.5, px * 0.06), (px * 0.96, px * 0.9), (px * 0.04, px * 0.9)]
+    d.polygon(tri, fill=(20, 20, 20, 255))
+    m = px * 0.085; tri2 = [(px * 0.5, px * 0.06 + m * 1.9), (px * 0.96 - m * 1.6, px * 0.9 - m), (px * 0.04 + m * 1.6, px * 0.9 - m)]
+    d.polygon(tri2, fill=(245, 200, 30, 255))
+    bolt = [(0.56, 0.30), (0.40, 0.60), (0.50, 0.60), (0.42, 0.82), (0.62, 0.50), (0.52, 0.50), (0.60, 0.30)]
+    d.polygon([(x * px, y * px) for x, y in bolt], fill=(20, 20, 20, 255))
+    a = np.array(im); return np.dstack([a[:, :, 2], a[:, :, 1], a[:, :, 0], a[:, :, 3]])
+
+def lightning(M, bone, mat, a, b, r=0.035, seg=10, jit=0.25, seed=0, n=6):
+    """ломаная «молния» от точки a к b"""
+    rng = np.random.default_rng(seed); a = np.asarray(a, float); b = np.asarray(b, float)
+    d = b - a; L = np.linalg.norm(d); t = d / L
+    o1 = np.cross(t, [0, 1, 0]) if abs(t[1]) < 0.9 else np.cross(t, [1, 0, 0]); o1 /= np.linalg.norm(o1); o2 = np.cross(t, o1)
+    pts = [a]
+    for i in range(1, seg):
+        k = i / seg; j = jit * math.sin(math.pi * k)
+        pts.append(a + d * k + o1 * rng.uniform(-j, j) + o2 * rng.uniform(-j, j))
+    pts.append(b); sweep(M, bone, mat, pts, r, n=n)

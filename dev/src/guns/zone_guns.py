@@ -310,6 +310,10 @@ def gauss_gun():
     for n, pv in (('refit_view', (34, 7.0, -5.0)), ('refit_scope_view', (10, 13.2, 8.0)), ('refit_laser_view', (-7, 6.5, -9.5)),
                   ('refit_muzzle_view', (12, 7.4, -36))):
         G.bones[n]['pivot'] = list(pv)
+    for k in range(7):                                             # кости дуг на катушках и сгустка (видны только при выстреле)
+        z0 = -26.2 + k * 2.75; G.bone('arc%d' % k, 'barrel', (0, gauss.AX, z0 + 0.875))
+    G.bone('bolt_fx', 'barrel', (0, gauss.AX, -28.6)); G.bone('rail_fx', 'barrel', (0, gauss.AX, -17))
+    import gauss_anim; G.anims = gauss_anim.animations()
     G.ext = mk.chunks(M); G.ext_tex = tex
     return G
 
