@@ -129,6 +129,7 @@ public final class Brain {
         if ((now + npc.getId()) % 20 == 0 && !Sense.keep(npc, bb.target)) { npc.setTarget(null); return; } // забыли — назад к патрулю
         if (now % 40 == 0) gun.updateWeapon();
         if (bb.sees && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 30f, 30f);
+        else if (now < bb.assaultUntil && bb.dist < 8 && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 40f, 40f); // ствол туда, где он есть
 
         boolean finished = current != null && current.done;
         if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);

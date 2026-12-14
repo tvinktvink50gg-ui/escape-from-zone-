@@ -91,10 +91,11 @@ public final class Gunner {
         int res = TaczBridge.shoot(npc, pitch, yaw);
         if (res == TaczBridge.OK) {
             shots++; recoil++;
-            if (burstLen == 0) burstLen = Math.max(1, Math.round(weapon.burst * AiConfig.burst / 5f * (0.6f + r.nextFloat() * 0.8f)));
+            boolean close = bb.dist < 8;                   // вплотную — длинные очереди почти без пауз
+            if (burstLen == 0) burstLen = Math.max(close ? 3 : 1, Math.round(weapon.burst * AiConfig.burst / 5f * (0.6f + r.nextFloat() * 0.8f) * (close ? 2f : 1f)));
             if (shots >= burstLen) {                       // очередь кончилась — пауза: перевести дух, поправить прицел
                 shots = 0; recoil = 0; burstLen = 0;
-                pause = (int) (weapon.burstPause * AiConfig.burstPause / 0.8f * 20 * (0.6f + r.nextFloat() * 0.8f) * (bb.dist > 30 ? 1.4f : 1f));
+                pause = (int) (weapon.burstPause * AiConfig.burstPause / 0.8f * 20 * (0.6f + r.nextFloat() * 0.8f) * (bb.dist > 30 ? 1.4f : bb.dist < 8 ? 0.3f : 1f));
             }
         } else if (res == TaczBridge.NOT_DRAW) TaczBridge.draw(npc);
         else if (res == TaczBridge.NEED_BOLT) TaczBridge.bolt(npc);

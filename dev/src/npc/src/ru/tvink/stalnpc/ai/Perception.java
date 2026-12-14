@@ -45,6 +45,8 @@ public final class Perception {
 
         if (t == null) return;
         bb.dist = npc.distanceTo(t);
+        // ближний бой: враг в 6 блоках и виден/только что был виден — давить до конца (Breach продолжает штурм, без отхода)
+        if (bb.dist < 6 && (bb.sees || bb.lostTicks < 100) && AiConfig.breach) bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
         if ((now + phase) % 20 == 0) {                                     // раз в секунду: враг засел в помещении?
             Vec3 at = bb.sees ? t.position() : bb.lastSeen;
             bb.targetEnclosed = AiConfig.breach && at != null && npc.position().distanceToSqr(at) < 48 * 48 && Room.enclosed(npc.level(), at, npc);
@@ -63,6 +65,7 @@ public final class Perception {
                 prevTargetPos = t.position();
             } else {
                 bb.seeTicks = 0; bb.lostTicks += step; prevTargetPos = null;
+                if (bb.dist < 5 && bb.lostTicks < 200) { bb.lastSeen = t.position(); bb.lastSeenAt = now; }   // в двух шагах — слышно, где он
                 Intel.Info in = Intel.about(npc, t, (long) (AiConfig.memory * 20));      // напарник видит/слышал — знаем, где он
                 if (in != null && in.at > bb.lastSeenAt) { bb.lastSeen = in.pos; bb.lastSeenAt = in.at; }
             }

@@ -525,7 +525,7 @@ public final class Actions {
             Blackboard bb = b.bb;
             if (bb.target == null || !bb.target.isAlive()) return 0;
             // уже зашли — доводим до конца: ни укрытия, ни отход, ни «перестрелка на дистанции»
-            if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 16 && !bb.lowHp) return 1.2f;
+            if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 16 && !bb.lowHp && b.mobile()) return 1.2f;
             if (!AiConfig.breach || !bb.targetEnclosed || bb.sees || bb.lastSeen == null || bb.reloading) return 0;
             if (bb.lowHp || Heal.wants(b)) return 0;
             if (b.npc.position().distanceToSqr(bb.lastSeen) > 40 * 40) return 0;
@@ -609,9 +609,10 @@ public final class Actions {
                         goal = bb.target.position();
                         boolean inDoor = entry != null && b.npc.position().distanceToSqr(entry) < 2.5;
                         if (bb.dist > 2.5 || inDoor) { if (t % 6 == 1) b.nav.go(cornerDone || corner == null ? goal : corner, 1.25); }
-                        else { b.nav.stop(); b.npc.getMoveControl().strafe(0f, (b.bb.squadIdx % 2 == 0 ? 0.3f : -0.3f)); }
+                        else b.nav.stop();                                        // вплотную — встать и стрелять
                     } else {
-                        if (bb.lastSeen != null) goal = bb.lastSeen;
+                        // за углом в паре шагов — идти прямо на него (ствол уже наведён, Brain держит взгляд), иначе к месту, где видели
+                        goal = bb.dist < 8 ? bb.target.position() : (bb.lastSeen != null ? bb.lastSeen : goal);
                         Vec3 to = goal;
                         // прошли проём — сначала в свой угол комнаты (первый — в одну сторону, второй — в другую), потом к цели
                         if (corner == null && entry != null && b.npc.position().distanceToSqr(entry) < 2.5) corner = cornerPoint(b);
@@ -619,10 +620,12 @@ public final class Actions {
                             if (b.npc.position().distanceToSqr(corner) < 2) cornerDone = true; else to = corner;
                         }
                         if (t % 6 == 1) b.nav.go(to, 1.3);
-                        if (cornerDone || corner == null) {
-                            if (b.npc.position().distanceToSqr(goal) < 4) { bb.assaultUntil = 0; return false; }   // на месте, никого — поиск
+                        boolean gone = bb.dist > 10 || bb.lostTicks > 100;           // ушёл далеко или пропал надолго
+                        if ((cornerDone || corner == null) && gone && b.npc.position().distanceToSqr(goal) < 4) { bb.assaultUntil = 0; return false; } // на месте, никого — поиск
+                        if (b.nav.stuck) {
+                            if (gone) { bb.assaultUntil = 0; return false; }
+                            corner = null; cornerDone = true;                         // в угол не пройти — сразу на него
                         }
-                        if (b.nav.stuck) { bb.assaultUntil = 0; return false; }
                     }
                 }
             }
