@@ -37,6 +37,7 @@ public class PatrolGoal extends Goal {
 
     public PatrolGoal(NpcEntity npc) {
         this.npc = npc;
+        GoalFix.unlockStale(npc);                                          // после смены настроек старые цели не держат MOVE
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
