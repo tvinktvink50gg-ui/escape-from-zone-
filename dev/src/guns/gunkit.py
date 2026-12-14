@@ -274,12 +274,17 @@ def skeleton(G, body, sight_y=10.82):
                   ('refit_stock_view', (12, 7, 10)), ('refit_scope_view', (10, 12, 9)), ('refit_extended_mag_view', (8.5, 1.3, 0.8)),
                   ('refit_grip_view', (11, 6, -11)), ('refit_laser_view', (-7, 6.5, -21))):
         G.bone(n, 'views', pv)
+    VROT = {'idle_view': [0, 0, 2.5], 'refit_view': [0, 89.9, 0], 'refit_muzzle_view': [0, 120, 0], 'refit_stock_view': [0, 90, 0],
+            'refit_scope_view': [0, 50, 0], 'refit_extended_mag_view': [-15, 63.76, 0], 'refit_grip_view': [0, 90, 0], 'refit_laser_view': [-15, -135, 0]}
+    for n, r in VROT.items(): G.bones[n]['rotation'] = r                 # поворот камеры экрана модификаций (как у TACZ)
+    G.bones['laser_pos']['rotation'] = [0, 0, -90]
     for hand, x0 in (('lefthand_pos', -8), ('righthand_pos', 4)):     # место руки игрока (как у оружия TACZ)
         G.bones[hand]['cubes'].append({'origin': [x0, 8, -2], 'size': [4, 12, 4], 'uv': {
             'north': {'uv': [0, 0], 'uv_size': [4, 12]}, 'east': {'uv': [4, 0], 'uv_size': [4, 12]}, 'south': {'uv': [8, 0], 'uv_size': [4, 12]},
             'west': {'uv': [0, 12], 'uv_size': [4, 12]}, 'up': {'uv': [16, 13], 'uv_size': [4, 4]}, 'down': {'uv': [16, 21], 'uv_size': [4, -4]}}})
     G.bone('positioning', None, (0, 0, 0))
     for n, pv in (('fixed', (1.35, 6.8, 0.98)), ('ground', (0, -4, -2)), ('thirdperson_hand', (0, 6.76, 2.24))): G.bone(n, 'positioning', pv)
+    G.bones['fixed']['rotation'] = [0, 90, 0]
 
 def receiver(G, grip_mat, rear_sight=True):
     rp = G.rprism
@@ -448,6 +453,9 @@ def write_pack(OUT, guns):
         if os.environ.get('MESH', '1') == '1':                       # сглаженная модель (tacz-mesh-loader)
             import copy, gunmesh
             geo, nq = gunmesh.meshify(copy.deepcopy(geo), G.prims, REG); print(gid, 'poly_mesh quads', nq)
+        if getattr(G, 'anims', None):                                  # свои анимации (недостающие берутся из default_animation)
+            os.makedirs(os.path.join(A, 'animations'), exist_ok=True)
+            J(os.path.join(A, 'animations', gid + '.animation.json'), {'format_version': '1.8.0', 'animations': G.anims})
         texname = 'atlas'
         if getattr(G, 'ext', None):                                   # готовая модель (glTF) — свои меши и атлас
             import gltf_gun
@@ -466,7 +474,8 @@ def write_pack(OUT, guns):
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
             'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
-            'animation': 'tacz:ak74m', 'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
+            **({'animation': f'{NS}:{gid}', 'default_animation': 'tacz:ak74m'} if getattr(G, 'anims', None) else {'animation': 'tacz:ak74m'}),
+            'state_machine': 'tacz:ak47_state_machine', 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
             'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
@@ -495,6 +504,9 @@ def write_pack(OUT, guns):
             'inaccuracy': {'stand': 3.5, 'move': 4.5, 'sneak': 2.0, 'lie': 1.2, 'aim': aimacc},
             'melee': {'distance': 1, 'cooldown': 0.7, 'default': {'animation_type': 'melee_stock', 'distance': 1, 'range_angle': 40, 'cooldown': 0, 'damage': 1, 'knockback': 0.5, 'prep': 0.1}},
             'allow_attachment_types': ['scope', 'laser']})
+        os.makedirs(os.path.join(D, 'tacz_tags/attachments/allow_attachments'), exist_ok=True)       # какие модификации ставятся (TACZ 1.2)
+        J(os.path.join(D, 'tacz_tags/attachments/allow_attachments', gid + '.json'),
+          getattr(sp, 'attachments', ['#tacz:scope_scope', '#tacz:scope_sight', '#tacz:ar_laser', '#tacz:ammo_mod_no_he']))
         J(os.path.join(D, 'recipes/gun', gid + '.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'gun', 'id': f'{NS}:{gid}'},
             'materials': [{'item': {'tag': 'forge:ingots/iron'}, 'count': sp.recipe_iron}, {'item': {'tag': 'minecraft:logs'}, 'count': sp.recipe_logs},
                           {'item': {'tag': 'forge:gems/lapis'}, 'count': 6}]})

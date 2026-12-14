@@ -261,6 +261,21 @@ def val():
     layout = {'M_externals': (0, 0, 2048), 'M_stock': (2048, 0, 1024), 'M_magazine': (3072, 0, 1024), 'M_internals': (2048, 1024, 1024)}
     G.ext, tex = gltf_gun.build(VAL_GLTF, _val_bone, xf, layout, 4096, 2048, skip=('M_springs', 'M_bullet'))
     G.ext_tex = tex
+    # точки модификаций и камеры экрана модификаций (Z) — под размеры «Вала»
+    ZC = lambda x: VZ(352) - (x - GX) * S                                         # x glTF → z модели
+    YC = lambda y: AX + (y - GAX) * S
+    G.bones['scope_pos']['pivot'] = [0, YC(1.117) + 0.17, ZC(-0.75)]              # на крышке ствольной коробки
+    G.bones['laser_pos']['pivot'] = [-0.2 * S + 0.2, YC(0.80), ZC(0.75)]           # слева на цевье
+    G.bones['grip_pos']['pivot'] = [0, YC(0.43), ZC(0.75)]                         # под цевьём
+    G.bones['stock_pos']['pivot'] = [0, YC(0.75), ZC(-1.80)]
+    G.bones['shell']['pivot'] = [0.6, YC(0.95), ZC(-0.15)]
+    zc = (ZC(-4.40) + ZC(4.39)) / 2
+    for n, pv in (('refit_view', (27, 7.2, zc)), ('refit_scope_view', (10, YC(1.117) + 3, ZC(-0.75) + 7)),
+                  ('refit_laser_view', (-7, 6.0, ZC(0.75) - 6.5)), ('refit_grip_view', (11, 5.5, ZC(0.75))),
+                  ('refit_muzzle_view', (12, AX, ZC(4.39) - 9)), ('refit_stock_view', (12, 7, ZC(-3))),
+                  ('refit_extended_mag_view', (8.5, 1.3, ZC(0.0) + 1))):
+        G.bones[n]['pivot'] = list(pv)
+    import val_anim; G.anims = val_anim.animations()
     G.credit = '«AS Val» — Adrian Kozioł, CC BY 4.0 (sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a)'
     return G
 

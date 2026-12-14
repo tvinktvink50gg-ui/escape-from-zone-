@@ -31,6 +31,8 @@ import java.util.stream.Stream;
  *   {"cmd":"view","mode":0}                              0 — от первого лица, 1 — сзади, 2 — спереди
  *   {"cmd":"gui","hide":true}                            спрятать/показать интерфейс
  *   {"cmd":"key","name":"key.swapOffhand","hold":5}      нажать клавишу по имени привязки (держать N тиков)
+ *   {"cmd":"keyevent","name":"key.tacz.refit.desc"}       событие нажатия (для модов, что слушают InputEvent.Key)
+ *   {"cmd":"screen","class":"com.tacz.guns.client.gui.GunRefitScreen"} / {"cmd":"screen"}   открыть экран / закрыть
  *   {"cmd":"slot","n":0}                                 выбрать слот хотбара
  *   {"cmd":"wait","ticks":20}                            подождать
  *   {"cmd":"shot","name":"val_fp"}                       снимок кадра → screenshots/name.png
@@ -133,6 +135,25 @@ public final class StalCam {
                         }
                     }
                     log("нет клавиши " + name);
+                }
+                case "keyevent" -> {                                     // настоящее нажатие (событие клавиши), как от клавиатуры
+                    String name = c.get("name").getAsString();
+                    for (KeyMapping k : mc.options.keyMappings) {
+                        if (k.getName().equals(name)) {
+                            int code = com.mojang.blaze3d.platform.InputConstants.getKey(k.saveString()).getValue();
+                            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.InputEvent.Key(code, 0, 1, 0));
+                            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.InputEvent.Key(code, 0, 0, 0));
+                            log("событие клавиши " + name); return;
+                        }
+                    }
+                    log("нет клавиши " + name);
+                }
+                case "screen" -> {                                       // открыть экран по имени класса (конструктор без аргументов) или закрыть
+                    try {
+                        if (c.has("class")) mc.setScreen((net.minecraft.client.gui.screens.Screen) Class.forName(c.get("class").getAsString()).getConstructor().newInstance());
+                        else mc.setScreen(null);
+                        log("экран " + (c.has("class") ? c.get("class").getAsString() : "закрыт"));
+                    } catch (Exception e) { log("экран: " + e); }
                 }
                 default -> log("неизвестная команда " + cmd);
             }
