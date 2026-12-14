@@ -1,0 +1,44 @@
+"""Готовая модель оружия из glTF (например, со Sketchfab под CC BY) → кости TACZ + общий атлас текстур.
+Детали glTF раскладываются по костям анимации (магазин, затвор, приклад…), рельеф из карт нормалей запекается в цвет."""
+import os, numpy as np, cv2, gltfload
+
+def atlas(texdir, layout, W, H):
+    """layout: {материал: (x, y, размер)} → атлас W×H (BGR)"""
+    AT = np.zeros((H, W, 3), np.uint8)
+    for m, (x, y, s) in layout.items():
+        b = cv2.imread(os.path.join(texdir, m + '_baseColor.png'))
+        if b is None: continue
+        b = cv2.resize(b, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32)
+        n = cv2.imread(os.path.join(texdir, m + '_normal.png'))
+        if n is not None:
+            n = cv2.resize(n, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32) / 127.5 - 1
+            b *= ((0.62 + 0.38 * np.clip(n[:, :, 0], 0, 1)) * (1 + 0.10 * n[:, :, 1]))[:, :, None]
+        AT[y:y + s, x:x + s] = np.clip(b, 0, 255).astype(np.uint8)
+    return AT
+
+def build(path, bone_of, xf, layout, W, H, skip=()):
+    """bone_of(имя детали) → кость или None; xf(P) → координаты модели TACZ (и для нормалей — xf.R).
+    Возвращает ({кость: [(P, N, UV, I)]}, атлас)"""
+    g, parts = gltfload.load(path)
+    out = {}
+    for p in parts:
+        b = bone_of(p['name'])
+        if not b or p['mat'] in skip: continue
+        x, y, s = layout[p['mat']]
+        U = np.clip(p['UV'], 0, 1).copy(); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
+        P = xf(p['P']); N = p['N'] @ xf.R.T
+        out.setdefault(b, []).append((P, N, U, p['I']))
+    return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H)
+
+def poly_mesh(chunks):
+    """[(P, N, UV, I)] → словарь poly_mesh (треугольник = четырёхугольник с повтором вершины), v снизу вверх"""
+    P = np.vstack([c[0] for c in chunks]); N = np.vstack([c[1] for c in chunks]); U = np.vstack([c[2] for c in chunks])
+    off = np.cumsum([0] + [len(c[0]) for c in chunks[:-1]])
+    I = np.vstack([c[3] + o for c, o in zip(chunks, off)])
+    U = U.copy(); U[:, 1] = 1 - U[:, 1]
+    def uniq(A, nd):
+        r = np.round(A, nd); _, first, inv = np.unique(r, axis=0, return_index=True, return_inverse=True)
+        return r[first].tolist(), inv.ravel()
+    pos, ip = uniq(P, 4); nor, inn = uniq(N, 3); uvs, iu = uniq(U, 5)
+    polys = [[[int(ip[a]), int(inn[a]), int(iu[a])], [int(ip[b]), int(inn[b]), int(iu[b])], [int(ip[c]), int(inn[c]), int(iu[c])], [int(ip[c]), int(inn[c]), int(iu[c])]] for a, b, c in I]
+    return {'normalized_uvs': True, 'positions': pos, 'normals': nor, 'uvs': uvs, 'polys': polys}

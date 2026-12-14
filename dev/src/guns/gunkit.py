@@ -410,6 +410,19 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
                 col = (235, 235, 235) if silhouette else tuple(float(min(255, q * sh * 1.25)) for q in col[::-1])
                 pts = np.array([[w / 2 + P[i][0] * scale, h / 2 - P[i][1] * scale] for i in ix])
                 polys.append((P[ix][:, 2].mean(), pts, col))
+    for bn, chunks in (getattr(G, 'ext', None) or {}).items():           # готовая модель: треугольники
+        T = G.ext_tex; th, tw = T.shape[:2]
+        for (P0, N0, U0, I0) in chunks:
+            P = (P0 - np.array([0, cy, cz])) @ V.T; Nv = N0 @ V.T
+            for a, b, c_ in I0:
+                nn = Nv[a] + Nv[b] + Nv[c_]
+                if nn[2] <= 0: continue
+                if silhouette: col = (235, 235, 235)
+                else:
+                    uv = (U0[a] + U0[b] + U0[c_]) / 3; col = T[min(th - 1, int(uv[1] * th)), min(tw - 1, int(uv[0] * tw))].astype(float)
+                    sh = 0.45 + 0.75 * max(0.0, float((N0[a] + N0[b] + N0[c_]) / 3 @ L)); col = tuple(float(min(255, q * sh * 1.25)) for q in col)
+                pts = np.array([[w / 2 + P[i][0] * scale, h / 2 - P[i][1] * scale] for i in (a, b, c_)])
+                polys.append((P[[a, b, c_]][:, 2].mean(), pts, col))
     polys.sort(key=lambda t: t[0])
     img = np.zeros((h * 4, w * 4, 4), np.uint8)
     for _, pts, col in polys:
@@ -427,6 +440,8 @@ def write_pack(OUT, guns):
     tex = cv2.cvtColor(np.clip(ATL, 0, 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA)
     lang = {'zone.pack.name': 'Оружие Зоны', 'zone.pack.desc': 'Собственное оружие сборки Escape from Zone',
             'zone.ammo.9x39.name': 'Патрон 9×39 СП-6'}
+    cred = [sp.G.credit for sp in guns.values() if getattr(sp.G, 'credit', None)]
+    if cred: lang['zone.pack.desc'] += '. Модели: ' + '; '.join(cred)
     for gid, sp in guns.items():
         G, nm, desc, rounds, modes, rpm, dmg, aimacc = sp.G, sp.name, sp.desc, sp.rounds, sp.modes, sp.rpm, sp.dmg, sp.aimacc
         geo = G.geo()
@@ -434,7 +449,12 @@ def write_pack(OUT, guns):
             import copy, gunmesh
             geo, nq = gunmesh.meshify(copy.deepcopy(geo), G.prims, REG); print(gid, 'poly_mesh quads', nq)
         texname = 'atlas'
-        if getattr(G, 'photo', None) and os.environ.get('MESH', '1') == '1':   # текстура с фото (вид сбоку)
+        if getattr(G, 'ext', None):                                   # готовая модель (glTF) — свои меши и атлас
+            import gltf_gun
+            for b in geo['minecraft:geometry'][0]['bones']:
+                if b['name'] in G.ext: b.pop('cubes', None); b['poly_mesh'] = gltf_gun.poly_mesh(G.ext[b['name']])
+            texname = gid; cv2.imwrite(os.path.join(A, 'textures/gun/uv', gid + '.png'), G.ext_tex)
+        elif getattr(G, 'photo', None) and os.environ.get('MESH', '1') == '1':   # текстура с фото (вид сбоку)
             geo, ptex = gunmesh.photo_texture(geo, G.photo, tex); texname = gid
             cv2.imwrite(os.path.join(A, 'textures/gun/uv', gid + '.png'), ptex)
         else:

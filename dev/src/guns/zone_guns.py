@@ -150,8 +150,8 @@ def val_decal(sc=3):
     img = np.clip(img, 0, 255).astype(np.uint8)
     return img[270 * sc:550 * sc, 40 * sc:920 * sc]
 
-def val():
-    """АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
+def val_traced():
+    """(запасной) АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
     K = VK; Z, Y = VZ, VY
     zy = lambda pts: [(Z(x), Y(y)) for x, y in pts]
     SY = Y(284.3)                                     # линия прицеливания: прорезь целика и вершина мушки (прицел на 6 мм выше фото, чтобы крышка не закрывала мушку)
@@ -227,6 +227,43 @@ def val():
     sc = 3
     G.photo = {'array': val_decal(sc), 'proj': lambda z, y: ((350 + (4.0 - z) / K - 40) * sc, (349 - (y - 6.5) / K - 270) * sc), 'bg_areas': []}
     return G
+
+# Готовая модель: "AS Val" by Adrian Kozioł, CC BY 4.0, https://sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a
+# Скачать glTF и распаковать в dev/src/guns/ref/asval/ (в репозиторий не кладём — 136 МБ). Без неё собирается val_traced().
+VAL_GLTF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref', 'asval', 'scene.gltf')
+VAL_PARTS = {   # деталь glTF → кость TACZ (анимации ak74m)
+    'magazine_low': 'mag_standard', 'bolt_carrier_low': 'bolt', 'bolt_low': 'bolt', 'safety_low': 'selector',
+    'handguard_low': 'handguard_default', 'reciever_cover_low': 'cover', 'cover_latch_low': 'cover', 'recoill_spring_base01_low': 'cover',
+    'grip_low': 'grip', 'gripb_low': 'grip', 'grip_bolt_low': 'grip',
+    'gunbase_low': 'lower', 'selector_switch_low': 'lower', 'trigger01_low': 'lower', 'magazine_latch_pin_low': 'lower', 'magazine_latch_low': 'lower',
+    'silencer_low': 'barrel', 'separator01_low': 'barrel', 'separator_catch_low': 'barrel', 'rear_sight_leaf_low': 'barrel',
+    'rear_sight_leaf_pin_low': 'barrel', 'elevating_slide_low': 'barrel'}
+def _val_bone(name):
+    base = name.rsplit('_M_', 1)[0]
+    if base.startswith('stock'): return 'stock_default'
+    return VAL_PARTS.get(base)
+
+def val():
+    if not os.path.exists(VAL_GLTF): return val_traced()
+    import gltf_gun
+    S = 99.5 * VK * 0.979                             # масштаб подогнан к фото сбоку (длина 857 px)
+    GX, GAX = -1.45, 0.8315                           # середина верха рукояти по длине, ось глушителя (glTF)
+    AX = VY(V_BORE)
+    class XF:
+        R = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)
+        def __call__(s, P): return np.c_[P[:, 2] * S, AX + (P[:, 1] - GAX) * S, VZ(352) - (P[:, 0] - GX) * S]
+    xf = XF()
+    SY = AX + (1.157 - GAX) * S                       # вершина мушки
+    G = Gun(); skeleton(G, 'ak74m', SY)
+    G.bones['iron_view']['pivot'] = [0, SY, 12.0]
+    zm = VZ(352) - (4.39 - GX) * S
+    for n, dz in (('muzzle_default', 0), ('muzzle_pos', -0.3), ('muzzle_flash', -1.0)): G.bones[n]['pivot'] = [0, AX, zm + dz]
+    layout = {'M_externals': (0, 0, 2048), 'M_stock': (2048, 0, 1024), 'M_magazine': (3072, 0, 1024), 'M_internals': (2048, 1024, 1024)}
+    G.ext, tex = gltf_gun.build(VAL_GLTF, _val_bone, xf, layout, 4096, 2048, skip=('M_springs', 'M_bullet'))
+    G.ext_tex = tex
+    G.credit = '«AS Val» — Adrian Kozioł, CC BY 4.0 (sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a)'
+    return G
+
 
 def vss():
     G = Gun(); skeleton(G, 'ak74m'); receiver(G, 'wood'); suppressor(G, 'wood', 8.2, True); mag(G, 20)
