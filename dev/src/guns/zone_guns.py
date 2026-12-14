@@ -156,7 +156,9 @@ def add_hands(G, grip_top, grip_front_z, lh_dz=12.6):
     """свои позы рук: правая — на рукояти, левая — под оружием в lh_dz впереди рукояти (handpose)"""
     import handpose
     P = np.vstack([c[0] for ch in G.ext.values() for c in ch])
-    hz = max(grip_front_z - lh_dz, P[:, 2].min() + 2.0)
+    if 'handguard_default' in G.ext:                           # есть цевьё — рука посередине цевья
+        H = np.vstack([c[0] for c in G.ext['handguard_default']]); hz = (H[:, 2].min() + H[:, 2].max()) / 2
+    else: hz = max(grip_front_z - lh_dz, P[:, 2].min() + 2.0)
     low = []                                                   # треугольники, через которые проходит сечение z = hz
     for ch in G.ext.values():
         for c in ch:
@@ -166,6 +168,10 @@ def add_hands(G, grip_top, grip_front_z, lh_dz=12.6):
     hg_bottom = min(low) if low else grip_top
     G.anims = dict(getattr(G, 'anims', None) or {})
     G.anims['static_idle'] = handpose.static_idle(G, grip_top, grip_front_z, hg_bottom, hz)
+    G.bones['grip_pos']['pivot'] = [0, hg_bottom, hz]                          # рукоятка / планка снизу цевья
+    G.bones['laser_pos']['pivot'] = [-1.0, hg_bottom + 0.8, hz - 1.0]          # ЛЦУ сбоку цевья
+    G.bones['refit_grip_view']['pivot'] = [11, hg_bottom - 2, hz]
+    G.bones['refit_laser_view']['pivot'] = [-7, hg_bottom, hz - 7.5]
 
 def val_traced():
     """(запасной) АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
@@ -381,6 +387,9 @@ def ready_gun(cfg):
     for n, pv in (('refit_view', (Lm * 0.72, yc, zc)), ('refit_scope_view', (10, rail_y + 3, rz + 7)), ('refit_laser_view', (-7, AXIS - 1, zm * 0.45 - 6.5)),
                   ('refit_muzzle_view', (12, AXIS, zm - 9)), ('refit_grip_view', (11, AXIS - 2, zm * 0.45))):
         G.bones[n]['pivot'] = list(pv)
+    if cfg.get('drop_box'):
+        u_, f0_, f1_ = cfg['drop_box']
+        cfg = dict(cfg, drop=list(cfg.get('drop', [])) + [i for i, (lo, hi) in enumerate(raw) if ((lo + hi) / 2) @ U > u_ and f0_ < ((lo + hi) / 2) @ F < f1_])
     bones = {i: None for i in cfg.get('drop', [])}
     for key, bone in (('mag', 'mag_standard'), ('bolt', 'bolt'), ('stock', 'stock_default'), ('grip', 'grip')):
         for i in cfg.get(key, []): bones[i] = bone
@@ -416,11 +425,11 @@ READY = {
 }
 
 READY.update({
-    'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[], rear=[], sight_center=[307],
-                   barrel=[116], rail=[307], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
+    'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[172], rear=[], rail=[9], drop_box=(2.0, -1.8, 1.6), post=0.1,
+                   barrel=[116], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
                    credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
-    'pkp': dict(dir='pkp', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[], rear=[], sight_center=[29],
-                barrel=[73], rail=[29], drop=[33, 34, 35, 32], anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
+    'pkp': dict(dir='pkp', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
+                barrel=[73], rail=[41], drop=[33, 34, 35, 32, 28], drop_box=(4.9, -7.3, -3.0), anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
                 credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
     'bren': dict(dir='bren', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
                  level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,

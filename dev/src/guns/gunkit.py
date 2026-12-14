@@ -505,10 +505,10 @@ def write_pack(OUT, guns):
                        'yaw': [{'time': 0, 'value': [-0.12, 0.1]}, {'time': 0.35, 'value': [0, 0]}]},
             'inaccuracy': {'stand': 3.5, 'move': 4.5, 'sneak': 2.0, 'lie': 1.2, 'aim': aimacc},
             'melee': {'distance': 1, 'cooldown': 0.7, 'default': {'animation_type': 'melee_stock', 'distance': 1, 'range_angle': 40, 'cooldown': 0, 'damage': 1, 'knockback': 0.5, 'prep': 0.1}},
-            'allow_attachment_types': ['scope', 'laser']})
+            'allow_attachment_types': ['scope', 'laser', 'grip']})
         os.makedirs(os.path.join(D, 'tacz_tags/attachments/allow_attachments'), exist_ok=True)       # какие модификации ставятся (TACZ 1.2)
         J(os.path.join(D, 'tacz_tags/attachments/allow_attachments', gid + '.json'),
-          getattr(sp, 'attachments', ['#tacz:scope_scope', '#tacz:scope_sight', '#tacz:ar_laser', '#tacz:ammo_mod_no_he']))
+          getattr(sp, 'attachments', ['#tacz:scope_scope', '#tacz:scope_sight', '#tacz:ar_laser', '#tacz:grip', '#tacz:ammo_mod_no_he']))
         J(os.path.join(D, 'recipes/gun', gid + '.json'), {'type': 'tacz:gun_smith_table_crafting', 'result': {'type': 'gun', 'id': f'{NS}:{gid}'},
             'materials': [{'item': {'tag': 'forge:ingots/iron'}, 'count': sp.recipe_iron}, {'item': {'tag': 'minecraft:logs'}, 'count': sp.recipe_logs},
                           {'item': {'tag': 'forge:gems/lapis'}, 'count': 6}]})

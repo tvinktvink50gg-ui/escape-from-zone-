@@ -60,8 +60,9 @@ def static_idle(G, grip_top, grip_front_z, hg_bottom, hg_z, hg_halfw=0.8):
     """grip_top — y верха рукояти; grip_front_z — z передней кромки рукояти; hg_bottom/hg_z — низ и середина цевья.
     +x в bedrock — левая сторона игрока (TACZ зеркалит)."""
     bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
-    r_hand = np.array([-0.5, grip_top - 1.9, grip_front_z - 0.4]); r_sh = r_hand + np.array([-4.0, -3.5, 17.0])
-    l_hand = np.array([0.6, hg_bottom - 0.4, hg_z]); l_sh = np.array([9.0, hg_bottom - 8.0, 3.0])
+    cam = np.array(G.bones['idle_view']['pivot'], float)                 # камера от бедра; плечи — около неё, снизу
+    r_hand = np.array([-0.5, grip_top - 1.9, grip_front_z - 0.4]); r_sh = cam + np.array([-9.0, -9.0, 3.0])
+    l_hand = np.array([0.9, hg_bottom - 0.9, hg_z]); l_sh = cam + np.array([5.0, -11.0, -1.0])   # кисть под цевьём, чуть слева
     rp, rf, rh, rs = solve(bones, 'right', r_hand, r_sh, np.array([1.0, 0, 0]))
     lp, lf, lh, ls = solve(bones, 'left', l_hand, l_sh, np.array([-0.3, 0.95, 0]) / np.linalg.norm([-0.3, 0.95, 0]))
     import os
