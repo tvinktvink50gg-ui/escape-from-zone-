@@ -20,6 +20,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.tvink.stalnpc.AiConfig;
@@ -49,6 +53,43 @@ public final class ZoneEvents {
         if (n.getLastHurtByMob() == t && n.tickCount - n.getLastHurtByMobTimestamp() < 200) return; // в нас стреляют — отвечать
         Zone z = ZoneData.forNpc(n);
         if (z != null && z.distXZ(t.position()) > z.limit() + AiConfig.engage) e.setCanceled(true);
+    }
+
+    // ============================================================================================ Настройщик НПС
+    // ПКМ (в воздух или по земле) — меню «Зоны патруля»; Shift+ПКМ по блоку — точка маршрута выбранного отряда.
+    @SubscribeEvent
+    public static void useItem(PlayerInteractEvent.RightClickItem e) {
+        if (!ZoneNet.isTool(e.getItemStack())) return;
+        e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS);
+        if (e.getEntity() instanceof ServerPlayer p) openMenu(p, "");
+    }
+
+    @SubscribeEvent
+    public static void useBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (!ZoneNet.isTool(e.getItemStack())) return;
+        e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS);
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!p.isShiftKeyDown()) { openMenu(p, ""); return; }
+        if (!ru.tvink.stalnpc.NpcAccess.canEdit(p)) { p.displayClientMessage(Component.literal("§cЗоны патруля правят только в творческом режиме или операторы"), true); return; }
+        String sq = ZoneNet.selected(p);
+        if (sq.isEmpty()) { openMenu(p, "§eСначала выберите отряд слева — потом Shift+ПКМ по земле ставит его точки маршрута"); return; }
+        BlockPos at = e.getFace() == Direction.UP || e.getFace() == null ? e.getPos().above() : e.getPos().relative(e.getFace());
+        BlockPos g = CoverFinder.ground(p.serverLevel(), at.getX(), at.getY(), at.getZ());
+        p.displayClientMessage(Component.literal(ZoneOps.point(p.serverLevel(), sq, g != null ? g : at)), true);
+    }
+
+    private static void openMenu(ServerPlayer p, String status) {
+        if (!ru.tvink.stalnpc.NpcAccess.canEdit(p)) { p.displayClientMessage(Component.literal("§cЗоны патруля правят только в творческом режиме или операторы"), true); return; }
+        ZoneNet.sendList(p, true, status);
+    }
+
+    @SubscribeEvent
+    public static void tooltip(ItemTooltipEvent e) {
+        if (!ZoneNet.isTool(e.getItemStack())) return;
+        e.getToolTip().add(Component.literal("§7ПКМ в воздух/по земле — §fзоны патруля отрядов"));
+        e.getToolTip().add(Component.literal("§7Shift+ПКМ по земле — §fточка маршрута выбранного отряда"));
+        String sq = e.getItemStack().getTag() == null ? "" : e.getItemStack().getTag().getString(ZoneNet.SEL);
+        if (!sq.isEmpty()) e.getToolTip().add(Component.literal("§7Отряд: §a" + sq));
     }
 
     // ============================================================================================ команды
@@ -186,7 +227,9 @@ public final class ZoneEvents {
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || SHOWS.isEmpty()) return;
+        if (e.phase != TickEvent.Phase.END) return;
+        if (e.getServer().getTickCount() % 10 == 0) for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) held(p);
+        if (SHOWS.isEmpty()) return;
         for (Iterator<Show> it = SHOWS.iterator(); it.hasNext(); ) {
             Show s = it.next();
             s.left -= 1;
@@ -210,6 +253,42 @@ public final class ZoneEvents {
                     Vec3 q = va.lerp(vb, k / (double) m);
                     lv.sendParticles(s.p, ParticleTypes.ELECTRIC_SPARK, true, q.x, q.y + 0.4, q.z, 1, 0, 0, 0, 0);
                 }
+            }
+        }
+    }
+
+    /** Настройщик в руке — видны зоны поблизости; выбранная — целиком, с маршрутом и метками над её НПС */
+    private static void held(ServerPlayer p) {
+        if (ZoneNet.heldTool(p).isEmpty() || !ru.tvink.stalnpc.NpcAccess.canEdit(p)) return;
+        ServerLevel lv = p.serverLevel();
+        String sel = ZoneNet.selected(p);
+        for (var en : ZoneData.get(p.server).squads.entrySet()) {
+            Zone z = en.getValue();
+            if (!z.sameDim(lv) || z.distXZ(p.position()) > z.radius + 96) continue;
+            boolean mine = en.getKey().equals(sel);
+            int n = Math.max(16, (int) (z.radius * Math.PI / (mine ? 1 : 2)));
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n;
+                dot(lv, p, mine ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.WAX_OFF, z.center.getX() + 0.5 + Math.cos(a) * z.radius, z.center.getY(), z.center.getZ() + 0.5 + Math.sin(a) * z.radius);
+            }
+            if (!mine) continue;
+            dot(lv, p, ParticleTypes.FLAME, z.center.getX() + 0.5, z.center.getY(), z.center.getZ() + 0.5);
+            route(lv, p, z);
+            for (NpcEntity m : ZoneData.members(lv, sel, Vec3.atCenterOf(z.center), z.radius + 64))
+                lv.sendParticles(p, ParticleTypes.END_ROD, true, m.getX(), m.getY() + m.getBbHeight() + 0.5, m.getZ(), 1, 0, 0, 0, 0);
+        }
+    }
+
+    private static void route(ServerLevel lv, ServerPlayer p, Zone z) {
+        for (int i = 0; i < z.points.size(); i++) {
+            BlockPos a = z.points.get(i), b = z.points.get((i + 1) % z.points.size());
+            for (int k = 0; k < 4; k++) lv.sendParticles(p, ParticleTypes.END_ROD, true, a.getX() + 0.5, a.getY() + 0.3 + k * 0.6, a.getZ() + 0.5, 1, 0, 0, 0, 0);
+            if (z.points.size() < 2) break;
+            Vec3 va = Vec3.atBottomCenterOf(a), vb = Vec3.atBottomCenterOf(b);
+            int m = (int) (va.distanceTo(vb) / 1.5);
+            for (int k = 1; k < m; k++) {
+                Vec3 q = va.lerp(vb, k / (double) m);
+                lv.sendParticles(p, ParticleTypes.ELECTRIC_SPARK, true, q.x, q.y + 0.4, q.z, 1, 0, 0, 0, 0);
             }
         }
     }

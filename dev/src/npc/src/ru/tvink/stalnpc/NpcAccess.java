@@ -7,5 +7,6 @@ public final class NpcAccess {
     public static void setReload(NpcEntity n, int t) { n.reloadLeft = t; }
     public static boolean stationary(NpcEntity n) { return n.stationary; }
     public static String squad(NpcEntity n) { return n.squad == null ? "" : n.squad; }
+    public static boolean canEdit(net.minecraft.world.entity.player.Player p) { return NpcEntity.canEdit(p); }
     public static String faction(NpcEntity n) { return n.faction == null ? "" : n.faction; }
 }
