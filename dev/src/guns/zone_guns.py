@@ -272,7 +272,7 @@ def val():
     xf = XF()
     SY = AX + (1.157 - GAX) * S                       # вершина мушки
     G = Gun(); skeleton(G, 'ak74m', SY)
-    G.bones['iron_view']['pivot'] = [0, SY, 12.0]
+    G.bones['iron_view']['pivot'] = [0, SY, 12.0]; G.bones['idle_view']['pivot'] = [3.3, SY + 1.16, 14.0]
     zm = VZ(352) - (4.39 - GX) * S
     for n, dz in (('muzzle_default', 0), ('muzzle_pos', -0.3), ('muzzle_flash', -1.0)): G.bones[n]['pivot'] = [0, AX, zm + dz]
     layout = {'M_externals': (0, 0, 2048), 'M_stock': (2048, 0, 1024), 'M_magazine': (3072, 0, 1024), 'M_internals': (2048, 1024, 1024)}
@@ -325,7 +325,7 @@ def ready_gun(cfg):
     import gltf_gun
     path = os.path.join(REF, cfg['dir'], 'scene.gltf')
     if not os.path.exists(path): return None
-    boxes = gltf_gun.comp_boxes(path)
+    boxes = gltf_gun.comp_boxes(path); raw = boxes
     ax = lambda s: np.array([1.0 if s[1] == c else 0.0 for c in 'xyz']) * (1 if s[0] == '+' else -1)
     F, U = ax(cfg['fwd']), ax(cfg['up']); Rt = np.cross(F, U)
     Lv = np.eye(3)
@@ -356,10 +356,10 @@ def ready_gun(cfg):
             return np.c_[P @ Rt * S, gy + (P @ U - u0) * S, gz - (P @ F - f0) * S]
     xf = XF()
     def pt(i, which):                                    # точка куска в координатах модели
-        lo, hi = boxes[i]; c = (lo + hi) / 2
+        lo, hi = raw[i]; c = (lo + hi) / 2
         return xf(np.array([c]))[0] if which == 'c' else xf(np.array([hi if (hi @ U) > (lo @ U) else lo]))[0]
-    top = lambda ids: max(xf(np.vstack([boxes[i][0], boxes[i][1]]))[:, 1].max() for i in ids)
-    zs = xf(allb)[:, 2]; ys = xf(allb)[:, 1]
+    top = lambda ids: max(xf(np.vstack([raw[i][0], raw[i][1]]))[:, 1].max() for i in ids)
+    rawb = np.array([b for bb in raw for b in bb]); zs = xf(rawb)[:, 2]; ys = xf(rawb)[:, 1]
     SY = top(cfg['front']) - cfg.get('post', 0.05) if cfg.get('front') else 0
     if cfg.get('sight_center'): SY = np.mean([pt(i, 'c')[1] for i in cfg['sight_center']])
     if 'notch' in cfg: SY = max(SY, top(cfg['rear']) - cfg['notch'])         # прорезь целика выше мушки
@@ -369,6 +369,7 @@ def ready_gun(cfg):
     sx = [pt(i, 'c')[0] for i in (cfg.get('front') or []) + (cfg.get('rear') or [])] or [pt(i, 'c')[0] for i in cfg.get('sight_center', [])]
     eye_x = -float(np.mean(sx)) if sx else 0.0                     # меши потом зеркалятся по x, кости — нет
     G.bones['iron_view']['pivot'] = [eye_x, SY, cfg.get('eye', zs.max() * 0.6)]
+    G.bones['idle_view']['pivot'] = [3.3, SY + 1.16 + cfg.get('idle_up', 0), cfg.get('eye', zs.max() * 0.6) + 2 + cfg.get('idle_back', 0)]
     zm = zs.min()
     for n, dz in (('muzzle_default', 0.3), ('muzzle_pos', 0), ('muzzle_flash', -0.6)): G.bones[n]['pivot'] = [0, AXIS, zm + dz]
     rail_y = top(cfg['rail']) if cfg.get('rail') else top(cfg['rear'])
@@ -415,19 +416,19 @@ READY = {
 }
 
 READY.update({
-    'sgauss': dict(dir='sgauss', fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[], rear=[], sight_center=[307],
+    'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[], rear=[], sight_center=[307],
                    barrel=[116], rail=[307], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
                    credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
-    'pkp': dict(dir='pkp', fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[], rear=[], sight_center=[29],
+    'pkp': dict(dir='pkp', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[], rear=[], sight_center=[29],
                 barrel=[73], rail=[29], drop=[33, 34, 35, 32], anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
                 credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
-    'bren': dict(dir='bren', fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
+    'bren': dict(dir='bren', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
                  level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,
                  credit='«Bren Mk1 LMG» — maximiliaanmaene, CC BY 4.0 (sketchfab.com/3d-models/df74f7e3720d469e8bf425407e7ddc34)'),
-    'mg42': dict(dir='mg42', fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
+    'mg42': dict(dir='mg42', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
                  mats=['checker1k', 'checker2k'], eye=12.0, post=0.05,
                  credit='«MG42» — AxelK, CC BY 4.0 (sketchfab.com/3d-models/f00a231e6fd046ecb4defb48c8dcd817)'),
-    'm249': dict(dir='m249', fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
+    'm249': dict(dir='m249', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
                  mats=['Material'] + ['Material.%03d' % i for i in range(1, 15)], eye=12.0, post=0.05,
                  credit='«Low-Poly M249 SAW» — TastyTony, CC BY 4.0 (sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5)'),
 })
@@ -437,7 +438,7 @@ def gauss_gun():
     import gauss
     M, tex = gauss.build()
     G = Gun(); skeleton(G, 'ak74m', gauss.SY)
-    G.bones['iron_view']['pivot'] = [0, gauss.SY, 13.0]
+    G.bones['iron_view']['pivot'] = [0, gauss.SY, 13.0]; G.bones['idle_view']['pivot'] = [3.3, gauss.SY + 1.16, 15.0]
     for n, z in (('muzzle_default', -29.4), ('muzzle_pos', -29.6), ('muzzle_flash', -30.2)): G.bones[n]['pivot'] = [0, gauss.AX, z]
     G.bones['scope_pos']['pivot'] = [0, 10.22, 1.0]
     G.bones['laser_pos']['pivot'] = [-1.1, 7.4, -3.0]
