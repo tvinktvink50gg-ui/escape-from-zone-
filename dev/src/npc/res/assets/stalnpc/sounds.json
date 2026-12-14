@@ -1,0 +1,3 @@
+{
+  "flash_ring": { "sounds": [ { "name": "stalnpc:flash_ring", "stream": false } ], "subtitle": "stalnpc.subtitle.flash_ring" }
+}

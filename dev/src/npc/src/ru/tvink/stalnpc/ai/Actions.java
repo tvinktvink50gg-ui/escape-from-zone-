@@ -134,6 +134,7 @@ public final class Actions {
             if (bb.coverCompromised) s += 0.5f;
             if (bb.sees && bb.dist > 8 && bb.cover == null) s += 0.3f;          // в открытую стоять не стоит
             if (bb.aggression > 0.5f) s *= 0.6f;                               // разозлили — меньше прячется
+            if (b.now() < bb.assaultUntil && !bb.lowHp) s *= 0.2f;             // штурм — не прятаться
             if (bb.dist < 4) s *= 0.3f;                                        // вплотную бегать бесполезно — отстреливаться
             return Math.min(0.9f, s);
         }
@@ -362,7 +363,11 @@ public final class Actions {
             t++;
             WeaponProfile w = b.gun.weapon;
             if (b.mobile()) {
-                if (bb.dist < Math.max(4, w.minRange)) {                       // слишком близко — пятиться и в бок
+                if (b.now() < bb.assaultUntil) {                               // штурм: вплотную — дожимать, не пятиться
+                    b.crouch(false);
+                    if (bb.dist > 2.5 && t % 8 == 1) b.nav.go(bb.target.position(), 1.2);
+                    else if (bb.dist <= 2.5) { b.nav.stop(); b.npc.getMoveControl().strafe(0f, 0.3f * strafeDir); }
+                } else if (bb.dist < Math.max(4, w.minRange)) {                // слишком близко — пятиться и в бок
                     b.crouch(false);
                     Vec3 away = b.npc.position().subtract(bb.target.position()).multiply(1, 0, 1).normalize();
                     Vec3 to = b.npc.position().add(away.add(away.yRot(1.57f * strafeDir).scale(0.6)).normalize().scale(5));
@@ -507,9 +512,9 @@ public final class Actions {
     static final class Breach extends Action {
         enum Ph { STACK, THROW, WAIT, PUSH }
         Ph ph;
-        Vec3 goal, stack, entry;
+        Vec3 goal, stack, entry, corner;
         GrenadeSolver.Throw plan;
-        boolean flash;
+        boolean flash, cornerDone;
         long waitUntil, lastAt = -1000;
         Vec3 lastGoal;
         int k;
@@ -518,6 +523,9 @@ public final class Actions {
 
         float score(Brain b) {
             Blackboard bb = b.bb;
+            if (bb.target == null || !bb.target.isAlive()) return 0;
+            // уже зашли — доводим до конца: ни укрытия, ни отход, ни «перестрелка на дистанции»
+            if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 16 && !bb.lowHp) return 1.2f;
             if (!AiConfig.breach || !bb.targetEnclosed || bb.sees || bb.lastSeen == null || bb.reloading) return 0;
             if (bb.lowHp || Heal.wants(b)) return 0;
             if (b.npc.position().distanceToSqr(bb.lastSeen) > 40 * 40) return 0;
@@ -529,7 +537,9 @@ public final class Actions {
 
         void start(Brain b) {
             super.start(b);
-            goal = b.bb.lastSeen; plan = null; k = 0; lastGoal = goal; lastAt = b.now();
+            plan = null; k = 0; corner = null; cornerDone = false;
+            if (b.now() < b.bb.assaultUntil) { goal = b.bb.target.position(); ph = Ph.PUSH; return; }  // продолжение штурма
+            goal = b.bb.lastSeen; lastGoal = goal; lastAt = b.now();
             var path = b.npc.getNavigation().createPath(BlockPos.containing(goal), 1);
             if (path == null || path.getNodeCount() == 0) { done = true; return; }
             int n = Math.min(path.getNodeCount(), 64), entryIdx = n - 1;
@@ -548,8 +558,8 @@ public final class Actions {
             Blackboard bb = b.bb;
             t++;
             if (bb.target == null || !bb.target.isAlive()) return false;
-            if (bb.sees && ph != Ph.THROW) return false;                      // увидели — перестрелка вплотную (Engage)
             long now = b.now();
+            if (bb.sees && ph == Ph.STACK) return false;                      // ещё не начали, а он вылез — обычная перестрелка
             switch (ph) {
                 case STACK -> {
                     if (b.npc.position().distanceToSqr(stack) < 2.5 || t > 200) { ph = Ph.THROW; b.nav.stop(); k = 0; }
@@ -558,8 +568,9 @@ public final class Actions {
                 }
                 case THROW -> {
                     b.crouch(true);
+                    if (bb.sees) { b.gun.fireAtTarget(); }
                     long sq = Intel.breachBlast(b.npc);
-                    if (k == 0 && sq > 0) { ph = Ph.WAIT; waitUntil = sq + 4; break; }  // напарник уже кинул — ждём его
+                    if (k == 0 && sq > 0) { ph = Ph.WAIT; waitUntil = sq + 2; break; }  // напарник уже кинул — ждём его
                     if (k == 0) {
                         plan = choose(b);
                         if (plan == null) { push(b); break; }
@@ -567,14 +578,15 @@ public final class Actions {
                     k++;
                     Vec3 look = b.npc.getEyePosition().add(plan.velocity().normalize().scale(5));
                     b.npc.getLookControl().setLookAt(look.x, look.y, look.z, 40f, 40f);
-                    if (k == 8) {
+                    if (k == 6) {
                         b.npc.swing(InteractionHand.OFF_HAND);
                         GrenadeEntity g = flash ? new FlashEntity(b.npc.level(), b.npc) : new GrenadeEntity(b.npc.level(), b.npc);
                         g.setPos(plan.from().x, plan.from().y, plan.from().z);
                         g.setDeltaMovement(plan.velocity());
                         b.npc.level().addFreshEntity(g);
                         if (flash) bb.flashbangs--; else bb.grenades--;
-                        waitUntil = now + g.fuseLeft() + 3;
+                        // светошумовую — заходить сразу после хлопка (пока ослеплён); после Ф-1 — переждать осколки
+                        waitUntil = now + g.fuseLeft() + (flash ? 1 : 4);
                         Intel.breachThrown(b.npc, now + g.fuseLeft());
                         b.shout(flash ? "flash" : "frag_in");
                         ph = Ph.WAIT;
@@ -589,18 +601,52 @@ public final class Actions {
                     if (now >= waitUntil) push(b);
                 }
                 case PUSH -> {
-                    if (bb.lastSeen != null) goal = bb.lastSeen;
-                    if (t % 8 == 1) b.nav.go(goal, 1.3);
-                    if (b.npc.position().distanceToSqr(goal) < 4) return false;   // на месте — пусть ищет (Search)
-                    if (b.nav.stuck) return false;
+                    bb.assaultUntil = Math.max(bb.assaultUntil, now + (bb.sees ? 100 : 60)); // пока видим/ищем — штурм идёт
+                    if (bb.sees) {
+                        // контакт: стрелять на ходу и дожимать вплотную, не останавливаясь в проёме
+                        b.npc.getLookControl().setLookAt(bb.target, 40f, 40f);
+                        b.gun.fireAtTarget();
+                        goal = bb.target.position();
+                        boolean inDoor = entry != null && b.npc.position().distanceToSqr(entry) < 2.5;
+                        if (bb.dist > 2.5 || inDoor) { if (t % 6 == 1) b.nav.go(cornerDone || corner == null ? goal : corner, 1.25); }
+                        else { b.nav.stop(); b.npc.getMoveControl().strafe(0f, (b.bb.squadIdx % 2 == 0 ? 0.3f : -0.3f)); }
+                    } else {
+                        if (bb.lastSeen != null) goal = bb.lastSeen;
+                        Vec3 to = goal;
+                        // прошли проём — сначала в свой угол комнаты (первый — в одну сторону, второй — в другую), потом к цели
+                        if (corner == null && entry != null && b.npc.position().distanceToSqr(entry) < 2.5) corner = cornerPoint(b);
+                        if (corner != null && !cornerDone) {
+                            if (b.npc.position().distanceToSqr(corner) < 2) cornerDone = true; else to = corner;
+                        }
+                        if (t % 6 == 1) b.nav.go(to, 1.3);
+                        if (cornerDone || corner == null) {
+                            if (b.npc.position().distanceToSqr(goal) < 4) { bb.assaultUntil = 0; return false; }   // на месте, никого — поиск
+                        }
+                        if (b.nav.stuck) { bb.assaultUntil = 0; return false; }
+                    }
                 }
             }
-            return t < 400;
+            return t < 500;
+        }
+
+        /** точка «доминирования» — угол комнаты сбоку от входа: шагов 2–3 вглубь и в сторону (номер в отряде решает куда) */
+        private Vec3 cornerPoint(Brain b) {
+            Vec3 in = goal.subtract(entry).multiply(1, 0, 1);
+            if (in.lengthSqr() < 1e-3) return null;
+            in = in.normalize();
+            Vec3 side = new Vec3(-in.z, 0, in.x).scale(b.bb.squadIdx % 2 == 0 ? 1 : -1);
+            for (double s : new double[] { 2.5, 1.5 }) {
+                Vec3 p = entry.add(in.scale(2.5)).add(side.scale(s));
+                BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(p.x), Mth.floor(entry.y), Mth.floor(p.z));
+                if (g != null) return Vec3.atBottomCenterOf(g);
+            }
+            return null;
         }
 
         private void push(Brain b) {
             ph = Ph.PUSH; b.crouch(false); b.shout("breach");
-            b.nav.go(goal, 1.3);
+            b.bb.assaultUntil = b.now() + 200;
+            b.nav.go(entry != null ? entry : goal, 1.3);
         }
 
         /** что и как бросить: светошумовую (шанс или если Ф-1 заденет нас самих) либо Ф-1; цель — где видели врага, иначе вглубь за вход */

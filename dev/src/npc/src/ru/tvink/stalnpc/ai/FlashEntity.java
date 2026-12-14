@@ -32,6 +32,15 @@ public class FlashEntity extends GrenadeEntity {
     @Override protected int fuseTicks() { AiConfig.ensure(); return Math.round(AiConfig.flashFuse * 20); }
     @Override protected Item getDefaultItem() { return AiRegistry.FLASH_ITEM; }
 
+    /** вспышку видно, если от неё (с пола, с полблока или с блока над полом) до глаз не мешают блоки */
+    private boolean visible(ServerLevel sl, Vec3 c, Vec3 eye) {
+        for (double dy : new double[] { 0, 0.5, 1.0 }) {
+            Vec3 a = c.add(0, dy, 0);
+            if (sl.clip(new ClipContext(a, eye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
     private static boolean sameSquad(NpcEntity a, NpcEntity b) {
         return a.getSquad() != null && !a.getSquad().isEmpty() && a.getSquad().equals(b.getSquad());
     }
@@ -49,15 +58,15 @@ public class FlashEntity extends GrenadeEntity {
             Vec3 eye = e.getEyePosition();
             double d = eye.distanceTo(c);
             if (d > r) continue;
-            if (sl.clip(new ClipContext(c, eye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) continue;
+            if (!visible(sl, c, eye)) continue;
             Vec3 look = e.getViewVector(1f);
             double facing = look.dot(c.subtract(eye).normalize());
-            float k = (float) ((1 - d / r) * (facing > 0.3 ? 1.0 : 0.45));
+            float k = (float) ((1 - d / r * 0.85) * (facing > 0.2 ? 1.0 : 0.6));
             if (e != getOwner() && e instanceof NpcEntity n && getOwner() instanceof NpcEntity o && (n.isFriend(o) || sameSquad(n, o)))
                 k *= 0.25f;                                                // свои знали — отвернулись, закрыли глаза
             if (d < 2.5) k = Math.max(k, 0.8f);                       // вплотную — бьёт по ушам и глазам в любом случае
             if (k < 0.08f) continue;
-            int ticks = (int) (20 + 80 * k);
+            int ticks = (int) (30 + 90 * k);
             if (e instanceof ServerPlayer p) {
                 if (p.isCreative() || p.isSpectator()) continue;
                 ZoneNet.flash(p, k, ticks);

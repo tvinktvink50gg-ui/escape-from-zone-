@@ -79,8 +79,16 @@ public final class Perception {
         if ((now + phase) % 5 == 0) {
             bb.dangerPos = null;
             for (var e : npc.level().getEntities(npc, npc.getBoundingBox().inflate(7),
-                    e -> e instanceof GrenadeEntity || e instanceof PrimedTnt)) { bb.dangerPos = e.position(); bb.dangerUntil = now + 40; break; }
+                    e -> (e instanceof GrenadeEntity g && !(e instanceof FlashEntity) && !ownBreachSafe(g)) || e instanceof PrimedTnt)) { bb.dangerPos = e.position(); bb.dangerUntil = now + 40; break; }
         }
+    }
+
+    /** граната своего при штурме: стоим у проёма за стеной — бежать не надо (если от неё до нас нет прямой линии) */
+    private boolean ownBreachSafe(GrenadeEntity g) {
+        if (!(g.getOwner() instanceof ru.tvink.stalnpc.NpcEntity o) || !(o == npc || npc.isFriend(o)) || Intel.breachBlast(npc) < 0) return false;
+        return npc.level().clip(new net.minecraft.world.level.ClipContext(g.position().add(0, 0.3, 0), npc.getEyePosition(),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, npc)).getType()
+                != net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     void onHurt(long now, float dmg) {

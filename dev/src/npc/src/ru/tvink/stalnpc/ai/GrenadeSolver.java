@@ -45,8 +45,8 @@ public final class GrenadeSolver {
         double dx = aim.x - from.x, dz = aim.z - from.z;
         float yaw = (float) Math.atan2(dz, dx);
         List<Cand> cands = new ArrayList<>();
-        for (double speed = 0.55; speed <= 1.31; speed += 0.15) {
-            for (int deg = -5; deg <= 65; deg += 5) {
+        for (double speed = 0.25; speed <= 1.31; speed += speed < 0.5 ? 0.1 : 0.15) {   // 0.25–0.45 — закатить в дверь с пары шагов
+            for (int deg = -15; deg <= 65; deg += 5) {
                 double p = Math.toRadians(deg);
                 Vec3 v = new Vec3(Math.cos(yaw) * Math.cos(p), Math.sin(p), Math.sin(yaw) * Math.cos(p)).scale(speed);
                 Vec3 pos = from, vel = v;

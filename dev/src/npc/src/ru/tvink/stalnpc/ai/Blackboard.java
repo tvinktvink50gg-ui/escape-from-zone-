@@ -64,6 +64,7 @@ public final class Blackboard {
     public int flashbangs;
     public boolean targetEnclosed;    // враг в помещении (Room.enclosed) — штурмовать, а не пасти выход
     public long stunUntil;            // ослеплён светошумовой
+    public long assaultUntil;         // идёт штурм: не отходить и не прятаться, давить до конца
     public long grenadeReadyAt;
     public float grenadeUrge;         // 0..1 — от фраз («граната!», провокации)
     public Vec3 dangerPos;            // рядом граната/взрывчатка — убегать
@@ -81,6 +82,6 @@ public final class Blackboard {
 
     public void resetCombat() {
         target = null; sees = false; seeTicks = 0; lostTicks = 0; lastSeen = null; cover = null; coverCompromised = false;
-        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN;
+        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0;
     }
 }
