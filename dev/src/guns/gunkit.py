@@ -380,6 +380,7 @@ class Spec:
     en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
     ammo: str = '9x39'; sounds: dict = None; animation_default: str = 'tacz:ak74m'; spread: float = 0
     state_machine: str = 'tacz:ak47_state_machine'
+    shell: str = '9x39'; eject: tuple = (5, 2, 1)          # гильза (shells.CAL, None — без гильз) и куда летит: +x вправо, +y вверх
 
 def _R(rot, tacz=False):
     rx, ry, rz = [math.radians(v) for v in rot]
@@ -420,6 +421,7 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
     for bn, chunks in (getattr(G, 'ext', None) or {}).items():           # готовая модель: треугольники
         T = G.ext_tex; th, tw = T.shape[:2]
         for (P0, N0, U0, I0) in chunks:
+            if P0[:, 1].max() < -100: continue                          # спрятанные вспышки (гаусс) на значок не рисуем
             P = (P0 - np.array([0, cy, cz])) @ V.T; Nv = N0 @ V.T
             for a, b, c_ in I0:
                 nn = Nv[a] + Nv[b] + Nv[c_]
@@ -481,7 +483,9 @@ def write_pack(OUT, guns):
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
             'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
-            'shell': {'initial_velocity': [5, 2, 1], 'random_velocity': [1, 1, 0.25], 'acceleration': [0.0, -10, 0.0], 'angular_velocity': [360, -1200, 90], 'living_time': 1.0},
+            **({'shell': {'model': f'{NS}:shell/{sp.shell}_shell', 'texture': f'{NS}:shell/{sp.shell}_shell',
+                          'initial_velocity': list(sp.eject), 'random_velocity': [0.8, 0.8, 0.3], 'acceleration': [0.0, -10, 0.0],
+                          'angular_velocity': [360, -1200, 90], 'living_time': 1.2}} if sp.shell else {}),
             'ammo': {'tracer_color': '#FFDDAA', 'enable_bullet_hole': True},
             'sounds': sp.sounds or {'shoot': 'tacz:ak74m/ak74m_silence', 'shoot_3p': 'tacz:ak74m/ak74m_silence_3p', 'silence': 'tacz:ak74m/ak74m_silence',
                        'silence_3p': 'tacz:ak74m/ak74m_silence_3p', 'draw': 'tacz:ak74m/ak74m_draw', 'put_away': 'tacz:ak74m/ak74m_put_away',
@@ -513,10 +517,11 @@ def write_pack(OUT, guns):
             'materials': [{'item': {'tag': 'forge:ingots/iron'}, 'count': sp.recipe_iron}, {'item': {'tag': 'minecraft:logs'}, 'count': sp.recipe_logs},
                           {'item': {'tag': 'forge:gems/lapis'}, 'count': 6}]})
         lang[f'zone.gun.{gid}.name'] = nm; lang[f'zone.gun.{gid}.desc'] = desc
+    import shells; shells.write(A)                                  # свои гильзы по калибрам
     # патрон 9×39: модель и гильза — стандартные из TACZ (по ссылке), значок свой
     J(os.path.join(D, 'index/ammo', '9x39.json'), {'name': 'zone.ammo.9x39.name', 'display': f'{NS}:9x39_display', 'stack_size': 60, 'sort': 3})
     J(os.path.join(A, 'display/ammo', '9x39_display.json'), {'model': 'tacz:ammo/762x39', 'texture': 'tacz:ammo/uv/762x39', 'slot': f'{NS}:ammo/slot/9x39',
-        'shell': {'model': 'tacz:shell/762x39_shell', 'texture': 'tacz:shell/762x39_shell'}, 'tracer_color': '#FFDDAA',
+        'shell': {'model': f'{NS}:shell/9x39_shell', 'texture': f'{NS}:shell/9x39_shell'}, 'tracer_color': '#FFDDAA',
         'transform': {'scale': {'thirdperson': [0.9, 0.9, 0.9], 'ground': [0.9, 0.9, 0.9], 'fixed': [1.25, 1.25, 1.25]}}})
     ic = np.zeros((16, 16, 4), np.uint8)
     cv2.rectangle(ic, (5, 7), (10, 14), (60, 130, 180, 255), -1); cv2.rectangle(ic, (6, 2), (9, 6), (60, 70, 80, 255), -1); cv2.rectangle(ic, (6, 7), (7, 13), (110, 180, 220, 255), -1)

@@ -40,11 +40,11 @@ class FK:
         palm = W([sx * 6 - sx * 2, 10, 0]) - W([sx * 6, 10, 0])      # внутренняя сторона руки
         return hand, sh, palm / (np.linalg.norm(palm) + 1e-9)
 
-def solve(bones, side, hand_t, shoulder_t, palm_t, x0=None):
+def solve(bones, side, hand_t, shoulder_t, palm_t, x0=None, base=None):
     """x0 — продолжить с прошлой позы (для ключей анимации: углы меняются плавно, без перекрутов)"""
     fk = FK(bones); n = side + 'hand'
     def f(x):
-        pose = {n: {'rotation': list(x[:3]), 'position': list(x[3:6]), 'scale': [1, x[6], 1]}}
+        pose = dict(base or {}); pose[n] = {'rotation': list(x[:3]), 'position': list(x[3:6]), 'scale': [1, x[6], 1]}
         h, s, p = fk.arm(side, pose)
         c = (np.sum((h - hand_t) ** 2) * 4 + np.sum((s - shoulder_t) ** 2) * 0.5 + 6 * (1 - np.dot(p, palm_t)) + 0.2 * (x[6] - 1.5) ** 2)
         return c if x0 is None else c + 0.0004 * np.sum((x[:3] - x0[:3]) ** 2)
@@ -57,7 +57,8 @@ def solve(bones, side, hand_t, shoulder_t, palm_t, x0=None):
             if best is None or r.fun < best.fun: best = r
     x = best.x
     pose = {'rotation': [round(v, 3) for v in x[:3]], 'position': [round(v, 3) for v in x[3:6]], 'scale': [1, round(x[6], 3), 1]}
-    h, s, p = fk.arm(side, {n: pose})
+    bp = dict(base or {}); bp[n] = pose
+    h, s, p = fk.arm(side, bp)
     return pose, best.fun, h, s, np.array(x)
 
 def key_pose(G, side, hand_t, shoulder_t, palm_t, x0):

@@ -5,9 +5,7 @@ from val_anim import ch
 OFF = 400.0
 
 def animations():
-    hide = {('arc%d' % k): {'position': [0, -OFF, 0]} for k in range(7)}
-    hide['bolt_fx'] = {'position': [0, -OFF, 0]}; hide['rail_fx'] = {'position': [0, -OFF, 0]}
-    static = {'loop': True, 'animation_length': 0.0417, 'bones': dict(hide, selector={'rotation': [10, 0, 0]})}
+    static = {'loop': True, 'animation_length': 0.0417, 'bones': {'selector': {'rotation': [10, 0, 0]}}}   # вспышки уже опущены в самой модели
     L = 1.1; B = {}; on = [0, OFF, 0]; off = [0, 0, 0]
     for k in range(7):
         t0 = 0.02 + (6 - k) * 0.03                     # arc6 — у казны, arc0 — у дула

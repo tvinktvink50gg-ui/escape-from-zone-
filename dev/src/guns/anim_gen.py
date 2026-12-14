@@ -71,10 +71,11 @@ def _switch(H):
 
 def _inspect(H, mag_check):
     L = 4.4; B = _still(H, L)
-    B['root'] = {'rotation': ch([(0, Z3), (0.6, [6, 24, -30]), (1.6, [8, 26, -28]), (2.3, [-5, -26, 32]), (3.2, [-4, -28, 34]),
-                                 (3.7, [10, 2, -4]), (L, Z3)]),
-                 'position': ch([(0, Z3), (0.6, [-2, 1.2, -2]), (1.6, [-2, 1.4, -2.2]), (2.3, [1.5, 1.2, -2]), (3.2, [1.5, 1.4, -2]),
-                                 (3.7, [0, 1.4, -1]), (L, Z3)])}
+    # показать левый бок (крен влево, поворот стволом вправо — приклад уходит от камеры), потом правый, в конце — взгляд сверху
+    B['root'] = {'rotation': ch([(0, Z3), (0.2, [-4, -4, -8]), (0.55, [-10, -24, -42]), (1.6, [-11, -26, -46]), (2.1, [-14, -20, -30]),
+                                 (2.5, [-22, 14, 44]), (3.3, [-24, 18, 50]), (3.8, [-10, 4, 8]), (L, Z3)]),
+                 'position': ch([(0, Z3), (0.2, [0, -1.2, 0]), (0.55, [-0.3, -0.7, -1.0]), (1.6, [-0.2, -0.4, -1.0]), (2.1, [-0.6, -1.6, -1.0]),
+                                 (2.5, [-0.8, -1.8, -0.4]), (3.3, [-0.6, -1.4, -0.3]), (3.8, [0, -0.6, 0]), (L, Z3)])}
     B['camera'] = {'rotation': ch([(0, Z3), (0.6, [0.3, 0.2, 0]), (2.3, [0.2, -0.2, 0]), (L, Z3)])}
     return {'loop': False, 'animation_length': L, 'bones': B}
 
@@ -144,7 +145,7 @@ def _reload(G, H, kind, empty):
         if top:   # от верхнего магазина к цевью — снаружи слева, а не сквозь коробку
             hand.append((1.72, H.L([c[0] + 4.5, lo[1] - 1.5, c[2] + 1], lsh + [3, 3, 2], (-1, 0, 0)))); t = 1.72
     if kind.startswith('belt'):   # пулемёт: открыть крышку, уложить ленту, закрыть ударом ладони
-        up = lsh + [0, 5, 1]                                                     # плечо выше — рука идёт над коробкой, не сквозь
+        up = lsh + [3, 2, -3]                                                    # плечо левее и впереди — рука над коробкой, но не перед глазами
         cv = H.L(cover + [0, 1.6, 0], up, (0, -1, 0)); hand.append((t + 0.3, cv))
         cv2 = H.L(cover + [0, 3.2, 1.0], up + [0, 1, 0], (0, -0.6, 0.8)); hand.append((t + 0.55, cv2))   # подняла крышку
         hand.append((t + 1.0, cv2))
@@ -182,6 +183,38 @@ def _reload(G, H, kind, empty):
     if len(bolt_p) > 1: B['bolt'] = {'position': ch(bolt_p + [(L, Z3)], False)}
     return {'loop': False, 'animation_length': round(L, 4), 'bones': B}
 
+def _at(chn, t):
+    """значение канала в момент t (линейно между ключами)"""
+    if isinstance(chn, list): return np.array(chn, float)
+    ks = sorted((float(k), np.array(v['post'] if isinstance(v, dict) and 'post' in v else v, float)) for k, v in chn.items())
+    if t <= ks[0][0]: return ks[0][1]
+    for (t0, a), (t1, b) in zip(ks, ks[1:]):
+        if t <= t1: return a + (b - a) * (t - t0) / max(t1 - t0, 1e-9)
+    return ks[-1][1]
+
+def pin_shoulders(G, A, step=0.1):
+    """оружие в анимации поворачивается (root), а плечи — у камеры: кисти остаются там, куда их несёт оружие,
+    плечи — где были бы без поворота; руки перерешиваются через каждые step секунд"""
+    bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
+    fk = handpose.FK(bones)
+    B = A['bones']; L = A['animation_length']
+    if 'root' not in B: return A
+    ts = sorted(set([round(x, 3) for x in np.arange(0, L, step)] + [round(L, 4)] +
+                    [round(float(k), 4) for b in ('root', 'lefthand', 'righthand') if b in B for c in B[b].values() if isinstance(c, dict) for k in c]))
+    for side in ('left', 'right'):
+        n = side + 'hand'; x = G.hand['lx' if side == 'left' else 'rx']; keys = []
+        for t in ts:
+            pose = {b: {c: _at(B[b][c], t).tolist() for c in B[b]} for b in ('root', 'mag_and_lefthand', n) if b in B}
+            if np.allclose(pose['root'].get('rotation', Z3), 0, atol=0.05) and np.allclose(pose['root'].get('position', Z3), 0, atol=0.02):
+                keys.append((t, pose[n])); continue                    # оружие на месте — поза как есть
+            h, _, p = fk.arm(side, pose)                                 # кисть вместе с оружием
+            nr = {k: v for k, v in pose.items() if k != 'root'}
+            _, sh, _ = fk.arm(side, nr)                                  # плечо — как без поворота
+            np_, f, _, _, x = handpose.solve(bones, side, h, sh, p, x, base=pose)
+            keys.append((t, np_))
+        B[n] = _pose_ch(keys)
+    return A
+
 def animations(G, kind='under', keep=()):
     """все анимации с руками; keep — имена, которые у пушки свои (например, выстрел гаусса)"""
     H = Hands(G)
@@ -189,6 +222,8 @@ def animations(G, kind='under', keep=()):
          'inspect': _inspect(H, True), 'inspect_empty': _inspect(H, True), 'shoot': _shoot(1.6 if kind.startswith('belt') else 1.0)}
     A['reload_tactical'] = _reload(G, H, kind, False)
     A['reload_empty'] = _reload(G, H, kind, True)
+    for n in ('draw', 'put_away', 'switch_auto', 'switch_semi', 'inspect', 'inspect_empty', 'reload_tactical', 'reload_empty'):
+        A[n] = pin_shoulders(G, A[n])
     for n in ('reload_tactical', 'reload_empty', 'inspect', 'inspect_empty'): A[n + '_xmag'] = A[n]
     for n in keep: A.pop(n, None)
     return A

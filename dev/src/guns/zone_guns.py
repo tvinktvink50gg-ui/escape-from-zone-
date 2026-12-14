@@ -263,7 +263,12 @@ VAL_PARTS = {   # деталь glTF → кость TACZ (анимации ak74m)
     'grip_low': 'grip', 'gripb_low': 'grip', 'grip_bolt_low': 'grip',
     'gunbase_low': 'lower', 'selector_switch_low': 'lower', 'trigger01_low': 'lower', 'magazine_latch_pin_low': 'lower', 'magazine_latch_low': 'lower',
     'silencer_low': 'barrel', 'separator01_low': 'barrel', 'separator_catch_low': 'barrel', 'rear_sight_leaf_low': 'barrel',
-    'rear_sight_leaf_pin_low': 'barrel', 'elevating_slide_low': 'barrel'}
+    'rear_sight_leaf_pin_low': 'barrel', 'elevating_slide_low': 'barrel',
+    # внутренние детали — без них цевьё и окно затвора пустые, сквозь «Вал» видно небо
+    'barrel_low': 'barrel', 'swirl_low': 'barrel', 'separator02_low': 'barrel', 'gascamera_low': 'barrel', 'gascamera_button01_low': 'barrel',
+    'gascamera_button02_low': 'barrel', 'gastube_low': 'barrel', 'gas_piston_low': 'bolt', 'firing_pin_low': 'bolt', 'ejector_low': 'bolt',
+    'extractor_low': 'bolt', 'recoill_spring_base02_low': 'bolt', 'action_spring_base01_low': 'lower', 'action_spring_base02_low': 'bolt',
+    'hammer_low': 'lower', 'sear01_low': 'lower', 'sear02_low': 'lower', 'trigger02_low': 'lower', 'trigger03_low': 'lower'}
 def _val_bone(name):
     base = name.rsplit('_M_', 1)[0]
     if base.startswith('stock'): return 'stock_default'
@@ -303,6 +308,7 @@ def val():
         G.bones[n]['pivot'] = list(pv)
     import val_anim; G.anims = val_anim.animations()
     gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min())
+    set_shell(G, 'right')
     G.credit = '«AS Val» — Adrian Kozioł, CC BY 4.0 (sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a)'
     return G
 
@@ -327,6 +333,23 @@ def vss():
 REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref')
 # привязка: середина верха рукояти у образца анимаций TACZ (там же его руки)
 GRIP_ANCHOR = {'tacz:ak74m': (4.18, 6.74), 'tacz:m4a1': (0.32, 7.06), 'tacz:aug': (-5.1, 6.91)}
+
+def set_shell(G, side='right'):
+    """кость shell — у окна выброса: right/left — на боку коробки у затвора, down — снизу коробки (Bren, MG 42, M249).
+    Кости не зеркалятся: +x — левый бок игрока, поэтому правое окно — с минусом."""
+    import anim_gen
+    h = G.hand; z = h['grip_front_z'] - 3.5
+    if 'bolt' in G.ext:
+        lo, hi = anim_gen._bbox(G, 'bolt'); z = (lo[2] + hi[2]) / 2; y = (lo[1] + hi[1]) / 2
+        top, hw = anim_gen._section(G, z); hw = max(hw, max(-lo[0], hi[0]))
+    else:
+        top, hw = anim_gen._section(G, z); y = (top if top is not None else G.bones['iron_view']['pivot'][1] - 1.5) - 0.9
+    if side == 'down':
+        low = [c[0][c[3]][:, :, 1].min() for b, chs in G.ext.items() if b not in ('mag_standard', 'grip') for c in chs
+               if ((c[0][c[3]][:, :, 2].min(1) <= z + 0.4) & (c[0][c[3]][:, :, 2].max(1) >= z - 0.4)).any()]
+        G.bones['shell']['pivot'] = [0, (min(low) if low else y - 1.5) - 0.2, z]
+    else:
+        G.bones['shell']['pivot'] = [(-1 if side == 'right' else 1) * (hw + 0.15), y, z]
 
 def ready_gun(cfg):
     """cfg: dir, fwd ('+x'…), up ('+y'), mm (длина), grip/mag/bolt/stock/front/rear — номера кусков (см. /tmp/sideview.py),
@@ -405,6 +428,7 @@ def ready_gun(cfg):
     if 'grip' in G.ext and not cfg.get('grip_pt'):
         gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
     else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
+    set_shell(G, cfg.get('eject_side', 'right'))
     return G
 
 
@@ -431,16 +455,16 @@ READY.update({
     'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[172], rear=[], rail=[9], drop_box=(2.0, -1.8, 1.6), post=0.1,
                    barrel=[116], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
                    credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
-    'pkp': dict(dir='pkp', kind='belt', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
+    'pkp': dict(dir='pkp', kind='belt', eject_side='left', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
                 barrel=[73], rail=[41], drop=[33, 34, 35, 32, 28], drop_box=(4.9, -7.3, -3.0), anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
                 credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
-    'bren': dict(dir='bren', kind='top', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
+    'bren': dict(dir='bren', kind='top', eject_side='down', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
                  level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,
                  credit='«Bren Mk1 LMG» — maximiliaanmaene, CC BY 4.0 (sketchfab.com/3d-models/df74f7e3720d469e8bf425407e7ddc34)'),
-    'mg42': dict(dir='mg42', kind='belt0', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
+    'mg42': dict(dir='mg42', kind='belt0', eject_side='down', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
                  mats=['checker1k', 'checker2k'], eye=12.0, post=0.05,
                  credit='«MG42» — AxelK, CC BY 4.0 (sketchfab.com/3d-models/f00a231e6fd046ecb4defb48c8dcd817)'),
-    'm249': dict(dir='m249', kind='belt', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
+    'm249': dict(dir='m249', kind='belt', eject_side='down', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
                  mats=['Material'] + ['Material.%03d' % i for i in range(1, 15)], eye=12.0, post=0.05,
                  credit='«Low-Poly M249 SAW» — TastyTony, CC BY 4.0 (sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5)'),
 })
@@ -463,13 +487,17 @@ def gauss_gun():
     G.bone('bolt_fx', 'barrel', (0, gauss.AX, -28.6)); G.bone('rail_fx', 'barrel', (0, gauss.AX, -17))
     import gauss_anim; G.anims = gauss_anim.animations()
     G.ext = mk.chunks(M); G.ext_tex = tex
+    import gauss_anim                                              # вспышки лежат в модели на OFF ниже — без выстрела их не видно нигде
+    for b in list(G.ext):                                          # (на земле, в руках у других, в меню), выстрел поднимает их на место
+        if b.startswith('arc') or b in ('bolt_fx', 'rail_fx'):
+            G.ext[b] = [(c[0] - [0, gauss_anim.OFF, 0],) + tuple(c[1:]) for c in G.ext[b]]
     gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), lh_dz=13.5)
     return G
 
 GUNS = {
     'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
                   'огромная пробивная сила, но заряда хватает на 5 выстрелов, а конденсаторы долго заряжаются.', 5, ['semi'], 50, 42.0, 0.0,
-                  kind='sniper', iron_zoom=1.5, aim_time=0.35, en='Product No. 62 (gauss rifle)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell',
+                  kind='sniper', iron_zoom=1.5, aim_time=0.35, en='Product No. 62 (gauss rifle)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell', shell=None,
                   sounds={'shoot': 'zone:gauss/gauss_shoot', 'shoot_3p': 'zone:gauss/gauss_shoot_3p', 'draw': 'tacz:ak74m/ak74m_draw',
                           'put_away': 'tacz:ak74m/ak74m_put_away', 'dry_fire': 'tacz:dry_fire', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit',
                           'kill': 'tacz:kill', 'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}),
@@ -478,22 +506,22 @@ GUNS = {
     'vss': Spec(ready_gun(READY['vss']) or vss(), 'ВСС «Винторез»', 'Бесшумная снайперская винтовка под 9×39. Точная и тихая, магазин на 20 патронов.', 20, ['semi'], 600, 10.5, 0.02,
                 kind='sniper', iron_zoom=1.6, aim_time=0.3, en='VSS Vintorez', recipe_iron=30, recipe_logs=4),
     'lr300': Spec(ready_gun(READY['lr300']), 'LR-300 ML', 'Американская штурмовая винтовка Z-M Weapons под 5,56×45 НАТО. Лёгкая, мягкая отдача, 30 патронов.',
-                  30, ['auto', 'semi'], 800, 6.5, 0.12, en='LR-300 ML', aim_time=0.2, ammo='tacz:556x45', sounds=snd('m4a1'),
+                  30, ['auto', 'semi'], 800, 6.5, 0.12, en='LR-300 ML', aim_time=0.2, ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', eject=(5, 2, 0.6),
                   recipe_iron=28, recipe_logs=0),
     'sgauss': Spec(ready_gun(READY['sgauss']), 'Гаусс-винтовка «Зона»', 'Гаусс-винтовка в исполнении сталкеров: та же катушечная схема, оптический прицел. '
                    '5 выстрелов на заряд, огромная пробивная сила.', 5, ['semi'], 50, 42.0, 0.0, kind='sniper', iron_zoom=3.0, aim_time=0.4,
-                   en='Gauss rifle (Zone)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell',
+                   en='Gauss rifle (Zone)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell', shell=None,
                    sounds={'shoot': 'zone:gauss/gauss_shoot', 'shoot_3p': 'zone:gauss/gauss_shoot_3p', 'draw': 'tacz:ak74m/ak74m_draw',
                            'put_away': 'tacz:ak74m/ak74m_put_away', 'dry_fire': 'tacz:dry_fire', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit',
                            'kill': 'tacz:kill', 'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}),
     'pkp': Spec(ready_gun(READY['pkp']), 'ПКП «Печенег»', 'Единый пулемёт под 7,62×54R с оптикой. Лента на 100 патронов, бьёт далеко и сильно.',
-                100, ['auto'], 650, 9.5, 0.18, en='PKP Pecheneg', aim_time=0.35, iron_zoom=2.5, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=46, recipe_logs=0),
+                100, ['auto'], 650, 9.5, 0.18, en='PKP Pecheneg', aim_time=0.35, iron_zoom=2.5, ammo='tacz:762x54', sounds=snd('ak74m'), shell='762x54r', eject=(-5, 2, 0.5), recipe_iron=46, recipe_logs=0),
     'bren': Spec(ready_gun(READY['bren']), 'Bren Mk1', 'Британский ручной пулемёт под .303. Магазин сверху на 30 патронов, неторопливый и точный.',
-                 30, ['auto', 'semi'], 500, 9.0, 0.1, en='Bren Mk1', aim_time=0.3, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=40, recipe_logs=2),
+                 30, ['auto', 'semi'], 500, 9.0, 0.1, en='Bren Mk1', aim_time=0.3, ammo='tacz:762x54', sounds=snd('ak74m'), shell='303', eject=(0.3, -3, 0.4), recipe_iron=40, recipe_logs=2),
     'mg42': Spec(ready_gun(READY['mg42']), 'MG 42', 'Немецкий единый пулемёт под 7,92×57: бешеный темп огня. Лента на 50 патронов.',
-                 50, ['auto'], 1200, 8.5, 0.25, en='MG 42', aim_time=0.35, ammo='tacz:762x54', sounds=snd('ak74m'), recipe_iron=44, recipe_logs=2),
+                 50, ['auto'], 1200, 8.5, 0.25, en='MG 42', aim_time=0.35, ammo='tacz:792x57', sounds=snd('ak74m'), shell='792x57', eject=(0.3, -3.5, 0.4), recipe_iron=44, recipe_logs=2),
     'm249': Spec(ready_gun(READY['m249']), 'M249 SAW', 'Американский ручной пулемёт под 5,56×45. Короб на 100 патронов, лёгкий для пулемёта.',
-                 100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m4a1'), recipe_iron=42, recipe_logs=0),
+                 100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', eject=(1.5, -3, 0.5), recipe_iron=42, recipe_logs=0),
     'groza': Spec(ready_gun(READY['groza']), 'ОЦ-14 «Гроза»', 'Компактный автомат-буллпап под 9×39 для спецподразделений. Короткий, тяжёлая пуля, 20 патронов.',
                   20, ['auto', 'semi'], 700, 8.0, 0.12, en='OTs-14 Groza', aim_time=0.2, sounds=snd('ak74m'),
                   recipe_iron=30, recipe_logs=0),

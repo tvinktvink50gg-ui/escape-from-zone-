@@ -42,6 +42,9 @@ def poly_mesh(chunks):
     I = np.vstack([c[3] + o for c, o in zip(chunks, off)])
     U = U.copy(); U[:, 1] = 1 - U[:, 1]
     P = P * [-1, 1, 1]; N = N * [-1, 1, 1]; I = I[:, ::-1]      # TACZ рисует модель зеркально по x: правый бок (+x у нас) должен стать правым в игре
+    # TACZ рисует оружие с отсечением задних граней (entityCutout), а модели сделаны двусторонними: тонкие пластины,
+    # открытые торцы и грани с обратным обходом иначе просвечивают. Добавляем каждой грани обратную сторону.
+    n0 = len(P); P = np.vstack([P, P]); N = np.vstack([N, -N]); U = np.vstack([U, U]); I = np.vstack([I, I[:, ::-1] + n0])
     def uniq(A, nd):
         r = np.round(A, nd); _, first, inv = np.unique(r, axis=0, return_index=True, return_inverse=True)
         return r[first].tolist(), inv.ravel()
@@ -73,7 +76,10 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             if not b or p['mat'] in skip: continue
             x, y, s = layout[p['mat']]
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
-            U = np.clip(p['UV'][vid], 0, 1).copy(); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
+            U = np.clip(p['UV'][vid], 0, 1).copy()
+            if not os.path.exists(os.path.join(os.path.dirname(path), 'textures', p['mat'] + '_baseColor.png')):
+                U[:] = 0.5                                  # материал без картинки — сплошной цвет: середина клетки, а не стык с соседями
+            U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
             out.setdefault(b, []).append((xf(p['P'][vid]), p['N'][vid] @ xf.R.T, U, remap[p['I'][tris]]))
     fac = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in g['materials']}
     return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H, fac)
