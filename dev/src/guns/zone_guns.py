@@ -476,7 +476,7 @@ def gauss_gun():
     G = Gun(); skeleton(G, 'ak74m', gauss.SY)
     G.bones['iron_view']['pivot'] = [0, gauss.SY, 13.0]; G.bones['idle_view']['pivot'] = [3.3, gauss.SY + 1.16, 15.0]
     for n, z in (('muzzle_default', -29.4), ('muzzle_pos', -29.6), ('muzzle_flash', -30.2)): G.bones[n]['pivot'] = [0, gauss.AX, z]
-    G.bones['scope_pos']['pivot'] = [0, 10.22, 1.0]
+    G.bones['scope_pos']['pivot'] = [0, 9.47, 0.5]
     G.bones['laser_pos']['pivot'] = [-1.1, 7.4, -3.0]
     G.bones['shell']['pivot'] = [0.6, 8.4, -2.0]
     for n, pv in (('refit_view', (34, 7.0, -5.0)), ('refit_scope_view', (10, 13.2, 8.0)), ('refit_laser_view', (-7, 6.5, -9.5)),
