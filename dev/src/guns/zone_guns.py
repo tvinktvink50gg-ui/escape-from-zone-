@@ -3,6 +3,7 @@ import os
 import sys, math
 import mk
 import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gunkit import *
 
 # ---------------------------------------------------------------- АС «Вал»
@@ -334,6 +335,34 @@ REF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref')
 # привязка: середина верха рукояти у образца анимаций TACZ (там же его руки)
 GRIP_ANCHOR = {'tacz:ak74m': (4.18, 6.74), 'tacz:m4a1': (0.32, 7.06), 'tacz:aug': (-5.1, 6.91)}
 
+def groza_clean(b):
+    """«Гроза»: стереть синюю изоленту на рукояти и красную надпись «Б-25» (на обоих бортах)"""
+    hsv = cv2.cvtColor(b, cv2.COLOR_BGR2HSV); H, S, V = cv2.split(hsv)
+    blue = ((H > 90) & (H < 130) & (S > 70) & (V > 70)).astype(np.uint8)
+    red = (((H < 9) | (H > 168)) & (S > 120) & (V > 90)).astype(np.uint8)
+    keep = np.zeros_like(red)
+    for x0, y0, x1, y1 in ((3900, 1700, 4096, 2420), (280, 1800, 600, 2450)):   # где написано «Б-25»
+        keep[y0:y1, x0:x1] = 1
+    m = (blue | (red & keep)) * 255
+    m = cv2.dilate(m, np.ones((9, 9), np.uint8))
+    src = b.copy()                                           # под лентой — только цвет рукояти: серое вокруг не затекает
+    near = cv2.dilate(blue * 255, np.ones((61, 61), np.uint8)) > 0
+    grip = near & (blue == 0) & (S > 70) & (V < 140) & ((H < 20) | (H > 160))
+    med = np.median(b[grip], axis=0) if grip.any() else np.array([30, 30, 70])
+    src[near & ~grip & (blue == 0)] = med
+    b0 = b; b = src
+    s = 4; small = cv2.resize(b, None, fx=1 / s, fy=1 / s, interpolation=cv2.INTER_AREA)
+    ms = (cv2.resize(m, (small.shape[1], small.shape[0]), interpolation=cv2.INTER_MAX if False else cv2.INTER_LINEAR) > 0).astype(np.uint8) * 255
+    fill = cv2.inpaint(small, cv2.dilate(ms, np.ones((3, 3), np.uint8)), 12, cv2.INPAINT_TELEA)
+    fill = cv2.resize(fill, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_CUBIC)
+    # вернуть мелкую фактуру: шум окрестности (разница с размытым) поверх заливки
+    b = b0
+    a = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 3)[..., None]
+    out = b * (1 - a) + np.clip(fill.astype(np.float32), 0, 255) * a
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+import gltf_gun; gltf_gun.TEXFIX['GrozaMat'] = groza_clean
+
 def set_shell(G, side='right'):
     """кость shell — у окна выброса: right/left — на боку коробки у затвора, down — снизу коробки (Bren, MG 42, M249).
     Кости не зеркалятся: +x — левый бок игрока, поэтому правое окно — с минусом."""
@@ -446,7 +475,7 @@ READY = {
     'lr300': dict(dir='lr300', fwd='-z', up='+y', mm=876, grip=[38], mag=[35], bolt=[48], stock=[39, 40, 45, 43, 44], front=[20, 21], rear=[1, 2, 3, 4, 5, 6, 7, 8],
                   rail=[69], barrel=[36], anim='tacz:m4a1', mats=['LR_300_1', 'LR_300_2'], eye=11.0, post=0.1,
                   credit='«LR-300 ML-A» — Icaro Arrigoni, CC BY 4.0 (sketchfab.com/3d-models/ac375d2498bd4a59a23a878312b6ac43)'),
-    'groza': dict(dir='groza', fwd='+z', up='+y', mm=720, grip=[0], mag=[9], bolt=[29], stock=[17], front=[64], rear=[65, 48], barrel=[24, 4], drop=[72],
+    'groza': dict(dir='groza', fwd='+z', up='+y', mm=720, grip=[0], mag=[9], bolt=[29], stock=[17], front=[64], rear=[65, 48], barrel=[24, 4], drop=[72, 73],   # 73 — скрепка на боку
                   anim='tacz:aug', mats=['GrozaMat'], eye=11.0, post=0.15, notch=0.35, lh_dz=9.0,
                   credit='«OC-14 GROZA» — Vlasov Daniil, CC BY 4.0 (sketchfab.com/3d-models/237825414bd341e798a0a09321935e60)'),
 }

@@ -2,11 +2,14 @@
 Детали glTF раскладываются по костям анимации (магазин, затвор, приклад…), рельеф из карт нормалей запекается в цвет."""
 import os, numpy as np, cv2, gltfload
 
+TEXFIX = {}      # материал → функция(картинка) → картинка: правка текстуры при сборке (стереть наклейки и т. п.)
+
 def atlas(texdir, layout, W, H, factors=None):
     """layout: {материал: (x, y, размер)} → атлас W×H (BGR); без картинки — заливка цветом материала (baseColorFactor)"""
     AT = np.zeros((H, W, 3), np.uint8)
     for m, (x, y, s) in layout.items():
         b = cv2.imread(os.path.join(texdir, m + '_baseColor.png'))
+        if b is not None and m in TEXFIX: b = TEXFIX[m](b)
         if b is None:
             f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
             c = [int(255 * (v ** (1 / 2.2))) for v in f[:3]]
