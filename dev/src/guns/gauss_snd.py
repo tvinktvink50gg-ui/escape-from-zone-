@@ -1,10 +1,9 @@
 """Звуки «Изделия № 62» (свой синтез). Характер: жёсткий электрический удар без басового «бума» и без мультяшного «пиу».
-Выстрел по слоям:
-  1) взвод конденсаторов — короткий нарастающий писк с биением (0–90 мс);
-  2) разряд — широкополосный треск с высоких частот, короткий;
-  3) семь катушек срабатывают по очереди через 30 мс (как вспышки в анимации): металлические щелчки с призвуком;
-  4) сверхзвуковой хлопок сердечника — острый N-образный щелчок;
-  5) хвост: звон лонжеронов (негармонические призвуки), шипение и потрескивание остывающих разрядников, жужжание 600–900 Гц.
+Без звона и чистых тонов (звучали «звоночком»). Выстрел по слоям:
+  1) разгон 0,23 с: электрическая дуга гудит всё выше и громче (пила с дрожью + шум, рваная), семь «вжиков» катушек
+     через 30 мс (как вспышки в анимации), потрескивание;
+  2) выстрел: резкий треск разряда, плотный удар средних частот, хлопок сердечника;
+  3) хвост: шипение и треск остывающего разряда, дуга сползает вниз.
 Издалека: только хлопок, разряд и звон, без высоких, длиннее эхо."""
 import numpy as np, subprocess, os
 SR = 44100
@@ -49,50 +48,53 @@ def reverb(x, T60=0.9, wet=0.25, rng=None):    # хвост помещения/�
     return x * (1 - wet) + y * wet * 3
 
 
-def shot(far=False, seed=62):
-    rng = np.random.default_rng(seed); T = 1.5; n = int(SR * T); t = np.arange(n) / SR
-    s = np.zeros(n)
-    # 1) взвод: писк 2,6 → 7 кГц с биением, обрывается на разряде
-    tc = 0.09; m = t < tc
-    f = 2600 + 4400 * (t / tc) ** 1.6
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    charge = (np.sin(ph) + 0.6 * np.sin(ph * 1.013 + 1.0)) * np.clip(t / tc, 0, 1) ** 2 * m
-    s += charge * 0.18
-    t0 = tc                                     # момент разряда
-    tt = np.maximum(t - t0, 0); on = t >= t0
-    # 2) разряд: треск выше 1,5 кГц
-    crack = bp_noise(n, 1500, 16000, rng) * env(tt, 0.0008, 0.018) * on
-    s += crack * 1.0
-    # потрескивание: редкие острые импульсы, гуще в начале
+def arc_buzz(t, f, rng):
+    """звук электрической дуги: пила с дрожащей частотой + шум, рваный по амплитуде (без чистых тонов)"""
+    jit = 1 + 0.04 * np.convolve(rng.normal(0, 1, len(t)), np.ones(200) / 200, 'same') * 10
+    ph = 2 * np.pi * np.cumsum(f * jit) / SR
+    saw = 2 * ((ph / (2 * np.pi)) % 1) - 1
+    flick = np.clip(np.convolve(rng.normal(0.6, 0.6, len(t)), np.ones(90) / 90, 'same'), 0, None)   # дуга «рвётся»
+    return (saw * 0.6 + bp_noise(len(t), 800, 9000, rng) * 0.8) * flick
+
+
+def crackle(n, t0, dens, dur, rng, fmin=2000):
+    """потрескивание: острые импульсы, гуще в начале"""
     imp = np.zeros(n)
-    for _ in range(140):
-        k = int((t0 + rng.exponential(0.12)) * SR)
-        if k < n: imp[k] += rng.choice([-1, 1]) * rng.uniform(0.3, 1.0) * np.exp(-(k / SR - t0) / 0.25)
-    s += hp(np.convolve(imp, np.exp(-np.arange(60) / 8.0), 'same'), 2500) * 0.45
-    # 3) семь катушек: щелчок + короткий звон, каждая чуть выше тоном
-    for k in range(7):
-        tk = t0 + 0.02 + k * T_COIL; kk = int(tk * SR); L = int(0.09 * SR)
-        if kk + L > n: continue
-        tl = np.arange(L) / SR
-        click = bp_noise(L, 2500, 14000, rng) * env(tl, 0.0003, 0.004)
-        tone = ring(tl, [3100 + 180 * k, 4900 + 260 * k, 7300 + 300 * k], 0.022, rng)
-        s[kk:kk + L] += (click * 0.55 + tone * 0.22) * (0.7 + 0.05 * k)
-    # 4) хлопок сердечника на вылете
-    tb = t0 + 0.02 + 7 * T_COIL; kb = int(tb * SR); L = int(0.012 * SR); tl = np.arange(L) / SR
-    nwave = np.where(tl < 0.0012, 1 - 2 * tl / 0.0012, 0) * np.exp(-tl / 0.004)
-    s[kb:kb + L] += hp(nwave, 900) * 1.1
-    # 5) хвост
-    tt2 = np.maximum(t - tb, 0); on2 = t >= tb
-    s += ring(tt2, [1180, 2730, 4410, 6650, 9100], 0.35, rng, 0.16) * on2                 # звон лонжеронов
-    buzz = np.sign(np.sin(2 * np.pi * 740 * t + 2 * np.sin(2 * np.pi * 31 * t)))           # жужжание остывающей батареи
-    s += lp(hp(buzz, 400), 3500) * 0.07 * env(tt, 0.01, 0.35) * on
-    s += bp_noise(n, 5000, 15000, rng) * 0.08 * env(tt, 0.005, 0.5) * on                 # шипение
-    s = hp(s, 180)                                                                       # ничего низкого
+    for _ in range(int(dens * dur)):
+        k = int((t0 + rng.exponential(dur / 3)) * SR)
+        if 0 <= k < n: imp[k] += rng.choice([-1, 1]) * rng.uniform(0.3, 1.0)
+    return hp(np.convolve(imp, np.exp(-np.arange(50) / 6.0), 'same'), fmin)
+
+
+def shot(far=False, seed=62):
+    rng = np.random.default_rng(seed); T = 1.3; n = int(SR * T); t = np.arange(n) / SR
+    s = np.zeros(n)
+    tb = 0.02 + 7 * T_COIL                       # вылет сердечника — как в анимации (после 7-й катушки)
+    # 1) разгон: дуга гудит всё выше и громче, по катушкам — «вжик» за «вжиком»
+    m = t < tb
+    k = np.clip(t / tb, 0, 1)
+    f = 140 + 1500 * k ** 1.7
+    s += arc_buzz(t, f, rng) * (0.15 + 0.6 * k ** 1.5) * m * 0.3
+    for c in range(7):
+        tk = 0.02 + c * T_COIL; kk = int(tk * SR); L = int(0.022 * SR); tl = np.arange(L) / SR
+        zap = bp_noise(L, 1200 + 350 * c, 9000, rng) * env(tl, 0.0015, 0.006)
+        s[kk:kk + L] += zap * (0.18 + 0.05 * c)
+    s += crackle(n, 0.0, 900, tb, rng) * 0.2 * m
+    # 2) выстрел: резкий разряд + плотный «удар» средних частот (без баса)
+    tt = np.maximum(t - tb, 0); on = t >= tb
+    s += bp_noise(n, 900, 16000, rng) * env(tt, 0.0005, 0.03) * on * 1.4                    # треск разряда
+    s += bp_noise(n, 180, 900, rng) * env(tt, 0.001, 0.045) * on * 0.9                      # удар
+    L = int(0.01 * SR); tl = np.arange(L) / SR; kb = int(tb * SR)
+    s[kb:kb + L] += hp(np.where(tl < 0.001, 1 - 2 * tl / 0.001, 0) * np.exp(-tl / 0.003), 600) * 1.2   # хлопок сердечника
+    # 3) хвост: шипение и потрескивание остывающего разряда, дуга затухает и сползает вниз
+    s += bp_noise(n, 3000, 14000, rng) * env(tt, 0.004, 0.28) * on * 0.18
+    s += crackle(n, tb, 500, 0.5, rng) * 0.4 * on * np.exp(-tt / 0.35)
+    s += arc_buzz(t, 1600 * np.exp(-tt / 0.08) + 200, rng) * env(tt, 0.002, 0.09) * on * 0.25
+    s = hp(s, 150)
     if far:
-        s = lp(s, 2800) * 0.7
-        s = reverb(s, 1.6, 0.45, rng)
+        s = lp(s, 2500) * 0.7; s = reverb(s, 1.6, 0.45, rng)
     else:
-        s = reverb(s, 0.7, 0.18, rng)
+        s = reverb(s, 0.5, 0.12, rng)
     return s / np.max(np.abs(s)) * 0.95
 
 
