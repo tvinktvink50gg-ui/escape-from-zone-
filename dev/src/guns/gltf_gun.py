@@ -2,13 +2,21 @@
 Детали glTF раскладываются по костям анимации (магазин, затвор, приклад…), рельеф из карт нормалей запекается в цвет."""
 import os, numpy as np, cv2, gltfload
 
-TEXFIX = {}      # материал → функция(картинка) → картинка: правка текстуры при сборке (стереть наклейки и т. п.)
+TEXFIX = {}
+
+def find_tex(texdir, m, kinds=('baseColor', 'diffuse')):
+    """файл картинки материала: <m>_baseColor / _diffuse, .png / .jpeg / .jpg — или None"""
+    for k in kinds:
+        for ext in ('.png', '.jpeg', '.jpg'):
+            f = os.path.join(texdir, m + '_' + k + ext)
+            if os.path.exists(f): return f
+    return None      # материал → функция(картинка) → картинка: правка текстуры при сборке (стереть наклейки и т. п.)
 
 def atlas(texdir, layout, W, H, factors=None):
     """layout: {материал: (x, y, размер)} → атлас W×H (BGR); без картинки — заливка цветом материала (baseColorFactor)"""
     AT = np.zeros((H, W, 3), np.uint8)
     for m, (x, y, s) in layout.items():
-        b = cv2.imread(os.path.join(texdir, m + '_baseColor.png'))
+        f = find_tex(texdir, m); b = cv2.imread(f) if f else None
         if b is not None and m in TEXFIX: b = TEXFIX[m](b)
         if b is None:
             f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
@@ -17,7 +25,7 @@ def atlas(texdir, layout, W, H, factors=None):
         if factors and m in factors and any(v < 0.999 for v in factors[m][:3]):
             b = (b.astype(np.float32) * np.array(factors[m][2::-1], np.float32)).clip(0, 255).astype(np.uint8)
         b = cv2.resize(b, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32)
-        n = cv2.imread(os.path.join(texdir, m + '_normal.png'))
+        fn = find_tex(texdir, m, ('normal',)); n = cv2.imread(fn) if fn else None
         if n is not None:
             n = cv2.resize(n, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32) / 127.5 - 1
             b *= ((0.62 + 0.38 * np.clip(n[:, :, 0], 0, 1)) * (1 + 0.10 * n[:, :, 1]))[:, :, None]
@@ -80,7 +88,7 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             x, y, s = layout[p['mat']]
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
             U = np.clip(p['UV'][vid], 0, 1).copy()
-            if not os.path.exists(os.path.join(os.path.dirname(path), 'textures', p['mat'] + '_baseColor.png')):
+            if not find_tex(os.path.join(os.path.dirname(path), 'textures'), p['mat']):
                 U[:] = 0.5                                  # материал без картинки — сплошной цвет: середина клетки, а не стык с соседями
             U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
             out.setdefault(b, []).append((xf(p['P'][vid]), p['N'][vid] @ xf.R.T, U, remap[p['I'][tris]]))

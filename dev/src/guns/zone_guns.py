@@ -157,6 +157,15 @@ def add_hands(G, grip_top, grip_front_z, lh_dz=12.6, kind='under', keep=('shoot'
     """свои позы рук: правая — на рукояти, левая — под оружием в lh_dz впереди рукояти (handpose)"""
     import handpose
     P = np.vstack([c[0] for ch in G.ext.values() for c in ch])
+    if kind == 'pistol':                                       # пистолет: левая кисть снизу-спереди рукояти, под правой
+        hz, hg_bottom = grip_front_z + 0.7, grip_top - 1.6
+        G.anims = dict(getattr(G, 'anims', None) or {})
+        G.anims['static_idle'] = handpose.static_idle(G, grip_top, grip_front_z, hg_bottom, hz)
+        for n, pv in (('grip_pos', [0, grip_top, grip_front_z - 4]), ('laser_pos', [0, grip_top - 0.5, grip_front_z - 3])): G.bones[n]['pivot'] = pv
+        import anim_gen
+        old = G.anims; G.anims = anim_gen.animations(G, 'under')
+        G.anims.update({k: v for k, v in old.items() if k in keep or k == 'static_idle'})
+        return
     if 'handguard_default' in G.ext:                           # есть цевьё — рука посередине цевья
         H = np.vstack([c[0] for c in G.ext['handguard_default']]); hz = (H[:, 2].min() + H[:, 2].max()) / 2
     else: hz = max(grip_front_z - lh_dz, P[:, 2].min() + 2.0)
@@ -424,8 +433,9 @@ def ready_gun(cfg):
     SY = top(cfg['front']) - cfg.get('post', 0.05) if cfg.get('front') else 0
     if cfg.get('sight_center'): SY = np.mean([pt(i, 'c')[1] for i in cfg['sight_center']])
     if 'notch' in cfg: SY = max(SY, top(cfg['rear']) - cfg['notch'])         # прорезь целика выше мушки
+    if 'sy_rail' in cfg: SY = top(cfg['rail']) + cfg['sy_rail']             # мушки и целика нет — линия над планкой (поставить складные — потом)
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'SY', round(SY, 2))
-    AXIS = np.mean([pt(i, 'c')[1] for i in cfg['barrel']])
+    AXIS = np.mean([pt(i, 'c')[1] for i in cfg['barrel']]) if 'axis_u' not in cfg else gy + (cfg['axis_u'] - u0) * S
     G = Gun(); skeleton(G, 'ak74m', SY)
     sx = [pt(i, 'c')[0] for i in (cfg.get('front') or []) + (cfg.get('rear') or [])] or [pt(i, 'c')[0] for i in cfg.get('sight_center', [])]
     eye_x = -float(np.mean(sx)) if sx else 0.0                     # меши потом зеркалятся по x, кости — нет
@@ -445,11 +455,25 @@ def ready_gun(cfg):
     if cfg.get('drop_box'):
         u_, f0_, f1_ = cfg['drop_box']
         cfg = dict(cfg, drop=list(cfg.get('drop', [])) + [i for i, (lo, hi) in enumerate(raw) if ((lo + hi) / 2) @ U > u_ and f0_ < ((lo + hi) / 2) @ F < f1_])
+    if cfg.get('mag_box'):                                       # магазин целиком: всё ниже u между f0 и f1 (патроны в окнах и т. п.)
+        u_, f0_, f1_ = cfg['mag_box']
+        cfg = dict(cfg, mag=list(cfg.get('mag', [])) + [i for i, (lo, hi) in enumerate(raw) if ((lo + hi) / 2) @ U < u_ and f0_ < ((lo + hi) / 2) @ F < f1_])
+    if cfg.get('gl'): cfg = dict(cfg, drop=list(cfg.get('drop', [])) + list(cfg['gl']))   # подствольный гранатомёт — потом отдельной модификацией
+    for key in cfg.get('absorb', ()):                            # мелочь внутри габаритов указанных кусков — туда же
+        ids = list(cfg.get(key, []))
+        if not ids: continue
+        blo = np.min([raw[i][0] for i in ids], 0) - 1e-3; bhi = np.max([raw[i][1] for i in ids], 0) + 1e-3
+        cfg = dict(cfg, **{key: ids + [i for i, (lo, hi) in enumerate(raw) if i not in ids and np.all(lo >= blo) and np.all(hi <= bhi)]})
     bones = {i: None for i in cfg.get('drop', [])}
     for key, bone in (('mag', 'mag_standard'), ('bolt', 'bolt'), ('stock', 'stock_default'), ('grip', 'grip')):
         for i in cfg.get(key, []): bones[i] = bone
     mats = list(cfg['mats']); n_ = len(mats)
+    texd = os.path.join(REF, cfg['dir'], 'textures')
+    textured = [m for m in mats if gltf_gun.find_tex(texd, m)]
     if n_ <= 2: layout = {m: (2048 * j, 0, 2048) for j, m in enumerate(mats)}; Wt, Ht = 2048 * n_, 2048
+    elif textured:                                                 # несколько картинок: клетки по 1024 (до 4) или 512
+        sz = 1024 if n_ <= 4 else 512; per = 2048 // sz
+        layout = {m: (sz * (j % per), sz * (j // per), sz) for j, m in enumerate(mats)}; Wt, Ht = 2048, sz * ((n_ + per - 1) // per)
     else:                                                          # много материалов (часто — просто цвета): сетка 4×4 по 256
         layout = {m: (256 * (j % 8), 256 * (j // 8), 256) for j, m in enumerate(mats)}; Wt, Ht = 2048, 256 * ((n_ + 7) // 8)
     G.ext, G.ext_tex = gltf_gun.build_comps(path, lambda i: bones.get(i, 'lower') if i not in cfg.get('drop', []) else None, xf, layout, Wt, Ht)
@@ -461,8 +485,9 @@ def ready_gun(cfg):
     return G
 
 
-def snd(name, silenced=False):
-    pre = f'tacz:{name}/{name}'
+
+def snd(name, silenced=False, file=None):
+    pre = f'tacz:{name}/{file or name}'
     return {'shoot': pre + ('_silence' if silenced else '_shoot'), 'shoot_3p': pre + ('_silence_3p' if silenced else '_shoot_3p'),
             'silence': pre + '_silence', 'silence_3p': pre + '_silence_3p', 'draw': pre + '_draw', 'put_away': pre + '_put_away',
             'dry_fire': 'tacz:dry_fire', 'fire_select': 'tacz:fire_select', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit', 'kill': 'tacz:kill',
@@ -523,6 +548,49 @@ def gauss_gun():
     gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), lh_dz=13.5)
     return G
 
+READY.update({   # партия 2: штатный вид, навесное снято (прицелы, ЛЦУ, рукоятки, глушители); подствольный гранатомёт — в gl (потом модификацией)
+    'ak74m': dict(dir='ak74m', fwd='+z', up='+y', mm=943, grip=[6], mag=[45, 46], stock=[7, 22, 26], front=[25], rear=[4, 23], barrel=[0, 10], bolt=[11],
+                  anim='tacz:ak74m', mats=['Scene_-_Root'], credit='«AK-74M» — Igor Pakov, CC BY 4.0 (sketchfab.com/3d-models/677e001779844eb785b1695ae01e00bf)'),
+    'an94': dict(dir='an94', fwd='+x', up='+y', mm=943, grip=[9], mag=[33, 43], stock=[23, 24, 25, 26], front=[16, 32], rear=[], rail=[0], barrel=[13],
+                 drop=[4, 10, 39, 40, 41, 42, 44], anim='tacz:ak74m', mats=['material', 'AN-magazine'],
+                 credit='«AN-94 with scope» — duyvl12, CC BY 4.0 (sketchfab.com/3d-models/b179411a2c0e40bead03d17868f53585)'),
+    'rpk': dict(dir='rpk', fwd='-z', up='+y', mm=1040, grip=[1], mag=[59, 60], stock=[58, 64], front=[8, 26], rear=[2, 15], barrel=[56],
+                anim='tacz:ak74m', mats=['RPKS'], credit='«RPK» — Homie, CC BY 4.0 (sketchfab.com/3d-models/6e35e0e2bf6b41899436a63e4c493d11)'),
+    'sg550': dict(dir='sg550', fwd='+x', up='+y', mm=998, grip=[35], mag=[51, 52, 53, 54, 55], stock=[45, 46, 47], front=[23, 25, 26], rear=[3, 5, 6],
+                  barrel=[33], drop=list(range(56, 67)), anim='tacz:ak74m',
+                  mats=['anodised_aluminium', 'tritium', 'dark_olive_brown', 'resin', 'polyamide', 'dark_brown', 'brass', 'copper', 'aluminium'],
+                  credit='«low-poly SIG SG-550» — D_U, CC BY 4.0 (sketchfab.com/3d-models/b3d1a00822d848f0b091ad4805918de8)'),
+    'l85a1': dict(dir='l85a1', fwd='+x', up='+y', mm=785, grip=[49], mag=[13], stock=[35, 47], front=[33], rear=[32], barrel=[31], bolt=[50],
+                  drop=list(range(0, 13)) + [15], anim='tacz:ak74m', mats=['brass', 'copper', 'h-190', 'polymer', 'olive_green', 'stell'],
+                  credit='«low-poly L85A1» — D_U, CC BY 4.0 (sketchfab.com/3d-models/64ad08c4615c4b1982cb14496ed9c07a)'),
+    'm4a1': dict(dir='m4a1', fwd='+z', up='+y', mm=840, grip=[], grip_pt=(-1.125, 0.124), mag=[8], stock=[4, 7, 13, 16], rail=[22], sy_rail=0.6, barrel=[20],
+                 anim='tacz:ak74m', mats=['final_gun.002_Baked'],
+                 credit='«M4A1 rifle» — Tymon Kasprzak, CC BY 4.0 (sketchfab.com/3d-models/8094386874c84ef395844b3e38a9e790)'),
+    'g36': dict(dir='g36', fwd='+z', up='+y', mm=999, grip=[40], mag=[43], stock=[11, 37, 58], front=[20], rail=[38], barrel=[18], bolt=[21],
+                drop=[17, 19, 23, 25, 33, 44, 50], gl=[5, 6, 7, 8, 9, 16, 22, 24, 27, 28, 30, 31, 34, 35, 36, 48, 49, 52, 53, 54],
+                anim='tacz:ak74m', mats=['material'], credit='«G36» — Siedh, CC BY 4.0 (sketchfab.com/3d-models/2700edb07df64df094253fd60821396a)'),
+    'hk416': dict(dir='hk416', fwd='+x', up='+y', mm=900, grip=[148], mag=[149, 150], stock=[139, 140, 141], rail=[5], sy_rail=0.6, barrel=[138],
+                  drop=list(range(95, 114)) + list(range(119, 133)), anim='tacz:ak74m',
+                  mats=['dao_gui', 'ji_guang', 'miao_zhun_jing', 'qiang_guan', 'wei_bu', 'zhong_bu'],
+                  credit='«HK416» — tzq7, CC BY 4.0 (sketchfab.com/3d-models/328c8274c1e1473d9baff4c14a0a6d47)'),
+    'aug': dict(dir='aug', fwd='+x', up='+y', mm=790, grip=[], grip_pt=(-0.05, 0.07), mag=[98, 108], rail=[40], sy_rail=0.6, barrel=[105], bolt=[76],
+                drop=[1, 92, 109, 120, 121, 122, 123, 124], anim='tacz:ak74m', mats=['Material__4', 'Material__101', 'Material__3', 'Material__5'], lh_dz=9.0,
+                credit='«Steyr AUG» — quick_loop, CC BY 4.0 (sketchfab.com/3d-models/5d6189495ac4406f82eca848bbb6fa95)'),
+    'scarl': dict(dir='scarl', fwd='+z', up='+y', mm=889, grip=[36], mag=[], mag_box=(-0.15, -0.2, 0.4), stock=[29, 30, 31, 98, 99], front=[91], rear=list(range(78, 91)),
+                  barrel=[14, 16], bolt=[7], drop=list(range(47, 78)) + list(range(133, 142)) + [61, 93, 94, 95, 96], anim='tacz:ak74m',
+                  mats=['main', 'priklad', 'ruchka', 'modul', 'Glass_2.4'],
+                  credit='«FN-SCAR L» — wertat, CC BY 4.0 (sketchfab.com/3d-models/5951c446c76343e2a03bee582881e417)'),
+    'scarh': dict(dir='scarh', fwd='-z', up='+y', mm=997, grip=[47], mag=[46, 49], stock=[0, 13, 45, 62], rail=[12], sy_rail=0.6, barrel=[72], bolt=[75],
+                  drop=[19, 21, 25, 51, 53, 54, 55, 58, 59, 60, 61, 69, 76], anim='tacz:ak74m',
+                  mats=['detailinitialShadingGroup', 'lowpolyinitialShadingGroup'],
+                  credit='«FN SCAR-H» — Alex_Z, CC BY 4.0 (sketchfab.com/3d-models/ba1c338e87fa45c99be0baef5aa8ccd7)'),
+    'beretta': dict(dir='beretta', fwd='+x', up='+y', mm=217, grip=[0], mag=[1], bolt=[31], front=[31], post=0.05, rail=[31], barrel=[31], kind='pistol',
+                    drop=list(range(4, 30)), anim='tacz:ak74m', mats=['h-190', 'polymer', 'brass', 'copper', 'material', 'tritium'],
+                    credit='«low-poly Beretta 92FS» — D_U, CC BY 4.0 (sketchfab.com/3d-models/587075dd58aa41d583d70d942af1d100)'),
+    'usp': dict(dir='usp', fwd='+z', up='+y', mm=194, grip=[], grip_pt=(-2.32, 1.29), mag=[], front=[0], post=0.1, rail=[0], barrel=[0], axis_u=2.1, kind='pistol',
+                anim='tacz:ak74m', mats=['Scene_-_Root'], credit='«HK USP» — sh4m4n, CC BY 4.0 (sketchfab.com/3d-models/677eccfc47004ac7a174c499e154118c)'),
+})
+
 GUNS = {
     'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
                   'огромная пробивная сила, но заряда хватает на 5 выстрелов, а конденсаторы долго заряжаются.', 5, ['semi'], 50, 42.0, 0.0,
@@ -554,6 +622,34 @@ GUNS = {
     'groza': Spec(ready_gun(READY['groza']), 'ОЦ-14 «Гроза»', 'Компактный автомат-буллпап под 9×39 для спецподразделений. Короткий, тяжёлая пуля, 20 патронов.',
                   20, ['auto', 'semi'], 700, 8.0, 0.12, en='OTs-14 Groza', aim_time=0.2, sounds=snd('ak74m'),
                   recipe_iron=30, recipe_logs=0),
+    'ak74m': Spec(ready_gun(READY['ak74m']), 'АК-74М', 'Автомат Калашникова под 5,45×39 — надёжный и неприхотливый, магазин на 30 патронов.',
+                  30, ['auto', 'semi'], 650, 7.0, 0.12, en='AK-74M', ammo='tacz:545x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=26, recipe_logs=0),
+    'an94': Spec(ready_gun(READY['an94']), 'АН-94 «Абакан»', 'Автомат Никонова под 5,45×39: точный, с плавной отдачей, 30 патронов.',
+                 30, ['auto', 'semi'], 600, 7.2, 0.1, en='AN-94 Abakan', ammo='tacz:545x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=30, recipe_logs=0),
+    'rpk': Spec(ready_gun(READY['rpk']), 'РПК', 'Ручной пулемёт Калашникова под 7,62×39: длинный ствол, сошки, магазин на 40 патронов.',
+                40, ['auto', 'semi'], 600, 8.0, 0.14, en='RPK', ammo='tacz:762x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=34, recipe_logs=1),
+    'sg550': Spec(ready_gun(READY['sg550']), 'SIG SG 550', 'Швейцарская штурмовая винтовка под 5,56×45: очень точная, 30 патронов.',
+                  30, ['auto', 'semi'], 700, 7.0, 0.08, en='SIG SG 550', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+    'l85a1': Spec(ready_gun(READY['l85a1']), 'L85A1', 'Британская винтовка-буллпап под 5,56×45. Компактная, капризная, 30 патронов.',
+                  30, ['auto', 'semi'], 700, 6.8, 0.1, en='L85A1', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=28, recipe_logs=0),
+    'm4a1': Spec(ready_gun(READY['m4a1']), 'M4A1', 'Американский карабин под 5,56×45: лёгкий, удобный, 30 патронов.',
+                 30, ['auto', 'semi'], 800, 6.5, 0.1, en='M4A1', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=28, recipe_logs=0),
+    'g36': Spec(ready_gun(READY['g36']), 'HK G36', 'Немецкая винтовка под 5,56×45 из пластика: лёгкая и надёжная, 30 патронов.',
+                30, ['auto', 'semi'], 750, 6.6, 0.1, en='HK G36', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=28, recipe_logs=0),
+    'hk416': Spec(ready_gun(READY['hk416']), 'HK416', 'Немецкая винтовка под 5,56×45 с газовым поршнем: мягкая и надёжная, 30 патронов.',
+                  30, ['auto', 'semi'], 850, 6.8, 0.09, en='HK416', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+    'aug': Spec(ready_gun(READY['aug']), 'Steyr AUG', 'Австрийская винтовка-буллпап под 5,56×45: короткая, с передней рукояткой, 30 патронов.',
+                30, ['auto', 'semi'], 680, 6.8, 0.1, en='Steyr AUG', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+    'scarl': Spec(ready_gun(READY['scarl']), 'FN SCAR-L', 'Бельгийская винтовка под 5,56×45: модульная и точная, 30 патронов.',
+                  30, ['auto', 'semi'], 625, 7.0, 0.09, en='FN SCAR-L', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+    'scarh': Spec(ready_gun(READY['scarh']), 'FN SCAR-H', 'Боевая винтовка под 7,62×51: тяжёлая пуля и ощутимая отдача, 20 патронов.',
+                  20, ['auto', 'semi'], 600, 10.0, 0.08, en='FN SCAR-H', ammo='tacz:308', sounds=snd('m4a1'), shell='762x51', recipe_iron=34, recipe_logs=0),
+    'beretta': Spec(ready_gun(READY['beretta']), 'Beretta 92FS', 'Итальянский пистолет под 9×19: надёжный, магазин на 15 патронов.',
+                    15, ['semi'], 400, 5.0, 0.05, kind='pistol', en='Beretta 92FS', ammo='tacz:9mm', sounds=snd('glock_17', file='glock17'), shell='9x19', weight=0.9,
+                    recipe_iron=12, recipe_logs=0),
+    'usp': Spec(ready_gun(READY['usp']), 'HK USP', 'Немецкий пистолет под .45 ACP: мощный и надёжный, 12 патронов.',
+                12, ['semi'], 380, 6.0, 0.05, kind='pistol', en='HK USP', ammo='tacz:45acp', sounds=snd('glock_17', file='glock17'), shell='45acp', weight=0.8,
+                recipe_iron=12, recipe_logs=0),
 }
 if __name__ == '__main__':
     write_pack(sys.argv[1], GUNS)
