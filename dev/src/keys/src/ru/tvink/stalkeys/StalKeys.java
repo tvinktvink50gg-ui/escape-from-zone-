@@ -10,8 +10,6 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.IExtensionPoint;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /** Один раз снимает с клавиши R «Перезагрузить шейдеры» (Oculus), чтобы R была только перезарядкой. */
 @Mod("stalkeys")
@@ -24,23 +22,26 @@ public class StalKeys {
 
     /** Только клиент: на сервере этот класс не загружается. */
     static class Client {
-    static boolean done;
+    static int t;
 
+    /** Каждые 5 с: если перезагрузка шейдеров (Oculus/Iris) стоит на той же клавише, что перезарядка TACZ, или на R — снять.
+     *  Раньше это делалось один раз (метка .stalkeys-r), но Oculus возвращал привязку. */
     static void tick(TickEvent.ClientTickEvent e) {
-        if (done || e.phase != TickEvent.Phase.END) return;
+        if (e.phase != TickEvent.Phase.END || ++t % 100 != 1) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.options == null) return;
-        done = true;
         try {
-            Path mark = mc.gameDirectory.toPath().resolve(".stalkeys-r");
-            if (Files.exists(mark)) return;
+            String reloadKey = "key.keyboard.r";
+            for (KeyMapping k : mc.options.keyMappings) if (k.getName().equals("key.tacz.reload.desc")) reloadKey = k.saveString();
             boolean changed = false;
-            for (KeyMapping k : mc.options.keyMappings)
-                if (k.getName().equals("iris.keybind.reload") && "key.keyboard.r".equals(k.saveString())) {
+            for (KeyMapping k : mc.options.keyMappings) {
+                String n = k.getName().toLowerCase();
+                if ((n.startsWith("iris.") || n.startsWith("oculus.")) && n.contains("reload")
+                        && (k.saveString().equals(reloadKey) || k.saveString().equals("key.keyboard.r"))) {
                     k.setKey(InputConstants.UNKNOWN); changed = true;
                 }
+            }
             if (changed) { KeyMapping.resetMapping(); mc.options.save(); }
-            Files.writeString(mark, "1");
         } catch (Exception ignored) {}
     }
     }
