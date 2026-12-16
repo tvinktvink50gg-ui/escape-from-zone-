@@ -401,6 +401,29 @@ def ready_gun(cfg):
     except Exception as e: print('кэш не записан', cfg['dir'], e)
     return G
 
+def sight_line(cfg, path, xf, SY, zs):
+    """линия прицеливания по геометрии: узкий столбик (±0,08) по оси прицелов перед глазом.
+    Целик-прорезь — дно прорези; кольцо (диоптр) — середина отверстия; ни целика, ни мушки — чуть выше всего на линии."""
+    import gltfload, gltf_gun
+    g_, parts_ = gltfload.load(path); comps = [(p_, t_) for p_ in parts_ for t_ in gltf_gun.components(p_['P'], p_['I'])]
+    dropped = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
+    V = {i: xf(p_['P'][np.unique(p_['I'][t_])]) for i, (p_, t_) in enumerate(comps) if i not in dropped}
+    sights = (cfg.get('front') or []) + (cfg.get('rear') or [])
+    xc = float(np.mean([V[i][:, 0].mean() for i in sights if i in V])) if any(i in V for i in sights) else 0.0
+    eye = cfg.get('eye', zs.max() * 0.6)
+    band = lambda P: P[(np.abs(P[:, 0] - xc) < 0.08) & (P[:, 2] < eye - 1.5)]
+    rear = [i for i in (cfg.get('rear') or []) if i in V]
+    if rear:
+        y = np.sort(np.concatenate([band(V[i])[:, 1] for i in rear] + [np.zeros(0)]))
+        if len(y) > 1:
+            gaps = np.diff(y); k = int(np.argmax(gaps))
+            if gaps[k] > 0.12 and k < len(y) - 1: return float((y[k] + y[k + 1]) / 2)      # кольцо: середина отверстия
+            return float(max(SY, y.max() + 0.02))                                           # прорезь: дно прорези (верх столбика)
+    other = [band(P) for i, P in V.items() if i not in (cfg.get('front') or [])]
+    other = [P[:, 1] for P in other if len(P)]
+    if other: SY = max(SY, float(max(o.max() for o in other)) + 0.06)
+    return SY
+
 def _ready_gun(cfg):
     """cfg: dir, fwd ('+x'…), up ('+y'), mm (длина), grip/mag/bolt/stock/front/rear — номера кусков (см. /tmp/sideview.py),
     anim — образец анимаций TACZ, eye — z глаза при прицеливании, credit"""
@@ -451,7 +474,13 @@ def _ready_gun(cfg):
         R = np.array([Rt, U, -F]) @ Lv
         def __call__(s, P):
             P = P @ Lv.T
-            return np.c_[P @ Rt * S, gy + (P @ U - u0) * S, gz - (P @ F - f0) * S]
+            return np.c_[(P @ Rt - r0) * S, gy + (P @ U - u0) * S, gz - (P @ F - f0) * S]
+    r0 = 0.0
+    if cfg.get('center'):                                         # модель сдвинута вбок: ось — по рукояти, иначе по середине оставшихся кусков
+        dropped = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
+        ids = [i for i in (cfg.get('grip') or []) if i < len(raw)] or [i for i in range(len(raw)) if i not in dropped]
+        pr = np.array([np.array([raw[i][0], raw[i][1]]) @ Lv.T @ Rt for i in ids])
+        r0 = (pr.min() + pr.max()) / 2
     xf = XF()
     def pt(i, which):                                    # точка куска в координатах модели
         lo, hi = raw[i]; c = (lo + hi) / 2
@@ -462,6 +491,8 @@ def _ready_gun(cfg):
     if cfg.get('sight_center'): SY = np.mean([pt(i, 'c')[1] for i in cfg['sight_center']])
     if 'notch' in cfg: SY = max(SY, top(cfg['rear']) - cfg['notch'])         # прорезь целика выше мушки
     if 'sy_rail' in cfg: SY = top(cfg['rail']) + cfg['sy_rail']             # мушки и целика нет — линия над планкой (поставить складные — потом)
+    if cfg.get('auto_sy'):                                        # высота глаза по самой модели (см. sight_line)
+        SY = sight_line(cfg, path, xf, SY, zs)
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'SY', round(SY, 2))
     AXIS = np.mean([pt(i, 'c')[1] for i in cfg['barrel']]) if 'axis_u' not in cfg else gy + (cfg['axis_u'] - u0) * S
     G = Gun(); skeleton(G, 'ak74m', SY)
@@ -690,6 +721,10 @@ READY.update({   # партия 3: разметка рамками px по ка�
                      ('stock', 45, 95, 435, 310), ('barrel', 880, 175, 1555, 222)],
                  credit='«USAS-12» — Greebly_, CC BY 4.0 (sketchfab.com/3d-models/e9403ad693774c8da756273a49c7a404)'),
 })
+
+for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'aug', 'scarl', 'scarh', 'beretta', 'usp',
+           'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
+    READY[_g] = dict(READY[_g], center=True, auto_sy=True)   # центровка по рукояти и высота глаза по модели
 
 GUNS = {
     'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
