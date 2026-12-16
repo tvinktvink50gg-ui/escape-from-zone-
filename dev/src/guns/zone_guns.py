@@ -401,6 +401,88 @@ def ready_gun(cfg):
     except Exception as e: print('кэш не записан', cfg['dir'], e)
     return G
 
+def eye_render(cfg, comps, xf, SY, xc, shift, ez, out='/tmp/eye_%s.png', W=360):
+    """отладка: вид из глаза при прицеливании (красное — мушка, синее — целик, центр — крест)"""
+    import cv2
+    im = np.full((W, W, 3), 235, np.uint8); tris = []
+    dropped = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
+    for i, (p_, t_) in enumerate(comps):
+        if i in dropped: continue
+        T = xf(p_['P'][p_['I'][t_]].reshape(-1, 3)).reshape(-1, 3, 3); T[:, :, 1] += shift.get(i, 0)
+        col = (40, 40, 220) if i in (cfg.get('front') or []) else (220, 80, 40) if i in (cfg.get('rear') or []) else None
+        for tri in T:
+            d = ez - tri[:, 2]
+            if d.min() < 0.3: continue
+            tris.append((d.mean(), tri, d, col))
+    tris.sort(key=lambda t: -t[0])
+    f = W / 0.5
+    for dm, tri, d, col in tris:
+        q = np.stack([W / 2 + (tri[:, 0] - xc) / d * f, W / 2 - (tri[:, 1] - SY) / d * f], -1).astype(np.int32)
+        c = col or (int(min(200, 60 + dm * 4)),) * 3
+        cv2.fillConvexPoly(im, q, c)
+    cv2.line(im, (W // 2 - 8, W // 2), (W // 2 + 8, W // 2), (0, 200, 0), 1); cv2.line(im, (W // 2, W // 2 - 8), (W // 2, W // 2 + 8), (0, 200, 0), 1)
+    cv2.imwrite(out % cfg['dir'], im)
+
+def align_sights(cfg, path, xf, zs):
+    """мушка и целик на одной линии с центром экрана (туда летит пуля).
+    Глаз — на вершине мушки; целик, если он выше линии и закрывает мушку, опускается (кусок целиком, не больше 1,2);
+    у кольца (диоптра) середина отверстия ставится на линию. Возвращает (SY, x мушки, {кусок: сдвиг по y})."""
+    import gltfload, gltf_gun
+    g_, parts_ = gltfload.load(path); comps = [(p_, t_) for p_ in parts_ for t_ in gltf_gun.components(p_['P'], p_['I'])]
+    V = {i: xf(comps[i][0]['P'][np.unique(comps[i][0]['I'][comps[i][1]])]) for i in set(cfg.get('front') or []) | set(cfg.get('rear') or []) if i < len(comps)}
+    front = [i for i in cfg['front'] if i in V]
+    F = np.vstack([V[i] for i in front])
+    zl = F[:, 2].max() - F[:, 2].min()
+    if zl > 3: F = F[F[:, 2] <= F[:, 2].min() + 0.35 * zl]         # мушка — часть длинного куска (затвор пистолета): только передняя треть
+    Ft = F[F[:, 1] > F[:, 1].max() - 0.03]                          # верх мушки: середина верхней грани, а не её угол
+    xc = float((Ft[:, 0].min() + Ft[:, 0].max()) / 2) if not cfg.get('front_x0') else 0.0
+    if abs(xc) > 0.5: xc = float(np.median(F[:, 0]))              # вершина мушки сбоку (ушки) — тогда середина
+    band = lambda P, w=0.1: P[np.abs(P[:, 0] - xc) < w]
+    fb = band(F)
+    yb = np.sort((fb if len(fb) else F)[:, 1]); top_ = float(yb[-1])
+    yt = yb[yb > top_ - cfg.get('hood', 0 if cfg.get('kind') == 'pistol' else 0.8)]                      # мушка в кольце (намушник): вершина — под самым большим зазором вверху
+    if len(yt) > 2:
+        gaps = np.diff(yt); k = int(np.argmax(gaps))
+        if gaps[k] > 0.12: top_ = float(yt[k])
+        if os.environ.get("YTDBG"): print("yt", np.round(yt, 2).tolist())
+    SY = top_ - cfg.get('post', 0.03)
+    shift = {}
+    rear = [i for i in (cfg.get('rear') or []) if i in V]
+    if rear and cfg.get('sight') != 'over':
+        y = np.sort(np.concatenate([band(V[i])[:, 1] for i in rear] + [np.zeros(0)]))
+        if len(y) > 1:
+            gaps = np.diff(y); k = int(np.argmax(gaps))
+            ring = gaps[k] > 0.12 and k < len(y) - 1 and abs(SY - (y[k] + y[k + 1]) / 2) <= 0.3
+            if ring:                                                # кольцо: середина отверстия — на линию (только чуть подвинуть)
+                dy = SY - (y[k] + y[k + 1]) / 2
+            else:                                                   # прорезь/глухой целик: верх в середине — чуть ниже линии
+                dy = min(0.0, SY - 0.04 - y.max())
+            if abs(dy) > 0.01 and abs(dy) <= cfg.get('rear_shift_max', 1.2):
+                shift = {i: dy for i in rear}
+    # всё, что между глазом и мушкой закрывает её вершину (целик, не попавший в rear, крышка, планка) — опустить под линию
+    ez = cfg.get('eye', zs.max() * 0.6); fz = float(F[:, 2].mean()); dF = ez - fz
+    dropped = set(cfg.get('drop', [])) | set(cfg.get('gl', [])) | set(front)
+    for i, (p_, t_) in enumerate(comps):
+        if i in dropped or i in shift: continue
+        T = xf(p_['P'][p_['I'][t_]].reshape(-1, 3)).reshape(-1, 3, 3)
+        d = ez - T[:, :, 2]; ok = (d.min(1) > 0.3) & (d.max(1) < dF)
+        if not ok.any(): continue
+        U_ = (T[ok, :, 0] - xc) / d[ok]; V_ = (T[ok, :, 1] - SY) / d[ok]
+        hit = False
+        for u0_ in (-0.002, 0.0, 0.002):
+            v0_ = -(cfg.get('post', 0.03) + cfg.get('post_show', 0.25)) / dF   # видно верх мушки на post_show
+            e = [(np.roll(U_, -1, 1) - U_)[:, k] * (v0_ - V_[:, k]) - (np.roll(V_, -1, 1) - V_)[:, k] * (u0_ - U_[:, k]) for k in range(3)]
+            if np.any(((e[0] >= 0) & (e[1] >= 0) & (e[2] >= 0)) | ((e[0] <= 0) & (e[1] <= 0) & (e[2] <= 0))): hit = True; break
+        if not hit: continue
+        P = T[ok].reshape(-1, 3); near = P[np.abs(P[:, 0] - xc) < 0.35]
+        near = near if len(near) else P; k_ = np.argmax(near[:, 1])
+        dy = (SY + v0_ * (ez - near[k_, 2])) - float(near[k_, 1])
+        if -dy <= cfg.get('rear_shift_max', 1.2): shift[i] = dy
+        elif os.environ.get('GUNDBG'): print(cfg['dir'], 'мушку закрывает кусок', i, 'выше на', round(-dy, 2))
+    if os.environ.get('SIGHTDBG'): eye_render(cfg, comps, xf, SY, xc, shift, cfg.get('eye', zs.max() * 0.6))
+    if os.environ.get('GUNDBG'): print(cfg['dir'], 'мушка', round(SY, 2), 'x', round(xc, 2), 'целик сдвиг', {k: round(v, 2) for k, v in shift.items()})
+    return SY, xc, shift
+
 def sight_line(cfg, path, xf, SY, zs):
     """линия прицеливания по геометрии: узкий столбик (±0,08) по оси прицелов перед глазом.
     Целик-прорезь — дно прорези; кольцо (диоптр) — середина отверстия; ни целика, ни мушки — чуть выше всего на линии."""
@@ -493,13 +575,17 @@ def _ready_gun(cfg):
     if cfg.get('sight_center'): SY = np.mean([pt(i, 'c')[1] for i in cfg['sight_center']])
     if 'notch' in cfg: SY = max(SY, top(cfg['rear']) - cfg['notch'])         # прорезь целика выше мушки
     if 'sy_rail' in cfg: SY = top(cfg['rail']) + cfg['sy_rail']             # мушки и целика нет — линия над планкой (поставить складные — потом)
-    if cfg.get('auto_sy'):                                        # высота глаза по самой модели (см. sight_line)
+    rshift = {}; xfront = None
+    if cfg.get('auto_sy') and cfg.get('front') and 'sy_rail' not in cfg and cfg.get('sight') != 'over':
+        SY, xfront, rshift = align_sights(cfg, path, xf, zs)      # глаз на вершине мушки, целик под линию
+    elif cfg.get('auto_sy'):                                      # мушки нет — высота глаза по самой модели (см. sight_line)
         SY = sight_line(cfg, path, xf, SY, zs)
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'SY', round(SY, 2))
     AXIS = np.mean([pt(i, 'c')[1] for i in cfg['barrel']]) if 'axis_u' not in cfg else gy + (cfg['axis_u'] - u0) * S
     G = Gun(); skeleton(G, 'ak74m', SY)
     sx = [pt(i, 'c')[0] for i in (cfg.get('front') or []) + (cfg.get('rear') or [])] or [pt(i, 'c')[0] for i in cfg.get('sight_center', [])]
     eye_x = -float(np.mean(sx)) if sx else 0.0                     # меши потом зеркалятся по x, кости — нет
+    if xfront is not None: eye_x = -xfront                         # глаз — ровно над мушкой
     if cfg.get('kind') == 'pistol':                               # пистолет на вытянутых руках: глаз ~11 позади затвора (как у TACZ Glock)
         eye = cfg.get('eye', zs.max() + 11)
         G.bones['iron_view']['pivot'] = [eye_x, SY, eye]
@@ -542,7 +628,15 @@ def _ready_gun(cfg):
         layout = {m: (sz * (j % per), sz * (j // per), sz) for j, m in enumerate(mats)}; Wt, Ht = 2048, sz * ((n_ + per - 1) // per)
     else:                                                          # много материалов (часто — просто цвета): сетка 4×4 по 256
         layout = {m: (256 * (j % 8), 256 * (j // 8), 256) for j, m in enumerate(mats)}; Wt, Ht = 2048, 256 * ((n_ + 7) // 8)
-    G.ext, G.ext_tex = gltf_gun.build_comps(path, lambda i: bones.get(i, 'lower') if i not in cfg.get('drop', []) else None, xf, layout, Wt, Ht)
+    cur = [None]
+    def bone_of(i):
+        cur[0] = i; return bones.get(i, 'lower') if i not in cfg.get('drop', []) else None
+    def xf_s(P):                                                   # сдвиг отдельных кусков (целик под линию прицела)
+        out = xf(P)
+        if cur[0] in rshift: out = out.copy(); out[:, 1] += rshift[cur[0]]
+        return xf_s.last(out)
+    xf_s.last = lambda o: o; xf_s.R = xf.R
+    G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
     G.credit = cfg['credit']
     if 'grip' in G.ext and not cfg.get('grip_pt'):
         gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
@@ -725,6 +819,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                  credit='«USAS-12» — Greebly_, CC BY 4.0 (sketchfab.com/3d-models/e9403ad693774c8da756273a49c7a404)'),
 })
 
+READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
 for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'aug', 'scarl', 'scarh', 'beretta', 'usp',
            'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
     READY[_g] = dict(READY[_g], center=True, auto_sy=True)   # центровка по рукояти и высота глаза по модели
