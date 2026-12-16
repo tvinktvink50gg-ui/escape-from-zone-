@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="staltabs"
+version="1.0.0"
+displayName="Вкладки Зоны"
+description="Творческий режим: блоки и декор — в начале, оружие и снаряжение — в конце; значки вкладок оружия."
+
+[[dependencies.staltabs]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"

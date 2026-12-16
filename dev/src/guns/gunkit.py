@@ -438,6 +438,26 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
         cv2.fillConvexPoly(img, np.round(pts * 4).astype(np.int32), (*[int(q) for q in col], 255), cv2.LINE_AA)
     return cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
 
+def slot_icon(G, W=128, H=64):
+    """значок в инвентаре: лёгкий поворот (видно объём), пушка вписана в рамку, тёмная обводка для читаемости"""
+    img = render(G, 6.0, 640, 320, yaw=14, pitch=9, cz=-6.0, cy=7.0)
+    a = img[..., 3]; ys, xs = np.where(a > 8)
+    if len(xs) == 0: return np.zeros((H, W, 4), np.uint8)
+    img = img[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    k = min((W - 6) / img.shape[1], (H - 6) / img.shape[0])
+    img = cv2.resize(img, (max(1, int(img.shape[1] * k)), max(1, int(img.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    out = np.zeros((H, W, 4), np.uint8); y0 = (H - img.shape[0]) // 2; x0 = (W - img.shape[1]) // 2
+    out[y0:y0 + img.shape[0], x0:x0 + img.shape[1]] = img
+    rgb = out[..., :3].astype(np.float32)                                   # чуть контрастнее и светлее — на тёмном фоне слота
+    rgb = np.clip((rgb - 60) * 1.18 + 72, 0, 255)
+    al = out[..., 3]; ring = cv2.dilate((al > 40).astype(np.uint8), np.ones((3, 3), np.uint8)) & (al <= 40)
+    res = np.dstack([rgb, al]).astype(np.uint8); res[ring > 0] = (22, 22, 24, 210)
+    return res
+
+# вкладка творческого режима (тип пушки в TACZ): пулемёты, марксманские, гаусс — в «Тяжёлое оружие»
+TAB = {g: 'mg' for g in ('pkp', 'm249', 'mg42', 'bren', 'rpk')}
+TAB.update({g: 'dmr' for g in ('svd', 'sr25', 'hk417')}); TAB.update({g: 'rpg' for g in ('gauss', 'sgauss')})
+
 def write_pack(OUT, guns):
     A = os.path.join(OUT, 'assets', NS); D = os.path.join(OUT, 'data', NS)
     for d in ('display/guns', 'display/ammo', 'geo_models/gun', 'textures/gun/uv', 'textures/gun/hud', 'textures/gun/slot', 'textures/ammo/slot', 'lang'):
@@ -474,7 +494,7 @@ def write_pack(OUT, guns):
                 for c in b.get('cubes', []): c.pop('_prim', None)
         J(os.path.join(A, 'geo_models/gun', gid + '_geo.json'), geo)
         cv2.imwrite(os.path.join(A, 'textures/gun/uv', 'atlas.png'), tex)
-        cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), render(G, 1.45, 64, 32))
+        cv2.imwrite(os.path.join(A, 'textures/gun/slot', gid + '.png'), slot_icon(G))
         cv2.imwrite(os.path.join(A, 'textures/gun/hud', gid + '.png'), render(G, 2.9, 128, 64, True))
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
             'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
@@ -494,7 +514,7 @@ def write_pack(OUT, guns):
             'offhand_show': {'pos': [3, 20, 3.5], 'rotate': [0, 0, 60], 'scale': [0.5, 0.5, 0.5]},
             'hotbar_show': {'0': {'pos': [-3, 20, 3], 'rotate': [-180, 0, 120], 'scale': [0.5, 0.5, 0.5]}}})
         J(os.path.join(D, 'index/guns', gid + '.json'), {'name': f'zone.gun.{gid}.name', 'display': f'{NS}:{gid}_display', 'data': f'{NS}:{gid}_data',
-                                                         'tooltip': f'zone.gun.{gid}.desc', 'type': sp.kind, 'sort': 10})
+                                                         'tooltip': f'zone.gun.{gid}.desc', 'type': TAB.get(gid, sp.kind), 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
             'allow_ammo_unload': True, 'ammo': sp.ammo if ':' in sp.ammo else f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
             'bullet': {'life': 0.8, 'bullet_amount': 8 if sp.kind == 'shotgun' else 1, 'damage': dmg, 'tracer_count_interval': 0,
