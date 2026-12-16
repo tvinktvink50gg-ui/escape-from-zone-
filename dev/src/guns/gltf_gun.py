@@ -4,8 +4,27 @@ import os, numpy as np, cv2, gltfload
 
 TEXFIX = {}
 
+TEXMAP = {}      # (папка textures, материал, вид) → файл: по самому glTF (материалы могут делить одну картинку)
+
+def load_texmap(path):
+    import json
+    try: g = json.load(open(path))
+    except Exception: return
+    td = os.path.join(os.path.dirname(path), 'textures')
+    for m in g.get('materials', []):
+        pbr = m.get('pbrMetallicRoughness', {}); sg = m.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness', {})
+        for kind, ref in (('baseColor', pbr.get('baseColorTexture') or sg.get('diffuseTexture')), ('normal', m.get('normalTexture'))):
+            if not ref: continue
+            try: uri = g['images'][g['textures'][ref['index']]['source']]['uri']
+            except Exception: continue
+            f = os.path.join(os.path.dirname(path), uri)
+            if os.path.exists(f): TEXMAP[(td, m.get('name'), kind)] = f
+
 def find_tex(texdir, m, kinds=('baseColor', 'diffuse')):
-    """файл картинки материала: <m>_baseColor / _diffuse, .png / .jpeg / .jpg — или None"""
+    """файл картинки материала: по glTF (load_texmap), иначе <m>_baseColor / _diffuse, .png / .jpeg / .jpg — или None"""
+    for k in kinds:
+        f = TEXMAP.get((texdir, m, 'baseColor' if k == 'diffuse' else k))
+        if f: return f
     for k in kinds:
         for ext in ('.png', '.jpeg', '.jpg'):
             f = os.path.join(texdir, m + '_' + k + ext)
@@ -79,6 +98,7 @@ def components(P, I):
 
 def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
     """как build, но кость выбирается по номеру связного куска (порядок — части glTF, внутри — components())"""
+    load_texmap(path)
     g, parts = gltfload.load(path)
     out = {}; k = 0; info = []
     for p in parts:

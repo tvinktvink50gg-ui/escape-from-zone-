@@ -390,12 +390,40 @@ def set_shell(G, side='right'):
         G.bones['shell']['pivot'] = [(-1 if side == 'right' else 1) * (hw + 0.15), y, z]
 
 def ready_gun(cfg):
+    """с кэшем: ZG_CACHE=1 — брать готовые пушки из ~/.cache/zone_guns, ZG_REBUILD=gid,gid — эти пересобрать"""
+    import pickle
+    d = os.path.expanduser('~/.cache/zone_guns'); os.makedirs(d, exist_ok=True); f = os.path.join(d, cfg['dir'] + '.pkl')
+    reb = os.environ.get('ZG_REBUILD', '').split(',')
+    if os.environ.get('ZG_CACHE') and cfg['dir'] not in reb and os.path.exists(f):
+        return pickle.load(open(f, 'rb'))
+    G = _ready_gun(cfg)
+    try: pickle.dump(G, open(f, 'wb'))
+    except Exception as e: print('кэш не записан', cfg['dir'], e)
+    return G
+
+def _ready_gun(cfg):
     """cfg: dir, fwd ('+x'…), up ('+y'), mm (длина), grip/mag/bolt/stock/front/rear — номера кусков (см. /tmp/sideview.py),
     anim — образец анимаций TACZ, eye — z глаза при прицеливании, credit"""
     import gltf_gun
     path = os.path.join(REF, cfg['dir'], 'scene.gltf')
     if not os.path.exists(path): return None
     boxes = gltf_gun.comp_boxes(path); raw = boxes
+    if cfg.get('px') or cfg.get('grip_px'):                      # разметка прямоугольниками по картинке sideview (1500 px на длину, поля 50/40)
+        ia = 'xyz'.index(cfg['fwd'][1]); iu = 'xyz'.index(cfg['up'][1])
+        import gltfload as gl_
+        g_, parts_ = gl_.load(path); A_ = np.vstack([p_['P'] for p_ in parts_]); lo_, hi_ = A_.min(0), A_.max(0); Sp = 1500 / (hi_[ia] - lo_[ia])
+        add = {}
+        for role, x0, y0, x1, y1 in cfg.get('px', []):
+            for k, (a, b) in enumerate(boxes):
+                ax0, ax1 = 50 + (a[ia] - lo_[ia]) * Sp, 50 + (b[ia] - lo_[ia]) * Sp
+                ay0, ay1 = 40 + (hi_[iu] - b[iu]) * Sp, 40 + (hi_[iu] - a[iu]) * Sp
+                cx, cy = (ax0 + ax1) / 2, (ay0 + ay1) / 2      # центр в рамке, а сам кусок не больше двух рамок (крупное не цепляется)
+                if x0 <= cx <= x1 and y0 <= cy <= y1 and ax1 - ax0 <= 2 * (x1 - x0) + 30 and ay1 - ay0 <= 2 * (y1 - y0) + 30:
+                    add.setdefault(role, []).append(k)
+        cfg = dict(cfg, **{r: list(cfg.get(r, []) or []) + v for r, v in add.items()})
+        if cfg.get('grip_px'):                                   # верх рукояти, точка на картинке → (вдоль ствола, вверх) в glTF
+            sgn = -1 if cfg['fwd'][0] == '-' else 1; x_, y_ = cfg['grip_px']
+            cfg = dict(cfg, grip_pt=(sgn * (lo_[ia] + (x_ - 50) / Sp), hi_[iu] - (y_ - 40) / Sp))
     ax = lambda s: np.array([1.0 if s[1] == c else 0.0 for c in 'xyz']) * (1 if s[0] == '+' else -1)
     F, U = ax(cfg['fwd']), ax(cfg['up']); Rt = np.cross(F, U)
     Lv = np.eye(3)
@@ -439,12 +467,17 @@ def ready_gun(cfg):
     G = Gun(); skeleton(G, 'ak74m', SY)
     sx = [pt(i, 'c')[0] for i in (cfg.get('front') or []) + (cfg.get('rear') or [])] or [pt(i, 'c')[0] for i in cfg.get('sight_center', [])]
     eye_x = -float(np.mean(sx)) if sx else 0.0                     # меши потом зеркалятся по x, кости — нет
-    G.bones['iron_view']['pivot'] = [eye_x, SY, cfg.get('eye', zs.max() * 0.6)]
-    G.bones['idle_view']['pivot'] = [3.3, SY + 1.16 + cfg.get('idle_up', 0), cfg.get('eye', zs.max() * 0.6) + 2 + cfg.get('idle_back', 0)]
+    if cfg.get('kind') == 'pistol':                               # пистолет на вытянутых руках: глаз ~11 позади затвора (как у TACZ Glock)
+        eye = cfg.get('eye', zs.max() + 11)
+        G.bones['iron_view']['pivot'] = [eye_x, SY, eye]
+        G.bones['idle_view']['pivot'] = [1.0, SY + 2.3, eye - 0.5]
+    else:
+        G.bones['iron_view']['pivot'] = [eye_x, SY, cfg.get('eye', zs.max() * 0.6)]
+        G.bones['idle_view']['pivot'] = [3.3, SY + 1.16 + cfg.get('idle_up', 0), cfg.get('eye', zs.max() * 0.6) + 2 + cfg.get('idle_back', 0)]
     zm = zs.min()
     for n, dz in (('muzzle_default', 0.3), ('muzzle_pos', 0), ('muzzle_flash', -0.6)): G.bones[n]['pivot'] = [0, AXIS, zm + dz]
-    rail_y = top(cfg['rail']) if cfg.get('rail') else top(cfg['rear'])
-    rz = np.mean([pt(i, 'c')[2] for i in (cfg.get('rail') or cfg['rear'])])
+    rl = cfg.get('rail') or cfg.get('rear') or cfg.get('front')    # нет планки — прицел над целиком, нет и его — над мушкой
+    rail_y = top(rl); rz = np.mean([pt(i, 'c')[2] for i in rl])
     G.bones['scope_pos']['pivot'] = [0, rail_y + 0.05, rz]
     G.bones['laser_pos']['pivot'] = [-1.0, AXIS - 0.3, zm * 0.45]
     G.bones['shell']['pivot'] = [0.6, AXIS + 0.4, gz - 4]
@@ -469,7 +502,7 @@ def ready_gun(cfg):
         for i in cfg.get(key, []): bones[i] = bone
     mats = list(cfg['mats']); n_ = len(mats)
     texd = os.path.join(REF, cfg['dir'], 'textures')
-    textured = [m for m in mats if gltf_gun.find_tex(texd, m)]
+    gltf_gun.load_texmap(path); textured = [m for m in mats if gltf_gun.find_tex(texd, m)]
     if n_ <= 2: layout = {m: (2048 * j, 0, 2048) for j, m in enumerate(mats)}; Wt, Ht = 2048 * n_, 2048
     elif textured:                                                 # несколько картинок: клетки по 1024 (до 4) или 512
         sz = 1024 if n_ <= 4 else 512; per = 2048 // sz
@@ -591,6 +624,73 @@ READY.update({   # партия 2: штатный вид, навесное сн�
                 anim='tacz:ak74m', mats=['Scene_-_Root'], credit='«HK USP» — sh4m4n, CC BY 4.0 (sketchfab.com/3d-models/677eccfc47004ac7a174c499e154118c)'),
 })
 
+READY.update({   # партия 3: разметка рамками px по картинке sideview (1500 px на длину, поля 50/40)
+    'l96a1': dict(dir='l96a1', fwd='+z', up='+y', mm=1180, kind='under', anim='tacz:ak74m', mats=['Material__39'], sy_rail=0.6, grip_px=(400, 215),
+                  px=[('drop', 385, 30, 775, 124), ('drop', 855, 190, 1200, 240), ('mag', 525, 222, 625, 272), ('rail', 460, 126, 680, 166), ('barrel', 1485, 130, 1555, 170)],
+                  credit='«Accuracy International L96A1 / Arctic Warfare» — ruslanzod, CC BY 4.0 (sketchfab.com/3d-models/9a7ae8a6d5164b34bf7d0e83e6721f1d)'),
+    'evo3': dict(dir='evo3', fwd='-z', up='+y', mm=670, anim='tacz:ak74m', mats=['Material', 'Scorpion', 'material'],
+                 px=[('drop', 45, 130, 436, 222), ('front', 600, 35, 665, 75), ('rear', 1000, 35, 1075, 75), ('grip', 930, 200, 1125, 460), ('mag', 685, 265, 835, 545),
+                     ('stock', 1100, 85, 1560, 390), ('barrel', 436, 140, 495, 188), ('rail', 600, 60, 1090, 82), ('bolt', 555, 95, 735, 118)],
+                 credit='«CZ Scorpion EVO 3 GameReady» — Plaxa, CC BY 4.0 (sketchfab.com/3d-models/2e18d602a3ce413890071291b74b5244)'),
+    'p90': dict(dir='p90', fwd='+z', up='+y', mm=500, kind='top', eject_side='down', anim='tacz:ak74m', mats=['Material__26'], sy_rail=0.4, grip_px=(935, 395),
+                px=[('drop', 1240, 505, 1470, 620), ('drop', 85, 195, 175, 565), ('mag', 450, 190, 1335, 275), ('rail', 900, 35, 1460, 360), ('barrel', 1400, 280, 1555, 350)],
+                credit='«FN P90 - LowPoly model» — Ivan.Konrad, CC BY 4.0 (sketchfab.com/3d-models/af2274dbed31422eb7142d354424bcba)'),
+    'hk417': dict(dir='hk417', fwd='+x', up='+y', mm=1000, anim='tacz:ak74m', mats=['palette'], axis_u=17.16, notch=0.3,
+                  px=[('front', 1155, 40, 1175, 118), ('rear', 490, 35, 560, 100), ('grip', 395, 225, 525, 390), ('mag', 600, 225, 760, 410), ('stock', 45, 110, 300, 320),
+                      ('barrel', 1480, 120, 1555, 170), ('rail', 435, 85, 1240, 120)],
+                  credit='«Heckler & Koch HK417» — Shamil_228, CC BY 4.0 (sketchfab.com/3d-models/b0d7dd576c5c472a90e4d0e335d45a80)'),
+    'mp7': dict(dir='mp7', fwd='-x', up='+y', mm=640, anim='tacz:ak74m', post=0.1, drop=[5, 7, 69],
+                mats=['Suppressor_MAT', 'GREEN_MAT', 'Handle_MAT', 'Wire_MAT', 'RED_MAT', 'Glass_MAT', 'Eotech_MAT', 'BLUE_MAT', 'ORANGE_MAT'],
+                px=[('drop', 45, 230, 465, 320), ('drop', 1015, 35, 1260, 165), 
+                    ('barrel', 465, 240, 640, 345), ('front', 735, 110, 855, 170), ('rear', 1295, 115, 1430, 172), ('rail', 735, 150, 1430, 170),
+                    ('grip', 1075, 255, 1250, 580), ('mag', 1040, 555, 1215, 790), ('stock', 1450, 160, 1560, 500)],
+                credit='«H&K MP7 A1» — Steve Henry, CC BY 4.0 (sketchfab.com/3d-models/27cd4b48fb14451c86adad4c559082d6)'),
+    'vector': dict(dir='vector', fwd='-x', up='+y', mm=620, anim='tacz:ak74m', mats=['Details', 'Base', 'Extensions'], sy_rail=0.6, grip_px=(905, 171),
+                   px=[('drop', 320, 195, 420, 435), ('barrel', 45, 125, 215, 185), ('rail', 290, 30, 1030, 50), ('mag', 590, 400, 770, 680),
+                       ('stock', 1025, 35, 1560, 425), ('bolt', 490, 105, 605, 137)],
+                   credit='«Kriss Vector» — Robin Vandenberghe, CC BY 4.0 (sketchfab.com/3d-models/47e55aeceb8d441493f77330a33d28b8)'),
+    'mossberg': dict(dir='mossberg', fwd='-x', up='+y', mm=960, kind='belt0', anim='tacz:ak74m', mats=['01_-_Default', '02_-_Default', '03_-_Default'],
+                     drop=[5, 6, 7, 8, 22, 25, 26, 27, 28, 29, 30], grip_px=(1265, 160),
+                     px=[('drop', 285, 190, 635, 285), ('front', 195, 60, 230, 78), ('barrel', 45, 70, 185, 130), ('stock', 1260, 85, 1560, 290)], bolt=[19, 4],
+                     credit='«Mossberg 500» — dolon56, CC BY 4.0 (sketchfab.com/3d-models/fba61dc7d03b44a783cad615bdca6c59)'),
+    'bizon': dict(dir='bizon', fwd='+x', up='+y', mm=660, anim='tacz:ak74m', mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004'],
+                  px=[('drop', 625, 35, 925, 180), ('drop', 645, 165, 895, 330), ('front', 1425, 145, 1465, 215), ('rear', 995, 150, 1115, 180), ('grip', 560, 325, 705, 580),
+                      ('mag', 905, 295, 1420, 430), ('stock', 45, 255, 580, 490), ('barrel', 1460, 235, 1555, 295)],
+                  credit='«PP-19 Bizon» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/384b7eb873f6438ca135a20dc67579eb)'),
+    'vityaz': dict(dir='vityaz', fwd='+x', up='+y', mm=700, anim='tacz:ak74m', mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005'],
+                   px=[('drop', 700, 35, 935, 165), ('drop', 1195, 295, 1315, 545), ('front', 1435, 130, 1480, 205), ('rear', 995, 135, 1160, 185), ('grip', 545, 320, 730, 565),
+                       ('mag', 925, 370, 1110, 675), ('stock', 45, 175, 590, 440), ('barrel', 1470, 220, 1555, 270)],
+                   credit='«PP-19-01 Vityaz-SN» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/43fce0b509a241a8aedb4471758dc5e9)'),
+    'r870': dict(dir='r870', fwd='+x', up='+y', mm=980, barrel=[30], kind='belt0', anim='tacz:ak74m', mats=['Wooden_texSet', 'Metal_texSet'], grip_px=(510, 128),
+                 px=[('front', 1500, 30, 1530, 52), ('drop', 1310, 128, 1370, 160), ('bolt', 925, 80, 1210, 152), ('stock', 40, 40, 525, 320)],
+                 credit='«Remington 870» — Jazavac, CC BY 4.0 (sketchfab.com/3d-models/d7cd704167ee4ed8a3b266bfd2db6623)'),
+    'saiga': dict(dir='saiga', fwd='+x', up='+y', mm=1100, anim='tacz:ak74m', mats=['mat0', 'mat0.001', 'mat0.002'],
+                  px=[('front', 1170, 38, 1210, 80), ('rear', 835, 40, 905, 85), ('grip', 425, 180, 530, 360), ('mag', 670, 165, 920, 500), ('stock', 45, 115, 440, 280),
+                      ('barrel', 1440, 100, 1555, 145), ('rail', 485, 50, 790, 70)],
+                  credit='«Saiga-12» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/2f2cce6204f14a9e8f7812141e8d63a4)'),
+    'sr25': dict(dir='sr25', fwd='+z', up='+y', mm=1118, anim='tacz:ak74m',
+                 mats=['7.6251mm_Round_1_Material_1', '7.6251mm_Round_1_Material_2', 'SR-25_1_Material_1', 'SR-25_1_Material_2', 'SR-25_1_Material_3', 'SR-25_1_Material_4', 'SR-25_1_Material_5', 'SR-25_1_Material_6'],
+                 px=[('front', 1260, 35, 1295, 100), ('rear', 495, 30, 530, 85), ('grip', 410, 195, 560, 365), ('mag', 625, 160, 750, 370), ('stock', 45, 100, 440, 310),
+                     ('barrel', 1445, 110, 1555, 150), ('rail', 435, 88, 1305, 115), ('bolt', 440, 92, 505, 116)],
+                 credit='«SR-25 (Low-Poly)» — GoldbergR, CC BY 4.0 (sketchfab.com/3d-models/e66b6868673743cfaa5ede6b31d8f0cc)'),
+    'sv98': dict(dir='sv98', fwd='+z', up='+y', mm=1200, anim='tacz:ak74m', mats=['SV_98.002', 'SCOPE'], grip_px=(430, 200),
+                 px=[('drop', 425, 35, 672, 124), ('front', 1445, 95, 1480, 128), ('rear', 660, 115, 715, 135), ('mag', 515, 160, 665, 290), ('stock', 45, 185, 140, 360),
+                     ('bolt', 478, 170, 495, 185), ('barrel', 700, 120, 1555, 165)],
+                 credit='«SV-98 Sniper Rifle» — Mateusz Woliński, CC BY 4.0 (sketchfab.com/3d-models/9167543c8cee476a9c027dd9e6f5aee4)'),
+    'svd': dict(dir='svd', fwd='-x', up='+y', mm=1225, barrel=[2], anim='tacz:ak74m', mats=['material', 'magazine', 'material_2'], grip_px=(1205, 200),
+                px=[('drop', 900, 25, 1340, 125), ('drop', 970, 85, 1130, 170), ('front', 155, 105, 195, 135), ('rear', 810, 110, 895, 135), ('mag', 925, 170, 1040, 325),
+                    ('bolt', 1135, 170, 1235, 195)],
+                credit='«SVD «Dragunov»» — Sergei3D, CC BY 4.0 (sketchfab.com/3d-models/7e5c38ec11b54b08b14e49843ad04ed5)'),
+    'spas': dict(dir='spas', fwd='-z', up='+y', mm=1040, kind='belt0', anim='tacz:ak74m', mats=['Mat_1.001', 'Mat_2.001'],
+                 px=[('front', 115, 50, 155, 92), ('rear', 735, 38, 785, 72), ('drop', 1020, 240, 1065, 350), ('stock', 1100, 70, 1555, 300), ('grip', 1080, 140, 1205, 330),
+                     ('bolt', 315, 105, 710, 205), ('barrel', 45, 75, 815, 118)],
+                 credit='«The Franchi SPAS-12» — Ecler, CC BY 4.0 (sketchfab.com/3d-models/dfb4e1671b5b49e7b8a54cd120fc4d9f)'),
+    'usas': dict(dir='usas', fwd='+x', up='+y', mm=960, anim='tacz:ak74m', mats=['Silver', 'Gunmetal_USAS'],
+                 px=[('front', 1215, 40, 1265, 240), ('rear', 505, 55, 545, 85), ('drop', 70, 60, 110, 105), ('grip', 440, 280, 580, 435), ('mag', 710, 215, 890, 615),
+                     ('stock', 45, 95, 435, 310), ('barrel', 880, 175, 1555, 222)],
+                 credit='«USAS-12» — Greebly_, CC BY 4.0 (sketchfab.com/3d-models/e9403ad693774c8da756273a49c7a404)'),
+})
+
 GUNS = {
     'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
                   'огромная пробивная сила, но заряда хватает на 5 выстрелов, а конденсаторы долго заряжаются.', 5, ['semi'], 50, 42.0, 0.0,
@@ -612,22 +712,22 @@ GUNS = {
                            'put_away': 'tacz:ak74m/ak74m_put_away', 'dry_fire': 'tacz:dry_fire', 'head_hit': 'tacz:head_hit', 'flesh_hit': 'tacz:flesh_hit',
                            'kill': 'tacz:kill', 'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}),
     'pkp': Spec(ready_gun(READY['pkp']), 'ПКП «Печенег»', 'Единый пулемёт под 7,62×54R с оптикой. Лента на 100 патронов, бьёт далеко и сильно.',
-                100, ['auto'], 650, 9.5, 0.18, en='PKP Pecheneg', aim_time=0.35, iron_zoom=2.5, ammo='tacz:762x54', sounds=snd('ak74m'), shell='762x54r', eject=(-5, 2, 0.5), recipe_iron=46, recipe_logs=0),
+                100, ['auto'], 650, 9.5, 0.18, en='PKP Pecheneg', aim_time=0.35, iron_zoom=2.5, ammo='tacz:762x54', sounds=snd('pkm', file='pkm'), shell='762x54r', eject=(-5, 2, 0.5), recipe_iron=46, recipe_logs=0),
     'bren': Spec(ready_gun(READY['bren']), 'Bren Mk1', 'Британский ручной пулемёт под .303. Магазин сверху на 30 патронов, неторопливый и точный.',
                  30, ['auto', 'semi'], 500, 9.0, 0.1, en='Bren Mk1', aim_time=0.3, ammo='tacz:762x54', sounds=snd('ak74m'), shell='303', eject=(0.3, -3, 0.4), recipe_iron=40, recipe_logs=2),
     'mg42': Spec(ready_gun(READY['mg42']), 'MG 42', 'Немецкий единый пулемёт под 7,92×57: бешеный темп огня. Лента на 50 патронов.',
-                 50, ['auto'], 1200, 8.5, 0.25, en='MG 42', aim_time=0.35, ammo='tacz:792x57', sounds=snd('ak74m'), shell='792x57', eject=(0.3, -3.5, 0.4), recipe_iron=44, recipe_logs=2),
+                 50, ['auto'], 1200, 8.5, 0.25, en='MG 42', aim_time=0.35, ammo='tacz:792x57', sounds=snd('pkm', file='pkm'), shell='792x57', eject=(0.3, -3.5, 0.4), recipe_iron=44, recipe_logs=2),
     'm249': Spec(ready_gun(READY['m249']), 'M249 SAW', 'Американский ручной пулемёт под 5,56×45. Короб на 100 патронов, лёгкий для пулемёта.',
-                 100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', eject=(1.5, -3, 0.5), recipe_iron=42, recipe_logs=0),
+                 100, ['auto'], 800, 6.5, 0.2, en='M249 SAW', aim_time=0.3, ammo='tacz:556x45', sounds=snd('m249', file='m249'), shell='556x45', eject=(1.5, -3, 0.5), recipe_iron=42, recipe_logs=0),
     'groza': Spec(ready_gun(READY['groza']), 'ОЦ-14 «Гроза»', 'Компактный автомат-буллпап под 9×39 для спецподразделений. Короткий, тяжёлая пуля, 20 патронов.',
                   20, ['auto', 'semi'], 700, 8.0, 0.12, en='OTs-14 Groza', aim_time=0.2, sounds=snd('ak74m'),
                   recipe_iron=30, recipe_logs=0),
     'ak74m': Spec(ready_gun(READY['ak74m']), 'АК-74М', 'Автомат Калашникова под 5,45×39 — надёжный и неприхотливый, магазин на 30 патронов.',
                   30, ['auto', 'semi'], 650, 7.0, 0.12, en='AK-74M', ammo='tacz:545x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=26, recipe_logs=0),
     'an94': Spec(ready_gun(READY['an94']), 'АН-94 «Абакан»', 'Автомат Никонова под 5,45×39: точный, с плавной отдачей, 30 патронов.',
-                 30, ['auto', 'semi'], 600, 7.2, 0.1, en='AN-94 Abakan', ammo='tacz:545x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=30, recipe_logs=0),
+                 30, ['auto', 'semi'], 600, 7.2, 0.1, en='AN-94 Abakan', ammo='tacz:545x39', sounds=snd('ak12', file='ak12'), shell='545x39', recipe_iron=30, recipe_logs=0),
     'rpk': Spec(ready_gun(READY['rpk']), 'РПК', 'Ручной пулемёт Калашникова под 7,62×39: длинный ствол, сошки, магазин на 40 патронов.',
-                40, ['auto', 'semi'], 600, 8.0, 0.14, en='RPK', ammo='tacz:762x39', sounds=snd('ak74m'), shell='545x39', recipe_iron=34, recipe_logs=1),
+                40, ['auto', 'semi'], 600, 8.0, 0.14, en='RPK', ammo='tacz:762x39', sounds=snd('rpk', file='rpk'), shell='545x39', recipe_iron=34, recipe_logs=1),
     'sg550': Spec(ready_gun(READY['sg550']), 'SIG SG 550', 'Швейцарская штурмовая винтовка под 5,56×45: очень точная, 30 патронов.',
                   30, ['auto', 'semi'], 700, 7.0, 0.08, en='SIG SG 550', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
     'l85a1': Spec(ready_gun(READY['l85a1']), 'L85A1', 'Британская винтовка-буллпап под 5,56×45. Компактная, капризная, 30 патронов.',
@@ -635,21 +735,53 @@ GUNS = {
     'm4a1': Spec(ready_gun(READY['m4a1']), 'M4A1', 'Американский карабин под 5,56×45: лёгкий, удобный, 30 патронов.',
                  30, ['auto', 'semi'], 800, 6.5, 0.1, en='M4A1', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=28, recipe_logs=0),
     'g36': Spec(ready_gun(READY['g36']), 'HK G36', 'Немецкая винтовка под 5,56×45 из пластика: лёгкая и надёжная, 30 патронов.',
-                30, ['auto', 'semi'], 750, 6.6, 0.1, en='HK G36', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=28, recipe_logs=0),
+                30, ['auto', 'semi'], 750, 6.6, 0.1, en='HK G36', ammo='tacz:556x45', sounds=snd('g36k', file='g36k'), shell='556x45', recipe_iron=28, recipe_logs=0),
     'hk416': Spec(ready_gun(READY['hk416']), 'HK416', 'Немецкая винтовка под 5,56×45 с газовым поршнем: мягкая и надёжная, 30 патронов.',
-                  30, ['auto', 'semi'], 850, 6.8, 0.09, en='HK416', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+                  30, ['auto', 'semi'], 850, 6.8, 0.09, en='HK416', ammo='tacz:556x45', sounds=snd('hk416d', file='hk416d'), shell='556x45', recipe_iron=30, recipe_logs=0),
     'aug': Spec(ready_gun(READY['aug']), 'Steyr AUG', 'Австрийская винтовка-буллпап под 5,56×45: короткая, с передней рукояткой, 30 патронов.',
-                30, ['auto', 'semi'], 680, 6.8, 0.1, en='Steyr AUG', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+                30, ['auto', 'semi'], 680, 6.8, 0.1, en='Steyr AUG', ammo='tacz:556x45', sounds=snd('aug', file='aug'), shell='556x45', recipe_iron=30, recipe_logs=0),
     'scarl': Spec(ready_gun(READY['scarl']), 'FN SCAR-L', 'Бельгийская винтовка под 5,56×45: модульная и точная, 30 патронов.',
-                  30, ['auto', 'semi'], 625, 7.0, 0.09, en='FN SCAR-L', ammo='tacz:556x45', sounds=snd('m4a1'), shell='556x45', recipe_iron=30, recipe_logs=0),
+                  30, ['auto', 'semi'], 625, 7.0, 0.09, en='FN SCAR-L', ammo='tacz:556x45', sounds=snd('scar_l', file='scar_l'), shell='556x45', recipe_iron=30, recipe_logs=0),
     'scarh': Spec(ready_gun(READY['scarh']), 'FN SCAR-H', 'Боевая винтовка под 7,62×51: тяжёлая пуля и ощутимая отдача, 20 патронов.',
-                  20, ['auto', 'semi'], 600, 10.0, 0.08, en='FN SCAR-H', ammo='tacz:308', sounds=snd('m4a1'), shell='762x51', recipe_iron=34, recipe_logs=0),
+                  20, ['auto', 'semi'], 600, 10.0, 0.08, en='FN SCAR-H', ammo='tacz:308', sounds=snd('scar_h', file='scar_h'), shell='762x51', recipe_iron=34, recipe_logs=0),
     'beretta': Spec(ready_gun(READY['beretta']), 'Beretta 92FS', 'Итальянский пистолет под 9×19: надёжный, магазин на 15 патронов.',
-                    15, ['semi'], 400, 5.0, 0.05, kind='pistol', en='Beretta 92FS', ammo='tacz:9mm', sounds=snd('glock_17', file='glock17'), shell='9x19', weight=0.9,
+                    15, ['semi'], 400, 5.0, 0.05, kind='pistol', en='Beretta 92FS', ammo='tacz:9mm', sounds=snd('m9a4', file='m9a4'), shell='9x19', weight=0.9,
                     recipe_iron=12, recipe_logs=0),
     'usp': Spec(ready_gun(READY['usp']), 'HK USP', 'Немецкий пистолет под .45 ACP: мощный и надёжный, 12 патронов.',
-                12, ['semi'], 380, 6.0, 0.05, kind='pistol', en='HK USP', ammo='tacz:45acp', sounds=snd('glock_17', file='glock17'), shell='45acp', weight=0.8,
+                12, ['semi'], 380, 6.0, 0.05, kind='pistol', en='HK USP', ammo='tacz:45acp', sounds=snd('mk23', file='mk23'), shell='45acp', weight=0.8,
                 recipe_iron=12, recipe_logs=0),
+    'l96a1': Spec(ready_gun(READY['l96a1']), 'L96A1', 'Британская снайперская винтовка под 7,62×51: точная и тяжёлая, 10 патронов.',
+                  10, ['semi'], 45, 18.0, 0.01, kind='sniper', iron_zoom=1.6, aim_time=0.35, en='L96A1', ammo='tacz:308', sounds=snd('ai_awp', file='awp'), shell='762x51', recipe_iron=36, recipe_logs=0),
+    'evo3': Spec(ready_gun(READY['evo3']), 'CZ Scorpion EVO 3', 'Чешский пистолет-пулемёт под 9×19: быстрый темп, 30 патронов.',
+                 30, ['auto', 'semi'], 1150, 5.0, 0.12, kind='smg', en='CZ Scorpion EVO 3', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=20, recipe_logs=0),
+    'p90': Spec(ready_gun(READY['p90']), 'FN P90', 'Бельгийский пистолет-пулемёт под 5,7×28: магазин сверху на 50 патронов, бронебойная пуля.',
+                50, ['auto', 'semi'], 900, 5.2, 0.12, kind='smg', en='FN P90', ammo='tacz:57x28', sounds=snd('p90', file='p90'), shell='57x28', eject=(0.3, -3, 0.4), recipe_iron=24, recipe_logs=0),
+    'hk417': Spec(ready_gun(READY['hk417']), 'HK417', 'Немецкая боевая винтовка под 7,62×51: мощная и точная, 20 патронов.',
+                  20, ['auto', 'semi'], 600, 10.0, 0.07, en='HK417', ammo='tacz:308', sounds=snd('hk_g3', file='hk_g3'), shell='762x51', recipe_iron=34, recipe_logs=0),
+    'mp7': Spec(ready_gun(READY['mp7']), 'HK MP7', 'Немецкий пистолет-пулемёт под 4,6×30: компактный, с передней рукояткой, 40 патронов.',
+                40, ['auto', 'semi'], 950, 4.6, 0.12, kind='smg', en='HK MP7A1', ammo='tacz:46x30', sounds=snd('hk_mp7a1', file='hk_mp7a1'), shell='46x30', recipe_iron=20, recipe_logs=0),
+    'vector': Spec(ready_gun(READY['vector']), 'KRISS Vector', 'Американский пистолет-пулемёт под .45 ACP: огромный темп и слабая отдача, 25 патронов.',
+                   25, ['auto', 'semi'], 1200, 5.5, 0.12, kind='smg', en='KRISS Vector', ammo='tacz:45acp', sounds=snd('victor45', file='vector'), shell='45acp', recipe_iron=24, recipe_logs=0),
+    'mossberg': Spec(ready_gun(READY['mossberg']), 'Mossberg 500', 'Американское помповое ружьё 12 калибра: короткое и надёжное, 6 патронов.',
+                     6, ['semi'], 70, 4.0, 0.2, kind='shotgun', en='Mossberg 500', ammo='tacz:12g', sounds=snd('m870', file='m870'), shell='12g', recipe_iron=20, recipe_logs=2),
+    'bizon': Spec(ready_gun(READY['bizon']), 'ПП-19 «Бизон»', 'Российский пистолет-пулемёт под 9 мм со шнековым магазином на 64 патрона.',
+                  64, ['auto', 'semi'], 680, 4.8, 0.14, kind='smg', en='PP-19 Bizon', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=22, recipe_logs=0),
+    'vityaz': Spec(ready_gun(READY['vityaz']), 'ПП-19-01 «Витязь»', 'Российский пистолет-пулемёт под 9×19 на базе АК: надёжный, 30 патронов.',
+                   30, ['auto', 'semi'], 800, 5.0, 0.12, kind='smg', en='PP-19-01 Vityaz', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=22, recipe_logs=0),
+    'r870': Spec(ready_gun(READY['r870']), 'Remington 870', 'Американское помповое ружьё 12 калибра с деревянной ложей, 6 патронов.',
+                 6, ['semi'], 70, 4.0, 0.2, kind='shotgun', en='Remington 870', ammo='tacz:12g', sounds=snd('m870', file='m870'), shell='12g', recipe_iron=18, recipe_logs=4),
+    'saiga': Spec(ready_gun(READY['saiga']), 'Сайга-12', 'Российский самозарядный карабин 12 калибра на базе АК: магазин на 8 патронов.',
+                  8, ['semi'], 300, 4.2, 0.2, kind='shotgun', en='Saiga-12', ammo='tacz:12g', sounds=snd('m1014', file='m1014'), shell='12g', recipe_iron=24, recipe_logs=0),
+    'sr25': Spec(ready_gun(READY['sr25']), 'СР-25 (SR-25)', 'Американская самозарядная снайперская винтовка под 7,62×51, 20 патронов.',
+                 20, ['semi'], 500, 12.0, 0.02, kind='sniper', iron_zoom=1.5, aim_time=0.3, en='SR-25', ammo='tacz:308', sounds=snd('mk14', file='mk14'), shell='762x51', recipe_iron=34, recipe_logs=0),
+    'sv98': Spec(ready_gun(READY['sv98']), 'СВ-98', 'Российская снайперская винтовка под 7,62×54R: точная, магазин на 10 патронов.',
+                 10, ['semi'], 45, 17.0, 0.01, kind='sniper', iron_zoom=1.6, aim_time=0.35, en='SV-98', ammo='tacz:762x54', sounds=snd('m700', file='m700'), shell='762x54r', recipe_iron=34, recipe_logs=2),
+    'svd': Spec(ready_gun(READY['svd']), 'СВД', 'Снайперская винтовка Драгунова под 7,62×54R: самозарядная, 10 патронов.',
+                10, ['semi'], 300, 13.0, 0.02, kind='sniper', iron_zoom=1.5, aim_time=0.3, en='SVD', ammo='tacz:762x54', sounds=snd('svd', file='svd'), shell='762x54r', recipe_iron=32, recipe_logs=2),
+    'spas': Spec(ready_gun(READY['spas']), 'Franchi SPAS-12', 'Итальянское ружьё 12 калибра со складным прикладом, 8 патронов.',
+                 8, ['semi'], 240, 4.0, 0.2, kind='shotgun', en='Franchi SPAS-12', ammo='tacz:12g', sounds=snd('spas_12', file='spas12'), shell='12g', recipe_iron=24, recipe_logs=0),
+    'usas': Spec(ready_gun(READY['usas']), 'USAS-12', 'Автоматическое ружьё 12 калибра: очередью, магазин на 20 патронов.',
+                 20, ['auto', 'semi'], 360, 4.0, 0.22, kind='shotgun', en='USAS-12', ammo='tacz:12g', sounds=snd('aa12', file='aa12'), shell='12g', recipe_iron=30, recipe_logs=0),
 }
 if __name__ == '__main__':
     write_pack(sys.argv[1], GUNS)

@@ -497,7 +497,7 @@ def write_pack(OUT, guns):
                                                          'tooltip': f'zone.gun.{gid}.desc', 'type': sp.kind, 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
             'allow_ammo_unload': True, 'ammo': sp.ammo if ':' in sp.ammo else f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
-            'bullet': {'life': 0.8, 'bullet_amount': 1, 'damage': dmg, 'tracer_count_interval': 0,
+            'bullet': {'life': 0.8, 'bullet_amount': 8 if sp.kind == 'shotgun' else 1, 'damage': dmg, 'tracer_count_interval': 0,
                        'extra_damage': {'armor_ignore': 0.35, 'head_shot_multiplier': 2.0,
                                         'damage_adjust': [{'distance': 25, 'damage': dmg}, {'distance': 60, 'damage': dmg * 0.75}, {'distance': 'infinite', 'damage': dmg * 0.5}]},
                        'speed': 190, 'gravity': 0.22, 'knockback': 0, 'friction': 0.02, 'ignite': False, 'pierce': 1},
