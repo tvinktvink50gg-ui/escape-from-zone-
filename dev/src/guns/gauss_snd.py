@@ -74,18 +74,22 @@ def shot(far=False, seed=62):
     m = t < tb
     k = np.clip(t / tb, 0, 1)
     f = 140 + 1500 * k ** 1.7
-    s += arc_buzz(t, f, rng) * (0.15 + 0.6 * k ** 1.5) * m * 0.3
+    s += arc_buzz(t, f, rng) * (0.15 + 0.6 * k ** 1.5) * m * 0.65
     for c in range(7):
         tk = 0.02 + c * T_COIL; kk = int(tk * SR); L = int(0.022 * SR); tl = np.arange(L) / SR
         zap = bp_noise(L, 1200 + 350 * c, 9000, rng) * env(tl, 0.0015, 0.006)
-        s[kk:kk + L] += zap * (0.18 + 0.05 * c)
-    s += crackle(n, 0.0, 900, tb, rng) * 0.2 * m
+        s[kk:kk + L] += zap * (0.55 + 0.12 * c)
+    s += crackle(n, 0.0, 900, tb, rng) * 0.32 * m
     # 2) выстрел: резкий разряд + плотный «удар» средних частот (без баса)
     tt = np.maximum(t - tb, 0); on = t >= tb
-    s += bp_noise(n, 900, 16000, rng) * env(tt, 0.0005, 0.03) * on * 1.4                    # треск разряда
-    s += bp_noise(n, 180, 900, rng) * env(tt, 0.001, 0.045) * on * 0.9                      # удар
+    s += bp_noise(n, 1500, 16000, rng) * env(tt, 0.0002, 0.014) * on * 2.2                  # хлёсткий треск разряда (короткий, резкий)
+    s += bp_noise(n, 600, 5000, rng) * env(tt, 0.0005, 0.035) * on * 0.9                    # тело треска
+    s += bp_noise(n, 180, 700, rng) * env(tt, 0.001, 0.025) * on * 0.6                      # удар (короче)
+    wl = int(0.035 * SR); tw = np.arange(wl) / SR; kw = int(tb * SR)                         # «хлыст»: свист с 7 до 1 кГц за 35 мс
+    fw = 7000 * np.exp(-tw / 0.012) + 900; phw = 2 * np.pi * np.cumsum(fw) / SR
+    s[kw:kw + wl] += (np.sin(phw) * 0.5 + bp_noise(wl, 2000, 12000, rng) * 0.5) * env(tw, 0.0003, 0.01) * 0.9
     L = int(0.01 * SR); tl = np.arange(L) / SR; kb = int(tb * SR)
-    s[kb:kb + L] += hp(np.where(tl < 0.001, 1 - 2 * tl / 0.001, 0) * np.exp(-tl / 0.003), 600) * 1.2   # хлопок сердечника
+    s[kb:kb + L] += hp(np.where(tl < 0.0008, 1 - 2 * tl / 0.0008, 0) * np.exp(-tl / 0.002), 900) * 2.0   # хлопок сердечника
     # 3) хвост: шипение и потрескивание остывающего разряда, дуга затухает и сползает вниз
     s += bp_noise(n, 3000, 14000, rng) * env(tt, 0.004, 0.28) * on * 0.18
     s += crackle(n, tb, 500, 0.5, rng) * 0.4 * on * np.exp(-tt / 0.35)
