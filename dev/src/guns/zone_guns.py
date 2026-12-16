@@ -698,12 +698,20 @@ def gauss_gun():
         G.bones[n]['pivot'] = list(pv)
     for k in range(7):                                             # кости дуг на катушках и сгустка (видны только при выстреле)
         z0 = -26.2 + k * 2.75; G.bone('arc%d' % k, 'barrel', (0, gauss.AX, z0 + 0.875))
+        for v in 'ab': G.bone('arc%d%s_illuminated' % (k, v), 'arc%d' % k, (0, gauss.AX, z0 + 0.875))   # два варианта — мерцание
     G.bone('bolt_fx', 'barrel', (0, gauss.AX, -28.6)); G.bone('rail_fx', 'barrel', (0, gauss.AX, -17))
+    G.bone('boltfx_illuminated', 'bolt_fx', (0, gauss.AX, -28.6)); G.bone('railfx_illuminated', 'rail_fx', (0, gauss.AX, -17))
     import gauss_anim; G.anims = gauss_anim.animations()
+    for p in M.parts:                                              # светящиеся детали (стрелка, полосы батареи, канал) — без освещения
+        if p['mat'] == 'glow' and not p['bone'].endswith('_illuminated'):
+            nb = p['bone'] + '_glow_illuminated'
+            if nb not in G.bones: G.bone(nb, p['bone'], (0, 0, 0))
+            p['bone'] = nb
     G.ext = mk.chunks(M); G.ext_tex = tex
+    for b, ch in M.fx.items(): G.ext.setdefault(b, []).extend(ch)
     import gauss_anim                                              # вспышки лежат в модели на OFF ниже — без выстрела их не видно нигде
     for b in list(G.ext):                                          # (на земле, в руках у других, в меню), выстрел поднимает их на место
-        if b.startswith('arc') or b in ('bolt_fx', 'rail_fx'):
+        if b.startswith('arc') or b.startswith(('bolt_fx', 'rail_fx', 'boltfx', 'railfx')):
             G.ext[b] = [(c[0] - [0, gauss_anim.OFF, 0],) + tuple(c[1:]) for c in G.ext[b]]
     gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), lh_dz=13.5)
     return G

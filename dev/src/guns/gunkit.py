@@ -428,7 +428,7 @@ def render(G, scale, w, h, silhouette=False, yaw=0.0, pitch=0.0, cz=-3.5, cy=7.0
                 if nn[2] <= 0: continue
                 if silhouette: col = (235, 235, 235)
                 else:
-                    uv = (U0[a] + U0[b] + U0[c_]) / 3; col = T[min(th - 1, int(uv[1] * th)), min(tw - 1, int(uv[0] * tw))].astype(float)
+                    uv = (U0[a] + U0[b] + U0[c_]) / 3; col = T[min(th - 1, int(uv[1] * th)), min(tw - 1, int(uv[0] * tw)), :3].astype(float)
                     sh = 0.45 + 0.75 * max(0.0, float((N0[a] + N0[b] + N0[c_]) / 3 @ L)); col = tuple(float(min(255, q * sh * 1.25)) for q in col)
                 pts = np.array([[w / 2 + P[i][0] * scale, h / 2 - P[i][1] * scale] for i in (a, b, c_)])
                 polys.append((P[[a, b, c_]][:, 2].mean(), pts, col))

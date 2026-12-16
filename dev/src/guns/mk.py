@@ -265,6 +265,7 @@ MATS = {   # base (BGR), шум, потёртость до металла, ме�
     'brass':   dict(base=(60, 140, 170), var=10, wear=0.3, metal=(120, 190, 215), grime=0.6),
     'glass':   dict(base=(70, 50, 35), var=6, wear=0.0, metal=(90, 70, 50), grime=0.0),
     'glow':    dict(base=(255, 230, 120), var=6, wear=0.0, metal=(255, 240, 160), grime=0.0),    # светящиеся ячейки (голубые)
+    'ceramic': dict(base=(200, 208, 212), var=10, wear=0.0, metal=(200, 208, 212), grime=0.9),   # изоляторы
     'cable':   dict(base=(30, 30, 32), var=5, wear=0.2, metal=(60, 60, 62), grime=0.5),
     'cable_r': dict(base=(30, 40, 120), var=6, wear=0.2, metal=(60, 70, 150), grime=0.5),
     'wood':    dict(base=(40, 70, 105), var=14, wear=0.4, metal=(70, 105, 140), grime=0.8, grain=1),
@@ -280,6 +281,14 @@ def shade(mat, pos, nrm, edge, rng):
         w = np.sin(pos[..., 2] * 2 * math.pi * 9.0); col *= (0.82 + 0.18 * (w * 0.5 + 0.5))[..., None]
     if m.get('grain'):
         g = np.sin((pos[..., 2] * 1.3 + fbm(pos, 0.8, 3, 7) * 6) * 9); col *= (0.85 + 0.15 * g)[..., None]
+    # царапины: тонкие штрихи двух направлений пятнами, до металла
+    if m['wear'] > 0.25:
+        p2 = pos * 9.0; nz = fbm(pos, 1.1, 2, 11)
+        s1 = np.abs(np.sin(p2[..., 0] * 1.7 + p2[..., 2] * 3.1 + p2[..., 1] * 0.7 + nz * 9))
+        s2 = np.abs(np.sin(p2[..., 2] * 2.3 - p2[..., 1] * 2.9 + nz * 7 + 1.3))
+        sc = (np.clip((0.035 - s1) / 0.035, 0, 1) + np.clip((0.03 - s2) / 0.03, 0, 1)) * np.clip((fbm(pos, 0.9, 3, 12) - 0.55) * 5, 0, 1)
+        sc = np.clip(sc, 0, 1) * m['wear'] * 0.75
+        col = col * (1 - sc[..., None]) + np.array(m['metal'], np.float32) * sc[..., None]
     # потёртость кромок до металла
     if edge is not None and m['wear'] > 0:
         e = np.clip(1 - edge / 0.09, 0, 1) * np.clip((fbm(pos, 3.0, 3, 4) - 0.35) * 3, 0, 1) * m['wear']
