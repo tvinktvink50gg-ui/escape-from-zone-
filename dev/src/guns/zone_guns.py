@@ -814,7 +814,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                      ('bolt', 478, 170, 495, 185), ('barrel', 700, 120, 1555, 165)],
                  credit='«SV-98 Sniper Rifle» — Mateusz Woliński, CC BY 4.0 (sketchfab.com/3d-models/9167543c8cee476a9c027dd9e6f5aee4)'),
     'svd': dict(dir='svd', fwd='-x', up='+y', mm=1225, barrel=[2], anim='tacz:ak74m', mats=['material', 'magazine', 'material_2'], grip_px=(1205, 200),
-                px=[('drop', 900, 25, 1340, 125), ('drop', 970, 85, 1130, 170), ('front', 155, 105, 195, 135), ('rear', 810, 110, 895, 135), ('mag', 925, 170, 1040, 325),
+                px=[('drop', 900, 25, 1340, 125), ('drop', 970, 85, 1130, 170), ('front', 155, 105, 195, 135), ('rear', 810, 110, 895, 135), ('mag', 925, 190, 1040, 325),   # верх рамки ниже: куски коробки (13, 40, 56, 58) — не магазин
                     ('bolt', 1135, 170, 1235, 195)],
                 credit='«SVD «Dragunov»» — Sergei3D, CC BY 4.0 (sketchfab.com/3d-models/7e5c38ec11b54b08b14e49843ad04ed5)'),
     'spas': dict(dir='spas', fwd='-z', up='+y', mm=1040, kind='belt0', anim='tacz:ak74m', mats=['Mat_1.001', 'Mat_2.001'],
