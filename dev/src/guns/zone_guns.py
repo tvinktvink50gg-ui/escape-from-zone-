@@ -413,6 +413,8 @@ def sight_line(cfg, path, xf, SY, zs):
     eye = cfg.get('eye', zs.max() * 0.6)
     band = lambda P: P[(np.abs(P[:, 0] - xc) < 0.08) & (P[:, 2] < eye - 1.5)]
     rear = [i for i in (cfg.get('rear') or []) if i in V]
+    if rear and cfg.get('sight') == 'over':                       # целика нет (глухая ручка) — линия по верху целика
+        return float(max(band(V[i])[:, 1].max() for i in rear if len(band(V[i]))) + 0.04)
     if rear:
         y = np.sort(np.concatenate([band(V[i])[:, 1] for i in rear] + [np.zeros(0)]))
         if len(y) > 1:
@@ -625,7 +627,7 @@ READY.update({   # партия 2: штатный вид, навесное сн�
                   mats=['anodised_aluminium', 'tritium', 'dark_olive_brown', 'resin', 'polyamide', 'dark_brown', 'brass', 'copper', 'aluminium'],
                   credit='«low-poly SIG SG-550» — D_U, CC BY 4.0 (sketchfab.com/3d-models/b3d1a00822d848f0b091ad4805918de8)'),
     'l85a1': dict(dir='l85a1', fwd='+x', up='+y', mm=785, grip=[49], mag=[13], stock=[35, 47], front=[33], rear=[32], barrel=[31], bolt=[50],
-                  drop=list(range(0, 13)) + [15], anim='tacz:ak74m', mats=['brass', 'copper', 'h-190', 'polymer', 'olive_green', 'stell'],
+                  drop=list(range(0, 13)) + [15], sight='over', anim='tacz:ak74m', mats=['brass', 'copper', 'h-190', 'polymer', 'olive_green', 'stell'],
                   credit='«low-poly L85A1» — D_U, CC BY 4.0 (sketchfab.com/3d-models/64ad08c4615c4b1982cb14496ed9c07a)'),
     'm4a1': dict(dir='m4a1', fwd='+z', up='+y', mm=840, grip=[], grip_pt=(-1.125, 0.124), mag=[8], stock=[4, 7, 13, 16], rail=[22], sy_rail=0.6, barrel=[20],
                  anim='tacz:ak74m', mats=['final_gun.002_Baked'],
@@ -663,7 +665,8 @@ READY.update({   # партия 3: разметка рамками px по ка�
                  px=[('drop', 45, 130, 436, 222), ('front', 600, 35, 665, 75), ('rear', 1000, 35, 1075, 75), ('grip', 930, 200, 1125, 460), ('mag', 685, 265, 835, 545),
                      ('stock', 1100, 85, 1560, 390), ('barrel', 436, 140, 495, 188), ('rail', 600, 60, 1090, 82), ('bolt', 555, 95, 735, 118)],
                  credit='«CZ Scorpion EVO 3 GameReady» — Plaxa, CC BY 4.0 (sketchfab.com/3d-models/2e18d602a3ce413890071291b74b5244)'),
-    'p90': dict(dir='p90', fwd='+z', up='+y', mm=500, kind='top', eject_side='down', anim='tacz:ak74m', mats=['Material__26'], sy_rail=0.4, grip_px=(935, 395),
+    # p90: куски 0–14 — ремень и патроны, лежащие рядом с пушкой
+    'p90': dict(dir='p90', fwd='+z', up='+y', mm=500, kind='top', drop=list(range(15)), eject_side='down', anim='tacz:ak74m', mats=['Material__26'], sy_rail=0.4, grip_px=(935, 395),
                 px=[('drop', 1240, 505, 1470, 620), ('drop', 85, 195, 175, 565), ('mag', 450, 190, 1335, 275), ('rail', 900, 35, 1460, 360), ('barrel', 1400, 280, 1555, 350)],
                 credit='«FN P90 - LowPoly model» — Ivan.Konrad, CC BY 4.0 (sketchfab.com/3d-models/af2274dbed31422eb7142d354424bcba)'),
     'hk417': dict(dir='hk417', fwd='+x', up='+y', mm=1000, anim='tacz:ak74m', mats=['palette'], axis_u=17.16, notch=0.3,
