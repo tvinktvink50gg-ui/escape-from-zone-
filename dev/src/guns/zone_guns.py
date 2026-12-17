@@ -529,6 +529,7 @@ def _ready_gun(cfg):
                 if x0 <= cx <= x1 and y0 <= cy <= y1 and ax1 - ax0 <= 2 * (x1 - x0) + 30 and ay1 - ay0 <= 2 * (y1 - y0) + 30:
                     add.setdefault(role, []).append(k)
         cfg = dict(cfg, **{r: list(cfg.get(r, []) or []) + v for r, v in add.items()})
+        if cfg.get('keep'): cfg = dict(cfg, drop=[k for k in cfg.get('drop', []) if k not in cfg['keep']])   # рамка зацепила нужное
         if cfg.get('grip_px'):                                   # верх рукояти, точка на картинке → (вдоль ствола, вверх) в glTF
             sgn = -1 if cfg['fwd'][0] == '-' else 1; x_, y_ = cfg['grip_px']
             cfg = dict(cfg, grip_pt=(sgn * (lo_[ia] + (x_ - 50) / Sp), hi_[iu] - (y_ - 40) / Sp))
@@ -798,7 +799,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                      drop=[5, 6, 7, 8, 22, 25, 26, 27, 28, 29, 30], grip_px=(1265, 160),
                      px=[('drop', 285, 190, 635, 285), ('front', 195, 60, 230, 78), ('barrel', 45, 70, 185, 130), ('stock', 1260, 85, 1560, 290)], bolt=[19, 4],
                      credit='«Mossberg 500» — dolon56, CC BY 4.0 (sketchfab.com/3d-models/fba61dc7d03b44a783cad615bdca6c59)'),
-    'bizon': dict(dir='bizon', fwd='+x', up='+y', mm=660, anim='tacz:ak74m', mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004'],
+    'bizon': dict(dir='bizon', fwd='+x', up='+y', mm=660, anim='tacz:ak74m', keep=[70, 76], mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004'],
                   px=[('drop', 625, 35, 925, 180), ('drop', 645, 165, 895, 330), ('front', 1425, 145, 1465, 215), ('rear', 995, 150, 1115, 180), ('grip', 560, 325, 705, 580),
                       ('mag', 905, 295, 1420, 430), ('stock', 45, 255, 580, 490), ('barrel', 1460, 235, 1555, 295)],
                   credit='«PP-19 Bizon» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/384b7eb873f6438ca135a20dc67579eb)'),

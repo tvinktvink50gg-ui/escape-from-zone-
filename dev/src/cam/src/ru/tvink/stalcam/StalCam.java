@@ -148,6 +148,10 @@ public final class StalCam {
                     }
                     log("нет клавиши " + name);
                 }
+                case "screenkey" -> {                                    // нажатие клавиши в открытом экране (код GLFW)
+                    if (mc.screen != null) { int k = c.get("code").getAsInt(); mc.screen.keyPressed(k, 0, 0); log("клавиша экрана " + k); }
+                    else log("screenkey: экран не открыт");
+                }
                 case "screen" -> {                                       // открыть экран по имени класса (конструктор без аргументов) или закрыть
                     try {
                         if (c.has("class")) mc.setScreen((net.minecraft.client.gui.screens.Screen) Class.forName(c.get("class").getAsString()).getConstructor().newInstance());

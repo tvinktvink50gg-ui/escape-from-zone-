@@ -90,7 +90,11 @@ def atlas(texdir, layout, W, H, factors=None):
     """layout: {материал: (x, y, размер)} → атлас W×H (BGR); без картинки — заливка цветом материала (baseColorFactor)"""
     AT = np.zeros((H, W, 3), np.uint8)
     for m, (x, y, s) in layout.items():
-        f = find_tex(texdir, m); b = cv2.imread(f) if f else None
+        f = find_tex(texdir, m); b = cv2.imread(f, cv2.IMREAD_UNCHANGED) if f else None
+        if b is not None and b.ndim == 2: b = cv2.cvtColor(b, cv2.COLOR_GRAY2BGR)
+        if b is not None and b.shape[2] == 4:                       # прозрачные места (пластик магазина AUG и т. п.): в игре альфы нет —
+            a = b[:, :, 3:4].astype(np.float32) / 255               # кладём на тёмный дымчатый пластик, а не на случайный цвет под альфой
+            b = (b[:, :, :3] * a + np.array([38, 40, 42], np.float32) * (1 - a)).astype(np.uint8)
         if b is not None and m in TEXFIX: b = TEXFIX[m](b)
         if b is None:
             f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])

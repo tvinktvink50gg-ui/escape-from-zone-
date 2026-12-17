@@ -68,7 +68,7 @@ public class RefitScreen extends Screen {
             PoseStack ps = g.pose(); ps.pushPose();
             base(ps);
             MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
-            RenderSystem.enableDepthTest(); Lighting.setupFor3DItems();
+            RenderSystem.enableDepthTest(); RenderSystem.setShaderLights(new org.joml.Vector3f(0.3f, -0.6f, 1f).normalize(), new org.joml.Vector3f(-0.5f, 0.3f, 0.8f).normalize());   // свет спереди: модель отражена по y (Fix.scale), стандартный свет предметов светил ей в спину
             RenderType rt = RenderType.entityCutout(disp.get().getModelTexture());
             model.render(ps, gun, ItemDisplayContext.FIXED, rt, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, buf);
             buf.endBatch();
@@ -215,6 +215,8 @@ public class RefitScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int sc, int mod) {
         if (key == 82) { yaw = pitch = panX = panY = 0; zoom = 1; return true; }                // R
+        if (key >= 49 && key <= 52) {                                                            // 1/2 — бока, 3/4 — вдоль ствола (прицел, мушка)
+            panX = panY = 0; zoom = key >= 51 ? 3 : 1; pitch = 0; yaw = new float[]{0, 180, 90, -90}[key - 49]; return true; }
         if (key == 258) { StalRefit.Client.passThrough = true; Minecraft.getInstance().setScreen(new GunRefitScreen()); return true; }   // Tab
         if (Minecraft.getInstance().options.keyInventory.matches(key, sc) || key == 90) { onClose(); return true; }               // E / Z — закрыть
         return super.keyPressed(key, sc, mod);
