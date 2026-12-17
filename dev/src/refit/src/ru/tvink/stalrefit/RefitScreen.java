@@ -120,7 +120,7 @@ public class RefitScreen extends Screen {
             if (found == 0) g.drawString(font, "В инвентаре нет подходящих", px, py + 4, 0xFF909090, false);
         }
         g.drawString(font, gun.getHoverName().getString(), 12, 12, 0xFFFFFFFF, false);
-        g.drawString(font, "ЛКМ — вращать, ПКМ — двигать, колесо — приблизить, клик по рамке — обвес, R — сброс вида, Tab — стандартный экран", 12, height - 14, 0xFF9AA0A6, false);
+        g.drawString(font, "ЛКМ — вращать, колесо — приблизить, клик по рамке — обвес, R — сброс вида, Tab — стандартный экран", 12, height - 14, 0xFF9AA0A6, false);
         super.render(g, mx, my, pt);
     }
 
@@ -171,7 +171,7 @@ public class RefitScreen extends Screen {
 
     void base(PoseStack ps) {
         ps.translate(width / 2f + panX, height / 2f + panY, 400);
-        float s = fitScale * zoom; ps.scale(s, -s, s);
+        float s = fitScale * zoom; Fix.scale(ps, s, -s, s);       // не ps.scale: портит нормали
         ps.mulPose(Axis.ZP.rotationDegrees(180));                 // модель TACZ «вверх ногами» относительно экрана
         ps.mulPose(Axis.XP.rotationDegrees(-pitch)); ps.mulPose(Axis.YP.rotationDegrees(-90 - yaw));
         ps.translate(-cx0, -cy0, -cz0);
@@ -190,7 +190,7 @@ public class RefitScreen extends Screen {
             for (Map.Entry<AttachmentType, int[]> m : boxes.entrySet()) { int[] r = m.getValue();
                 if (x >= r[0] && x < r[0] + BOX && y >= r[1] && y < r[1] + BOX) { selected = m.getKey() == selected ? null : m.getKey(); return true; } }
             dragging = true;
-        } else if (b == 1) panning = true;
+        }
         lastX = x; lastY = y; return true;
     }
 

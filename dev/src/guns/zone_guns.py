@@ -4,6 +4,7 @@ import sys, math
 import mk
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gauss62'))   # «Изделие № 62» v2
 from gunkit import *
 
 # ---------------------------------------------------------------- АС «Вал»
@@ -832,8 +833,12 @@ for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'au
            'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
     READY[_g] = dict(READY[_g], center=True, auto_sy=True)   # центровка по рукояти и высота глаза по модели
 
+def _gauss62():
+    """«Изделие № 62» v2 (gauss62/: форма из Meshy по нашей gauss.py, чистые детали clean62, свои вспышки); старая — gauss_gun()"""
+    import gauss62_gun; G = gauss62_gun.make(globals()); G.front_only = True; return G
+
 GUNS = {
-    'gauss': Spec(gauss_gun(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
+    'gauss': Spec(_gauss62(), '«Изделие № 62»', 'Экспериментальная гаусс-винтовка НИИ «Заря». Семь катушек разгоняют стальной сердечник: '
                   'огромная пробивная сила, но заряда хватает на 5 выстрелов, а конденсаторы долго заряжаются.', 5, ['semi'], 50, 42.0, 0.0,
                   kind='sniper', iron_zoom=1.5, aim_time=0.35, en='Product No. 62 (gauss rifle)', recipe_iron=40, recipe_logs=2, ammo='gauss_cell', shell=None,
                   sounds={'shoot': 'zone:gauss/gauss_shoot', 'shoot_3p': 'zone:gauss/gauss_shoot_3p', 'draw': 'tacz:ak74m/ak74m_draw',
@@ -931,5 +936,5 @@ if __name__ == '__main__':
     d['bullet'].update({'speed': 600, 'gravity': 0.02, 'pierce': 4, 'knockback': 0.6, 'life': 1.5})
     d['bullet']['extra_damage'].update({'armor_ignore': 0.8, 'head_shot_multiplier': 2.5,
         'damage_adjust': [{'distance': 60, 'damage': 42.0}, {'distance': 150, 'damage': 36.0}, {'distance': 'infinite', 'damage': 30.0}]})
-    d['bullet']['tracer_count_interval'] = 1
+    d['bullet']['tracer_count_interval'] = -1                     # без следа пули (v0.06)
     json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('ok')

@@ -1,0 +1,1 @@
+{"required":false,"minVersion":"0.8","package":"ru.tvink.stalrefit.mixin","compatibilityLevel":"JAVA_17","client":["GunLightMixin"],"injectors":{"defaultRequire":0}}

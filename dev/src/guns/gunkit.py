@@ -458,6 +458,17 @@ def slot_icon(G, W=128, H=64):
 TAB = {g: 'mg' for g in ('pkp', 'm249', 'mg42', 'bren', 'rpk')}
 TAB.update({g: 'dmr' for g in ('svd', 'sr25', 'hk417')}); TAB.update({g: 'rpg' for g in ('gauss', 'sgauss')})
 
+def front_only(chunks):
+    """только лицевые грани: tacz-mesh-loader рисует без отсечения, изнаночные копии из poly_mesh лишь удваивают вес (см. gauss62/README)"""
+    import gltf_gun
+    m = gltf_gun.poly_mesh(chunks); Q = m['polys'][:len(m['polys']) // 2]
+    for k, key in enumerate(('positions', 'normals', 'uvs')):
+        use = sorted({v[k] for q in Q for v in q}); r = {o: n for n, o in enumerate(use)}; m[key] = [m[key][o] for o in use]
+        Q = [[[r[x] if t == k else x for t, x in enumerate(v)] for v in q] for q in Q]
+    m['polys'] = Q; return m
+
+TEST_VERSION = '0.09'                               # номер тестовой версии (мод stalrefit Ver.MOD рисует его в углу); перед выкладкой игрокам убрать
+
 def write_pack(OUT, guns):
     A = os.path.join(OUT, 'assets', NS); D = os.path.join(OUT, 'data', NS)
     for d in ('display/guns', 'display/ammo', 'geo_models/gun', 'textures/gun/uv', 'textures/gun/hud', 'textures/gun/slot', 'textures/ammo/slot', 'lang'):
@@ -465,6 +476,7 @@ def write_pack(OUT, guns):
     for d in ('index/guns', 'index/ammo', 'data/guns', 'recipes/gun', 'recipes/ammo'): os.makedirs(os.path.join(D, d), exist_ok=True)
     J = lambda p, o: open(p, 'w', encoding='utf-8').write(json.dumps(o, ensure_ascii=False, indent=1))
     J(os.path.join(OUT, 'gunpack.meta.json'), {'namespace': NS, 'name': NS})
+    if TEST_VERSION: open(os.path.join(A, 'test_version.txt'), 'w').write(TEST_VERSION)
     J(os.path.join(A, 'gunpack_info.json'), {'name': 'zone.pack.name', 'version': '1.0.0', 'desc': 'zone.pack.desc', 'authors': ['Escape from Zone'], 'date': '2026-12-11'})
     tex = cv2.cvtColor(np.clip(ATL, 0, 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA)
     lang = {'zone.pack.name': 'Оружие Зоны', 'zone.pack.desc': 'Собственное оружие сборки Escape from Zone',
@@ -484,7 +496,7 @@ def write_pack(OUT, guns):
         if getattr(G, 'ext', None):                                   # готовая модель (glTF) — свои меши и атлас
             import gltf_gun
             for b in geo['minecraft:geometry'][0]['bones']:
-                if b['name'] in G.ext: b.pop('cubes', None); b['poly_mesh'] = gltf_gun.poly_mesh(G.ext[b['name']])
+                if b['name'] in G.ext: b.pop('cubes', None); b['poly_mesh'] = (front_only if getattr(G, 'front_only', False) else gltf_gun.poly_mesh)(G.ext[b['name']])
             texname = gid; cv2.imwrite(os.path.join(A, 'textures/gun/uv', gid + '.png'), G.ext_tex)
         elif getattr(G, 'photo', None) and os.environ.get('MESH', '1') == '1':   # текстура с фото (вид сбоку)
             geo, ptex = gunmesh.photo_texture(geo, G.photo, tex); texname = gid
