@@ -725,7 +725,7 @@ READY.update({   # партия 2: штатный вид, навесное сн�
                  credit='«AN-94 with scope» — duyvl12, CC BY 4.0 (sketchfab.com/3d-models/b179411a2c0e40bead03d17868f53585)'),
     'rpk': dict(dir='rpk', fwd='-z', up='+y', mm=1040, grip=[1], mag=[59, 60], stock=[58, 64], front=[8, 26], rear=[2, 15], barrel=[56],
                 anim='tacz:ak74m', mats=['RPKS'], credit='«RPK» — Homie, CC BY 4.0 (sketchfab.com/3d-models/6e35e0e2bf6b41899436a63e4c493d11)'),
-    'sg550': dict(dir='sg550', fwd='+x', up='+y', mm=998, grip=[35], mag=[51, 52, 53, 54, 55], stock=[45, 46, 47], front=[23, 25, 26], rear=[3, 5, 6],
+    'sg550': dict(dir='sg550', fwd='+x', up='+y', mm=998, grip=[35], mag=[51, 52, 53, 54, 55], stock=[45, 46, 47], front=[21, 23, 24, 25, 26, 27], rear=[3, 5, 6],
                   barrel=[33], drop=list(range(56, 67)), anim='tacz:ak74m',
                   mats=['anodised_aluminium', 'tritium', 'dark_olive_brown', 'resin', 'polyamide', 'dark_brown', 'brass', 'copper', 'aluminium'],
                   credit='«low-poly SIG SG-550» — D_U, CC BY 4.0 (sketchfab.com/3d-models/b3d1a00822d848f0b091ad4805918de8)'),
@@ -807,7 +807,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                   credit='«Saiga-12» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/2f2cce6204f14a9e8f7812141e8d63a4)'),
     'sr25': dict(dir='sr25', fwd='+z', up='+y', mm=1118, anim='tacz:ak74m',
                  mats=['7.6251mm_Round_1_Material_1', '7.6251mm_Round_1_Material_2', 'SR-25_1_Material_1', 'SR-25_1_Material_2', 'SR-25_1_Material_3', 'SR-25_1_Material_4', 'SR-25_1_Material_5', 'SR-25_1_Material_6'],
-                 px=[('front', 1260, 35, 1295, 100), ('rear', 495, 30, 530, 85), ('grip', 410, 195, 560, 365), ('mag', 625, 160, 750, 370), ('stock', 45, 100, 440, 310),
+                 px=[('front', 1260, 35, 1295, 100), ('rear', 495, 30, 530, 85), ('grip', 410, 195, 560, 365), ('mag', 645, 225, 745, 370), ('stock', 45, 100, 440, 310),   # магазин — только 42, без кусков нижней коробки
                      ('barrel', 1445, 110, 1555, 150), ('rail', 435, 88, 1305, 115), ('bolt', 440, 92, 505, 116)],
                  credit='«SR-25 (Low-Poly)» — GoldbergR, CC BY 4.0 (sketchfab.com/3d-models/e66b6868673743cfaa5ede6b31d8f0cc)'),
     'sv98': dict(dir='sv98', fwd='+z', up='+y', mm=1200, anim='tacz:ak74m', mats=['SV_98.002', 'SCOPE'], grip_px=(430, 200),

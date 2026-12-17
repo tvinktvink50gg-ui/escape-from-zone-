@@ -72,7 +72,7 @@ def static_idle(G, grip_top, grip_front_z, hg_bottom, hg_z, hg_halfw=0.8):
     bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
     cam = np.array(G.bones['idle_view']['pivot'], float)                 # камера от бедра; плечи — около неё, снизу
     r_hand = np.array([-0.5, grip_top - 1.9, grip_front_z - 0.4]); r_sh = cam + np.array([-9.0, -9.0, 3.0])
-    l_hand = np.array([0.9, hg_bottom - 0.9, hg_z]); l_sh = cam + np.array([5.0, -11.0, -1.0])   # кисть под цевьём, чуть слева
+    l_hand = np.array([0.9, hg_bottom - 1.45, hg_z]); l_sh = cam + np.array([5.0, -11.0, -1.0])   # кисть под цевьём, чуть слева
     rp, rf, rh, rs, rx = solve(bones, 'right', r_hand, r_sh, np.array([1.0, 0, 0]))
     lp, lf, lh, ls, lx = solve(bones, 'left', l_hand, l_sh, np.array([-0.3, 0.95, 0]) / np.linalg.norm([-0.3, 0.95, 0]))
     G.hand = dict(r_hand=r_hand, r_sh=r_sh, l_hand=l_hand, l_sh=l_sh, rx=rx, lx=lx, rp=rp, lp=lp, grip_top=grip_top, grip_front_z=grip_front_z,
