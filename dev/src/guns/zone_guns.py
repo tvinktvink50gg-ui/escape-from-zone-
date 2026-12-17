@@ -627,6 +627,8 @@ def _ready_gun(cfg):
     elif textured:                                                 # несколько картинок: клетки по 1024 (до 4) или 512
         sz = 1024 if n_ <= 4 else 512; per = 2048 // sz
         layout = {m: (sz * (j % per), sz * (j // per), sz) for j, m in enumerate(mats)}; Wt, Ht = 2048, sz * ((n_ + per - 1) // per)
+    elif cfg.get('recolor') and n_ <= 16:                          # перекрас: клетки по 512 — потёртости видно
+        layout = {m: (512 * (j % 4), 512 * (j // 4), 512) for j, m in enumerate(mats)}; Wt, Ht = 2048, 512 * ((n_ + 3) // 4)
     else:                                                          # много материалов (часто — просто цвета): сетка 4×4 по 256
         layout = {m: (256 * (j % 8), 256 * (j // 8), 256) for j, m in enumerate(mats)}; Wt, Ht = 2048, 256 * ((n_ + 7) // 8)
     cur = [None]
@@ -637,12 +639,18 @@ def _ready_gun(cfg):
         if cur[0] in rshift: out = out.copy(); out[:, 1] += rshift[cur[0]]
         return xf_s.last(out)
     xf_s.last = lambda o: o; xf_s.R = xf.R
+    gltf_gun.WORN.clear()
+    if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45))   # потёртые материалы вместо заливок
     G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
+    gltf_gun.WORN.clear()
     G.credit = cfg['credit']
+    G.xf_off = xf(np.zeros((1, 3)))[0]; G.xf_lin = (xf(np.eye(3)) - G.xf_off).T     # статичный glTF → меш (для анимаций из glTF)
     if 'grip' in G.ext and not cfg.get('grip_pt'):
         gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
     else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
     set_shell(G, cfg.get('eject_side', 'right'))
+    if cfg.get('gltf_anim'):                                     # свои анимации модели (части оружия), руки — наши
+        import gltf_anim; gltf_anim.apply(G, path, cfg['gltf_anim'])
     return G
 
 
@@ -828,6 +836,47 @@ READY.update({   # партия 3: разметка рамками px по ка�
                  credit='«USAS-12» — Greebly_, CC BY 4.0 (sketchfab.com/3d-models/e9403ad693774c8da756273a49c7a404)'),
 })
 
+# партия 4 (декабрь): AKM, АКС-74У, Desert Eagle, HK MR762 (вместо HK417), ППШ-41, РПД, РПК-16 — разметка по sideview (/tmp/sideview.py)
+READY.update({
+    'akm': dict(dir='akm', fwd='-z', up='+y', mm=880, anim='tacz:ak74m', mats=['accessories', 'buttstock', 'lowerReceiver', 'upperReceiver'],
+                px=[('drop', 800, 40, 1045, 200), ('mag', 635, 300, 900, 640), ('front', 95, 170, 140, 250), ('rear', 630, 175, 765, 235),
+                    ('grip', 1020, 320, 1160, 505), ('stock', 1140, 250, 1555, 440), ('barrel', 50, 240, 250, 285)],
+                credit='«AKM Assault Rifle | Game Ready Model» — kennethtzh, CC BY 4.0 (sketchfab.com/3d-models/akm-assault-rifle-game-ready-model-8b6ce77441f8446786e0680d61d327db)'),
+    'aks74u': dict(dir='aks74u', fwd='-y', up='-z', mm=730, anim='tacz:ak74m', mats=['aks74u', 'aks74u.wood', 'bullet'],
+                   gltf_anim=dict(body='wpn_body_068', palms={'left': 'palm_3_l_051', 'right': 'palm_3_r_025'},
+                                  parts=[('wpn_magazine_072', 'magazine'), ('wpn_zatvor_069', 'bolt')],
+                                  clips={'draw': 'Put_in', 'put_away': 'Put_out', 'reload_tactical': 'Reload_t', 'reload_empty': 'Reload_f',
+                                         'switch_auto': 'Fire_mode_select', 'shoot': 'Fire_single'}, no_hands=('shoot',)),
+                   drop=[0, 1, 2, 3, 4, 5, 35, 82], mag=[34, 80, 81], bolt=[61],
+                   px=[('grip', 655, 370, 760, 520),
+                       ('stock', 760, 410, 1085, 580), ('front', 165, 580, 215, 660), ('rear', 460, 620, 545, 655), ('barrel', 50, 545, 190, 580)],
+                   credit='«Animated AKs-74u» — Vlasov Daniil (dan741vlasov), CC BY 4.0 (sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f)'),
+    'deagle': dict(dir='deagle', fwd='+z', up='+y', mm=270, kind='pistol', anim='tacz:ak74m', mats=['Bullet', 'Magazine', 'MainBody', 'Slide'], post=0.05,
+                   mag=[27, 28, 29], grip=[4, 17], bolt=[0, 18, 19, 20, 21, 22, 25, 26], front=[3], rear=[23], barrel=[24], drop=[30, 31],
+                   credit='«Desert Eagle» — ELIZION, CC BY 4.0 (sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95)'),
+    'mr762': dict(dir='mr762', fwd='+x', up='+y', mm=1000, anim='tacz:ak74m', sy_rail=0.6,
+                  mats=['aluminium', 'anodised_aluminium', 'brass', 'glass', 'polyamide', 'resin'],
+                  px=[('drop', 495, 35, 875, 150), ('drop', 860, 280, 1170, 455), ('mag', 705, 305, 845, 460), ('grip', 480, 275, 615, 460),
+                      ('stock', 50, 150, 470, 385), ('barrel', 1430, 172, 1555, 218), ('rail', 520, 132, 1435, 158)],
+                  credit='«low-poly HK MR762» — D_U, CC BY 4.0 (sketchfab.com/3d-models/low-poly-hk-mr762-46e569f1a43244bd94743c05f9c7016f)'),
+    'ppsh': dict(dir='ppsh', fwd='-x', up='+y', mm=843, anim='tacz:ak74m', mats=['Material.001'], grip_px=(1090, 215), barrel=[7],
+                 px=[('mag', 580, 120, 690, 405), ('front', 150, 35, 200, 95), ('rear', 790, 50, 895, 95), ('barrel', 50, 85, 120, 160)],
+                 credit='«PPSh-41» — Artem Goyko, CC BY 4.0 (sketchfab.com/3d-models/ppsh-41-089bdfb09ada407da3e75cfcbe2180fe)'),
+    'rpd': dict(dir='rpd', fwd='+x', up='+y', mm=1037, kind='under', anim='tacz:ak74m', level=[110], barrel=[107],
+                mats=['Magazie_RPD', 'Reciver', 'Reciver_0', 'Reciver_1', 'Reciver_2', 'Reciver_3', 'Reciver_4', 'Trunk', 'material', 'wood'],
+                px=[('stock', 50, 290, 410, 525), ('grip', 425, 315, 505, 470), ('mag', 685, 335, 845, 530), ('front', 1485, 35, 1535, 100),
+                    ('rear', 650, 155, 810, 195), ('barrel', 1300, 95, 1555, 150)],
+                credit='«RPD Hand Machinegun» — Polly Hermiston, CC BY 4.0 (sketchfab.com/3d-models/rpd-hand-machinegun-6e6b6f55c3544bb6a817b51b82a42a76)'),
+    'rpk16': dict(dir='rpk16', fwd='+x', up='+y', mm=1076, anim='tacz:ak74m', barrel=[183], mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004'],
+                  px=[('drop', 640, 35, 830, 142), ('drop', 1040, 255, 1215, 580), ('mag', 685, 262, 880, 540), ('grip', 430, 270, 560, 465),
+                      ('stock', 50, 200, 440, 420), ('front', 1290, 95, 1330, 135), ('rear', 510, 98, 630, 132), ('barrel', 1330, 190, 1555, 232)],
+                  credit='«RPK-16» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/rpk-16-700a3bdda1c1464db970b0f5555ba07d)'),
+})
+for _g in ('akm', 'aks74u', 'deagle', 'mr762', 'ppsh', 'rpd', 'rpk16'):
+    READY[_g] = dict(READY[_g], center=True, auto_sy=True)
+for _g in ('lr300', 'r870', 'mossberg', 'sr25', 'beretta', 'l85a1', 'm249', 'sg550', 'usas', 'mr762', 'aks74u'):   # перекрас: потёртости вместо однотонных заливок
+    if _g in READY: READY[_g] = dict(READY[_g], recolor=True)
+
 READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
 for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'aug', 'scarl', 'scarh', 'beretta', 'usp',
            'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
@@ -902,8 +951,6 @@ GUNS = {
                  30, ['auto', 'semi'], 1150, 5.0, 0.12, kind='smg', en='CZ Scorpion EVO 3', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=20, recipe_logs=0),
     'p90': Spec(ready_gun(READY['p90']), 'FN P90', 'Бельгийский пистолет-пулемёт под 5,7×28: магазин сверху на 50 патронов, бронебойная пуля.',
                 50, ['auto', 'semi'], 900, 5.2, 0.12, kind='smg', en='FN P90', ammo='tacz:57x28', sounds=snd('p90', file='p90'), shell='57x28', eject=(0.3, -3, 0.4), recipe_iron=24, recipe_logs=0),
-    'hk417': Spec(ready_gun(READY['hk417']), 'HK417', 'Немецкая боевая винтовка под 7,62×51: мощная и точная, 20 патронов.',
-                  20, ['auto', 'semi'], 600, 10.0, 0.07, en='HK417', ammo='tacz:308', sounds=snd('hk_g3', file='hk_g3'), shell='762x51', recipe_iron=34, recipe_logs=0),
     'mp7': Spec(ready_gun(READY['mp7']), 'HK MP7', 'Немецкий пистолет-пулемёт под 4,6×30: компактный, с передней рукояткой, 40 патронов.',
                 40, ['auto', 'semi'], 950, 4.6, 0.12, kind='smg', en='HK MP7A1', ammo='tacz:46x30', sounds=snd('hk_mp7a1', file='hk_mp7a1'), shell='46x30', recipe_iron=20, recipe_logs=0),
     'vector': Spec(ready_gun(READY['vector']), 'KRISS Vector', 'Американский пистолет-пулемёт под .45 ACP: огромный темп и слабая отдача, 25 патронов.',
@@ -928,6 +975,22 @@ GUNS = {
                  8, ['semi'], 240, 4.0, 0.2, kind='shotgun', en='Franchi SPAS-12', ammo='tacz:12g', sounds=snd('spas_12', file='spas12'), shell='12g', recipe_iron=24, recipe_logs=0),
     'usas': Spec(ready_gun(READY['usas']), 'USAS-12', 'Автоматическое ружьё 12 калибра: очередью, магазин на 20 патронов.',
                  20, ['auto', 'semi'], 360, 4.0, 0.22, kind='shotgun', en='USAS-12', ammo='tacz:12g', sounds=snd('aa12', file='aa12'), shell='12g', recipe_iron=30, recipe_logs=0),
+    'akm': Spec(ready_gun(READY['akm']), 'АКМ', 'Автомат Калашникова модернизированный под 7,62×39: надёжный, мощный, 30 патронов.',
+                30, ['auto', 'semi'], 600, 8.0, 0.13, en='AKM', ammo='tacz:762x39', sounds=snd('rpk', file='rpk'), shell='545x39', recipe_iron=30, recipe_logs=1),
+    'aks74u': Spec(ready_gun(READY['aks74u']), 'АКС-74У', 'Укороченный автомат Калашникова под 5,45×39: компактный, складной приклад, 30 патронов.',
+                   30, ['auto', 'semi'], 700, 6.0, 0.16, en='AKS-74U', ammo='tacz:545x39', sounds=snd('ak74m', file='ak74m'), shell='545x39', recipe_iron=26, recipe_logs=1),
+    'deagle': Spec(ready_gun(READY['deagle']), 'Desert Eagle', 'Израильский пистолет под .50 AE: огромная мощь, сильная отдача, 7 патронов.',
+                   7, ['semi'], 240, 12.0, 0.06, kind='pistol', en='Desert Eagle', ammo='tacz:50ae', sounds=snd('mk23', file='mk23'), shell='45acp', weight=1.0,
+                   recipe_iron=16, recipe_logs=0),
+    'mr762': Spec(ready_gun(READY['mr762']), 'HK MR762', 'Немецкая самозарядная винтовка под 7,62×51 (гражданский HK417): точная, 20 патронов.',
+                  20, ['semi'], 450, 11.0, 0.03, kind='sniper', iron_zoom=1.5, aim_time=0.3, en='HK MR762', ammo='tacz:308', sounds=snd('mk14', file='mk14'), shell='762x51',
+                  recipe_iron=34, recipe_logs=0),
+    'ppsh': Spec(ready_gun(READY['ppsh']), 'ППШ-41', 'Советский пистолет-пулемёт Шпагина: огромный темп стрельбы, рожок на 35 патронов.',
+                 35, ['auto', 'semi'], 1000, 5.0, 0.15, kind='smg', en='PPSh-41', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=18, recipe_logs=2),
+    'rpd': Spec(ready_gun(READY['rpd']), 'РПД', 'Ручной пулемёт Дегтярёва под 7,62×39: лента в барабане на 100 патронов, сошки.',
+                100, ['auto'], 700, 8.0, 0.18, en='RPD', aim_time=0.3, ammo='tacz:762x39', sounds=snd('pkm', file='pkm'), shell='545x39', recipe_iron=40, recipe_logs=2),
+    'rpk16': Spec(ready_gun(READY['rpk16']), 'РПК-16', 'Современный ручной пулемёт под 5,45×39: магазин на 95 патронов, сошки.',
+                  95, ['auto', 'semi'], 700, 6.5, 0.15, en='RPK-16', aim_time=0.3, ammo='tacz:545x39', sounds=snd('ak12', file='ak12'), shell='545x39', recipe_iron=40, recipe_logs=0),
 }
 if __name__ == '__main__':
     write_pack(sys.argv[1], GUNS)

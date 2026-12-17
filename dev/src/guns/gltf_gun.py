@@ -13,12 +13,67 @@ def load_texmap(path):
     td = os.path.join(os.path.dirname(path), 'textures')
     for m in g.get('materials', []):
         pbr = m.get('pbrMetallicRoughness', {}); sg = m.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness', {})
-        for kind, ref in (('baseColor', pbr.get('baseColorTexture') or sg.get('diffuseTexture')), ('normal', m.get('normalTexture'))):
+        for kind, ref in (('baseColor', pbr.get('baseColorTexture') or sg.get('diffuseTexture')), ('normal', m.get('normalTexture')),
+                          ('metallicRoughness', pbr.get('metallicRoughnessTexture'))):
             if not ref: continue
             try: uri = g['images'][g['textures'][ref['index']]['source']]['uri']
             except Exception: continue
             f = os.path.join(os.path.dirname(path), uri)
             if os.path.exists(f): TEXMAP[(td, m.get('name'), kind)] = f
+
+WORN = {}        # настройки перекраса текущей пушки: {'on': bool, 'metal_dark': 0..1, 'bbox': (lo, hi)}
+
+def _noise(s, cell, seed):
+    """гладкий шум s×s (0..1): случайная сетка cell×cell, растянутая кубически"""
+    r = np.random.RandomState(seed).rand(cell + 3, cell + 3).astype(np.float32)
+    big = cv2.resize(r, (s * (cell + 3) // cell, s * (cell + 3) // cell), interpolation=cv2.INTER_CUBIC)
+    return big[s // cell:s // cell + s, s // cell:s // cell + s]
+
+def _fbm(s, seed, cells=(4, 9, 21, 48), w=(0.5, 0.27, 0.15, 0.08)):
+    out = sum(_noise(s, c, seed * 7 + k) * wk for k, (c, wk) in enumerate(zip(cells, w)))
+    return (out - out.min()) / (out.max() - out.min() + 1e-6)
+
+def worn_tile(bgr, s, seed=0, nrm=None, rough=None):
+    """потёртый материал из одного цвета (BGR): пятна, царапины до металла, сколы, грязь — как у «Вала».
+    nrm/rough — карты модели в той же раскладке (если есть): рельеф и затёртость по шероховатости"""
+    base = np.array(bgr, np.float32); lum = base.mean()
+    metalish = lum < 70                                  # тёмное — воронёный металл/краска; светлое — полимер/дерево не трогаем сильно
+    col = np.broadcast_to(base, (s, s, 3)).astype(np.float32).copy()
+    n1 = _fbm(s, seed + 1) - 0.5; n2 = _fbm(s, seed + 2, (24, 60, 130, 250)) - 0.5
+    var = max(6.0, lum * 0.18)
+    col += (n1 * var * 2.2 + n2 * var * 0.9)[..., None]
+    rng = np.random.RandomState(seed + 5)
+    lay = np.zeros((s, s), np.float32)                   # царапины: короткие штрихи пучками
+    for _ in range(int(s * 0.5)):
+        x, y = rng.randint(0, s, 2); a = rng.choice([rng.uniform(-0.4, 0.4), rng.uniform(1.2, 1.9)]) + rng.normal(0, 0.15)
+        L = rng.uniform(0.01, 0.06) * s
+        cv2.line(lay, (int(x), int(y)), (int(x + L * np.cos(a)), int(y + L * np.sin(a))), float(rng.uniform(0.3, 1.0)), 1, cv2.LINE_AA)
+    lay *= np.clip((_fbm(s, seed + 3) - 0.45) * 4, 0, 1)   # пятнами, а не везде
+    metal = base * 0.6 + np.array([118, 118, 122], np.float32) * (0.9 if metalish else 0.5)
+    k = lay[..., None] * (0.55 if metalish else 0.3)
+    col = col * (1 - k) + metal * k
+    chips = np.clip((_fbm(s, seed + 4, (6, 14, 33, 70)) - 0.74) * 9, 0, 1)[..., None] * (0.45 if metalish else 0.15)
+    col = col * (1 - chips) + metal * chips
+    grime = np.clip((_fbm(s, seed + 6) - 0.5) * 2.2, 0, 1)[..., None]
+    col *= 1 - grime * 0.28
+    col += (np.array([10, 18, 24], np.float32) * grime * 0.5)        # бурый налёт (BGR)
+    if rough is not None:                                            # гладкие места модели — затёрты руками до блеска
+        sm = np.clip(1 - rough.astype(np.float32) / 255, 0, 1)[..., None]
+        col = col * (1 - sm * 0.35) + metal * sm * 0.35
+    if nrm is not None:
+        n = nrm.astype(np.float32) / 127.5 - 1
+        col *= ((0.62 + 0.38 * np.clip(n[:, :, 0], 0, 1)) * (1 + 0.10 * n[:, :, 1]))[:, :, None] / 0.85
+    return np.clip(col, 0, 255).astype(np.uint8)
+
+def _darken_metal(b, mr):
+    """текстура с картой металличности: без отражений металл в игре выглядит серым — притемнить и добавить налёт"""
+    met = cv2.resize(mr, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_AREA)[:, :, 0].astype(np.float32) / 255   # B = metallic
+    k = WORN.get('metal_dark', 0.45)
+    b = b.astype(np.float32) * (1 - k * met)[..., None]
+    g = _fbm(min(b.shape[:2]), 17)
+    g = cv2.resize(g, (b.shape[1], b.shape[0]))
+    b *= (1 - np.clip((g - 0.55) * 2, 0, 1) * 0.18)[..., None]
+    return np.clip(b, 0, 255).astype(np.uint8)
 
 def find_tex(texdir, m, kinds=('baseColor', 'diffuse')):
     """файл картинки материала: по glTF (load_texmap), иначе <m>_baseColor / _diffuse, .png / .jpeg / .jpg — или None"""
@@ -40,7 +95,16 @@ def atlas(texdir, layout, W, H, factors=None):
         if b is None:
             f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
             c = [int(255 * (v ** (1 / 2.2))) for v in f[:3]]
+            if WORN.get('on'):
+                c = [int(v * (1 - WORN.get('metal_dark', 0.45) * WORN.get('metal', {}).get(m, 0))) for v in c]   # металл без отражений темнее                                    # перекрас: не заливка, а потёртый материал этого цвета
+                fn = find_tex(texdir, m, ('normal',)); fr = find_tex(texdir, m, ('metallicRoughness',))
+                nrm = cv2.resize(cv2.imread(fn), (s, s), interpolation=cv2.INTER_AREA) if fn else None
+                rg = cv2.resize(cv2.imread(fr), (s, s), interpolation=cv2.INTER_AREA)[:, :, 1] if fr else None
+                AT[y:y + s, x:x + s] = worn_tile((c[2], c[1], c[0]), s, __import__('zlib').crc32(m.encode()) % 1000, nrm, rg); continue
             AT[y:y + s, x:x + s] = (c[2], c[1], c[0]); continue
+        if WORN.get('on') and WORN.get('metal_dark'):
+            fr = find_tex(texdir, m, ('metallicRoughness',))
+            if fr is not None: b = _darken_metal(b, cv2.imread(fr))
         if factors and m in factors and any(v < 0.999 for v in factors[m][:3]):
             b = (b.astype(np.float32) * np.array(factors[m][2::-1], np.float32)).clip(0, 255).astype(np.uint8)
         b = cv2.resize(b, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32)
@@ -100,6 +164,7 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
     """как build, но кость выбирается по номеру связного куска (порядок — части glTF, внутри — components())"""
     load_texmap(path)
     g, parts = gltfload.load(path)
+    if WORN.get('on'): A_ = np.vstack([p_['P'] for p_ in parts]); WORN['bbox'] = (A_.min(0), A_.max(0))
     out = {}; k = 0; info = []
     for p in parts:
         for tris in components(p['P'], p['I']):
@@ -108,11 +173,25 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             x, y, s = layout[p['mat']]
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
             U = np.clip(p['UV'][vid], 0, 1).copy()
-            if not find_tex(os.path.join(os.path.dirname(path), 'textures'), p['mat']):
-                U[:] = 0.5                                  # материал без картинки — сплошной цвет: середина клетки, а не стык с соседями
+            td_ = os.path.join(os.path.dirname(path), 'textures'); Ii = remap[p['I'][tris]]; Pv, Nv = p['P'][vid], p['N'][vid]
+            if not find_tex(td_, p['mat']):
+                if WORN.get('on') and (find_tex(td_, p['mat'], ('normal',)) or find_tex(td_, p['mat'], ('metallicRoughness',))):
+                    pass                                    # карты рельефа есть — своя развёртка модели
+                elif WORN.get('on'):                        # трипланарная развёртка по габаритам пушки (вершины у граней — свои)
+                    lo_, hi_ = WORN['bbox']; Q = (Pv - lo_) / (hi_ - lo_).max()
+                    Tn = np.cross(Pv[Ii[:, 1]] - Pv[Ii[:, 0]], Pv[Ii[:, 2]] - Pv[Ii[:, 0]]); ax = np.abs(Tn).argmax(1)
+                    pick = {0: (2, 1), 1: (0, 2), 2: (0, 1)}
+                    fi = Ii.reshape(-1); Pv, Nv = Pv[fi], Nv[fi]; Qf = Q[fi]; axf = np.repeat(ax, 3)
+                    U = np.zeros((len(fi), 2))
+                    for a_, (i0, i1) in pick.items():
+                        mk_ = axf == a_; U[mk_] = np.c_[Qf[mk_, i0], Qf[mk_, i1]] * 0.96 + 0.02
+                    U = np.clip(U, 0.005, 0.995); Ii = np.arange(len(fi)).reshape(-1, 3)
+                else:
+                    U[:] = 0.5                              # материал без картинки — сплошной цвет: середина клетки, а не стык с соседями
             U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
-            out.setdefault(b, []).append((xf(p['P'][vid]), p['N'][vid] @ xf.R.T, U, remap[p['I'][tris]]))
+            out.setdefault(b, []).append((xf(Pv), Nv @ xf.R.T, U, Ii))
     fac = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in g['materials']}
+    WORN['metal'] = {m['name']: m.get('pbrMetallicRoughness', {}).get('metallicFactor', 1.0) for m in g['materials']}
     return out, atlas(os.path.join(os.path.dirname(path), 'textures'), layout, W, H, fac)
 
 def comp_boxes(path):
