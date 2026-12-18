@@ -881,6 +881,12 @@ for _g in ('akm', 'aks74u', 'deagle', 'mr762', 'ppsh', 'rpd', 'rpk16'):
 for _g in ('lr300', 'r870', 'mossberg', 'sr25', 'beretta', 'l85a1', 'm249', 'sg550', 'usas', 'mr762', 'aks74u'):   # перекрас: потёртости вместо однотонных заливок
     if _g in READY: READY[_g] = dict(READY[_g], recolor=True)
 
+READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True,
+                    mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005', 'mat0.006'],
+                    px=[('drop', 425, 35, 1020, 185), ('drop', 985, 262, 1165, 565), ('mag', 665, 250, 828, 505), ('grip', 462, 295, 588, 468),
+                        ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ('front', 1300, 165, 1390, 192), ('rear', 505, 148, 615, 182)],
+                    credit='«HK G28 Sniper Rifle» — trolosqlfod, CC BY 4.0 (sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085)')
+
 READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
 for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'aug', 'scarl', 'scarh', 'beretta', 'usp',
            'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
@@ -986,8 +992,8 @@ GUNS = {
     'deagle': Spec(ready_gun(READY['deagle']), 'Desert Eagle', 'Израильский пистолет под .50 AE: огромная мощь, сильная отдача, 7 патронов.',
                    7, ['semi'], 240, 12.0, 0.06, kind='pistol', en='Desert Eagle', ammo='tacz:50ae', sounds=snd('mk23', file='mk23'), shell='45acp', weight=1.0,
                    recipe_iron=16, recipe_logs=0),
-    'mr762': Spec(ready_gun(READY['mr762']), 'HK MR762', 'Немецкая самозарядная винтовка под 7,62×51 (гражданский HK417): точная, 20 патронов.',
-                  20, ['semi'], 450, 11.0, 0.03, kind='sniper', iron_zoom=1.5, aim_time=0.3, en='HK MR762', ammo='tacz:308', sounds=snd('mk14', file='mk14'), shell='762x51',
+    'g28': Spec(ready_gun(READY['g28']), 'HK G28', 'Немецкая снайперская винтовка под 7,62×51 (армейский вариант HK417): точная, 20 патронов.',
+                  20, ['semi'], 450, 11.0, 0.03, kind='sniper', iron_zoom=1.5, aim_time=0.3, en='HK G28', ammo='tacz:308', sounds=snd('mk14', file='mk14'), shell='762x51',
                   recipe_iron=34, recipe_logs=0),
     'ppsh': Spec(ready_gun(READY['ppsh']), 'ППШ-41', 'Советский пистолет-пулемёт Шпагина: огромный темп стрельбы, рожок на 35 патронов.',
                  35, ['auto', 'semi'], 1000, 5.0, 0.15, kind='smg', en='PPSh-41', ammo='tacz:9mm', sounds=snd('hk_mp5a5', file='hk_mp5a5'), shell='9x19', recipe_iron=18, recipe_logs=2),
