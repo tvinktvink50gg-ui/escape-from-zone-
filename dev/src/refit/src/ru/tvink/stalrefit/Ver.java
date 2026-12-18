@@ -19,7 +19,7 @@ import java.util.Optional;
 @Mod.EventBusSubscriber(modid = "stalrefit", value = Dist.CLIENT)
 public final class Ver {
     static final String MOD = "0.09";
-    private static String text;
+    private static String text; private static long last;
 
     private static String read() {
         String p = "?";
@@ -27,12 +27,13 @@ public final class Ver {
             Optional<Resource> r = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation("zone", "test_version.txt"));
             if (r.isPresent()) try (BufferedReader b = r.get().openAsReader()) { String s = b.readLine(); if (s != null) p = s.trim(); }
         } catch (Throwable e) { p = "?"; }
-        return p.equals(MOD) ? "v" + MOD : "v" + MOD + " (пушки " + p + ")";
+        return "v" + p;                                    // номер берётся из пака пушек (растёт при каждой сборке)
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post e) { draw(e.getGuiGraphics()); }
     @SubscribeEvent public static void screen(ScreenEvent.Render.Post e) { draw(e.getGuiGraphics()); }
     private static void draw(GuiGraphics g) {
-        if (text == null) text = read();
+        long now = System.currentTimeMillis();
+        if (text == null || now - last > 10000) { text = read(); last = now; }   // перечитывать: пак могли обновить
         PoseStack ps = g.pose(); ps.pushPose(); ps.scale(0.5f, 0.5f, 0.5f);
         g.drawString(Minecraft.getInstance().font, text, 3, 3, 0xFF9A9A9A, false);
         ps.popPose();

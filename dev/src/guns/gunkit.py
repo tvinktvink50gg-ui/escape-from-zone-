@@ -467,7 +467,8 @@ def front_only(chunks):
         Q = [[[r[x] if t == k else x for t, x in enumerate(v)] for v in q] for q in Q]
     m['polys'] = Q; return m
 
-TEST_VERSION = '0.09'                               # номер тестовой версии (мод stalrefit Ver.MOD рисует его в углу); перед выкладкой игрокам убрать
+_VF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_version.txt')
+TEST_VERSION = open(_VF).read().strip() if os.path.exists(_VF) else '0.10'   # номер тестовой версии (stalrefit рисует в углу); растёт сам при каждой сборке пака; перед выкладкой игрокам убрать
 
 def write_pack(OUT, guns):
     A = os.path.join(OUT, 'assets', NS); D = os.path.join(OUT, 'data', NS)
@@ -476,7 +477,9 @@ def write_pack(OUT, guns):
     for d in ('index/guns', 'index/ammo', 'data/guns', 'recipes/gun', 'recipes/ammo'): os.makedirs(os.path.join(D, d), exist_ok=True)
     J = lambda p, o: open(p, 'w', encoding='utf-8').write(json.dumps(o, ensure_ascii=False, indent=1))
     J(os.path.join(OUT, 'gunpack.meta.json'), {'namespace': NS, 'name': NS})
-    if TEST_VERSION: open(os.path.join(A, 'test_version.txt'), 'w').write(TEST_VERSION)
+    if TEST_VERSION:
+        v = '%.2f' % (float(open(_VF).read()) + 0.01) if os.path.exists(_VF) else TEST_VERSION   # каждая сборка — новый номер
+        open(_VF, 'w').write(v); open(os.path.join(A, 'test_version.txt'), 'w').write(v)
     J(os.path.join(A, 'gunpack_info.json'), {'name': 'zone.pack.name', 'version': '1.0.0', 'desc': 'zone.pack.desc', 'authors': ['Escape from Zone'], 'date': '2026-12-11'})
     tex = cv2.cvtColor(np.clip(ATL, 0, 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA)
     lang = {'zone.pack.name': 'Оружие Зоны', 'zone.pack.desc': 'Собственное оружие сборки Escape from Zone',
