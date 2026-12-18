@@ -453,13 +453,14 @@ def align_sights(cfg, path, xf, zs):
         y = np.sort(np.concatenate([band(V[i])[:, 1] for i in rear] + [np.zeros(0)]))
         if len(y) > 1:
             gaps = np.diff(y); k = int(np.argmax(gaps))
-            ring = gaps[k] > 0.12 and k < len(y) - 1 and abs(SY - (y[k] + y[k + 1]) / 2) <= 0.3
+            if os.environ.get('GUNDBG'): print('целик y', round(float(y.min()), 2), round(float(y.max()), 2), 'щель', round(float(gaps[k]), 2), 'на', round(float(y[k]), 2), 'линия', round(SY, 2), 'точек', len(y))
+            ring = gaps[k] > cfg.get('ring_gap', 0.12) and k < len(y) - 1 and abs(SY - (y[k] + y[k + 1]) / 2) <= cfg.get('ring_tol', 0.3)
             if ring:                                                # кольцо: середина отверстия — на линию (только чуть подвинуть)
                 dy = SY - (y[k] + y[k + 1]) / 2
             else:                                                   # прорезь/глухой целик: верх в середине — чуть ниже линии
                 dy = min(0.0, SY - 0.04 - y.max())
             if abs(dy) > 0.01 and abs(dy) <= cfg.get('rear_shift_max', 1.2):
-                shift = {i: dy for i in rear}
+                shift = {i: dy + cfg.get('rear_extra', 0.0) for i in rear}
     # всё, что между глазом и мушкой закрывает её вершину (целик, не попавший в rear, крышка, планка) — опустить под линию
     ez = cfg.get('eye', zs.max() * 0.6); fz = float(F[:, 2].mean()); dF = ez - fz
     dropped = set(cfg.get('drop', [])) | set(cfg.get('gl', [])) | set(front)
@@ -480,6 +481,7 @@ def align_sights(cfg, path, xf, zs):
         dy = (SY + v0_ * (ez - near[k_, 2])) - float(near[k_, 1])
         if -dy <= cfg.get('rear_shift_max', 1.2): shift[i] = dy
         elif os.environ.get('GUNDBG'): print(cfg['dir'], 'мушку закрывает кусок', i, 'выше на', round(-dy, 2))
+    if cfg.get('no_sight_shift'): shift = {i: v for i, v in shift.items() if i in rear}   # двигать только целик (диоптр на линию); планку/коробку — нет, иначе прицельные «летают»
     if os.environ.get('SIGHTDBG'): eye_render(cfg, comps, xf, SY, xc, shift, cfg.get('eye', zs.max() * 0.6))
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'мушка', round(SY, 2), 'x', round(xc, 2), 'целик сдвиг', {k: round(v, 2) for k, v in shift.items()})
     return SY, xc, shift
@@ -886,7 +888,7 @@ import gltfload as _gl                     # у G28 целик и мушка с�
 _gl.EDITS[os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/g28/scene.gltf'))] = [
     ([35, 36, 39, 42, 43, 44, 46], 0, 1, (0.676, 1.865), 90),
     ([87, 88], 0, 1, (11.415, 1.813), -90)]
-READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True,
+READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True, no_sight_shift=True, ring_tol=1.2, ring_gap=0.06, rear_extra=-0.2,
                     mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005', 'mat0.006'],
                     drop=list(range(95, 118)) + [168, 169], layout={'mat0': (0, 0, 2048), 'mat0.001': (0, 0, 2048), 'mat0.002': (0, 0, 2048),
                         'mat0.003': (2048, 0, 1024), 'mat0.004': (2048, 1024, 1024), 'mat0.005': (3072, 0, 128), 'mat0.006': (3072, 128, 128)}, atlas_wh=(4096, 2048),
