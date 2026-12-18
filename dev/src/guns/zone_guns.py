@@ -642,6 +642,7 @@ def _ready_gun(cfg):
         if k_: c_ = (out.min(0) + out.max(0)) / 2; out = c_ + (out - c_) * np.array(k_ if isinstance(k_, tuple) else (k_,) * 3)   # кусок меньше: (вбок, вверх, вдоль)
         return xf_s.last(out)
     xf_s.last = lambda o: o; xf_s.R = xf.R
+    if cfg.get('layout'): layout = cfg['layout']; Wt, Ht = cfg['atlas_wh']       # своя раскладка (общие картинки — одна клетка, без ужатия)
     gltf_gun.WORN.clear()
     if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45), colors=cfg.get('mat_color', {}))   # потёртые материалы вместо заливок
     G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
@@ -883,7 +884,9 @@ for _g in ('lr300', 'r870', 'mossberg', 'sr25', 'beretta', 'l85a1', 'm249', 'sg5
 
 READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True,
                     mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005', 'mat0.006'],
-                    px=[('drop', 425, 35, 1020, 185), ('drop', 985, 262, 1165, 565), ('mag', 665, 250, 828, 505), ('grip', 462, 295, 588, 468),
+                    drop=list(range(95, 118)) + [168, 169], layout={'mat0': (0, 0, 2048), 'mat0.001': (0, 0, 2048), 'mat0.002': (0, 0, 2048),
+                        'mat0.003': (2048, 0, 1024), 'mat0.004': (2048, 1024, 1024), 'mat0.005': (3072, 0, 128), 'mat0.006': (3072, 128, 128)}, atlas_wh=(4096, 2048),
+                    px=[('drop', 985, 262, 1165, 565), ('mag', 665, 250, 828, 505), ('grip', 462, 295, 588, 468),
                         ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ('front', 1300, 165, 1390, 192), ('rear', 505, 148, 615, 182)],
                     credit='«HK G28 Sniper Rifle» — trolosqlfod, CC BY 4.0 (sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085)')
 
