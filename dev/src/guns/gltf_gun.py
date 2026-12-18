@@ -49,7 +49,7 @@ def worn_tile(bgr, s, seed=0, nrm=None, rough=None):
         L = rng.uniform(0.01, 0.06) * s
         cv2.line(lay, (int(x), int(y)), (int(x + L * np.cos(a)), int(y + L * np.sin(a))), float(rng.uniform(0.3, 1.0)), 1, cv2.LINE_AA)
     lay *= np.clip((_fbm(s, seed + 3) - 0.45) * 4, 0, 1)   # пятнами, а не везде
-    metal = base * 0.6 + np.array([118, 118, 122], np.float32) * (0.9 if metalish else 0.5)
+    metal = base * 0.7 + np.array([62, 62, 66], np.float32) * (0.9 if metalish else 0.5)   # потёртость — серый металл, не белый
     k = lay[..., None] * (0.55 if metalish else 0.3)
     col = col * (1 - k) + metal * k
     chips = np.clip((_fbm(s, seed + 4, (6, 14, 33, 70)) - 0.74) * 9, 0, 1)[..., None] * (0.45 if metalish else 0.15)
@@ -59,7 +59,7 @@ def worn_tile(bgr, s, seed=0, nrm=None, rough=None):
     col += (np.array([10, 18, 24], np.float32) * grime * 0.5)        # бурый налёт (BGR)
     if rough is not None:                                            # гладкие места модели — затёрты руками до блеска
         sm = np.clip(1 - rough.astype(np.float32) / 255, 0, 1)[..., None]
-        col = col * (1 - sm * 0.35) + metal * sm * 0.35
+        col = col * (1 - sm * 0.15) + metal * sm * 0.15
     if nrm is not None:
         n = nrm.astype(np.float32) / 127.5 - 1
         col *= ((0.62 + 0.38 * np.clip(n[:, :, 0], 0, 1)) * (1 + 0.10 * n[:, :, 1]))[:, :, None] / 0.85
@@ -97,7 +97,7 @@ def atlas(texdir, layout, W, H, factors=None):
             b = (b[:, :, :3] * a + np.array([38, 40, 42], np.float32) * (1 - a)).astype(np.uint8)
         if b is not None and m in TEXFIX: b = TEXFIX[m](b)
         if b is None:
-            f = (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
+            f = WORN.get('colors', {}).get(m) or (factors or {}).get(m, [0.3, 0.3, 0.3, 1])
             c = [int(255 * (v ** (1 / 2.2))) for v in f[:3]]
             if WORN.get('on'):
                 c = [int(v * (1 - WORN.get('metal_dark', 0.45) * WORN.get('metal', {}).get(m, 0))) for v in c]   # металл без отражений темнее                                    # перекрас: не заливка, а потёртый материал этого цвета
@@ -176,7 +176,7 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             if not b or p['mat'] in skip: continue
             x, y, s = layout[p['mat']]
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
-            U = np.clip(p['UV'][vid], 0, 1).copy()
+            U = p['UV'][vid].astype(float).copy()
             td_ = os.path.join(os.path.dirname(path), 'textures'); Ii = remap[p['I'][tris]]; Pv, Nv = p['P'][vid], p['N'][vid]
             if not find_tex(td_, p['mat']):
                 if WORN.get('on') and (find_tex(td_, p['mat'], ('normal',)) or find_tex(td_, p['mat'], ('metallicRoughness',))):
@@ -192,7 +192,11 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
                     U = np.clip(U, 0.005, 0.995); Ii = np.arange(len(fi)).reshape(-1, 3)
                 else:
                     U[:] = 0.5                              # материал без картинки — сплошной цвет: середина клетки, а не стык с соседями
-            U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
+            if (U.min() < -0.001 or U.max() > 1.001) and len(U) == len(Pv):   # повтор текстуры (u > 1): в атласе повтора нет —
+                fi = Ii.reshape(-1); Ut = U[fi].reshape(-1, 3, 2)             # каждый треугольник сдвигаем на целое число в [0, 1]
+                Ut -= np.floor(Ut.min(1, keepdims=True) + 1e-4)
+                U = np.clip(Ut.reshape(-1, 2), 0.002, 0.998); Pv, Nv = Pv[fi], Nv[fi]; Ii = np.arange(len(fi)).reshape(-1, 3)
+            U = np.clip(U, 0, 1); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
             out.setdefault(b, []).append((xf(Pv), Nv @ xf.R.T, U, Ii))
     fac = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in g['materials']}
     WORN['metal'] = {m['name']: m.get('pbrMetallicRoughness', {}).get('metallicFactor', 1.0) for m in g['materials']}

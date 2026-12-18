@@ -638,10 +638,12 @@ def _ready_gun(cfg):
     def xf_s(P):                                                   # сдвиг отдельных кусков (целик под линию прицела)
         out = xf(P)
         if cur[0] in rshift: out = out.copy(); out[:, 1] += rshift[cur[0]]
+        k_ = cfg.get('shrink', {}).get(cur[0])
+        if k_: c_ = (out.min(0) + out.max(0)) / 2; out = c_ + (out - c_) * k_     # кусок меньше (вокруг своей середины)
         return xf_s.last(out)
     xf_s.last = lambda o: o; xf_s.R = xf.R
     gltf_gun.WORN.clear()
-    if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45))   # потёртые материалы вместо заливок
+    if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45), colors=cfg.get('mat_color', {}))   # потёртые материалы вместо заливок
     G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
     gltf_gun.WORN.clear()
     G.credit = cfg['credit']
@@ -664,7 +666,7 @@ def snd(name, silenced=False, file=None):
             'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}
 
 READY = {
-    'vss': dict(dir='vss', fwd='+x', up='+y', mm=894, grip=[], grip_pt=(-1.26, -0.43), mag=[55], bolt=[54], stock=[50], front=[48, 49], rear=[46, 47], barrel=[57],
+    'vss': dict(dir='vss', fwd='+x', up='+y', mm=894, shrink={43: 0.82}, grip=[], grip_pt=(-1.26, -0.43), mag=[55], bolt=[54], stock=[50], front=[48, 49], rear=[46, 47], barrel=[57],
                 anim='tacz:ak74m', mats=['None'], eye=13.0, post=0.08, notch=0.3,
                 credit='«VSS Vintorez» — Artem Goyko, CC BY 4.0 (sketchfab.com/3d-models/18e1f60286d346728f650984f4ae70aa)'),
     'lr300': dict(dir='lr300', fwd='-z', up='+y', mm=876, grip=[38], mag=[35], bolt=[48], stock=[39, 40, 45, 43, 44], front=[20, 21], rear=[1, 2, 3, 4, 5, 6, 7, 8],
@@ -856,6 +858,7 @@ READY.update({
                    mag=[27, 28, 29], grip=[4, 17], bolt=[0, 18, 19, 20, 21, 22, 25, 26], front=[3], rear=[23], barrel=[24], drop=[30, 31],
                    credit='«Desert Eagle» — ELIZION, CC BY 4.0 (sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95)'),
     'mr762': dict(dir='mr762', fwd='+x', up='+y', mm=1000, anim='tacz:ak74m', sy_rail=0.6,
+                  mat_color={'aluminium': [0.035, 0.035, 0.037, 1], 'glass': [0.05, 0.05, 0.06, 1]},
                   mats=['aluminium', 'anodised_aluminium', 'brass', 'glass', 'polyamide', 'resin'],
                   px=[('drop', 495, 35, 875, 150), ('drop', 860, 280, 1170, 455), ('mag', 705, 305, 845, 460), ('grip', 480, 275, 615, 460),
                       ('stock', 50, 150, 470, 385), ('barrel', 1430, 172, 1555, 218), ('rail', 520, 132, 1435, 158)],
