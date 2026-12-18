@@ -486,6 +486,48 @@ def align_sights(cfg, path, xf, zs):
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'мушка', round(SY, 2), 'x', round(xc, 2), 'целик сдвиг', {k: round(v, 2) for k, v in shift.items()})
     return SY, xc, shift
 
+def _box(c, sz, uv):
+    """коробка (центр, размер) → (P, N, U, I) для G.ext; вся — одним тёмным текселем атласа"""
+    c = np.asarray(c, float); h = np.asarray(sz, float) / 2; P, N, I = [], [], []
+    for ax in range(3):
+        for sg in (-1, 1):
+            n = np.zeros(3); n[ax] = sg; u_, v_ = [a for a in range(3) if a != ax]
+            q = []
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                p = c.copy(); p[ax] += sg * h[ax]; p[u_] += a * h[u_]; p[v_] += b * h[v_]; q.append(p)
+            k = len(P); P += q; N += [n] * 4
+            I += [[k, k + 1, k + 2], [k, k + 2, k + 3]] if sg > 0 else [[k, k + 2, k + 1], [k, k + 3, k + 2]]
+    P = np.array(P); return P, np.array(N), np.tile(uv, (len(P), 1)), np.array(I)
+
+def add_irons(G, cfg, zs):
+    """свои целик-диоптр и мушка с ушками — для моделей, где прицельные сложены или их нет.
+    cfg['irons'] = (z целика, z мушки) в системе меша (z — назад); высота — по верху планки под ними.
+    Глаз (iron_view) — ровно на линии: центр отверстия целика = верх мушки."""
+    import cv2
+    pts = np.vstack([c[0] for b, cs in G.ext.items() for c in cs])
+    L = np.ptp(pts[:, 2]); z0, z1 = pts[:, 2].min(), pts[:, 2].max()
+    rz, fz = [z1 - (px - 50) / 1500 * (z1 - z0) for px in cfg['irons']]     # места — в пикселях вида сбоку (sideview, 50…1550 от приклада)
+    def rail(z):
+        m = (np.abs(pts[:, 2] - z) < 0.02 * L) & (np.abs(pts[:, 0]) < 0.02 * L)
+        return float(pts[m, 1].max())
+    A = G.ext_tex; g = cv2.blur(cv2.cvtColor(A[..., :3], cv2.COLOR_BGR2GRAY), (9, 9)); yy, xx = np.unravel_index(np.argmin(np.abs(g.astype(int) - 42)), g.shape)   # тёмно-серый воронёный, не чёрная дыра
+    uv = np.array([(xx + 0.5) / A.shape[1], (yy + 0.5) / A.shape[0]])
+    k = L / 100.0                                                      # 1 % длины пушки
+    yf = rail(fz); top = yf + 4.2 * k                                  # мушка: основание, столбик, ушки
+    parts = [((0, yf + 0.6 * k, fz), (3.0 * k, 1.2 * k, 2.4 * k)), ((0, (yf + top) / 2, fz), (0.55 * k, top - yf, 0.55 * k))]
+    for sx in (-1, 1): parts.append(((sx * 1.1 * k, yf + 2.4 * k, fz), (0.4 * k, 3.6 * k, 1.6 * k)))
+    yr = rail(rz); hc = top; hs = 1.9 * k; ow = 3.0 * k; d = 0.5 * k          # целик: рамка с отверстием по линии
+    parts += [((0, yr + 0.6 * k, rz), (ow, 1.2 * k, 2.4 * k)),
+              ((0, (yr + hc - hs / 2) / 2, rz), (ow, hc - hs / 2 - yr, d)),       # низ рамки до отверстия
+              ((0, hc + hs / 2 + 0.6 * k, rz), (ow, 1.2 * k, d))]                  # верх
+    for sx in (-1, 1): parts.append(((sx * (hs / 2 + (ow - hs) / 4), hc, rz), ((ow - hs) / 2, hs, d)))
+    G.ext.setdefault('lower', [])
+    for c, sz in parts:
+        P, N, U, I = _box(c, sz, uv); G.ext['lower'].append((P, N, U, I))
+    G.bones['iron_view']['pivot'] = [0, hc, G.bones['iron_view']['pivot'][2]]
+    return hc
+
+
 def sight_line(cfg, path, xf, SY, zs):
     """линия прицеливания по геометрии: узкий столбик (±0,08) по оси прицелов перед глазом.
     Целик-прорезь — дно прорези; кольцо (диоптр) — середина отверстия; ни целика, ни мушки — чуть выше всего на линии."""
@@ -592,7 +634,7 @@ def _ready_gun(cfg):
     if xfront is not None: eye_x = -xfront                         # глаз — ровно над мушкой
     if cfg.get('kind') == 'pistol':                               # пистолет на вытянутых руках: глаз ~11 позади затвора (как у TACZ Glock)
         eye = cfg.get('eye', zs.max() + 11)
-        G.bones['iron_view']['pivot'] = [eye_x, SY, eye]
+        G.bones['iron_view']['pivot'] = [eye_x, SY + cfg.get('sy_add', 0.0), eye]
         G.bones['idle_view']['pivot'] = [1.0, SY + 2.3, eye - 0.5]
     else:
         G.bones['iron_view']['pivot'] = [eye_x, SY, cfg.get('eye', zs.max() * 0.6)]
@@ -649,6 +691,7 @@ def _ready_gun(cfg):
     if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45), colors=cfg.get('mat_color', {}))   # потёртые материалы вместо заливок
     G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
     gltf_gun.WORN.clear()
+    if cfg.get('irons'): add_irons(G, cfg, zs)                     # свои прицельные (сложенные из модели убраны)
     G.credit = cfg['credit']
     G.xf_off = xf(np.zeros((1, 3)))[0]; G.xf_lin = (xf(np.eye(3)) - G.xf_off).T     # статичный glTF → меш (для анимаций из glTF)
     if 'grip' in G.ext and not cfg.get('grip_pt'):
@@ -884,17 +927,12 @@ for _g in ('akm', 'aks74u', 'deagle', 'mr762', 'ppsh', 'rpd', 'rpk16'):
 for _g in ('lr300', 'r870', 'mossberg', 'sr25', 'beretta', 'l85a1', 'm249', 'sg550', 'usas', 'mr762', 'aks74u'):   # перекрас: потёртости вместо однотонных заливок
     if _g in READY: READY[_g] = dict(READY[_g], recolor=True)
 
-import gltfload as _gl                     # у G28 целик и мушка сложены — поднимаем на шарнирах (ось x — вдоль, y — вверх)
-_gl.EDITS[os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/g28/scene.gltf'))] = [
-    ([35, 36, 39, 42, 43, 44, 46], 0, 1, (0.676, 1.865), 90),
-    ([87, 88], 0, 1, (11.415, 1.813), -90)]
-READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True, no_sight_shift=True, ring_tol=1.2, ring_gap=0.06, rear_extra=-0.2,
+READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, irons=(560, 1355), rail=[76],
                     mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005', 'mat0.006'],
-                    drop=list(range(95, 118)) + [168, 169], layout={'mat0': (0, 0, 2048), 'mat0.001': (0, 0, 2048), 'mat0.002': (0, 0, 2048),
+                    drop=list(range(95, 118)) + [168, 169] + [24, 26, 27, 28, 29, 35, 36, 39, 42, 43, 44, 46, 87, 88], layout={'mat0': (0, 0, 2048), 'mat0.001': (0, 0, 2048), 'mat0.002': (0, 0, 2048),
                         'mat0.003': (2048, 0, 1024), 'mat0.004': (2048, 1024, 1024), 'mat0.005': (3072, 0, 128), 'mat0.006': (3072, 128, 128)}, atlas_wh=(4096, 2048),
                     px=[('drop', 985, 262, 1165, 565), ('mag', 665, 250, 828, 505), ('grip', 462, 295, 588, 468),
                         ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ],
-                    front=[87, 88], rear=[24, 26, 27, 28, 29, 35, 36, 39, 42, 43, 44, 46],
                     credit='«HK G28 Sniper Rifle» — trolosqlfod, CC BY 4.0 (sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085)')
 
 READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
