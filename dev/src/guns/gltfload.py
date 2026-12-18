@@ -1,3 +1,4 @@
+import os
 """Чтение glTF (json + bin) в numpy: детали в мировых координатах покоя."""
 import json, os, numpy as np
 CT = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}
@@ -34,4 +35,23 @@ def load(path):
                 parts.append({'name': nm, 'chain': chain + [nm], 'mat': g['materials'][p['material']]['name'], 'P': Pw, 'N': Nw, 'UV': U, 'I': I})
         for c in n.get('children', []): walk(c, W, chain + [nm])
     for r in g['scenes'][g.get('scene', 0)]['nodes']: walk(r, np.eye(4), [])
+    ed = EDITS.get(os.path.abspath(path))
+    if ed: _edit(parts, ed)
     return g, parts
+
+EDITS = {}   # путь → [(куски, ось_вдоль, ось_вверх, шарнир (вдоль, вверх), угол°)] — поднять сложенные целик/мушку и т. п.
+
+def _edit(parts, ed):
+    import gltf_gun
+    k = 0; comp = []
+    for p in parts:
+        for t in gltf_gun.components(p['P'], p['I']): comp.append((p, np.unique(p['I'][t]))); k += 1
+    for ids, ia, iu, (ha, hu), ang in ed:
+        c, s_ = np.cos(np.radians(ang)), np.sin(np.radians(ang))
+        for i in ids:
+            p, v = comp[i]
+            for key in ('P', 'N'):
+                X = p[key][v].copy(); o = (ha, hu) if key == 'P' else (0, 0)
+                a, u = X[:, ia] - o[0], X[:, iu] - o[1]
+                X[:, ia] = o[0] + a * c - u * s_; X[:, iu] = o[1] + a * s_ + u * c
+                p[key] = p[key].copy(); p[key][v] = X

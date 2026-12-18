@@ -882,12 +882,17 @@ for _g in ('akm', 'aks74u', 'deagle', 'mr762', 'ppsh', 'rpd', 'rpk16'):
 for _g in ('lr300', 'r870', 'mossberg', 'sr25', 'beretta', 'l85a1', 'm249', 'sg550', 'usas', 'mr762', 'aks74u'):   # перекрас: потёртости вместо однотонных заливок
     if _g in READY: READY[_g] = dict(READY[_g], recolor=True)
 
+import gltfload as _gl                     # у G28 целик и мушка сложены — поднимаем на шарнирах (ось x — вдоль, y — вверх)
+_gl.EDITS[os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/g28/scene.gltf'))] = [
+    ([35, 36, 39, 42, 43, 44, 46], 0, 1, (0.676, 1.865), 90),
+    ([87, 88], 0, 1, (11.415, 1.813), -90)]
 READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', center=True, auto_sy=True,
                     mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005', 'mat0.006'],
                     drop=list(range(95, 118)) + [168, 169], layout={'mat0': (0, 0, 2048), 'mat0.001': (0, 0, 2048), 'mat0.002': (0, 0, 2048),
                         'mat0.003': (2048, 0, 1024), 'mat0.004': (2048, 1024, 1024), 'mat0.005': (3072, 0, 128), 'mat0.006': (3072, 128, 128)}, atlas_wh=(4096, 2048),
                     px=[('drop', 985, 262, 1165, 565), ('mag', 665, 250, 828, 505), ('grip', 462, 295, 588, 468),
-                        ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ('front', 1300, 165, 1390, 192), ('rear', 505, 148, 615, 182)],
+                        ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ],
+                    front=[87, 88], rear=[24, 26, 27, 28, 29, 35, 36, 39, 42, 43, 44, 46],
                     credit='«HK G28 Sniper Rifle» — trolosqlfod, CC BY 4.0 (sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085)')
 
 READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
