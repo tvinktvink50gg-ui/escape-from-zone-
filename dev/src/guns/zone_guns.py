@@ -639,7 +639,7 @@ def _ready_gun(cfg):
         out = xf(P)
         if cur[0] in rshift: out = out.copy(); out[:, 1] += rshift[cur[0]]
         k_ = cfg.get('shrink', {}).get(cur[0])
-        if k_: c_ = (out.min(0) + out.max(0)) / 2; out = c_ + (out - c_) * k_     # кусок меньше (вокруг своей середины)
+        if k_: c_ = (out.min(0) + out.max(0)) / 2; out = c_ + (out - c_) * np.array(k_ if isinstance(k_, tuple) else (k_,) * 3)   # кусок меньше: (вбок, вверх, вдоль)
         return xf_s.last(out)
     xf_s.last = lambda o: o; xf_s.R = xf.R
     gltf_gun.WORN.clear()
@@ -666,7 +666,7 @@ def snd(name, silenced=False, file=None):
             'melee_push': 'tacz:melee_stock/melee_stock_01', 'melee_stock': 'tacz:melee_stock/melee_stock_02'}
 
 READY = {
-    'vss': dict(dir='vss', fwd='+x', up='+y', mm=894, shrink={43: 0.89}, grip=[], grip_pt=(-1.26, -0.43), mag=[55], bolt=[54], stock=[50], front=[48, 49], rear=[46, 47], barrel=[57],
+    'vss': dict(dir='vss', fwd='+x', up='+y', mm=894, shrink={43: (0.89, 1.0, 1.0)}, grip=[], grip_pt=(-1.26, -0.43), mag=[55], bolt=[54], stock=[50], front=[48, 49], rear=[46, 47], barrel=[57],
                 anim='tacz:ak74m', mats=['None'], eye=13.0, post=0.08, notch=0.3,
                 credit='«VSS Vintorez» — Artem Goyko, CC BY 4.0 (sketchfab.com/3d-models/18e1f60286d346728f650984f4ae70aa)'),
     'lr300': dict(dir='lr300', fwd='-z', up='+y', mm=876, grip=[38], mag=[35], bolt=[48], stock=[39, 40, 45, 43, 44], front=[20, 21], rear=[1, 2, 3, 4, 5, 6, 7, 8],
