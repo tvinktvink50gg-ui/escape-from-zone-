@@ -190,14 +190,14 @@ def _reload(G, H, kind, empty):
             L_[:] = [(k if k == 0 else k + T0, v) for k, v in L_]
         t = t + T0 if mb is not None else T0
         A_ = -62                                                                  # крышка открыта (поворот у переднего края)
-        cv = H.L(cvp + [0, 1.5, 0], up, (0, -1, 0)); cvo = H.L(cvp + [0, 4.6, 1.2], up + [0, 2, 0], (0, -0.4, 0.9))
+        cv = H.L(cvp + [0, 1.5, 0], up, (0, -1, 0)); cvo = H.L(cvp + [0.4, 2.8, 1.0], up + [0, 1, 0], (0, -0.5, 0.85))
         hand += [(0.28, cv), (0.36, cv), (0.58, cvo)]
         root_r += [(0.28, [3, -6, -14]), (0.6, [3, -6, -14])]; root_p += [(0.28, [1, -1.6, 0.3]), (0.6, [1, -1.6, 0.3])]
         if mb is not None: hand.append((0.7, H.L(cvp + [rhw + 3.0, -2.0, 1.5], lsh + [0, 2, 1], (-1, 0, 0))))   # к коробу — снаружи слева
         cov_r = [(0, Z3), (0.36, Z3), (0.58, [A_, 0, 0]), (0.64, [A_ + 4, 0, 0]), (0.68, [A_, 0, 0])]
         hand.append((t + 0.3, H.L(cover + [0, 1.4, -0.5], up, (0, -1, 0))))          # укладывает ленту в лоток
         hand.append((t + 0.5, H.L(cover + [-0.4, 1.4, -1.5], up, (0, -1, 0))))
-        hand.append((t + 0.7, H.L(cvp + [0, 4.8, 1.2], up + [0, 2, 0], (0, -0.4, 0.9))))   # к открытой крышке
+        hand.append((t + 0.7, H.L(cvp + [0.4, 3.0, 1.0], up + [0, 1, 0], (0, -0.5, 0.85))))   # к открытой крышке
         hand.append((t + 0.88, H.L(cvp + [0, 2.4, 0], up, (0, -1, 0))))
         hand.append((t + 0.94, H.L(cvp + [0, 1.4, 0], up, (0, -1, 0))))               # хлоп
         cov_r += [(t + 0.7, [A_, 0, 0]), (t + 0.9, [-6, 0, 0]), (t + 0.94, Z3)]
@@ -293,36 +293,32 @@ def _tube(G, H, pump=False):
         'mag_and_lefthand': {'position': ch([(0, Z3), (0.12, [0.8, -1, 0.3]), (L, pouch)])},
         'mag_and_bullet': shell_s([(0, [0, 0, 0]), (L - 0.05, [0, 0, 0]), (L, [1, 1, 1])]), 'shell_port': shell_s([(0, [0, 0, 0]), (L, [0, 0, 0])]),
         'root': {'rotation': ch([(0, Z3), (0.4, tilt), (L, tilt)]), 'position': ch([(0, Z3), (0.4, tpos), (L, tpos)])}}}
-    # пустое: патрон — в окно выброса сверху, ладонью закрыть затвор, потом как обычно
-    H.reset(); L = 1.55
-    so = lsh + [0, -2, 2]                                                         # плечо низко — рука снизу-слева, не через весь экран
-    over = H.L(e + [0.6, 1.5, 0.6], so, (0.3, -1, 0)); over2 = H.L(e + [0.4, 0.8, 0.4], so, (0.3, -1, 0))
-    slap = H.L(e + [0.4, 1.0, -1.4], so, (0.6, -0.5, 0.6)); g2 = H.L(hp, lsh + [1, -1, 1], (-0.25, 1, 0))
-    roll_e = [-4, 10, 38]
-    if pump:   # помповое: патрон в окно, рука на цевьё — передёрнуть, потом набок и к подсумку
-        L = 1.95; back = [0, -0.1, 2.6]; pk = [(0, Z3), (1.2, Z3), (1.32, back), (1.38, back), (1.5, Z3)]
-        A['reload_intro_empty'] = {'loop': False, 'animation_length': L, 'bones': {
-            'lefthand': _pose_ch([(0, H.idleL), (0.5, over), (0.72, over), (0.86, over2), (0.98, over2), (1.15, H.idleL), (1.5, H.idleL), (L, g2)]),
-            'righthand': _pose_ch([(0, H.idleR), (L, H.idleR)]),
-            'mag_and_lefthand': {'position': ch(pk + [(1.6, [0.8, -1, 0.3]), (L, pouch)])},
-            'mag_and_bullet': shell_s([(0, [0, 0, 0]), (L - 0.05, [0, 0, 0]), (L, [1, 1, 1])]),
-            'shell_port': {'scale': ch([(0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.51, [1, 1, 1]), (0.95, [1, 1, 1]), (0.96, [0, 0, 0]), (L, [0, 0, 0])], False),
-                           'position': ch([(0, [0, 1.2, 0.2]), (0.72, [0, 1.2, 0.2]), (0.9, [0, -0.3, 0]), (L, [0, -0.3, 0])], False)},
-            'root': {'rotation': ch([(0, Z3), (0.4, roll_e), (1.0, roll_e), (1.2, Z3), (1.32, [1.5, 0.5, -2]), (1.5, Z3), (1.85, tilt), (L, tilt)]),
-                     'position': ch([(0, Z3), (0.4, [-0.5, -0.8, 0.3]), (1.0, [-0.5, -0.8, 0.3]), (1.2, Z3), (1.85, tpos), (L, tpos)])}}}
-        if 'bolt' in G.ext: A['reload_intro_empty']['bones']['bolt'] = {'position': ch(pk + [(L, Z3)], False)}
-    else: A['reload_intro_empty'] = {'loop': False, 'animation_length': L, 'bones': {
-        'lefthand': _pose_ch([(0, H.idleL), (0.5, over), (0.72, over), (0.86, over2), (0.98, over2), (1.08, slap), (1.14, slap), (L, g2)]),
-        'righthand': _pose_ch([(0, H.idleR), (L, H.idleR)]),
-        'mag_and_lefthand': {'position': ch([(0, Z3), (1.14, Z3), (1.2, [0.8, -1, 0.3]), (L, pouch)])},
-        'mag_and_bullet': shell_s([(0, [0, 0, 0]), (L - 0.05, [0, 0, 0]), (L, [1, 1, 1])]),
-        'shell_port': {'scale': ch([(0, [0, 0, 0]), (0.5, [0, 0, 0]), (0.51, [1, 1, 1]), (0.95, [1, 1, 1]), (0.96, [0, 0, 0]), (L, [0, 0, 0])], False),
-                       'position': ch([(0, [0, 1.2, 0.2]), (0.72, [0, 1.2, 0.2]), (0.9, [0, -0.3, 0]), (L, [0, -0.3, 0])], False)},
-        'bolt': {'position': ch([(0, [0, 0, 2.4]), (1.08, [0, 0, 2.4]), (1.12, Z3), (L, Z3)], False)},
-        'root': {'rotation': ch([(0, Z3), (0.4, roll_e), (1.0, roll_e), (1.12, [-2, 4, 22]), (1.45, tilt), (L, tilt)]),
-                 'position': ch([(0, Z3), (0.4, [-0.5, -0.8, 0.3]), (1.0, [-0.5, -0.8, 0.3]), (1.45, tpos), (L, tpos)])}}}
     def push(t0):    # от подсумка — под ружьё, вверх в окно и большим пальцем вперёд
         return [(t0 + 0.26, [0.3, -1.6, 1.0]), (t0 + 0.36, Z3), (t0 + 0.44, [0, 0.75, -1.7]), (t0 + 0.47, [0, 0.8, -1.9])]
+    # пустое: как вступление, первый патрон — в трубку снизу, потом кнопка затворной задержки слева (помпа — передёрнуть цевьё)
+    H.reset(); rtop, rhw = _section(G, c[2] + 0.6); rtop = rtop if rtop is not None else c[1] + 3; rhw = rhw or 1.2
+    intro = [(0, Z3), (0.12, [0.8, -1, 0.3]), (0.5, pouch)] + push(0.5)
+    if pump:
+        L = 1.95; back = [0, -0.1, 2.6]
+        mp = intro + [(1.1, Z3), (1.3, Z3), (1.42, back), (1.48, back), (1.6, Z3), (1.7, [0.8, -1, 0.3]), (L, pouch)]
+        lh = [(0, H.idleL), (0.5, g), (1.0, g), (1.2, H.idleL), (1.6, H.idleL), (L, g)]
+        rr = [(0, Z3), (0.4, tilt), (1.0, tilt), (1.25, Z3), (1.42, [1.5, 0.5, -2]), (1.6, Z3), (1.85, tilt), (L, tilt)]
+        rp = [(0, Z3), (0.4, tpos), (1.0, tpos), (1.25, Z3), (1.6, Z3), (1.85, tpos), (L, tpos)]
+        bolt = [(0, Z3), (1.3, Z3), (1.42, back), (1.48, back), (1.6, Z3), (L, Z3)]
+    else:
+        L = 1.6; rel = H.L(np.array([rhw + 0.4, rtop - 1.6, c[2] - 0.4]), lsh + [1, -1, 1], (-1, 0, 0))
+        rel2 = H.L(np.array([rhw + 0.1, rtop - 1.6, c[2] - 0.4]), lsh + [1, -1, 1], (-1, 0, 0))
+        mp = intro + [(1.05, Z3), (1.32, Z3), (1.45, [0.8, -1, 0.3]), (L, pouch)]
+        lh = [(0, H.idleL), (0.5, g), (1.0, g), (1.18, rel), (1.24, rel2), (1.3, rel), (1.42, g), (L, g)]
+        rr = [(0, Z3), (0.4, tilt), (1.0, tilt), (1.18, [tilt[0], tilt[1] * 0.5, tilt[2] * 0.5]), (1.27, [tilt[0] + 2, tilt[1] * 0.5, tilt[2] * 0.5]), (1.45, tilt), (L, tilt)]
+        rp = [(0, Z3), (0.4, tpos), (L, tpos)]
+        bolt = [(0, [0, 0, 2.4]), (1.24, [0, 0, 2.4]), (1.27, Z3), (L, Z3)]
+    sc = [(0, [0, 0, 0]), (0.45, [0, 0, 0]), (0.5, [1, 1, 1]), (0.97, [1, 1, 1]), (0.98, [0, 0, 0]), (L - 0.05, [0, 0, 0]), (L, [1, 1, 1])]
+    A['reload_intro_empty'] = {'loop': False, 'animation_length': L, 'bones': {
+        'lefthand': _pose_ch(lh), 'righthand': _pose_ch([(0, H.idleR), (L, H.idleR)]),
+        'mag_and_lefthand': {'position': ch(mp)}, 'mag_and_bullet': shell_s(sc), 'shell_port': shell_s([(0, [0, 0, 0]), (L, [0, 0, 0])]),
+        'root': {'rotation': ch(rr), 'position': ch(rp)}}}
+    if 'bolt' in G.ext: A['reload_intro_empty']['bones']['bolt'] = {'position': ch(bolt, False)}
     def loop(n):
         T = 0.6; L = T * n; pos = [(0, pouch)]; sc = [(0, [1, 1, 1])]
         for i in range(n):
@@ -340,7 +336,7 @@ def _tube(G, H, pump=False):
         'mag_and_bullet': shell_s([(0, [0, 0, 0]), (L, [0, 0, 0])]), 'shell_port': shell_s([(0, [0, 0, 0]), (L, [0, 0, 0])]),
         'root': {'rotation': ch([(0, tilt), (0.4, Z3), (L, Z3)]), 'position': ch([(0, tpos), (0.4, Z3), (L, Z3)])}}}
     G.tube_param = {'intro_empty': A['reload_intro_empty']['animation_length'], 'intro': 0.5, 'loop': 0.6, 'loop_2': 1.2, 'ending': 0.5,
-                    'intro_empty_feed': 0.95, 'loop_feed': 0.45, 'loop_feed_2': 1.05}
+                    'intro_empty_feed': 1.0, 'loop_feed': 0.45, 'loop_feed_2': 1.05}
     if pump:
         G.tube_param = {k: G.tube_param[k] for k in ('intro_empty', 'intro', 'loop', 'ending', 'loop_feed')}
         G.tube_param.update(intro_empty_feed=1.0, bolt_time=0.55, bolt_feed_time=0.3)
