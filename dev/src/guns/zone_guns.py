@@ -154,10 +154,84 @@ def val_decal(sc=3):
     return img[270 * sc:550 * sc, 40 * sc:920 * sc]
 
 
+def add_swatch(G, colors):
+    """несколько однотонных текселей под атласом (BGR) → их uv; uv остальных кусков пересчитываются"""
+    A = G.ext_tex; H0, W = A.shape[:2]; pad = 16
+    S = np.zeros((pad, W) + A.shape[2:], A.dtype); uvs = []
+    for i, c in enumerate(colors):
+        x0 = 16 * i; S[:, x0:x0 + 16, :3] = c
+        if A.shape[2] > 3: S[:, x0:x0 + 16, 3] = 255
+        uvs.append(np.array([(x0 + 8) / W, (H0 + 8) / (H0 + pad)]))
+    k = H0 / (H0 + pad)
+    for b, cs in G.ext.items():
+        G.ext[b] = [(c[0], c[1], np.c_[c[2][:, 0], c[2][:, 1] * k], c[3]) + tuple(c[4:]) for c in cs]
+    G.ext_tex = np.vstack([A, S]); return uvs
+
+def add_shells(G):
+    """патрон 12 калибра в левой руке (кость mag_standard — едет с mag_and_lefthand) и у окна выброса (своя кость shell_port)"""
+    red, brass = add_swatch(G, [(38, 36, 150), (70, 160, 205)])
+    h = G.hand; zp = h['grip_front_z'] - 3.0; yb = _low_y(G, zp)
+    c = np.array([0.4, yb - 0.55, zp - 0.6]); G._shell_hand = c                     # над ладонью, вдоль ствола (система костей)
+    def shell(c):
+        m = np.array([-c[0], c[1], c[2]])                                          # меш зеркалится по x
+        return [_box(m + [0, 0, -0.35], (0.95, 0.95, 2.7), red), _box(m + [0, 0, 1.25], (1.0, 1.0, 0.5), brass)]
+    G.ext['mag_standard'] = shell(c)
+    import anim_gen; rtop, rhw = anim_gen._section(G, h['grip_front_z'] - 4.5)
+    e = np.array([-(rhw - 0.5), (rtop if rtop is not None else yb + 3) - 0.2, h['grip_front_z'] - 4.5]); G._shell_port = e
+    G.bone('shell_port', 'ak74m', [0, 0, 0]); G.ext['shell_port'] = shell(e)
+
+def _low_y(G, z):
+    low = [T[ok][:, :, 1].min() for b, ch in G.ext.items() if b not in ('mag_standard', 'grip', 'shell_port') for c in ch
+           for T in [c[0][c[3]]] for ok in [(T[:, :, 2].min(1) <= z + 0.3) & (T[:, :, 2].max(1) >= z - 0.3) & (np.abs(T[:, :, 0]).min(1) < 2.0)] if ok.any()]
+    return min(low) if low else 4.0
+
+def fit_left_hand(G, grip_top, grip_front_z, hz, hg_bottom):
+    """левая кисть не должна уходить в цевьё, магазин, барабан (handpose.arm_pen — глубина в коробке руки):
+    сдвигаем её вдоль цевья, вниз и вбок, пока рука лишь касается пушки"""
+    import handpose
+    idle = G.anims['static_idle']['bones']; P = handpose._surf(G)
+    n0, c0 = handpose.arm_pen(G, idle, 'left', P=P)
+    if n0 <= 20: return hz, hg_bottom
+    bones = {k: {'pivot': v['pivot'], 'parent': v.get('parent')} for k, v in G.bones.items()}
+    mz = None
+    if 'mag_standard' in G.ext:
+        M = np.vstack([c[0] for c in G.ext['mag_standard']]); mz = (M[:, 2].min() - 2.2, M[:, 2].max() + 2.2)
+    def bottom(z, mag=False):
+        low = []
+        for b, ch in G.ext.items():
+            if b == 'mag_standard' and not mag: continue
+            for c in ch:
+                T = c[0][c[3]]; ok = (T[:, :, 2].min(1) <= z + 0.3) & (T[:, :, 2].max(1) >= z - 0.3) & (np.abs(T[:, :, 0]).min(1) < 2.2) & (T[:, :, 1].min(1) > grip_top - 0.5)
+                if ok.any(): low.append(T[ok][:, :, 1].min())
+        return min(low) if low else None
+    pal = np.array([-0.3, 0.95, 0]); pal /= np.linalg.norm(pal)
+    best = (n0 * 10, n0, hz, hg_bottom, idle['lefthand'], G.hand['lx'], G.hand['l_hand'], 0)
+    for dz in (0, -1.5, 1.5, -3, 3, -4.5, -6, 4.5, -8):
+        z = hz + dz; under_mag = bool(mz and mz[0] < z < mz[1])        # у магазина — только снизу, за сам магазин (Бизон, ППШ)
+        if z > grip_front_z - 4: continue                              # не на рукояти
+        b0 = bottom(z, under_mag)
+        if b0 is None: continue
+        for dy in (0, 0.4, 0.8, 1.2):
+            for dx, sh, pl in ((0, 0, pal), (0.6, 0, pal), (-0.4, 0, pal), (1.2, 4, (-0.6, 0.8, 0)), (1.8, 7, (-0.8, 0.6, 0))):
+                if sh and not (n0 > 200 and best[1] > 60): continue    # руку в сторону — только если иначе никак (барабан, коробка)
+                hand = np.array([0.9 + dx, b0 - 1.45 - dy, z]); pv = np.array(pl, float); pv /= np.linalg.norm(pv)
+                lp, lf, lh, ls, lx = handpose.solve(bones, 'left', hand, np.array(G.hand['l_sh']) + [sh, 0, 0], pv, G.hand['lx'])
+                n, c = handpose.arm_pen(G, dict(idle, lefthand=lp), 'left', P=P)
+                if c < 30: continue                                    # рука должна касаться, а не висеть
+                score = n * 10 + abs(dz) * 8 + dy * 20 + abs(dx) * 10 + sh * 6 + (150 if under_mag else 0)
+                if score < best[0]: best = (score, n, z, b0, lp, lx, hand, sh)
+    sc, n, z, b0, lp, lx, hand, sh = best
+    if n < n0:
+        G.anims['static_idle']['bones']['lefthand'] = lp
+        G.hand.update(l_hand=hand, lp=lp, lx=lx, hz=z, hg_bottom=b0, l_sh=np.array(G.hand['l_sh']) + [sh, 0, 0])
+    if os.environ.get('GUNDBG'): print('левая кисть: в пушке', n0, '→', n, 'z', round(hz, 2), '→', round(z, 2), 'кисть', np.round(hand, 2))
+    return z, b0
+
 def add_hands(G, grip_top, grip_front_z, lh_dz=12.6, kind='under', keep=('shoot', 'static_semi', 'static_auto')):
     """свои позы рук: правая — на рукояти, левая — под оружием в lh_dz впереди рукояти (handpose)"""
     import handpose
     P = np.vstack([c[0] for ch in G.ext.values() for c in ch])
+    G.pistol = kind == 'pistol'
     if kind == 'pistol':                                       # пистолет: левая кисть снизу-спереди рукояти, под правой
         hz, hg_bottom = grip_front_z + 0.7, grip_top - 1.6
         G.anims = dict(getattr(G, 'anims', None) or {})
@@ -179,13 +253,16 @@ def add_hands(G, grip_top, grip_front_z, lh_dz=12.6, kind='under', keep=('shoot'
     hg_bottom = min(low) if low else grip_top
     G.anims = dict(getattr(G, 'anims', None) or {})
     G.anims['static_idle'] = handpose.static_idle(G, grip_top, grip_front_z, hg_bottom, hz)
+    hz, hg_bottom = fit_left_hand(G, grip_top, grip_front_z, hz, hg_bottom)    # кисть не в цевье/магазине
     G.bones['grip_pos']['pivot'] = [0, hg_bottom, hz]                          # рукоятка / планка снизу цевья
     G.bones['laser_pos']['pivot'] = [-1.0, hg_bottom + 0.8, hz - 1.0]          # ЛЦУ сбоку цевья
     G.bones['refit_grip_view']['pivot'] = [11, hg_bottom - 2, hz]
     G.bones['refit_laser_view']['pivot'] = [-7, hg_bottom, hz - 7.5]
     import anim_gen                                            # все анимации с руками от этой позы — без рывков
+    G.action = getattr(G, 'action', '')
+    if kind == 'tube': add_shells(G)
     old = G.anims; G.anims = anim_gen.animations(G, kind)
-    G.anims.update({k: v for k, v in old.items() if k in keep or k == 'static_idle'})
+    G.anims.update({k: v for k, v in old.items() if k in keep or (k == 'static_idle' and k not in G.anims)})
 
 def val_traced():
     """(запасной) АС «Вал» по фото сбоку (контуры VAL). Кости — как у АК-74М (анимации tacz:ak74m)."""
@@ -716,7 +793,7 @@ def _ready_gun(cfg):
         blo = np.min([raw[i][0] for i in ids], 0) - 1e-3; bhi = np.max([raw[i][1] for i in ids], 0) + 1e-3
         cfg = dict(cfg, **{key: ids + [i for i, (lo, hi) in enumerate(raw) if i not in ids and np.all(lo >= blo) and np.all(hi <= bhi)]})
     bones = {i: None for i in cfg.get('drop', [])}
-    for key, bone in (('mag', 'mag_standard'), ('bolt', 'bolt'), ('stock', 'stock_default'), ('grip', 'grip')):
+    for key, bone in (('mag', 'mag_standard'), ('bolt', 'bolt'), ('stock', 'stock_default'), ('grip', 'grip'), ('cover', 'cover')):
         for i in cfg.get(key, []): bones[i] = bone
     mats = list(cfg['mats']); n_ = len(mats)
     texd = os.path.join(REF, cfg['dir'], 'textures')
@@ -745,8 +822,11 @@ def _ready_gun(cfg):
     G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
     gltf_gun.WORN.clear()
     if cfg.get('irons'): add_irons(G, cfg, zs)                     # свои прицельные (сложенные из модели убраны)
+    if 'cover' in G.ext:                                           # крышка коробки открывается вверх на шарнире у переднего края
+        C = np.vstack([c[0] for c in G.ext['cover']]); G.bones['cover']['pivot'] = [0, float(C[:, 1].min()), float(C[:, 2].min())]
     G.credit = cfg['credit']
     G.xf_off = xf(np.zeros((1, 3)))[0]; G.xf_lin = (xf(np.eye(3)) - G.xf_off).T     # статичный glTF → меш (для анимаций из glTF)
+    G.action = cfg.get('action', '')                               # pump / bolt — затвор после выстрела вручную
     if 'grip' in G.ext and not cfg.get('grip_pt'):
         gp = np.vstack([c[0] for c in G.ext['grip']]); add_hands(G, gp[:, 1].max(), gp[:, 2].min(), cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
     else: add_hands(G, gy, gz - 1.2, cfg.get('lh_dz', 12.6), cfg.get('kind', 'under'))
@@ -780,16 +860,16 @@ READY.update({
     'sgauss': dict(dir='sgauss', idle_up=0.6, idle_back=1, fwd='+z', up='+y', mm=1300, grip=[192], mag=[117], stock=[206, 94], front=[172], rear=[], rail=[9], drop_box=(2.0, -1.8, 1.6), post=0.1,
                    barrel=[116], anim='tacz:ak74m', mats=['base', 'coil', 'glass'], eye=14.0,
                    credit='«STALKER Gauss Rifle» — badams3D, CC BY 4.0 (sketchfab.com/3d-models/d047d4fa034b4f7c9f4ae58960d159ae)'),
-    'pkp': dict(dir='pkp', kind='belt', eject_side='left', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 118], stock=[74], front=[56], rear=[64], post=0.1,
+    'pkp': dict(dir='pkp', kind='belt', eject_side='left', idle_up=1.2, idle_back=2, fwd='+z', up='+y', mm=1155, grip=[66], mag=[19, 20, 14, 9, 8, 62, 10, 0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 15, 16, 17, 18], stock=[74], front=[56], rear=[64], post=0.1,
                 barrel=[73], rail=[41], drop=[33, 34, 35, 32, 28], drop_box=(4.9, -7.3, -3.0), anim='tacz:ak74m', mats=['blinn1'], eye=12.0,
                 credit='«PKP_pecheneg» — chipmunkman, CC BY 4.0 (sketchfab.com/3d-models/ee7b308b1a7d45479776aa1ca57faf0f)'),
     'bren': dict(dir='bren', kind='top', eject_side='down', idle_up=1.0, idle_back=2, fwd='-x', up='+y', mm=1156, grip=[40], mag=[28, 29], stock=[47, 53, 49, 50, 51], front=[2], rear=[45, 46], barrel=[0],
                  level=[0], drop=[13, 9, 14, 5, 12], anim='tacz:ak74m', mats=['14_-_Default'], eye=12.0, post=0.05,
                  credit='«Bren Mk1 LMG» — maximiliaanmaene, CC BY 4.0 (sketchfab.com/3d-models/df74f7e3720d469e8bf425407e7ddc34)'),
-    'mg42': dict(dir='mg42', kind='belt0', eject_side='down', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
+    'mg42': dict(dir='mg42', kind='belt', eject_side='down', idle_up=1.0, idle_back=2, fwd='+x', up='+y', mm=1220, grip=[12], mag=[7, 17, 18, 19, 20, 34, 35, 36, 37, 38, 39, 64], stock=[6], front=[15], rear=[63], barrel=[2], anim='tacz:ak74m',
                  mats=['checker1k', 'checker2k'], eye=12.0, post=0.05,
                  credit='«MG42» — AxelK, CC BY 4.0 (sketchfab.com/3d-models/f00a231e6fd046ecb4defb48c8dcd817)'),
-    'm249': dict(dir='m249', kind='belt', eject_side='down', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182], stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
+    'm249': dict(dir='m249', kind='belt', eject_side='down', idle_up=1.2, idle_back=2, fwd='-y', up='-z', mm=1038, grip=[5], mag=[125, 182, 126, 127] + list(range(146, 182)), stock=[3, 74], front=[15], rear=[85], barrel=[82], anim='tacz:ak74m',
                  mats=['Material'] + ['Material.%03d' % i for i in range(1, 15)], eye=12.0, post=0.05,
                  credit='«Low-Poly M249 SAW» — TastyTony, CC BY 4.0 (sketchfab.com/3d-models/76011c365636451c90a8e3a46c2d8ca5)'),
 })
@@ -871,7 +951,7 @@ READY.update({   # партия 2: штатный вид, навесное сн�
 })
 
 READY.update({   # партия 3: разметка рамками px по картинке sideview (1500 px на длину, поля 50/40)
-    'l96a1': dict(dir='l96a1', fwd='+z', up='+y', mm=1180, kind='under', anim='tacz:ak74m', mats=['Material__39'], sy_rail=0.6, grip_px=(400, 215),
+    'l96a1': dict(dir='l96a1', action='bolt', fwd='+z', up='+y', mm=1180, kind='under', anim='tacz:ak74m', mats=['Material__39'], sy_rail=0.6, grip_px=(400, 215),
                   px=[('drop', 385, 30, 775, 124), ('drop', 855, 190, 1200, 240), ('mag', 525, 222, 625, 272), ('rail', 460, 126, 680, 166), ('barrel', 1485, 130, 1555, 170)],
                   credit='«Accuracy International L96A1 / Arctic Warfare» — ruslanzod, CC BY 4.0 (sketchfab.com/3d-models/9a7ae8a6d5164b34bf7d0e83e6721f1d)'),
     'evo3': dict(dir='evo3', fwd='-z', up='+y', mm=670, anim='tacz:ak74m', mats=['Material', 'Scorpion', 'material'],
@@ -896,7 +976,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                    px=[('drop', 320, 195, 420, 435), ('barrel', 45, 125, 215, 185), ('rail', 290, 30, 1030, 50), ('mag', 590, 400, 770, 680),
                        ('stock', 1025, 35, 1560, 425), ('bolt', 490, 105, 605, 137)],
                    credit='«Kriss Vector» — Robin Vandenberghe, CC BY 4.0 (sketchfab.com/3d-models/47e55aeceb8d441493f77330a33d28b8)'),
-    'mossberg': dict(dir='mossberg', fwd='-x', up='+y', mm=960, kind='belt0', anim='tacz:ak74m', mats=['01_-_Default', '02_-_Default', '03_-_Default'],
+    'mossberg': dict(dir='mossberg', kind='tube', action='pump', fwd='-x', up='+y', mm=960, anim='tacz:ak74m', mats=['01_-_Default', '02_-_Default', '03_-_Default'],
                      drop=[5, 6, 7, 8, 22, 25, 26, 27, 28, 29, 30], grip_px=(1265, 160),
                      px=[('drop', 285, 190, 635, 285), ('front', 195, 60, 230, 78), ('barrel', 45, 70, 185, 130), ('stock', 1260, 85, 1560, 290)], bolt=[19, 4],
                      credit='«Mossberg 500» — dolon56, CC BY 4.0 (sketchfab.com/3d-models/fba61dc7d03b44a783cad615bdca6c59)'),
@@ -908,7 +988,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                    px=[('drop', 700, 35, 935, 165), ('drop', 1195, 295, 1315, 545), ('front', 1435, 130, 1480, 205), ('rear', 995, 135, 1160, 185), ('grip', 545, 320, 730, 565),
                        ('mag', 925, 370, 1110, 675), ('stock', 45, 175, 590, 440), ('barrel', 1470, 220, 1555, 270)],
                    credit='«PP-19-01 Vityaz-SN» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/43fce0b509a241a8aedb4471758dc5e9)'),
-    'r870': dict(dir='r870', fwd='+x', up='+y', mm=980, barrel=[30], kind='belt0', anim='tacz:ak74m', mats=['Wooden_texSet', 'Metal_texSet'], grip_px=(510, 128),
+    'r870': dict(dir='r870', kind='tube', action='pump', fwd='+x', up='+y', mm=980, barrel=[30], anim='tacz:ak74m', mats=['Wooden_texSet', 'Metal_texSet'], grip_px=(510, 128),
                  px=[('front', 1500, 30, 1530, 52), ('drop', 1310, 128, 1370, 160), ('bolt', 925, 80, 1210, 152), ('stock', 40, 40, 525, 320)],
                  credit='«Remington 870» — Jazavac, CC BY 4.0 (sketchfab.com/3d-models/d7cd704167ee4ed8a3b266bfd2db6623)'),
     'saiga': dict(dir='saiga', fwd='+x', up='+y', mm=1100, anim='tacz:ak74m', mats=['mat0', 'mat0.001', 'mat0.002'],
@@ -920,7 +1000,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                  px=[('front', 1260, 35, 1295, 100), ('rear', 495, 30, 530, 85), ('grip', 410, 195, 560, 365), ('mag', 645, 225, 745, 370), ('stock', 45, 100, 440, 310),   # магазин — только 42, без кусков нижней коробки
                      ('barrel', 1445, 110, 1555, 150), ('rail', 435, 88, 1305, 115), ('bolt', 440, 92, 505, 116)],
                  credit='«SR-25 (Low-Poly)» — GoldbergR, CC BY 4.0 (sketchfab.com/3d-models/e66b6868673743cfaa5ede6b31d8f0cc)'),
-    'sv98': dict(dir='sv98', fwd='+z', up='+y', mm=1200, anim='tacz:ak74m', mats=['SV_98.002', 'SCOPE'], grip_px=(430, 200),
+    'sv98': dict(dir='sv98', action='bolt', fwd='+z', up='+y', mm=1200, anim='tacz:ak74m', mats=['SV_98.002', 'SCOPE'], grip_px=(430, 200),
                  px=[('drop', 425, 35, 672, 124), ('front', 1445, 95, 1480, 128), ('rear', 660, 115, 715, 135), ('mag', 515, 160, 665, 290), ('stock', 45, 185, 140, 360),
                      ('bolt', 478, 170, 495, 185), ('barrel', 700, 120, 1555, 165)],
                  credit='«SV-98 Sniper Rifle» — Mateusz Woliński, CC BY 4.0 (sketchfab.com/3d-models/9167543c8cee476a9c027dd9e6f5aee4)'),
@@ -928,7 +1008,7 @@ READY.update({   # партия 3: разметка рамками px по ка�
                 px=[('drop', 900, 25, 1340, 125), ('drop', 970, 85, 1130, 170), ('front', 155, 105, 195, 135), ('rear', 810, 110, 895, 135), ('mag', 925, 190, 1040, 325),   # верх рамки ниже: куски коробки (13, 40, 56, 58) — не магазин
                     ('bolt', 1135, 170, 1235, 195)],
                 credit='«SVD «Dragunov»» — Sergei3D, CC BY 4.0 (sketchfab.com/3d-models/7e5c38ec11b54b08b14e49843ad04ed5)'),
-    'spas': dict(dir='spas', fwd='-z', up='+y', mm=1040, kind='belt0', anim='tacz:ak74m', mats=['Mat_1.001', 'Mat_2.001'],
+    'spas': dict(dir='spas', kind='tube', fwd='-z', up='+y', mm=1040, anim='tacz:ak74m', mats=['Mat_1.001', 'Mat_2.001'],
                  px=[('front', 115, 50, 155, 92), ('rear', 735, 38, 785, 72), ('drop', 1020, 240, 1065, 350), ('stock', 1100, 70, 1555, 300), ('grip', 1080, 140, 1205, 330),
                      ('bolt', 315, 105, 710, 205), ('barrel', 45, 75, 815, 118)],
                  credit='«The Franchi SPAS-12» — Ecler, CC BY 4.0 (sketchfab.com/3d-models/dfb4e1671b5b49e7b8a54cd120fc4d9f)'),
@@ -965,7 +1045,8 @@ READY.update({
     'ppsh': dict(dir='ppsh', fwd='-x', up='+y', mm=843, anim='tacz:ak74m', mats=['Material.001'], grip_px=(1090, 215), barrel=[7],
                  px=[('mag', 580, 120, 690, 405), ('front', 150, 35, 200, 95), ('rear', 790, 50, 895, 95), ('barrel', 50, 85, 120, 160)],
                  credit='«PPSh-41» — Artem Goyko, CC BY 4.0 (sketchfab.com/3d-models/ppsh-41-089bdfb09ada407da3e75cfcbe2180fe)'),
-    'rpd': dict(dir='rpd', fwd='+x', up='+y', mm=1037, kind='under', anim='tacz:ak74m', level=[110], barrel=[107],
+    'rpd': dict(dir='rpd', fwd='+x', up='+y', mm=1037, kind='belt',
+                mag=[67, 70, 68, 71, 74, 76, 78, 79, 81, 82, 83, 84, 85, 86, 88, 90, 91, 92, 93, 94, 95, 96, 98, 99, 100, 101, 72, 73, 75, 77, 87, 89, 97, 66], anim='tacz:ak74m', level=[110], barrel=[107],
                 mats=['Magazie_RPD', 'Reciver', 'Reciver_0', 'Reciver_1', 'Reciver_2', 'Reciver_3', 'Reciver_4', 'Trunk', 'material', 'wood'],
                 px=[('stock', 50, 290, 410, 525), ('grip', 425, 315, 505, 470), ('mag', 685, 335, 845, 530), ('front', 1485, 35, 1535, 100),
                     ('rear', 650, 155, 810, 195), ('barrel', 1300, 95, 1555, 150)],

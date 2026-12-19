@@ -380,6 +380,19 @@ class Spec:
     en: str = ''; recipe_iron: int = 26; recipe_logs: int = 1
     ammo: str = '9x39'; sounds: dict = None; animation_default: str = 'tacz:ak74m'; spread: float = 0
     state_machine: str = 'tacz:ak47_state_machine'
+    script: str = ''; script_param: dict = None
+    bolt: str = 'closed_bolt'; bolt_action_time: float = 0; sm_param: dict = None
+    def __post_init__(s):                                  # ружьё с подствольным магазином — патроны по одному (скрипты TACZ M1014 / M870)
+        tp = getattr(s.G, 'tube_param', None); act = getattr(s.G, 'action', '')
+        if s.state_machine != 'tacz:ak47_state_machine': return
+        if tp and 'bolt_time' in tp:                       # помповое: после выстрела — помпа (анимация bolt)
+            s.state_machine, s.script, s.script_param, s.bolt = 'tacz:m870_state_machine', 'tacz:m870_gun_logic', dict(tp), 'manual_action'
+            s.bolt_action_time = tp['bolt_time']; s.sm_param = {'bolt_shell_ejecting_time': 0.2}
+        elif tp:
+            s.state_machine, s.script, s.script_param = 'tacz:m1014_state_machine', 'tacz:m1014_gun_logic', dict(tp)
+        elif act == 'bolt':                                # продольно-скользящий затвор
+            s.state_machine, s.bolt, s.bolt_action_time = 'tacz:manual_action_state_machine', 'manual_action', 0.85
+            s.sm_param = {'bolt_shell_ejecting_time': 0.42}
     shell: str = '9x39'; eject: tuple = (5, 2, 1)          # гильза (shells.CAL, None — без гильз) и куда летит: +x вправо, +y вверх
 
 def _R(rot, tacz=False):
@@ -514,7 +527,7 @@ def write_pack(OUT, guns):
         J(os.path.join(A, 'display/guns', gid + '_display.json'), {
             'model': f'{NS}:gun/{gid}_geo', 'texture': f'{NS}:gun/uv/{texname}', 'hud': f'{NS}:gun/hud/{gid}', 'slot': f'{NS}:gun/slot/{gid}',
             **({'animation': f'{NS}:{gid}', 'default_animation': sp.animation_default} if getattr(G, 'anims', None) else {'animation': sp.animation_default}),
-            'state_machine': sp.state_machine, 'use_default_animation': 'rifle',
+            'state_machine': sp.state_machine, **({'state_machine_param': sp.sm_param} if sp.sm_param else {}), 'use_default_animation': 'rifle',
             'third_person_animation': 'default', 'player_animator_3rd': 'tacz:rifle_default.player_animation', 'show_crosshair': False,
             'transform': {'scale': {'thirdperson': [0.6, 0.6, 0.6], 'ground': [0.6, 0.6, 0.6], 'fixed': [1.2, 1.2, 1.2]}},
             'iron_zoom': sp.iron_zoom, 'model_fov': 60, 'zoom_model_fov': 40,
@@ -531,7 +544,8 @@ def write_pack(OUT, guns):
         J(os.path.join(D, 'index/guns', gid + '.json'), {'name': f'zone.gun.{gid}.name', 'display': f'{NS}:{gid}_display', 'data': f'{NS}:{gid}_data',
                                                          'tooltip': f'zone.gun.{gid}.desc', 'type': TAB.get(gid, sp.kind), 'sort': 10})
         J(os.path.join(D, 'data/guns', gid + '_data.json'), {
-            'allow_ammo_unload': True, 'ammo': sp.ammo if ':' in sp.ammo else f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': 'closed_bolt', 'rpm': rpm,
+            'allow_ammo_unload': True, 'ammo': sp.ammo if ':' in sp.ammo else f'{NS}:{sp.ammo}', 'ammo_amount': rounds, 'bolt': sp.bolt, 'rpm': rpm,
+            **({'bolt_action_time': sp.bolt_action_time} if sp.bolt == 'manual_action' else {}),
             'bullet': {'life': 0.8, 'bullet_amount': 8 if sp.kind == 'shotgun' else 1, 'damage': dmg, 'tracer_count_interval': 0,
                        'extra_damage': {'armor_ignore': 0.35, 'head_shot_multiplier': 2.0,
                                         'damage_adjust': [{'distance': 25, 'damage': dmg}, {'distance': 60, 'damage': dmg * 0.75}, {'distance': 'infinite', 'damage': dmg * 0.5}]},
@@ -544,7 +558,8 @@ def write_pack(OUT, guns):
                        'yaw': [{'time': 0, 'value': [-0.12, 0.1]}, {'time': 0.35, 'value': [0, 0]}]},
             'inaccuracy': {'stand': 3.5, 'move': 4.5, 'sneak': 2.0, 'lie': 1.2, 'aim': aimacc},
             'melee': {'distance': 1, 'cooldown': 0.7, 'default': {'animation_type': 'melee_stock', 'distance': 1, 'range_angle': 40, 'cooldown': 0, 'damage': 1, 'knockback': 0.5, 'prep': 0.1}},
-            'allow_attachment_types': ['scope', 'laser', 'grip']})
+            'allow_attachment_types': ['scope', 'laser', 'grip'],
+            **({'script': sp.script} if sp.script else {}), **({'script_param': sp.script_param} if sp.script_param else {})})
         os.makedirs(os.path.join(D, 'tacz_tags/attachments/allow_attachments'), exist_ok=True)       # какие модификации ставятся (TACZ 1.2)
         J(os.path.join(D, 'tacz_tags/attachments/allow_attachments', gid + '.json'),
           getattr(sp, 'attachments', ['#tacz:scope_scope', '#tacz:scope_sight', '#tacz:ar_laser', '#tacz:grip', '#tacz:ammo_mod_no_he']))
