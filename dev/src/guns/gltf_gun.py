@@ -42,6 +42,8 @@ def worn_tile(bgr, s, seed=0, nrm=None, rough=None):
     n1 = _fbm(s, seed + 1) - 0.5; n2 = _fbm(s, seed + 2, (24, 60, 130, 250)) - 0.5
     var = max(6.0, lum * 0.18)
     col += (n1 * var * 2.2 + n2 * var * 0.9)[..., None]
+    gr_ = cv2.GaussianBlur(np.random.RandomState(seed + 9).randn(s, s).astype(np.float32), (0, 0), 0.8)
+    col += (gr_ * (2.5 + lum * 0.04))[..., None]                     # мелкое зерно (литьё/воронение), чтобы вблизи не было «пластилина»
     rng = np.random.RandomState(seed + 5)
     lay = np.zeros((s, s), np.float32)                   # царапины: короткие штрихи пучками
     for _ in range(int(s * 0.5)):
@@ -106,6 +108,8 @@ def atlas(texdir, layout, W, H, factors=None):
                 rg = cv2.resize(cv2.imread(fr), (s, s), interpolation=cv2.INTER_AREA)[:, :, 1] if fr else None
                 AT[y:y + s, x:x + s] = worn_tile((c[2], c[1], c[0]), s, __import__('zlib').crc32(m.encode()) % 1000, nrm, rg); continue
             AT[y:y + s, x:x + s] = (c[2], c[1], c[0]); continue
+        if WORN.get('on') and b is not None and b[:, :, :3].std() < 4:      # картинка-заливка одного цвета — тоже потёртый материал
+            b = worn_tile(tuple(float(v) for v in b[:, :, :3].reshape(-1, 3).mean(0)), s, __import__('zlib').crc32(m.encode()) % 1000)
         if WORN.get('on') and WORN.get('metal_dark'):
             fr = find_tex(texdir, m, ('metallicRoughness',))
             if fr is not None: b = _darken_metal(b, cv2.imread(fr))
@@ -116,6 +120,14 @@ def atlas(texdir, layout, W, H, factors=None):
         if n is not None:
             n = cv2.resize(n, (s, s), interpolation=cv2.INTER_AREA).astype(np.float32) / 127.5 - 1
             b *= ((0.62 + 0.38 * np.clip(n[:, :, 0], 0, 1)) * (1 + 0.10 * n[:, :, 1]))[:, :, None]
+        if WORN.get('on') and b.mean() < 28: b = b * 1.7 + 10              # почти чёрная картинка: в игре — чёрное пятно; до тёмно-серого
+        if WORN.get('on'):                                            # ровные места картинки (заливка) — потёртости поверх
+            gr = cv2.cvtColor(np.clip(b, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+            sd = np.sqrt(np.maximum(cv2.blur(gr * gr, (31, 31)) - cv2.blur(gr, (31, 31)) ** 2, 0))
+            flat = np.clip((2.5 - sd) / 2.0, 0, 1)
+            if flat.mean() > 0.05:
+                lum = max(float(gr.mean()), 1.0); w = worn_tile((lum, lum, lum), s, __import__('zlib').crc32(m.encode()) % 997).astype(np.float32)
+                b = b + (w - lum) * flat[..., None]
         AT[y:y + s, x:x + s] = np.clip(b, 0, 255).astype(np.uint8)
     return AT
 

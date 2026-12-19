@@ -65,7 +65,8 @@ def check(pack, gid):
     for mb in ('mag_standard', 'magazine', 'mag_and_bullet'):
         if mb in B:
             ml = np.ptp(B[mb][0][:, 2]) / L
-            if ml > 0.40: msg.append(f'магазин: кость {mb} длиной {ml:.0%} пушки — при перезарядке уйдёт лишнее')
+            allp = np.vstack([v[0] for v in B.values()]); top_mag = B[mb][0][:, 1].mean() > (allp[:, 1].min() + allp[:, 1].max()) / 2   # магазин сверху (P90) — длинный по делу
+            if ml > 0.40 and not top_mag: msg.append(f'магазин: кость {mb} длиной {ml:.0%} пушки — при перезарядке уйдёт лишнее')
             break
     side = pv.render(T, tex, (T[:, :3].min(0) + T[:, :3].max(0)) / 2 + [np.ptp(T[:, :3], 0).max() * 1.3, 0, 0], (T[:, :3].min(0) + T[:, :3].max(0)) / 2, 40, 640, 360)
     sil = cv2.resize(sil, (640, int(640 * sil.shape[0] / sil.shape[1])))

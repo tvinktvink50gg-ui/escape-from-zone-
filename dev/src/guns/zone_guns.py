@@ -456,7 +456,7 @@ def align_sights(cfg, path, xf, zs):
             if os.environ.get('GUNDBG'): print('целик y', round(float(y.min()), 2), round(float(y.max()), 2), 'щель', round(float(gaps[k]), 2), 'на', round(float(y[k]), 2), 'линия', round(SY, 2), 'точек', len(y))
             ring = gaps[k] > cfg.get('ring_gap', 0.12) and k < len(y) - 1 and abs(SY - (y[k] + y[k + 1]) / 2) <= cfg.get('ring_tol', 0.3)
             if ring:                                                # кольцо: середина отверстия — на линию (только чуть подвинуть)
-                dy = SY - (y[k] + y[k + 1]) / 2
+                dy = min(0.0, SY - (y[k] + y[k + 1]) / 2)              # только вниз: поднятый целик висит в воздухе
             else:                                                   # прорезь/глухой целик: верх в середине — чуть ниже линии
                 dy = min(0.0, SY - 0.04 - y.max())
             if abs(dy) > 0.01 and abs(dy) <= cfg.get('rear_shift_max', 1.2):
@@ -481,6 +481,28 @@ def align_sights(cfg, path, xf, zs):
         dy = (SY + v0_ * (ez - near[k_, 2])) - float(near[k_, 1])
         if -dy <= cfg.get('rear_shift_max', 1.2): shift[i] = dy
         elif os.environ.get('GUNDBG'): print(cfg['dir'], 'мушку закрывает кусок', i, 'выше на', round(-dy, 2))
+    # опустили кусок — всё, что стоит на нём (кроме прицельных), опускаем вместе с ним, иначе висит в воздухе
+    BX = {}; gone_ = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
+    for i, (p_, t_) in enumerate(comps):
+        if i in gone_: continue
+        Q = xf(p_['P'][np.unique(p_['I'][t_])]); BX[i] = (Q.min(0), Q.max(0))
+    fzr = [BX[i] for i in front if i in BX]
+    if fzr:                                                            # намушник и всё у мушки не трогаем
+        fz0 = min(b[0][2] for b in fzr) - 0.6; fz1 = max(b[1][2] for b in fzr) + 0.6
+        fb = min(b[0][1] for b in fzr); fx0 = min(b[0][0] for b in fzr); fx1 = max(b[1][0] for b in fzr)
+        holds = lambda i: BX[i][1][1] >= fb - 0.15 and BX[i][0][2] < fz1 - 0.6 and BX[i][1][2] > fz0 + 0.6 and BX[i][0][0] < fx1 and BX[i][1][0] > fx0
+        shift = {i: v for i, v in shift.items() if i in rear or not ((BX[i][0][2] < fz1 and BX[i][1][2] > fz0 and BX[i][1][2] - BX[i][0][2] < 3.0) or holds(i))}
+    for _ in range(4):
+        add = {}
+        for i, dy in shift.items():
+            if i not in BX or dy >= 0: continue
+            lo, hi = BX[i]
+            for j, (lj, hj) in BX.items():
+                if j in shift or j in add or j in front or j in rear: continue
+                if lj[2] < hi[2] and hj[2] > lo[2] and lj[0] < hi[0] and hj[0] > lo[0] and lo[1] + 0.02 < lj[1] < hi[1] + 0.25: add[j] = dy
+        if os.environ.get('GUNDBG') and add: print('следом опущены', sorted(add))
+        if not add: break
+        shift.update(add)
     if cfg.get('no_sight_shift'): shift = {i: v for i, v in shift.items() if i in rear}   # двигать только целик (диоптр на линию); планку/коробку — нет, иначе прицельные «летают»
     if os.environ.get('SIGHTDBG'): eye_render(cfg, comps, xf, SY, xc, shift, cfg.get('eye', zs.max() * 0.6))
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'мушка', round(SY, 2), 'x', round(xc, 2), 'целик сдвиг', {k: round(v, 2) for k, v in shift.items()})
@@ -506,7 +528,12 @@ def add_irons(G, cfg, zs):
     import cv2
     pts = np.vstack([c[0] for b, cs in G.ext.items() for c in cs])
     L = np.ptp(pts[:, 2]); z0, z1 = pts[:, 2].min(), pts[:, 2].max()
-    rz, fz = [z1 - (px - 50) / 1500 * (z1 - z0) for px in cfg['irons']]     # места — в пикселях вида сбоку (sideview, 50…1550 от приклада)
+    ir = cfg['irons']
+    if isinstance(ir, str):                                                 # 'rail' — оба на планке, 'muzzle' — мушка у дула
+        r0, r1 = G._rail_z; rz = r1 - 0.08 * (r1 - r0)
+        fz = r0 + 0.04 * (r1 - r0) if ir == 'rail' else z0 + 0.05 * L
+    else:
+        rz, fz = [z1 - (px - 50) / 1500 * (z1 - z0) for px in ir]          # места — в пикселях вида сбоку (sideview, 50…1550 от приклада)
     def rail(z):
         m = (np.abs(pts[:, 2] - z) < 0.02 * L) & (np.abs(pts[:, 0]) < 0.02 * L)
         return float(pts[m, 1].max())
@@ -514,8 +541,11 @@ def add_irons(G, cfg, zs):
     uv = np.array([(xx + 0.5) / A.shape[1], (yy + 0.5) / A.shape[0]])
     k = L / 100.0                                                      # 1 % длины пушки
     yf = rail(fz); top = yf + 4.2 * k                                  # мушка: основание, столбик, ушки
+    zlo, zhi = min(fz, rz) + 2 * k, max(fz, rz) - 2 * k                # линия не должна упираться в коробку/крышку между ними
+    mid = pts[(pts[:, 2] > zlo) & (pts[:, 2] < zhi) & (np.abs(pts[:, 0]) < 1.2 * k)]
+    if len(mid): top = max(top, float(mid[:, 1].max()) + 0.9 * k)
     parts = [((0, yf + 0.6 * k, fz), (3.0 * k, 1.2 * k, 2.4 * k)), ((0, (yf + top) / 2, fz), (0.55 * k, top - yf, 0.55 * k))]
-    for sx in (-1, 1): parts.append(((sx * 1.1 * k, yf + 2.4 * k, fz), (0.4 * k, 3.6 * k, 1.6 * k)))
+    for sx in (-1, 1): parts.append(((sx * 1.1 * k, (yf + top + 0.4 * k) / 2, fz), (0.4 * k, top + 0.4 * k - yf, 1.6 * k)))   # ушки до верха мушки
     yr = rail(rz); hc = top; hs = 1.9 * k; ow = 3.0 * k; d = 0.5 * k          # целик: рамка с отверстием по линии
     parts += [((0, yr + 0.6 * k, rz), (ow, 1.2 * k, 2.4 * k)),
               ((0, (yr + hc - hs / 2) / 2, rz), (ow, hc - hs / 2 - yr, d)),       # низ рамки до отверстия
@@ -526,6 +556,27 @@ def add_irons(G, cfg, zs):
         P, N, U, I = _box(c, sz, uv); G.ext['lower'].append((P, N, U, I))
     G.bones['iron_view']['pivot'] = [0, hc, G.bones['iron_view']['pivot'][2]]
     return hc
+
+
+def settle(cfg, raw, xf, rshift):
+    """ничего не висит в воздухе: мелкий кусок, который после сдвигов ни к чему не прикасается, опускаем на то, что под ним"""
+    gone = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
+    B = {}
+    for i, (lo, hi) in enumerate(raw):
+        if i in gone: continue
+        c = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+        Q = xf(c); Q[:, 1] += rshift.get(i, 0.0); B[i] = (Q.min(0), Q.max(0))
+    allp = np.array([b for v in B.values() for b in v]); L = np.ptp(allp[:, 2]); e = 0.004 * L
+    touch = lambda a, b: np.all(a[0] <= b[1] + e) and np.all(b[0] <= a[1] + e)
+    out = dict(rshift)
+    for i, bi in B.items():
+        if np.ptp([bi[0][2], bi[1][2]]) > 0.08 * L or i in (cfg.get('front') or []) or i in (cfg.get('rear') or []): continue
+        if any(touch(bi, bj) for j, bj in B.items() if j != i): continue
+        below = [bj[1][1] for j, bj in B.items() if j != i and bj[1][1] <= bi[0][1] + e and bj[0][0] < bi[1][0] and bj[1][0] > bi[0][0] and bj[0][2] < bi[1][2] and bj[1][2] > bi[0][2]]
+        if below:
+            dy = max(below) - bi[0][1]
+            if -0.6 < dy < 0: out[i] = out.get(i, 0.0) + dy
+    return out
 
 
 def sight_line(cfg, path, xf, SY, zs):
@@ -624,6 +675,7 @@ def _ready_gun(cfg):
     rshift = {}; xfront = None
     if cfg.get('auto_sy') and cfg.get('front') and 'sy_rail' not in cfg and cfg.get('sight') != 'over':
         SY, xfront, rshift = align_sights(cfg, path, xf, zs)      # глаз на вершине мушки, целик под линию
+    if rshift: rshift = settle(cfg, raw, xf, rshift)              # мелочь, оставшаяся без опоры после сдвигов, — на место
     elif cfg.get('auto_sy'):                                      # мушки нет — высота глаза по самой модели (см. sight_line)
         SY = sight_line(cfg, path, xf, SY, zs)
     if os.environ.get('GUNDBG'): print(cfg['dir'], 'SY', round(SY, 2))
@@ -643,6 +695,7 @@ def _ready_gun(cfg):
     for n, dz in (('muzzle_default', 0.3), ('muzzle_pos', 0), ('muzzle_flash', -0.6)): G.bones[n]['pivot'] = [0, AXIS, zm + dz]
     rl = cfg.get('rail') or cfg.get('rear') or cfg.get('front')    # нет планки — прицел над целиком, нет и его — над мушкой
     rail_y = top(rl); rz = np.mean([pt(i, 'c')[2] for i in rl])
+    G._rail_z = (min(xf(np.vstack([raw[i][0], raw[i][1]]))[:, 2].min() for i in rl), max(xf(np.vstack([raw[i][0], raw[i][1]]))[:, 2].max() for i in rl))
     G.bones['scope_pos']['pivot'] = [0, rail_y + 0.05, rz]
     G.bones['laser_pos']['pivot'] = [-1.0, AXIS - 0.3, zm * 0.45]
     G.bones['shell']['pivot'] = [0.6, AXIS + 0.4, gz - 4]
@@ -935,6 +988,9 @@ READY['g28'] = dict(dir='g28', fwd='+x', up='+y', mm=1080, anim='tacz:ak74m', ce
                         ('stock', 45, 170, 470, 395), ('barrel', 1408, 208, 1555, 250), ],
                     credit='«HK G28 Sniper Rifle» — trolosqlfod, CC BY 4.0 (sketchfab.com/3d-models/hk-g28-sniper-rifle-997840668e1e4c1384c7220563323085)')
 
+for _g, _ir in (('aug', 'rail'), ('l96a1', 'rail'), ('vector', 'rail'), ('p90', 'rail'), ('g36', 'rail'), ('m249', 'muzzle')):   # своих открытых прицельных нет/не годятся
+    READY[_g] = dict(READY[_g], irons=_ir, drop=list(READY[_g].get('drop', []) or []) + {'m249': [15, 85]}.get(_g, []))
+for _g in ('evo3', 'scarh'): READY[_g] = dict(READY[_g], recolor=True)
 READY['evo3'] = dict(READY['evo3'], front_x0=True); READY['scarl'] = dict(READY['scarl'], hood=1.5, post=0.21)   # кольцо над мушкой: вершина мушки на 0,18 ниже кольца
 for _g in ('ak74m', 'an94', 'rpk', 'sg550', 'l85a1', 'm4a1', 'g36', 'hk416', 'aug', 'scarl', 'scarh', 'beretta', 'usp',
            'l96a1', 'evo3', 'p90', 'hk417', 'mp7', 'vector', 'mossberg', 'bizon', 'vityaz', 'r870', 'saiga', 'sr25', 'sv98', 'svd', 'spas', 'usas'):
