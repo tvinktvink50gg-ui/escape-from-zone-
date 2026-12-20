@@ -190,6 +190,8 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
             U = p['UV'][vid].astype(float).copy()
             td_ = os.path.join(os.path.dirname(path), 'textures'); Ii = remap[p['I'][tris]]; Pv, Nv = p['P'][vid], p['N'][vid]
+            _g = np.cross(Pv[Ii[:, 1]] - Pv[Ii[:, 0]], Pv[Ii[:, 2]] - Pv[Ii[:, 0]])          # нормали вывернуты внутрь (в модели) — кусок тёмный, как в тени
+            if ((_g * Nv[Ii].mean(1)).sum(1) < 0).mean() > 0.6: Nv = -Nv
             if not find_tex(td_, p['mat']):
                 if WORN.get('on') and (find_tex(td_, p['mat'], ('normal',)) or find_tex(td_, p['mat'], ('metallicRoughness',))):
                     pass                                    # карты рельефа есть — своя развёртка модели
