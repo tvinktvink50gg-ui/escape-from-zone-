@@ -36,8 +36,7 @@ public class TuneClient {
 
     static void sync(String gun, float[] v, float[] orig) {
         TUNED.put(gun, v); ORIG.put(gun, orig);
-        GunData d = client(gun);
-        if (d != null && !Values.same(Values.read(d), v)) Values.apply(d, v);
+        for (GunData d : StalGunTune.all(gun, client(gun))) if (!Values.same(Values.read(d), v)) Values.apply(d, v);
         refresh();
         if (Minecraft.getInstance().screen instanceof TuneScreen t && t.gun.equals(gun)) t.load();
     }
@@ -54,8 +53,8 @@ public class TuneClient {
         if (++tick % 100 == 0) {                 // TACZ мог перечитать паки — вернуть настроенное
             boolean ch = false;
             for (var en : TUNED.entrySet()) {
-                GunData d = client(en.getKey());
-                if (d != null && !Values.same(Values.read(d), en.getValue())) { Values.apply(d, en.getValue()); ch = true; }
+                for (GunData d : StalGunTune.all(en.getKey(), client(en.getKey())))
+                    if (!Values.same(Values.read(d), en.getValue())) { Values.apply(d, en.getValue()); ch = true; }
             }
             if (ch) refresh();
         }

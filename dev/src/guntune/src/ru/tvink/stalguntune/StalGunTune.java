@@ -63,6 +63,20 @@ public class StalGunTune {
         return TimelessAPI.getCommonGunIndex(new ResourceLocation(gun)).map(CommonGunIndex::getGunData).orElse(null);
     }
 
+    /** все копии данных пушки (у TACZ их может быть несколько: индекс сервера, общий менеджер, индекс клиента) */
+    static java.util.List<GunData> all(String gun, GunData... more) {
+        java.util.List<GunData> l = new java.util.ArrayList<>();
+        java.util.function.Consumer<GunData> add = d -> { if (d != null && l.stream().noneMatch(e -> e == d)) l.add(d); };
+        add.accept(server(gun));
+        try { var gi = com.tacz.guns.resource.CommonAssetsManager.get().getGunIndex(new ResourceLocation(gun)); if (gi != null) add.accept(gi.getGunData()); } catch (Throwable ignored) {}
+        try {
+            var idx = TimelessAPI.getCommonGunIndex(new ResourceLocation(gun)).orElse(null);
+            if (idx != null) add.accept(com.tacz.guns.resource.CommonAssetsManager.get().getGunData(idx.getPojo().getData()));
+        } catch (Throwable ignored) {}
+        for (GunData d : more) add.accept(d);
+        return l;
+    }
+
     static void onTune(Tune m, Supplier<NetworkEvent.Context> c) {
         ServerPlayer p = c.get().getSender();
         c.get().enqueueWork(() -> {
@@ -76,7 +90,8 @@ public class StalGunTune {
             ORIG.computeIfAbsent(m.gun(), k -> Values.read(d));
             float[] v = m.op() == 1 ? ORIG.get(m.gun()).clone() : m.v();
             if (m.op() == 1) TUNED.remove(m.gun()); else TUNED.put(m.gun(), v.clone());
-            Values.apply(d, v); save(); refresh(s);
+            for (GunData x : all(m.gun())) Values.apply(x, v);
+            save(); refresh(s);
             CH.send(PacketDistributor.ALL.noArg(), new Sync(m.gun(), v, ORIG.get(m.gun())));
             LOG.info("{} {}: {}", p.getScoreboardName(), m.op() == 1 ? "сбросил" : "настроил", m.gun());
         });
@@ -102,7 +117,7 @@ public class StalGunTune {
             GunData d = server(en.getKey());
             if (d == null) continue;
             float[] cur = Values.read(d);
-            if (!Values.same(cur, en.getValue())) { ORIG.put(en.getKey(), cur); Values.apply(d, en.getValue()); }
+            if (!Values.same(cur, en.getValue())) { ORIG.put(en.getKey(), cur); for (GunData x : all(en.getKey())) Values.apply(x, en.getValue()); }
         }
     }
 
@@ -118,7 +133,7 @@ public class StalGunTune {
     static void save() {
         try {
             JsonObject o = new JsonObject(), t = new JsonObject(), g = new JsonObject();
-            o.addProperty("_", "урон, выстр./мин, отдача вверх, отдача вбок, разброс от бедра, разброс в прицеле");
+            o.addProperty("_", "урон (ближний, спад по дальности — в той же пропорции), выстр./мин (не больше 1200), отдача вверх, отдача вбок, разброс от бедра, разброс в прицеле, пробитие брони 0..1");
             TUNED.forEach((k, v) -> t.add(k, GSON.toJsonTree(v)));
             ORIG.forEach((k, v) -> { if (TUNED.containsKey(k)) g.add(k, GSON.toJsonTree(v)); });
             o.add("tuned", t); o.add("pack", g);
@@ -131,7 +146,11 @@ public class StalGunTune {
         try {
             if (!Files.exists(FILE)) return;
             JsonObject o = JsonParser.parseString(Files.readString(FILE, StandardCharsets.UTF_8)).getAsJsonObject();
-            if (o.has("tuned")) o.getAsJsonObject("tuned").entrySet().forEach(en -> TUNED.put(en.getKey(), GSON.fromJson(en.getValue(), float[].class)));
+            if (o.has("tuned")) o.getAsJsonObject("tuned").entrySet().forEach(en -> {
+                float[] a = GSON.fromJson(en.getValue(), float[].class);
+                if (a.length < Values.N) { GunData d = server(en.getKey()); float[] b = d != null ? Values.read(d) : new float[Values.N]; System.arraycopy(a, 0, b, 0, a.length); a = b; }
+                TUNED.put(en.getKey(), a);
+            });
         } catch (Exception e) { LOG.error("не прочитать {}", FILE, e); }
     }
 }

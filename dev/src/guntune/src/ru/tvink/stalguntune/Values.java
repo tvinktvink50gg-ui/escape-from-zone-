@@ -1,6 +1,7 @@
 package ru.tvink.stalguntune;
 
 import com.tacz.guns.resource.pojo.data.gun.BulletData;
+import com.tacz.guns.resource.pojo.data.gun.ExtraDamage;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.GunRecoilKeyFrame;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
@@ -11,14 +12,15 @@ import java.util.Map;
 
 /** Шесть настраиваемых величин пушки: урон, выстр./мин, отдача вверх, отдача вбок, разброс от бедра, разброс в прицеле. */
 public final class Values {
-    public static final int N = 6;
+    public static final int N = 7;
     public static final String[] NAMES = {"Урон", "Скорострельность (выстр./мин)", "Отдача вертикальная", "Отдача горизонтальная",
-            "Разброс от бедра", "Разброс в прицеле"};
+            "Разброс от бедра", "Разброс в прицеле", "Пробитие брони"};
 
     static Field f(Class<?> c, String n) {
         try { Field x = c.getDeclaredField(n); x.setAccessible(true); return x; } catch (Exception e) { throw new RuntimeException(e); }
     }
-    static final Field RPM = f(GunData.class, "roundsPerMinute"), DMG = f(BulletData.class, "damageAmount");
+    static final Field RPM = f(GunData.class, "roundsPerMinute"), DMG = f(BulletData.class, "damageAmount"),
+            ARM = f(ExtraDamage.class, "armorIgnore"), PAIR = f(ExtraDamage.DistanceDamagePair.class, "damage");
 
     static float peak(GunRecoilKeyFrame[] k) {
         float m = 0;
@@ -44,13 +46,23 @@ public final class Values {
         v[3] = peak(d.getRecoil().getYaw());
         v[4] = d.getInaccuracy(InaccuracyType.STAND);
         v[5] = d.getInaccuracy(InaccuracyType.AIM);
+        ExtraDamage x = d.getBulletData().getExtraDamage();
+        v[6] = x == null ? 0 : x.getArmorIgnore();
+        if (x != null && x.getDamageAdjust() != null && !x.getDamageAdjust().isEmpty())   // урон TACZ берёт из таблицы по дальности — показываем ближний
+            v[0] = x.getDamageAdjust().getFirst().getDamage();
         return v;
     }
 
     public static void apply(GunData d, float[] v) {
         try {
             float[] old = read(d);
-            DMG.setFloat(d.getBulletData(), v[0]);
+            ExtraDamage x = d.getBulletData().getExtraDamage();
+            float kd = old[0] > 1e-6f ? v[0] / old[0] : 1f;
+            DMG.setFloat(d.getBulletData(), old[0] > 1e-6f ? d.getBulletData().getDamageAmount() * kd : v[0]);
+            if (x != null) {
+                if (x.getDamageAdjust() != null) for (ExtraDamage.DistanceDamagePair p : x.getDamageAdjust()) PAIR.setFloat(p, p.getDamage() * kd);   // спад по дальности — в той же пропорции
+                ARM.setFloat(x, Math.max(0, Math.min(1, v[6])));
+            }
             RPM.setInt(d, Math.max(1, Math.round(v[1])));
             if (Math.abs(old[2] - v[2]) > 1e-5f) scale(d.getRecoil().getPitch(), v[2]);
             if (Math.abs(old[3] - v[3]) > 1e-5f) scale(d.getRecoil().getYaw(), v[3]);
