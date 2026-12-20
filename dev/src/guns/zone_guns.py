@@ -362,7 +362,7 @@ def _val_bone(name):
     if base.startswith('stock'): return 'stock_default'
     return VAL_PARTS.get(base)
 
-def _val_handguard(G, ylim=6.9):
+def _val_handguard(G, ylim=6.9, side=int(os.environ.get('VAL_SIDE', '1'))):
     """цевьё «Вала» в модели снизу срезано наискось к стволу — опускаем низ до уровня у магазина: ровный низ, передний край отвесный"""
     ch = G.ext.get('handguard_default')
     if not ch: return
@@ -375,6 +375,13 @@ def _val_handguard(G, ylim=6.9):
         Q = c[0].copy(); m = np.interp(Q[:, 2], zb + 0.25, lo); sel = (Q[:, 1] < ylim) & (m < ylim - 0.05)
         t = (ylim - Q[sel, 1]) / (ylim - m[sel]); Q[sel, 1] = ylim - t * (ylim - yb)
         out.append((Q,) + tuple(c[1:]))
+    if side:                                                       # одна сторона — зеркалом другой (в модели снизу у кольца с одного бока вырез)
+        sym = []
+        for P_, N_, U_, I_ in out:
+            cx = P_[I_].mean(1)[:, 0]; keep = side * cx >= -0.02; mir = side * cx > 0.02
+            sym.append((P_, N_, U_, I_[keep]))
+            sym.append((P_ * [-1, 1, 1], N_ * [-1, 1, 1], U_, I_[mir][:, ::-1]))
+        out = sym
     G.ext['handguard_default'] = out
 
 def val():
@@ -1000,7 +1007,9 @@ READY.update({   # партия 3: разметка рамками px по ка�
                   px=[('drop', 625, 35, 925, 180), ('drop', 645, 165, 895, 330), ('front', 1425, 145, 1465, 215), ('rear', 995, 150, 1115, 180), ('grip', 560, 325, 705, 580),
                       ('mag', 905, 295, 1420, 430), ('stock', 45, 255, 580, 490), ('barrel', 1460, 235, 1555, 295)],
                   credit='«PP-19 Bizon» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/384b7eb873f6438ca135a20dc67579eb)'),
-    'vityaz': dict(dir='vityaz', fwd='+x', up='+y', mm=700, anim='tacz:ak74m', drop=list(range(0, 9)) + list(range(120, 129)) + [130], mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005'],
+    'vityaz': dict(dir='vityaz', fwd='+x', up='+y', mm=700, anim='tacz:ak74m', drop=list(range(0, 9)) + list(range(120, 129)) + [130], recolor=True,
+                   layout={'mat0.004': (0, 0, 2048), 'mat0.005': (2048, 0, 1024), 'mat0.003': (3072, 0, 1024), 'mat0': (2048, 1024, 256), 'mat0.001': (2304, 1024, 256), 'mat0.002': (2560, 1024, 256)}, atlas_wh=(4096, 2048),
+                   mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005'],
                    px=[('drop', 700, 35, 935, 165), ('drop', 1195, 295, 1315, 545), ('front', 1435, 130, 1480, 205), ('rear', 995, 135, 1160, 185), ('grip', 545, 320, 730, 565),
                        ('mag', 925, 370, 1110, 675), ('stock', 45, 175, 590, 440), ('barrel', 1470, 220, 1555, 270)],
                    credit='«PP-19-01 Vityaz-SN» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/43fce0b509a241a8aedb4471758dc5e9)'),
