@@ -133,7 +133,7 @@ public class StalGunTune {
     static void save() {
         try {
             JsonObject o = new JsonObject(), t = new JsonObject(), g = new JsonObject();
-            o.addProperty("_", "урон (ближний, спад по дальности — в той же пропорции), выстр./мин (не больше 1200), отдача вверх, отдача вбок, разброс от бедра, разброс в прицеле, пробитие брони 0..1");
+            o.addProperty("_", "урон (ближний, спад по дальности — в той же пропорции), выстр./мин (не больше 1200), отдача вверх, отдача вбок, разброс от бедра, разброс в прицеле, пробитие брони 0..1, множитель в голову, скорость пули");
             TUNED.forEach((k, v) -> t.add(k, GSON.toJsonTree(v)));
             ORIG.forEach((k, v) -> { if (TUNED.containsKey(k)) g.add(k, GSON.toJsonTree(v)); });
             o.add("tuned", t); o.add("pack", g);

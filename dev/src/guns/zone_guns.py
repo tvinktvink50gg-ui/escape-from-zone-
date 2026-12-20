@@ -842,8 +842,11 @@ def _ready_gun(cfg):
     if cfg.get('layout'): layout = cfg['layout']; Wt, Ht = cfg['atlas_wh']       # своя раскладка (общие картинки — одна клетка, без ужатия)
     gltf_gun.WORN.clear()
     if cfg.get('recolor'): gltf_gun.WORN.update(on=True, metal_dark=cfg.get('metal_dark', 0.45), colors=cfg.get('mat_color', {}))   # потёртые материалы вместо заливок
-    G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht)
+    G.ext, G.ext_tex = gltf_gun.build_comps(path, bone_of, xf_s, layout, Wt, Ht, cut=cfg.get('cut'), uvfix=cfg.get('uvfix'))
     gltf_gun.WORN.clear()
+    for (x0, x1, y0, y1, z0, z1, uv, bone) in cfg.get('plate', []):   # заглушка (низ цевья без планки): коробка в координатах glTF, цвет — тексель атласа
+        Cn = xf(np.array([[a, b, c] for a in (x0, x1) for b in (y0, y1) for c in (z0, z1)], float))
+        G.ext.setdefault(bone, []).append(_box((Cn.min(0) + Cn.max(0)) / 2, Cn.max(0) - Cn.min(0), np.array(uv, float)))
     if cfg.get('irons'): add_irons(G, cfg, zs)                     # свои прицельные (сложенные из модели убраны)
     if 'cover' in G.ext:                                           # крышка коробки открывается вверх на шарнире у переднего края
         C = np.vstack([c[0] for c in G.ext['cover']]); G.bones['cover']['pivot'] = [0, float(C[:, 1].min()), float(C[:, 2].min())]
@@ -1008,6 +1011,8 @@ READY.update({   # партия 3: разметка рамками px по ка�
                       ('mag', 905, 295, 1420, 430), ('stock', 45, 255, 580, 490), ('barrel', 1460, 235, 1555, 295)],
                   credit='«PP-19 Bizon» — 42manako, CC BY 4.0 (sketchfab.com/3d-models/384b7eb873f6438ca135a20dc67579eb)'),
     'vityaz': dict(dir='vityaz', fwd='+x', up='+y', mm=700, anim='tacz:ak74m', drop=list(range(0, 9)) + list(range(120, 129)) + [130], recolor=True,
+                   cut={129: lambda c: (c[:, 2] < 0.37) & (c[:, 1] > 0.52)}, uvfix={81: (0.2762, 0.1208)},
+                   plate=[(4.18, 7.16, 0.50, 0.535, -0.33, 0.33, (0.2356, 0.6317), 'lower')],   # планки сбоку и снизу, слитые с цевьём; чёрная полоса по верху коробки
                    layout={'mat0.004': (0, 0, 2048), 'mat0.005': (2048, 0, 1024), 'mat0.003': (3072, 0, 1024), 'mat0': (2048, 1024, 256), 'mat0.001': (2304, 1024, 256), 'mat0.002': (2560, 1024, 256)}, atlas_wh=(4096, 2048),
                    mats=['mat0', 'mat0.001', 'mat0.002', 'mat0.003', 'mat0.004', 'mat0.005'],
                    px=[('drop', 700, 35, 935, 165), ('drop', 1195, 295, 1315, 545), ('front', 1435, 130, 1480, 205), ('rear', 995, 135, 1160, 185), ('grip', 545, 320, 730, 565),

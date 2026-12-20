@@ -68,7 +68,7 @@ public class RefitScreen extends Screen {
             PoseStack ps = g.pose(); ps.pushPose();
             base(ps);
             MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
-            RenderSystem.enableDepthTest(); RenderSystem.setShaderLights(new org.joml.Vector3f(0.3f, -0.6f, 1f).normalize(), new org.joml.Vector3f(-0.5f, 0.3f, 0.8f).normalize());   // свет спереди: модель отражена по y (Fix.scale), стандартный свет предметов светил ей в спину
+            RenderSystem.enableDepthTest(); RenderSystem.setShaderLights(new org.joml.Vector3f(0.5f, -0.8f, 0.6f).normalize(), new org.joml.Vector3f(-0.5f, -0.3f, 0.8f).normalize());   // свет спереди и сверху: модель отражена по y (Fix.scale); верх без света выглядел чёрной «тенью»
             RenderType rt = RenderType.entityCutout(disp.get().getModelTexture());
             model.render(ps, gun, ItemDisplayContext.FIXED, rt, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, buf);
             buf.endBatch();

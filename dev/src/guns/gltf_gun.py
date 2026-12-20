@@ -158,8 +158,11 @@ def poly_mesh(chunks):
     def uniq(A, nd):
         r = np.round(A, nd); _, first, inv = np.unique(r, axis=0, return_index=True, return_inverse=True)
         return r[first].tolist(), inv.ravel()
-    pos, ip = uniq(P, 4); nor, inn = uniq(N, 3); uvs, iu = uniq(U, 5)
-    polys = [[[int(ip[a]), int(inn[a]), int(iu[a])], [int(ip[b]), int(inn[b]), int(iu[b])], [int(ip[c]), int(inn[c]), int(iu[c])], [int(ip[c]), int(inn[c]), int(iu[c])]] for a, b, c in I]
+    # нормаль каждого угла — в ту же сторону, что и грань по обходу: иначе вывернутые в модели нормали дают чёрные «тени»
+    g = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); Nc = N[I]
+    Nc = Nc * np.where(np.einsum('tkj,tj->tk', Nc, g) < 0, -1.0, 1.0)[:, :, None]
+    pos, ip = uniq(P, 4); nor, inc = uniq(Nc.reshape(-1, 3), 3); uvs, iu = uniq(U, 5); inc = inc.reshape(-1, 3)
+    polys = [[[int(ip[a]), int(n[0]), int(iu[a])], [int(ip[b]), int(n[1]), int(iu[b])], [int(ip[c]), int(n[2]), int(iu[c])], [int(ip[c]), int(n[2]), int(iu[c])]] for (a, b, c), n in zip(I, inc)]
     return {'normalized_uvs': True, 'positions': pos, 'normals': nor, 'uvs': uvs, 'polys': polys}
 
 def components(P, I):
@@ -176,7 +179,7 @@ def components(P, I):
     return [np.nonzero(roots == r)[0] for r in np.unique(roots)]
 
 
-def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
+def build_comps(path, bone_of_comp, xf, layout, W, H, skip=(), cut=None, uvfix=None):
     """как build, но кость выбирается по номеру связного куска (порядок — части glTF, внутри — components())"""
     load_texmap(path)
     g, parts = gltfload.load(path)
@@ -186,6 +189,9 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
         for tris in components(p['P'], p['I']):
             b = bone_of_comp(k); k += 1
             if not b or p['mat'] in skip: continue
+            if cut and (k - 1) in cut:                      # срезать часть куска (планка, слитая с цевьём): условие на треугольники в координатах glTF
+                tris = tris[cut[k - 1](p['P'][p['I'][tris]].mean(1))]
+                if not len(tris): continue
             x, y, s = layout[p['mat']]
             vid = np.unique(p['I'][tris]); remap = -np.ones(len(p['P']), int); remap[vid] = np.arange(len(vid))
             U = p['UV'][vid].astype(float).copy()
@@ -210,6 +216,7 @@ def build_comps(path, bone_of_comp, xf, layout, W, H, skip=()):
                 fi = Ii.reshape(-1); Ut = U[fi].reshape(-1, 3, 2)             # каждый треугольник сдвигаем на целое число в [0, 1]
                 Ut -= np.floor(Ut.min(1, keepdims=True) + 1e-4)
                 U = np.clip(Ut.reshape(-1, 2), 0.002, 0.998); Pv, Nv = Pv[fi], Nv[fi]; Ii = np.arange(len(fi)).reshape(-1, 3)
+            if uvfix and (k - 1) in uvfix: U = np.tile(np.array(uvfix[k - 1], float), (len(U), 1))   # кусок с чёрной развёрткой — цветом соседнего
             U = np.clip(U, 0, 1); U[:, 0] = (x + U[:, 0] * s) / W; U[:, 1] = (y + U[:, 1] * s) / H
             out.setdefault(b, []).append((xf(Pv), Nv @ xf.R.T, U, Ii))
     fac = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]) for m in g['materials']}
