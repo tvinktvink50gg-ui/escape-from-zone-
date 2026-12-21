@@ -150,6 +150,8 @@ public final class Brain {
 
         boolean finished = current != null && current.done;
         if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);
+        if (current == null && !bb.sees && bb.lastSeen != null && now % 10 == 0)   // делать нечего — хотя бы держать на прицеле, где он был
+            npc.getLookControl().setLookAt(bb.lastSeen.x, bb.lastSeen.y + 1.4, bb.lastSeen.z, 20f, 20f);
         if (current != null) {
             currentTicks++;
             if (!current.tick(this)) {
@@ -180,7 +182,8 @@ public final class Brain {
         current = best; currentTicks = 0;
         if (current != null) {
             current.done = false;
-            if (AiConfig.debug) Log.info(String.format("[ИИ] %s -> %s (%.2f) роль=%s видит=%s дист=%d", npc.getName().getString(), current.name, bestScore, bb.role, bb.sees, (int) bb.dist));
+            if (AiConfig.debug) Log.info(String.format("[ИИ] %s#%d -> %s (%.2f) роль=%s видит=%s дист=%d хп=%d подавл=%.1f", npc.getName().getString(), npc.getId(), current.name, bestScore, bb.role, bb.sees, (int) bb.dist, (int) npc.getHealth(), bb.suppression));
+            TestBench.action(npc, current.name);
             current.start(this);
         }
     }

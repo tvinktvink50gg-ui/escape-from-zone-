@@ -31,6 +31,7 @@ public final class Blackboard {
     // ---- состояние самого НПС ----
     public float suppression;         // 0..1 — под огнём: точность хуже, тянет в укрытие
     public long lastHurtAt = -1000;
+    public long lastShotAtAt = -1000; // когда последний раз рядом просвистела пуля (Hearing.nearMiss)
     public long combatStart = -1000;  // когда начался бой — первые 3 с: стрелять и сразу уходить в укрытие
     public float lastHp;
     public boolean lowHp;
@@ -48,7 +49,10 @@ public final class Blackboard {
     public long postSearchAt = -1000;
     public boolean ambushDone;        // засада на это исчезновение врага уже была
     public boolean ambushReady;       // сидит в засаде — ствол наведён, огонь без задержки
-    public long moodUntil;            // когда настроение (сдача) само пройдёт
+    public long moodUntil;
+    public int searchN;
+    public long flankDoneAt = -1000;  // когда закончили обход (не обходить по кругу ту же неподвижную цель)
+    public Vec3 flankTargetAt;               // сколько точек уже осмотрено в поиске (у каждого члена отряда — свои)            // когда настроение (сдача) само пройдёт
 
     // ---- отряд ----
     public Role role = Role.RIFLEMAN;
@@ -94,6 +98,6 @@ public final class Blackboard {
 
     public void resetCombat() {
         target = null; sees = false; seeTicks = 0; lostTicks = 0; lastSeen = null; cover = null; coverCompromised = false;
-        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0;
+        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0; searchN = 0;
     }
 }

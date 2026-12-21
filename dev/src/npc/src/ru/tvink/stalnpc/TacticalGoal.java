@@ -20,6 +20,9 @@ public class TacticalGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         AiConfig.ensure();
         ru.tvink.stalnpc.ai.GoalFix.safeNav(npc);                         // до настройки дверей — навигация с обходом аномалий
+        // дальность выбора цели (FOLLOW_RANGE) была 32 — врага в 33–40 блоках НПС не замечали вовсе, хоть дальность боя 40
+        var fr = npc.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+        if (fr != null && fr.getBaseValue() < AiConfig.range + 8) fr.setBaseValue(AiConfig.range + 8);
         brain = new Brain(npc);
         ru.tvink.stalnpc.ai.GoalFix.hostileTargets(npc);
         ru.tvink.stalnpc.ai.GoalFix.unlockStale(npc);

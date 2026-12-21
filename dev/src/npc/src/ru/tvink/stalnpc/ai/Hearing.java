@@ -58,9 +58,39 @@ public final class Hearing {
         AiConfig.ensure();
         if (!AiConfig.hearing) return;
         Entity o = pr.getOwner();
-        if (!(o instanceof LivingEntity src) || o instanceof NpcEntity) return;   // свои выстрелы НПС и так знают через отряд
+        if (!(o instanceof LivingEntity src)) return;
         if (src instanceof Player p && (p.isCreative() || p.isSpectator())) return;
-        noise(src, src.position(), AiConfig.hearShot, true);
+        nearMiss(src, pr);
+        noise(src, src.position(), AiConfig.hearShot, true);                     // и выстрелы враждебных НПС слышны (свои — hostile() отсеивает)
+    }
+
+    /**
+     * Пуля прошла рядом — «под огнём»: растёт подавление (прячется, мажет, дольше сидит в укрытии), и по свисту ясно,
+     * откуда стреляют — даже если стрелка не видно. Раньше НПС «замечали» огонь только по попаданию.
+     */
+    static void nearMiss(LivingEntity src, Projectile pr) {
+        if (AiConfig.nearMiss <= 0) return;
+        Vec3 p0 = pr.position(), v = pr.getDeltaMovement();
+        if (v.lengthSqr() < 1e-4) return;
+        Vec3 u = v.normalize();
+        double R = AiConfig.nearMiss;
+        long now = src.level().getGameTime();
+        for (NpcEntity n : src.level().getEntitiesOfClass(NpcEntity.class, new AABB(p0, p0.add(u.scale(80))).inflate(R))) {
+            if (n == src || n.isFriend(src) || (src instanceof NpcEntity s && !NpcAccess.squad(n).isEmpty() && NpcAccess.squad(n).equalsIgnoreCase(NpcAccess.squad(s)))) continue;
+            Vec3 c = n.getEyePosition().add(0, -0.4, 0);
+            double t = c.subtract(p0).dot(u);
+            if (t < 1 || t > 80) continue;
+            double d = c.distanceTo(p0.add(u.scale(t)));
+            if (d > R) continue;
+            Brain b = Brain.of(n);
+            if (b != null) { b.bb.suppression = Math.min(1f, b.bb.suppression + 0.12f + 0.2f * (float) (1 - d / R)); b.bb.lastShotAtAt = now; }
+            TestBench.nearMiss(n);
+            if (n.getMode() != 0 && hostile(n, src)) {
+                Vec3 guess = src.position().add((n.getRandom().nextDouble() - 0.5) * 4, 0, (n.getRandom().nextDouble() - 0.5) * 4);
+                Intel.report(n, src, guess, false);
+                if (n.getTarget() == null && Sense.keep(n, src)) n.setTarget(src);
+            }
+        }
     }
 
     static void noise(LivingEntity src, Vec3 pos, double r, boolean loud) {

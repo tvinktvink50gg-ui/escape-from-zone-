@@ -103,6 +103,7 @@ public final class ZoneEvents {
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent e) {
         CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
+        d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(TestBench.command()));
         d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(   // тот же допуск, что у корня в NpcCommands
                 Commands.literal("zone").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("set").then(Commands.argument("radius", IntegerArgumentType.integer(4, 256))
@@ -326,7 +327,7 @@ public final class ZoneEvents {
                     }
                 } catch (Exception ex) { g.append(ex); }
                 LivingEntity t = n.getTarget();
-                Log.info(String.format("[НПС] %s (%s) отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s", n.getName().getString(), Persona.of(n).title, n.getSquad(),
+                Log.info(String.format("[НПС] %s#" + n.getId() + " (%s) отряд='%s' стоит=%s noAi=%s цель=%s путь=%s скорость=%.2f цели: %s", n.getName().getString(), Persona.of(n).title, n.getSquad(),
                         ru.tvink.stalnpc.NpcAccess.stationary(n), n.isNoAi(), t == null ? "-" : t.getName().getString(),
                         n.getNavigation().isDone() ? "нет" : String.valueOf(n.getNavigation().getTargetPos()), n.getSpeed(), g));
             }

@@ -62,6 +62,7 @@ public final class Nav {
             mob.getNavigation().moveTo(s.x, s.y, s.z, speed);
         } else {                                                         // не вышло — эту точку запомнить как плохую
             bb.markBad(BlockPos.containing(goal));
+            if (mob instanceof ru.tvink.stalnpc.NpcEntity n) TestBench.stuck(n);
             stuck = true; mob.getNavigation().stop(); goal = null;
         }
     }

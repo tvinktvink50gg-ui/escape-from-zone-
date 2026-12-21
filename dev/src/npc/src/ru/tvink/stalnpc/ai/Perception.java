@@ -61,7 +61,7 @@ public final class Perception {
                 // снова увидел того, кого потерял недавно (выглянул из-за угла, вбежал в комнату) — ствол уже туда смотрит
                 if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 60) bb.seeTicks = Math.round(AiConfig.reaction * 20);
                 if (bb.ambushReady) bb.seeTicks = Math.max(bb.seeTicks, 100);   // из засады — ствол уже наведён
-                bb.ambushDone = false;
+                bb.ambushDone = false; bb.searchN = 0;
                 bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
                 Intel.report(npc, t, t.position(), true);
                 if (prevTargetPos != null) bb.targetVel = bb.targetVel.scale(0.5).add(t.position().subtract(prevTargetPos).scale(0.5 / step));
@@ -84,10 +84,16 @@ public final class Perception {
         if ((now + phase) % 20 == 0) scanSquad(t);
 
         // --- опасность рядом ---
-        if ((now + phase) % 5 == 0) {
+        if ((now + phase) % 4 == 0) {
+            // граната опасна там, куда она упадёт, а не там, где пролетает (своя над головой — не повод разбегаться)
             bb.dangerPos = null;
-            for (var e : npc.level().getEntities(npc, npc.getBoundingBox().inflate(7),
-                    e -> (e instanceof GrenadeEntity g && !(e instanceof FlashEntity) && !ownBreachSafe(g)) || e instanceof PrimedTnt)) { bb.dangerPos = e.position(); bb.dangerUntil = now + 40; break; }
+            double blast = AiConfig.grenadePower * 2 + 2.5;
+            for (var e : npc.level().getEntities(npc, npc.getBoundingBox().inflate(18),
+                    e -> (e instanceof GrenadeEntity g && !(e instanceof FlashEntity) && !(e instanceof SmokeEntity) && !ownBreachSafe(g)) || e instanceof PrimedTnt)) {
+                Vec3 land = e instanceof PrimedTnt ? e.position() : GrenadeSolver.landing(npc.level(), e);
+                double r = e instanceof PrimedTnt ? 8 : blast;
+                if (land.distanceToSqr(npc.position()) < r * r) { bb.dangerPos = land; bb.dangerUntil = now + 40; break; }
+            }
         }
     }
 

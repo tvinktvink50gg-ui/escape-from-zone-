@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalcam"
+version="1.0.0"
+displayName="Сталкер: глаза Claude (разработка)"
+description="Задания из stalcam/in: команды, взгляд, снимки. Только для разработки."
+[[dependencies.stalcam]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"

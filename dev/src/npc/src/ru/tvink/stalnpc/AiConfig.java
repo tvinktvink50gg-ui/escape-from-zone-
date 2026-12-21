@@ -75,6 +75,11 @@ public final class AiConfig {
     public static boolean fightMutants = true;  // сами бьются с мутантами и враждебными мобами
     public static boolean fightFactions = true; // сами бьются с НПС враждебных фракций
     public static float anomalyAvoid = 2.5f; // обходить аномалии stalarts на столько блоков (0 — не обходить)
+    // --- честность и читаемость боя ---
+    public static int attackSlots = 2;      // сколько НПС одновременно прицельно бьют по одному игроку (остальные давят огнём, обходят)
+    public static boolean friendlyFire = false; // false — не стреляют, если на линии огня свой (шаг в сторону)
+    public static float nearMiss = 3;       // пуля прошла ближе стольких блоков — «под огнём» (0 — только попадания)
+    public static boolean tacticalReload = true; // меняют неполный магазин, когда врага не видно
     // --- штурм помещений ---
     public static boolean breach = true;    // заходить за врагом в помещение (сначала граната)
     public static int flashbangs = 1;       // светошумовых у НПС на бой
@@ -150,6 +155,8 @@ public final class AiConfig {
         nightCamp = b(p, "nightCamp", nightCamp); chatter = b(p, "chatter", chatter);
         fightMutants = b(p, "fightMutants", fightMutants); fightFactions = b(p, "fightFactions", fightFactions);
         anomalyAvoid = f(p, "anomalyAvoid", anomalyAvoid, 0, 8);
+        attackSlots = (int) f(p, "attackSlots", attackSlots, 1, 20); friendlyFire = b(p, "friendlyFire", friendlyFire);
+        nearMiss = f(p, "nearMiss", nearMiss, 0, 8); tacticalReload = b(p, "tacticalReload", tacticalReload);
         breach = b(p, "breach", breach);
         flashbangs = (int) f(p, "flashbangs", flashbangs, 0, 10);
         breachFlash = f(p, "breachFlash", breachFlash, 0, 1);
@@ -164,7 +171,7 @@ public final class AiConfig {
             if (reaction >= 0.6f) reaction = 0.25f;
             if (losInterval >= 3) losInterval = 2;
         }
-        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null) save();   // старый файл — дописать новые ключи
+        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
@@ -192,6 +199,8 @@ public final class AiConfig {
         p.setProperty("nightCamp", "" + nightCamp); p.setProperty("chatter", "" + chatter);
         p.setProperty("fightMutants", "" + fightMutants); p.setProperty("fightFactions", "" + fightFactions);
         p.setProperty("anomalyAvoid", "" + anomalyAvoid);
+        p.setProperty("attackSlots", "" + attackSlots); p.setProperty("friendlyFire", "" + friendlyFire);
+        p.setProperty("nearMiss", "" + nearMiss); p.setProperty("tacticalReload", "" + tacticalReload);
         p.setProperty("breach", "" + breach); p.setProperty("flashbangs", "" + flashbangs); p.setProperty("breachFlash", "" + breachFlash);
         p.setProperty("flashRadius", "" + flashRadius); p.setProperty("flashFuse", "" + flashFuse);
         p.setProperty("medkits", "" + medkits); p.setProperty("healAmount", "" + healAmount);

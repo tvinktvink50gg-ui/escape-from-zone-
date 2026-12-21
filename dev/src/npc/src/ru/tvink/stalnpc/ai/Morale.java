@@ -23,6 +23,16 @@ import java.util.Map;
  */
 @Mod.EventBusSubscriber(modid = "stalnpc")
 public final class Morale {
+    /** friendlyFire=false: пуля своего по своему не ранит (НПС и так не стреляет, если свой на линии; это — страховка от разброса).
+     *  Взрывы гранат — ранят: от своей гранаты нужно уходить. */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void ff(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+        if (AiConfig.friendlyFire || !(e.getEntity() instanceof NpcEntity v) || !(e.getSource().getEntity() instanceof NpcEntity a) || a == v) return;
+        if (e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return;
+        boolean same = a.isFriend(v) || (!ru.tvink.stalnpc.NpcAccess.squad(a).isEmpty() && ru.tvink.stalnpc.NpcAccess.squad(a).equalsIgnoreCase(ru.tvink.stalnpc.NpcAccess.squad(v)));
+        if (same) e.setCanceled(true);
+    }
+
     private Morale() {}
     private static final class M { float v = 1; long at; }
     private static final Map<String, M> MAP = new HashMap<>();

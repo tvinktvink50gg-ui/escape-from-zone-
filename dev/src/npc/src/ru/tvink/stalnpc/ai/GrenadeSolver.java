@@ -79,12 +79,20 @@ public final class GrenadeSolver {
         return null;
     }
 
+    /** куда упадёт уже летящая граната (для «уйти от гранаты» по месту падения, а не по тому, где она сейчас в воздухе) */
+    public static Vec3 landing(Level lv, net.minecraft.world.entity.Entity g) {
+        Vec3 v = g.getDeltaMovement();
+        if (v.lengthSqr() < 0.0225 || g.isNoGravity()) return g.position();
+        Vec3 l = trace(lv, null, g.position(), v);
+        return l == null ? g.position() : l;
+    }
+
     /** полёт с проверкой блоков — точка первого касания */
     private static Vec3 trace(Level lv, LivingEntity who, Vec3 from, Vec3 v) {
         Vec3 pos = from, vel = v;
         for (int i = 0; i < 120; i++) {
             Vec3 next = pos.add(vel);
-            BlockHitResult h = lv.clip(new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, who));
+            BlockHitResult h = lv.clip(new ClipContext(pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, (net.minecraft.world.entity.Entity) who));
             if (h.getType() != HitResult.Type.MISS) return h.getLocation();
             pos = next; vel = vel.scale(0.99).add(0, -GRAVITY, 0);
             if (pos.y < lv.getMinBuildHeight()) return null;

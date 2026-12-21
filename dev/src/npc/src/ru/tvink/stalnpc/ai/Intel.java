@@ -36,6 +36,14 @@ public final class Intel {
     /** тик взрыва гранаты отряда, если она ещё не взорвалась или взорвалась только что (−1 — нет) */
     public static long breachBlast(NpcEntity n) { Long t = BLAST.get(key(n)); return t == null || now(n) > t + 40 ? -1 : t; }
 
+    // ---- координатор отряда: одна граната на отряд раз в 6 с (не закидывать всем сразу) ----
+    private static final Map<String, Long> NADE = new HashMap<>();
+    public static boolean grenadeFree(NpcEntity n) { Long t = NADE.get(key(n)); return t == null || now(n) - t > 120; }
+    public static void grenadeUsed(NpcEntity n) { NADE.put(key(n), now(n)); }
+    private static final Map<String, Long> SMOKE = new HashMap<>();
+    public static boolean smokeFree(NpcEntity n) { Long t = SMOKE.get(key(n)); return t == null || now(n) - t > 240; }
+    public static void smokeUsed(NpcEntity n) { SMOKE.put(key(n), now(n)); }
+
     public static String key(NpcEntity n) {
         String s = n.getSquad();
         return s == null || s.isEmpty() ? "n:" + n.getUUID() : "s:" + n.level().dimension().location() + ":" + s;

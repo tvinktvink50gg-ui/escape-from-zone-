@@ -45,6 +45,9 @@ public final class StalCam {
     public StalCam() {
         if (FMLEnvironment.dist == Dist.CLIENT) MinecraftForge.EVENT_BUS.register(Runner.class);
     }
+    // Дополнительно: stalcam/autojoin.txt (имя папки мира) — с главного меню сам заходит в этот мир (один раз);
+    // stalcam/out/chat.log — весь чат; stalcam/out/state.txt — где игрок и что на экране (раз в секунду);
+    // игра не встаёт на паузу при сворачивании окна.
 
     public static final class Runner {
         static final ArrayDeque<JsonObject> queue = new ArrayDeque<>();
@@ -62,10 +65,53 @@ public final class StalCam {
             return p;
         }
 
+        static int stateT;
+        static boolean testing;                                          // идут испытания (задание или автовход)
+        static boolean joined;
+
+        @SubscribeEvent
+        public static void chat(net.minecraftforge.client.event.ClientChatReceivedEvent e) {
+            try {
+                Files.writeString(dir("out").resolve("chat.log"), java.time.LocalTime.now().withNano(0) + " " + e.getMessage().getString() + "\n",
+                        StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (Exception ignored) {}
+        }
+
+        static void state(Minecraft mc) {
+            if (++stateT < 20) return;
+            stateT = 0;
+            if (testing) {                                               // только пока идут задания: обычной игре не мешать
+                mc.options.pauseOnLostFocus = false;
+                if (mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen && mc.player != null) { mc.player.respawn(); mc.setScreen(null); } // умер на испытаниях — сразу назад
+                if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen && mc.hasSingleplayerServer() && mc.isWindowActive() == false) mc.setScreen(null);
+            }
+            StringBuilder b = new StringBuilder();
+            b.append("time=").append(java.time.LocalTime.now().withNano(0)).append('\n');
+            b.append("screen=").append(mc.screen == null ? "-" : mc.screen.getClass().getName()).append('\n');
+            if (mc.player != null) {
+                b.append(String.format("pos=%.1f %.1f %.1f yaw=%.0f pitch=%.0f hp=%.1f mode=%s%n", mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                        mc.player.getYRot(), mc.player.getXRot(), mc.player.getHealth(), mc.gameMode == null ? "?" : mc.gameMode.getPlayerMode()));
+                b.append("job=").append(job == null ? "-" : job).append(" queue=").append(queue.size()).append('\n');
+            }
+            try { Files.writeString(dir("out").resolve("state.txt"), b.toString(), StandardCharsets.UTF_8); } catch (Exception ignored) {}
+            Path aj = Minecraft.getInstance().gameDirectory.toPath().resolve("stalcam").resolve("autojoin.txt");
+            if (!joined && mc.level == null && mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen && Files.exists(aj)) {
+                try {
+                    // только свежий файл (положен за 15 мин до запуска) — старый не должен утаскивать игрока в мир при обычном запуске
+                    if (System.currentTimeMillis() - Files.getLastModifiedTime(aj).toMillis() > 15 * 60_000L) { joined = true; return; }
+                    testing = true;
+                    String w = Files.readString(aj, StandardCharsets.UTF_8).trim();
+                    joined = true;
+                    mc.createWorldOpenFlows().loadLevel(mc.screen, w);
+                } catch (Exception ex) { joined = true; }
+            }
+        }
+
         @SubscribeEvent
         public static void tick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
+            state(mc);
             if (holdLeft > 0 && --holdLeft == 0 && held != null) { held.setDown(false); held = null; }
             if (queue.isEmpty() && burstLeft == 0) {
                 if (++scan < 10) return;
@@ -116,12 +162,20 @@ public final class StalCam {
                 case "view" -> mc.options.setCameraType(CameraType.values()[c.get("mode").getAsInt()]);
                 case "gui" -> noHud = c.get("hide").getAsBoolean();          // прячем интерфейс, но не руки/оружие (F1 прятал бы и их)
                 case "slot" -> mc.player.getInventory().selected = c.get("n").getAsInt();
+                case "lookat" -> {                                       // повернуться на точку
+                    double dx = c.get("x").getAsDouble() - mc.player.getX(), dy = c.get("y").getAsDouble() - mc.player.getEyeY(), dz = c.get("z").getAsDouble() - mc.player.getZ();
+                    mc.player.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90));
+                    mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+                    mc.player.yRotO = mc.player.getYRot(); mc.player.xRotO = mc.player.getXRot();
+                }
                 case "wait" -> wait = c.get("ticks").getAsInt();
                 case "shot" -> { shotName = c.get("name").getAsString(); pendingShot = true; }
                 case "burst" -> {
                     burstName = c.get("name").getAsString(); burstLeft = c.get("n").getAsInt();
                     burstEvery = c.has("every") ? c.get("every").getAsInt() : 2; burstIdx = 0;
                 }
+                case "fly" -> { mc.player.getAbilities().flying = c.get("on").getAsBoolean(); mc.player.onUpdateAbilities(); }
+                case "quit" -> { log("выход из игры"); finish(); mc.stop(); }
                 case "reload" -> { mc.reloadResourcePacks(); wait = 60; log("перезагрузка ресурсов"); }
                 case "key" -> {
                     String name = c.get("name").getAsString();
@@ -173,6 +227,7 @@ public final class StalCam {
                 JsonElement el = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8));
                 JsonArray arr = el.isJsonArray() ? el.getAsJsonArray() : el.getAsJsonObject().getAsJsonArray("steps");
                 for (JsonElement x : arr) queue.add(x.getAsJsonObject());
+                if (arr.size() > 0) testing = true;
                 Files.move(f, f.resolveSibling(job + ".done"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 log("задание " + job + ": шагов " + arr.size());
             } catch (Exception ex) {
