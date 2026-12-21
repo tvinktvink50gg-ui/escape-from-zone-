@@ -66,6 +66,7 @@ public final class TestBench {
         int id;
         long spawnT, firstTargetT = -1, firstShotT = -1, deathT = -1, lastShotT = -1000, lastSwitchT = -1000;
         double moved; Vec3 lastPos; int campTicks, nightTicks;
+        long woundAt = -1; int wounds; double woundDelay; String sniperPush = "";
         int shots, hits, ffHits, reloads, heals, grenades, stuck, switches, fastSwitches, nearMiss, blocked, idleTicks, idleStreak, combatTicks;
         float dmgDealt, dmgTaken;
         String action = "-";
@@ -89,6 +90,14 @@ public final class TestBench {
         s.switches++;
         if (t - s.lastSwitchT < 15) s.fastSwitches++;
         s.lastSwitchT = t; s.action = a;
+        if (s.woundAt >= 0 && (a.equals("в укрытие") || a.equals("лечится") || a.equals("отход перекатами") || a.equals("бой из укрытия") || a.equals("паника"))) {
+            double d = (t - s.woundAt) / 20.0;
+            s.wounds++; s.woundDelay += d; s.woundAt = -1;
+            log("%s ранен → %s через %.2f с", tag(n), a, d);
+        }
+        if (s.gun.contains("svd") || s.gun.contains("awp") || s.gun.contains("m700") || s.gun.contains("kar98")) {
+            if (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход")) { s.sniperPush += a + " "; log("СНАЙПЕР ЛЕЗЕТ: %s → %s", tag(n), a); }
+        }
     }
     static void shot(NpcEntity n) { Stat s = st(n); if (s == null) return; s.shots++; s.lastShotT = now(n); if (s.firstShotT < 0) s.firstShotT = now(n); }
     static void reload(NpcEntity n) { Stat s = st(n); if (s != null) s.reloads++; }
@@ -109,7 +118,11 @@ public final class TestBench {
         LivingEntity v = e.getEntity();
         Entity a = e.getSource().getEntity();
         Stat sv = st(v);
-        if (sv != null) sv.dmgTaken += e.getAmount();
+        if (sv != null) {
+            sv.dmgTaken += e.getAmount();
+            float left = v.getHealth() - e.getAmount();
+            if (sv.woundAt < 0 && left > 0 && left / v.getMaxHealth() * 100f < ru.tvink.stalnpc.AiConfig.healHp) sv.woundAt = now(v);
+        }
         if (a instanceof LivingEntity al) {
             Stat sa = st(al);
             if (sa != null) {
@@ -193,6 +206,7 @@ public final class TestBench {
             StringBuilder acts = new StringBuilder();
             for (var a : s.actions.entrySet()) acts.append(a.getKey()).append('×').append(a.getValue()).append(' ');
             if (scenario.equals("patrol")) log("%s патруль: прошёл %.0f блоков, ночью у костра %d%% времени", s.name, s.moved, s.nightTicks == 0 ? 0 : s.campTicks * 100 / s.nightTicks);
+            if (s.wounds > 0) log("%s: ранений %d, в среднем до укрытия/лечения %.2f с", s.name, s.wounds, s.woundDelay / s.wounds);
             log("%s [%s %s] %s | первый выстрел через %s | выстр=%d попад=%d урон=%.0f | получил=%.0f свистело=%d | своим=%d мешал_свой=%d | перезар=%d леч=%d гран=%d | застр=%d тупил=%.1fс | смен=%d (резких %d) | %s",
                     s.name, s.team, s.gun, alive ? "жив хп" + (int) ((LivingEntity) en).getHealth() : "убит на " + String.format("%.1fс", (s.deathT - startT) / 20.0),
                     s.firstShotT < 0 || s.firstTargetT < 0 ? "-" : String.format("%.2fс", Math.max(0, s.firstShotT - s.firstTargetT) / 20.0),

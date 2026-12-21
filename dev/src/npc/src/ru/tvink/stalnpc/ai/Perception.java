@@ -47,7 +47,8 @@ public final class Perception {
         if (t == null) return;
         bb.dist = npc.distanceTo(t);
         // ближний бой: враг в 6 блоках и виден/только что был виден — давить до конца (Breach продолжает штурм, без отхода)
-        if (bb.dist < 6 && (bb.sees || bb.lostTicks < 100) && AiConfig.breach) bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
+        if (bb.dist < 6 && (bb.sees || bb.lostTicks < 100) && AiConfig.breach && WeaponProfile.of(npc.getMainHandItem()) != WeaponProfile.SNIPER
+                && now >= bb.disengageUntil) bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
         if ((now + phase) % 20 == 0) {                                     // раз в секунду: враг засел в помещении?
             Vec3 at = bb.sees ? t.position() : bb.lastSeen;
             bb.targetEnclosed = AiConfig.breach && at != null && npc.position().distanceToSqr(at) < 48 * 48 && Room.enclosed(npc.level(), at, npc);
@@ -107,6 +108,11 @@ public final class Perception {
 
     void onHurt(long now, float dmg) {
         bb.lastHurtAt = now;
+        float max = Math.max(1f, npc.getMaxHealth());
+        // ощутимое попадание (≥ 20% здоровья) или здоровье ниже порога лечения — выйти из боя сразу, а не после очередного решения
+        if (dmg >= max * 0.2f || npc.getHealth() / max * 100f < AiConfig.healHp * Math.min(1.2f, bb.persona.retreat))
+            bb.disengageUntil = Math.max(bb.disengageUntil, now + 120);
+        bb.thinkNow = true;
         if (AiConfig.suppression) bb.suppression = Math.min(1f, bb.suppression + 0.25f + dmg / Math.max(1f, npc.getMaxHealth()) * 2f);
         if (bb.cover != null) bb.coverCompromised |= npc.blockPosition().closerThan(bb.cover.pos, 1.5) && npc.isCrouching();
         if (bb.mood == Blackboard.Mood.SURRENDER) { bb.mood = Blackboard.Mood.COMBAT; bb.aggression = 1f; } // стрелять в сдавшегося — плохая идея

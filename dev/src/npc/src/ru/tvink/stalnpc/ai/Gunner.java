@@ -49,6 +49,7 @@ public final class Gunner {
     // ---- линия огня: свой на пути — не стрелять ----
     public long blockedAt = -1000;        // когда последний раз мешал свой (Engage/CoverFight шагают вбок)
     public Vec3 blocker;                  // где стоял мешающий свой
+    public long wallAt = -1000;           // когда последний раз видел цель, но стене/углу было не выстрелить (Breach/Engage — сместиться)
     private long ffCheckAt = -10; private boolean ffBlocked;
     /** между глазами и точкой прицела стоит свой (НПС-друг или игрок-друг) */
     boolean friendInLine(Vec3 eye, Vec3 aim) {
@@ -101,7 +102,7 @@ public final class Gunner {
         Vec3 aim = new Vec3(t.getX() + lx, t.getY(0.6), t.getZ() + lz);
         if (!clear(eye, new Vec3(t.getX(), t.getY(0.6), t.getZ()), 0)) {
             aim = new Vec3(t.getX() + lx, t.getEyeY() - 0.1, t.getZ() + lz);
-            if (!clear(eye, new Vec3(t.getX(), t.getEyeY() - 0.1, t.getZ()), 0)) { shots = 0; return; }
+            if (!clear(eye, new Vec3(t.getX(), t.getEyeY() - 0.1, t.getZ()), 0)) { shots = 0; wallAt = npc.level().getGameTime(); return; }
         }
         if (friendInLine(eye, aim)) { shots = 0; return; }                           // свой на линии — не палить ему в спину
         shoot(aim, hasSlot(t) ? 1f : 1.9f);
@@ -147,7 +148,8 @@ public final class Gunner {
 
         // разброс в градусах: меткость × оружие × дистанция × движение × поза × подавление × отдача × прицеливание
         float spread = ((100f - AiConfig.accuracy) / 100f * 4.0f + 0.3f) * weapon.spread * spreadMul * bb.persona.spread;
-        spread *= 1f + (float) bb.dist / 40f;
+        boolean scoped = weapon == WeaponProfile.SNIPER;           // оптика: дистанция почти не мешает, зато стреляет редко
+        spread *= 1f + (float) bb.dist / (scoped ? 120f : 40f);
         if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) spread *= 1.7f;
         if (bb.targetVel.horizontalDistanceSqr() > 0.01) spread *= 1.25f;
         if (npc.isCrouching()) spread *= 0.7f;
@@ -159,7 +161,7 @@ public final class Gunner {
             spread *= 1f + recoil * 0.2f;
             spread *= Math.max(0.75f, 2.2f - Math.min(bb.seeTicks, 80) / 80f * 1.45f);
             if (bb.target.isSprinting()) spread *= 1.5f;
-            spread = Math.max(spread, 1.4f + (float) bb.dist * 0.02f);
+            spread = Math.max(spread, scoped ? 0.6f + (float) bb.dist * 0.008f : 1.4f + (float) bb.dist * 0.02f);
         } else {
             spread *= 1f + recoil * 0.12f;
             spread *= Math.max(0.6f, 1.4f - Math.min(bb.seeTicks, 60) / 60f * 0.8f);

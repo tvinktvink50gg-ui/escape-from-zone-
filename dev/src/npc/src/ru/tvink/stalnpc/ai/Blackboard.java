@@ -35,6 +35,8 @@ public final class Blackboard {
     public long combatStart = -1000;  // когда начался бой — первые 3 с: стрелять и сразу уходить в укрытие
     public float lastHp;
     public boolean lowHp;
+    public long disengageUntil;       // ранили ощутимо — выйти из боя (укрытие, лечение), не лезть
+    public boolean thinkNow;          // пересмотреть план немедленно (попадание), не ждать очередного «размышления»
     public boolean reloading;
     public float aggression;          // -1..1: < 0 — осторожен, > 0 — лезет в атаку (растёт от провокаций)
     public Mood mood = Mood.CALM;

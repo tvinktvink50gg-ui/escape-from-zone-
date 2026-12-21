@@ -56,6 +56,13 @@ public final class Brain {
 
     public long now() { return npc.level().getGameTime(); }
     public boolean mobile() { return !NpcAccess.stationary(npc); }
+    /** снайпер держит дистанцию: не наступает, не штурмует, не обходит */
+    public boolean sniper() { return gun.weapon == WeaponProfile.SNIPER; }
+    /** ранен и есть чем лечиться (или совсем плох) — сначала укрытие и аптечка, а не штурм. Отморозок/фанатик терпят дольше (persona.retreat). */
+    public boolean wounded() {
+        float pct = npc.getHealth() / npc.getMaxHealth() * 100f;
+        return bb.lowHp || (pct < AiConfig.healHp * Math.min(1.2f, bb.persona.retreat) && Actions.Heal.kits(this) > 0) || now() < bb.disengageUntil;
+    }
     public boolean isRelocating() { return current != null && (current.relocating || relocatingNow); }
     public boolean isHealing() { return current instanceof Actions.Heal; }
 
@@ -149,7 +156,8 @@ public final class Brain {
         else if (now < bb.assaultUntil && bb.dist < 8 && (current == null || !current.ownsLook)) npc.getLookControl().setLookAt(bb.target, 40f, 40f); // ствол туда, где он есть
 
         boolean finished = current != null && current.done;
-        if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);
+        if (bb.thinkNow) { bb.thinkNow = false; urgent = true; think(finished); urgent = false; }   // попали — решить сразу
+        else if (current == null || finished || (now + npc.getId()) % (int) AiConfig.thinkInterval == 0) think(finished);
         if (current == null && !bb.sees && bb.lastSeen != null && now % 10 == 0)   // делать нечего — хотя бы держать на прицеле, где он был
             npc.getLookControl().setLookAt(bb.lastSeen.x, bb.lastSeen.y + 1.4, bb.lastSeen.z, 20f, 20f);
         if (current != null) {
@@ -165,6 +173,7 @@ public final class Brain {
     /** действия, которые только что сорвались, — на паузе (иначе мозг выбирает их каждый тик по кругу) */
     private final java.util.Map<Actions.Action, Long> cool = new java.util.HashMap<>();
 
+    private boolean urgent;
     private void think(boolean finished) {
         Actions.Action best = null; float bestScore = 0.01f;
         for (Actions.Action a : actions) {
@@ -177,7 +186,7 @@ public final class Brain {
         }
         if (best == current && !finished) return;
         // не бросать начатое раньше времени, если новое не срочное
-        if (current != null && !finished && currentTicks < current.minTicks && bestScore < 0.95f) return;
+        if (current != null && !finished && currentTicks < current.minTicks && bestScore < 0.95f && !urgent) return;
         if (current != null) current.stop(this);
         current = best; currentTicks = 0;
         if (current != null) {
