@@ -44,9 +44,13 @@ public class StalPerf {
             if (!mine && (m.isNoAi() || m instanceof TamableAnimal || m.isLeashed() || m.isVehicle() || m.isPassenger())) continue;
             double near = Double.MAX_VALUE;
             for (Player p : players) if (!p.isSpectator()) near = Math.min(near, p.distanceToSqr(m));
-            if (!mine && near > SLEEP * SLEEP && m.onGround()) {
+            // НПС сталкеры воюют и дальше 48 блоков: порог 88, а кто уже в бою — не засыпает вовсе (иначе снайпер — мишень в тире)
+            var key = ForgeRegistries.ENTITY_TYPES.getKey(m.getType());
+            boolean npc = key != null && "stalnpc".equals(key.getNamespace());
+            double sleep = npc ? 88 : SLEEP, wake = npc ? 80 : WAKE;
+            if (!mine && near > sleep * sleep && m.onGround() && !(npc && m.getTarget() != null)) {
                 m.setNoAi(true); m.addTag(TAG);
-            } else if (mine && near < WAKE * WAKE) {
+            } else if (mine && near < wake * wake) {
                 m.setNoAi(false); m.removeTag(TAG);
             }
         }

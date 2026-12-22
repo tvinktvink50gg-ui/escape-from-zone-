@@ -40,6 +40,9 @@ public final class Blackboard {
     public boolean reloading;
     public float aggression;          // -1..1: < 0 — осторожен, > 0 — лезет в атаку (растёт от провокаций)
     public Mood mood = Mood.CALM;
+    public Rank rank = Rank.FIGHTER;   // выучка (Rank.of при начале боя)
+    public long weakUntil;            // враг перезаряжается/лечится — сейчас не стреляет
+    public int peeks;                 // сколько раз уже выглядывал с этого места
     public Persona persona = Persona.NEUTRAL; // характер (Persona.of при начале боя)
     public int smokes;
     public long smokeUntil;           // своя дымовая ещё стоит — можно перебегать/лечиться
@@ -55,6 +58,9 @@ public final class Blackboard {
     public int searchN;
     public long flankDoneAt = -1000;  // когда закончили обход (не обходить по кругу ту же неподвижную цель)
     public Vec3 flankTargetAt;               // сколько точек уже осмотрено в поиске (у каждого члена отряда — свои)            // когда настроение (сдача) само пройдёт
+
+    /** насколько сильно давит чужой огонь: опытного — слабее */
+    float calm() { return ru.tvink.stalnpc.AiConfig.hard() ? 1f - rank.steady * 0.65f : 1f; }
 
     // ---- отряд ----
     public Role role = Role.RIFLEMAN;
@@ -100,6 +106,6 @@ public final class Blackboard {
 
     public void resetCombat() {
         target = null; sees = false; seeTicks = 0; lostTicks = 0; lastSeen = null; cover = null; coverCompromised = false;
-        suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0; searchN = 0;
+        weakUntil = 0; peeks = 0; suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0; searchN = 0;
     }
 }

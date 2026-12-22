@@ -39,6 +39,7 @@ public final class Hearing {
         AiConfig.ensure();
         if (!AiConfig.hearing) return;
         for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+            Tells.check(p);
             Vec3 prev = PREV.put(p.getUUID(), p.position());
             if (prev == null || p.isSpectator() || p.isCreative()) continue;
             double v = p.position().subtract(prev).horizontalDistance() / 5.0;      // блоков за тик
@@ -83,7 +84,7 @@ public final class Hearing {
             double d = c.distanceTo(p0.add(u.scale(t)));
             if (d > R) continue;
             Brain b = Brain.of(n);
-            if (b != null) { b.bb.suppression = Math.min(1f, b.bb.suppression + 0.12f + 0.2f * (float) (1 - d / R)); b.bb.lastShotAtAt = now; }
+            if (b != null) { b.bb.suppression = Math.min(1f, b.bb.suppression + (0.12f + 0.2f * (float) (1 - d / R)) * b.bb.calm()); b.bb.lastShotAtAt = now; }
             TestBench.nearMiss(n);
             if (n.getMode() != 0 && hostile(n, src)) {
                 Vec3 guess = src.position().add((n.getRandom().nextDouble() - 0.5) * 4, 0, (n.getRandom().nextDouble() - 0.5) * 4);

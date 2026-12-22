@@ -58,6 +58,17 @@ public final class Morale {
         AiConfig.ensure();
         Entity killer = e.getSource().getEntity();
         Vec3 at = dead.position();
+        // враг убит — сразу перенести огонь на следующего, а не расходиться «в патруль» на полсекунды-две
+        for (Brain b : Brain.all()) {
+            if (b.bb.target != dead || b.npc == dead || !b.npc.isAlive() || b.npc.level() != dead.level()) continue;
+            LivingEntity next = null; double best = 48 * 48;
+            for (LivingEntity o : dead.level().getEntitiesOfClass(LivingEntity.class, b.npc.getBoundingBox().inflate(48, 16, 48),
+                    x -> x != dead && x != b.npc && x.isAlive() && !Sense.ignored(x) && (x instanceof NpcEntity || x instanceof Player) && b.npc.isEnemy(x))) {
+                double d = b.npc.distanceToSqr(o);
+                if (d < best && b.npc.canAttack(o) && b.npc.getSensing().hasLineOfSight(o)) { best = d; next = o; }
+            }
+            if (next != null) b.npc.setTarget(next);
+        }
         // свой погиб — отряд дрогнул
         if (dead instanceof NpcEntity d && AiConfig.morale) {
             String sq = d.getSquad();

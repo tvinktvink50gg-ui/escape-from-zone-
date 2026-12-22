@@ -25,7 +25,7 @@ public final class GrenadeSolver {
     private GrenadeSolver() {}
 
     public static final float GRAVITY = 0.05f;
-    public record Throw(Vec3 from, Vec3 velocity, Vec3 landing) {}
+    public record Throw(Vec3 from, Vec3 velocity, Vec3 landing, int time) {}
 
     private record Cand(Vec3 v, double miss, int time) {}
 
@@ -74,7 +74,7 @@ public final class GrenadeSolver {
                         e -> e != npc && e.isAlive() && npc.isFriend(e)).isEmpty();
                 if (allyRisk) continue;                                     // заденет своих
             }
-            return new Throw(from, cands.get(c).v, land);
+            return new Throw(from, cands.get(c).v, land, cands.get(c).time);
         }
         return null;
     }

@@ -92,6 +92,14 @@ public final class AiConfig {
     public static float healHp = 50;        // лечиться, если здоровья меньше, %
     public static int healTicks = 60;       // сколько длится лечение, тиков (20 = 1 с); получил урон — сбивается
 
+    // --- хардкор (как в Escape From Tarkov) ---
+    public static int difficulty = 2;       // 1 — обычный (поблажки игроку), 2 — хардкор, 3 — кошмар
+    public static boolean wounds = true;    // ранения по частям тела: хромота, сбитый прицел, кровотечение и бинт
+    public static boolean punish = true;    // слышат перезарядку и лечение игрока и давят в этот момент
+    public static float hearReload = 14;    // на сколько слышно перезарядку, лечение, дверь, блоков
+    public static boolean foliage = true;   // трава и кусты прячут присевшего
+    public static boolean hard() { return difficulty >= 2; }
+
     private static boolean loaded;
 
     static Path file() { return FMLPaths.CONFIGDIR.get().resolve("stalnpc-ai.properties"); }
@@ -101,7 +109,7 @@ public final class AiConfig {
     public static void load() {
         loaded = true;
         Properties p = new Properties();
-        try (Reader r = Files.newBufferedReader(file())) { p.load(r); } catch (Exception ignored) { save(); return; }
+        try (Reader r = Files.newBufferedReader(file())) { p.load(r); } catch (Exception ignored) { p.clear(); }
         accuracy = f(p, "accuracy", accuracy, 5, 100);
         reaction = f(p, "reaction", reaction, 0, 3);
         range = f(p, "range", range, 8, 96);
@@ -166,17 +174,29 @@ public final class AiConfig {
         healAmount = f(p, "healAmount", healAmount, 1, 100);
         healHp = f(p, "healHp", healHp, 5, 95);
         healTicks = (int) f(p, "healTicks", healTicks, 10, 400);
+        difficulty = (int) f(p, "difficulty", difficulty, 1, 3); wounds = b(p, "wounds", wounds); punish = b(p, "punish", punish);
+        hearReload = f(p, "hearReload", hearReload, 0, 48); foliage = b(p, "foliage", foliage);
         int ver = (int) f(p, "cfgVersion", 1, 1, 100);
+        if (ver < 3) {                          // v3: хардкор — старые значения по умолчанию заменить, изменённые руками не трогать
+            if (attackSlots == 2) attackSlots = 4;
+            if (hearWalk == 8) hearWalk = 11;
+            if (hearSprint == 16) hearSprint = 24;
+            if (hearShot == 64) hearShot = 96;
+            if (range == 40) range = 56;
+            if (reposition == 7) reposition = 6;
+        }
         if (ver < 2) {                          // v2: быстрее реакция и проверка видимости (старые 0,6 с / 3 тика — заменить)
             if (reaction >= 0.6f) reaction = 0.25f;
             if (losInterval >= 3) losInterval = 2;
         }
-        if (ver < 2 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null) save();   // старый файл — дописать новые ключи
+        if (ver < 3 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
         Properties p = new Properties();
-        p.setProperty("cfgVersion", "2");
+        p.setProperty("cfgVersion", "3");
+        p.setProperty("difficulty", "" + difficulty); p.setProperty("wounds", "" + wounds); p.setProperty("punish", "" + punish);
+        p.setProperty("hearReload", "" + hearReload); p.setProperty("foliage", "" + foliage);
         p.setProperty("accuracy", "" + accuracy); p.setProperty("reaction", "" + reaction); p.setProperty("range", "" + range);
         p.setProperty("cover", "" + cover); p.setProperty("crouch", "" + crouch); p.setProperty("reposition", "" + reposition);
         p.setProperty("hideTime", "" + hideTime); p.setProperty("burst", "" + burst); p.setProperty("burstPause", "" + burstPause);

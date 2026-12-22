@@ -104,6 +104,9 @@ public final class ZoneEvents {
     public static void commands(RegisterCommandsEvent e) {
         CommandDispatcher<CommandSourceStack> d = e.getDispatcher();
         d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(TestBench.command()));
+        d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(Commands.literal("rank").executes(c -> rank(c, null))
+                .then(Commands.argument("type", StringArgumentType.greedyString()).suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(Rank.values()).map(r -> r.title), b))
+                        .executes(c -> rank(c, StringArgumentType.getString(c, "type"))))));
         d.register(Commands.literal("stalnpc").requires(s -> s.hasPermission(2)).then(   // тот же допуск, что у корня в NpcCommands
                 Commands.literal("zone").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("set").then(Commands.argument("radius", IntegerArgumentType.integer(4, 256))
@@ -118,7 +121,7 @@ public final class ZoneEvents {
                 .then(Commands.literal("show").then(Commands.argument("squad", StringArgumentType.greedyString()).suggests(SQUADS).executes(ZoneEvents::show)))
                 .then(Commands.literal("list").executes(ZoneEvents::list))
                 .then(Commands.literal("persona").executes(c -> persona(c, null))
-                        .then(Commands.argument("type", StringArgumentType.word())
+                        .then(Commands.argument("type", StringArgumentType.greedyString())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Persona.values()).filter(p -> p != Persona.NEUTRAL).map(p -> p.title), b))
                                 .executes(c -> persona(c, StringArgumentType.getString(c, "type")))))
                 .then(Commands.literal("home").executes(c -> home(c, 6))
@@ -231,6 +234,18 @@ public final class ZoneEvents {
         Persona.set(n, p);
         Brain b = Brain.of(n); if (b != null) b.bb.persona = p;
         ok(c, "§a" + n.getName().getString() + " теперь — " + p.title);
+        return 1;
+    }
+
+    private static int rank(CommandContext<CommandSourceStack> c, String type) {
+        NpcEntity n = looked(c);
+        if (n == null) { c.getSource().sendFailure(Component.literal("Посмотрите на НПС (до 16 блоков)")); return 0; }
+        if (type == null) { ok(c, n.getName().getString() + ": выучка — §e" + Rank.of(n).title + "§r, характер — §e" + Persona.of(n).title); return 1; }
+        Rank r = Rank.byTitle(type);
+        if (r == null) { c.getSource().sendFailure(Component.literal("Нет такой выучки: " + type)); return 0; }
+        Rank.set(n, r);
+        Brain b = Brain.of(n); if (b != null) b.bb.rank = r;
+        ok(c, "§a" + n.getName().getString() + " теперь — " + r.title);
         return 1;
     }
 

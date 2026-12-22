@@ -49,7 +49,7 @@ public final class Brain {
         nav = new Nav(npc, bb);
         bb.lastHp = npc.getHealth();
         bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;
-        bb.persona = Persona.of(npc);
+        bb.persona = Persona.of(npc); bb.rank = Rank.of(npc);
         if (bb.persona == Persona.MANIAC) bb.grenades++;
         ALL.put(npc, this);
     }
@@ -61,7 +61,8 @@ public final class Brain {
     /** ранен и есть чем лечиться (или совсем плох) — сначала укрытие и аптечка, а не штурм. Отморозок/фанатик терпят дольше (persona.retreat). */
     public boolean wounded() {
         float pct = npc.getHealth() / npc.getMaxHealth() * 100f;
-        return bb.lowHp || (pct < AiConfig.healHp * Math.min(1.2f, bb.persona.retreat) && Actions.Heal.kits(this) > 0) || now() < bb.disengageUntil;
+        return bb.lowHp || (pct < AiConfig.healHp * Math.min(1.2f, bb.persona.retreat) && Actions.Heal.kits(this) > 0) || now() < bb.disengageUntil
+                || (Wounds.bleeding(npc) && bb.persona.retreat > 0.5f);            // кровь надо остановить
     }
     public boolean isRelocating() { return current != null && (current.relocating || relocatingNow); }
     public boolean isHealing() { return current instanceof Actions.Heal; }
@@ -76,7 +77,7 @@ public final class Brain {
     public void start() {
         bb.lastHp = npc.getHealth(); gun.updateWeapon(); bb.mood = bb.mood == Blackboard.Mood.SURRENDER ? bb.mood : Blackboard.Mood.COMBAT;
         refreshZone(true); bb.farTicks = 0; bb.combatStart = now();
-        bb.persona = Persona.of(npc);
+        bb.persona = Persona.of(npc); bb.rank = Rank.of(npc);
         bb.aggression = Math.max(bb.aggression, bb.persona.aggr);
         Gunner.ready(npc);
         rememberLonger();
@@ -117,6 +118,7 @@ public final class Brain {
     public void stop() {
         if (current != null) current.stop(this);
         current = null; nav.stop(); crouch(false);
+        Tells.setAim(npc, false);
         bb.resetCombat();
         bb.grenades = Math.round(AiConfig.grenadeCount) + (bb.persona == Persona.MANIAC ? 1 : 0); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;  // после боя «пополнил» гранаты
         bb.panic = false;
@@ -134,6 +136,8 @@ public final class Brain {
         }
         nav.tick();
         if (bb.target == null) return;
+        gun.settle();
+        if (AiConfig.hard()) Tells.setAim(npc, !(nav.moving() && isRelocating()) && !bb.reloading);   // бежит — от бедра, иначе целится
         refreshZone(false);
         if (bb.zone != null && (now + npc.getId()) % 20 == 0) {             // цель ушла далеко за свою территорию — бросить
             boolean far = bb.zone.distXZ(bb.target.position()) > bb.zone.limit() + AiConfig.engage + 8;

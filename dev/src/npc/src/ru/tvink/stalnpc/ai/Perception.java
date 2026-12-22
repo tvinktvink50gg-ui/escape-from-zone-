@@ -60,7 +60,8 @@ public final class Perception {
             int step = (int) AiConfig.losInterval;
             if (s) {
                 // снова увидел того, кого потерял недавно (выглянул из-за угла, вбежал в комнату) — ствол уже туда смотрит
-                if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 60) bb.seeTicks = Math.round(AiConfig.reaction * 20);
+                if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 60 && !AiConfig.hard()) bb.seeTicks = Math.round(AiConfig.reaction * 20);
+                else if (bb.seeTicks == 0 && bb.lastSeen != null && bb.lostTicks < 100 && t.position().distanceToSqr(bb.lastSeen) < 6) bb.seeTicks = Math.round(bb.rank.react * 16); // вышел там же, где спрятался
                 if (bb.ambushReady) bb.seeTicks = Math.max(bb.seeTicks, 100);   // из засады — ствол уже наведён
                 bb.ambushDone = false; bb.searchN = 0;
                 bb.seeTicks += step; bb.lostTicks = 0; bb.lastSeen = t.position(); bb.lastSeenAt = now;
@@ -108,12 +109,14 @@ public final class Perception {
 
     void onHurt(long now, float dmg) {
         bb.lastHurtAt = now;
+        Brain br = Brain.of(npc);
+        if (br != null) br.gun.flinch(dmg);
         float max = Math.max(1f, npc.getMaxHealth());
         // ощутимое попадание (≥ 20% здоровья) или здоровье ниже порога лечения — выйти из боя сразу, а не после очередного решения
         if (dmg >= max * 0.2f || npc.getHealth() / max * 100f < AiConfig.healHp * Math.min(1.2f, bb.persona.retreat))
             bb.disengageUntil = Math.max(bb.disengageUntil, now + 120);
         bb.thinkNow = true;
-        if (AiConfig.suppression) bb.suppression = Math.min(1f, bb.suppression + 0.25f + dmg / Math.max(1f, npc.getMaxHealth()) * 2f);
+        if (AiConfig.suppression) bb.suppression = Math.min(1f, bb.suppression + (0.25f + dmg / Math.max(1f, npc.getMaxHealth()) * 2f) * bb.calm());
         if (bb.cover != null) bb.coverCompromised |= npc.blockPosition().closerThan(bb.cover.pos, 1.5) && npc.isCrouching();
         if (bb.mood == Blackboard.Mood.SURRENDER) { bb.mood = Blackboard.Mood.COMBAT; bb.aggression = 1f; } // стрелять в сдавшегося — плохая идея
     }

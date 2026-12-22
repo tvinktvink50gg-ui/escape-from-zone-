@@ -69,7 +69,9 @@ public final class TestBench {
         long woundAt = -1; int wounds; double woundDelay; String sniperPush = "";
         int shots, hits, ffHits, reloads, heals, grenades, stuck, switches, fastSwitches, nearMiss, blocked, idleTicks, idleStreak, combatTicks;
         float dmgDealt, dmgTaken;
-        String action = "-";
+        String action = "-", rank = "";
+        long firstHitT = -1, kill20T = -1; float dealt20; long contactT = -1;
+        final Map<String, Integer> notes = new TreeMap<>();
         final Map<String, Integer> actions = new TreeMap<>();
     }
 
@@ -105,6 +107,8 @@ public final class TestBench {
     static void grenade(NpcEntity n) { Stat s = st(n); if (s != null) s.grenades++; }
     static void nearMiss(NpcEntity n) { Stat s = st(n); if (s != null) s.nearMiss++; }
     static void blocked(NpcEntity n) { Stat s = st(n); if (s != null) s.blocked++; }
+    static void note(NpcEntity n, String what) { Stat s = st(n); if (s != null) s.notes.merge(what, 1, Integer::sum); }
+    static void wound(NpcEntity n, String what) { Stat s = st(n); if (s != null) { s.notes.merge("ранен: " + what, 1, Integer::sum); log("%s ранение: %s", tag(n), what); } }
     static void stuck(NpcEntity n) {
         Stat s = st(n); if (s == null) return;
         s.stuck++;
@@ -128,7 +132,7 @@ public final class TestBench {
             if (sa != null) {
                 boolean friend = (v instanceof NpcEntity vn && al instanceof NpcEntity an && (an.isFriend(vn) || NpcAccess.squad(an).equalsIgnoreCase(NpcAccess.squad(vn))));
                 if (friend) { sa.ffHits++; log("ОГОНЬ ПО СВОИМ: %s попал в %s (%s, %.1f)", tag(al), tag(v), e.getSource().getMsgId(), e.getAmount()); }
-                else { sa.hits++; sa.dmgDealt += e.getAmount(); }
+                else { sa.hits++; sa.dmgDealt += e.getAmount(); if (sa.firstHitT < 0) sa.firstHitT = now(al); sa.dealt20 += e.getAmount(); if (sa.kill20T < 0 && sa.dealt20 >= 20) sa.kill20T = now(al); }
             }
         }
     }
@@ -168,6 +172,8 @@ public final class TestBench {
             LivingEntity tg = n.getTarget();
             if (tg == null || b == null) { s.idleStreak = 0; continue; }
             if (s.firstTargetT < 0) s.firstTargetT = t;
+            s.rank = b.bb.rank.title + "/" + b.bb.persona.title;
+            if (s.contactT < 0 && b.bb.sees) s.contactT = t;
             s.combatTicks++;
             boolean known = b.bb.sees || b.bb.lostTicks < 60;
             boolean moving = n.getDeltaMovement().horizontalDistanceSqr() > 0.002 || b.nav.moving();
@@ -212,9 +218,12 @@ public final class TestBench {
                     s.firstShotT < 0 || s.firstTargetT < 0 ? "-" : String.format("%.2fс", Math.max(0, s.firstShotT - s.firstTargetT) / 20.0),
                     s.shots, s.hits, s.dmgDealt, s.dmgTaken, s.nearMiss, s.ffHits, s.blocked, s.reloads, s.heals, s.grenades, s.stuck, s.idleTicks / 20.0,
                     s.switches, s.fastSwitches, acts);
+            log("%s (%s): увидел → попал %s, → 20 урона %s | %s", s.name, s.rank, sec(s.contactT, s.firstHitT), sec(s.contactT, s.kill20T), s.notes);
         }
         log("=== конец ===");
     }
+
+    private static String sec(long a, long b) { return a < 0 || b < 0 ? "-" : String.format("%.1fс", (b - a) / 20.0); }
 
     static String tag(Entity e) {
         if (e == null) return "-";
@@ -244,6 +253,7 @@ public final class TestBench {
                 .then(Commands.literal("arena").then(Commands.argument("kind", StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("open", "house", "clear"), b)).executes(TestBench::arena)))
                 .then(Commands.literal("persona").then(Commands.argument("team", StringArgumentType.word()).then(Commands.argument("type", StringArgumentType.word()).executes(TestBench::persona))))
+                .then(Commands.literal("rank").then(Commands.argument("type", StringArgumentType.greedyString()).executes(TestBench::rank)))
                 .then(Commands.literal("report").executes(c -> { report(c.getSource().getServer()); return 1; }))
                 .then(Commands.literal("stop").executes(c -> { if (active) report(c.getSource().getServer()); active = false; clearNpcs(c.getSource().getLevel()); return 1; }));
     }
@@ -272,6 +282,16 @@ public final class TestBench {
             if (e.getTags().contains("stal_test") && NpcAccess.squad(e).endsWith(team)) { Persona.set(e, p); Brain b = Brain.of(e); if (b != null) b.bb.persona = p; n++; }
         int k = n;
         c.getSource().sendSuccess(() -> Component.literal("§aХарактер «" + p.title + "» у " + k + " НПС"), false);
+        return n;
+    }
+
+    private static int rank(CommandContext<CommandSourceStack> c) {
+        Rank r = Rank.byTitle(StringArgumentType.getString(c, "type"));
+        if (r == null) return 0;
+        int n = 0;
+        for (NpcEntity e : c.getSource().getLevel().getEntitiesOfClass(NpcEntity.class, new net.minecraft.world.phys.AABB(here(c)).inflate(80)))
+            if (e.getTags().contains("stal_test")) { Rank.set(e, r); Brain b = Brain.of(e); if (b != null) b.bb.rank = r; n++; }
+        log("выучка «%s» у %d НПС", r.title, n);
         return n;
     }
 

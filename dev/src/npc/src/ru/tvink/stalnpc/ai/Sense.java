@@ -71,6 +71,8 @@ public final class Sense {
         int light = m.level().getMaxLocalRawBrightness(BlockPos.containing(c.getEyePosition()));
         if (light < 5) g *= 0.5f;
         if (m instanceof NpcEntity n && Intel.suspicion(n, 200) != null) g *= 1.6f;       // уже настороже
+        if (AiConfig.hard()) g *= 1.35f;
+        if (AiConfig.foliage && d > 5) g *= hidden(m, c);
         g *= AiConfig.detect / 100f;
         a.v += g;
         if (a.v >= 1f) { a.v = 0; return true; }
@@ -81,6 +83,21 @@ public final class Sense {
         return false;
     }
 
+
+    /** трава и кусты (блоки без столкновений, но с моделью) у самой цели: присевшего за ними почти не видно, стоящего — чуть хуже */
+    static float hidden(Mob m, LivingEntity c) {
+        Vec3 a = c.position().add(0, c.getBbHeight() * 0.5, 0), dir = m.getEyePosition().subtract(a).normalize();
+        int n = 0;
+        BlockPos last = null;
+        for (double s = 0; s <= 4; s += 0.5) {
+            BlockPos p = BlockPos.containing(a.add(dir.scale(s)));
+            if (p.equals(last)) continue;
+            last = p;
+            var st = m.level().getBlockState(p);
+            if (!st.isAir() && st.getFluidState().isEmpty() && st.getCollisionShape(m.level(), p).isEmpty() && !st.getShape(m.level(), p).isEmpty()) n++;
+        }
+        return n == 0 ? 1f : c.isCrouching() ? (n == 1 ? 0.45f : 0.2f) : n >= 2 ? 0.6f : 0.85f;
+    }
 
     /** продолжать ли бой с текущей целью (для целей выбора врага и для мозга) */
     public static boolean keep(Mob m, LivingEntity t) {

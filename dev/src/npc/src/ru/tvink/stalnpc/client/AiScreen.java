@@ -23,6 +23,12 @@ public class AiScreen extends Screen {
     @Override protected void init() {
         AiConfig.ensure();
         row = 0;
+        CycleButton<Integer> diff = CycleButton.<Integer>builder(v -> Component.literal(v == 1 ? "обычный" : v == 2 ? "хардкор" : "кошмар"))
+                .withValues(1, 2, 3).withInitialValue(AiConfig.difficulty).create(x(0), y(), 150, 20, Component.literal("Сложность"), (btn, v) -> AiConfig.difficulty = v);
+        diff.setTooltip(Tooltip.create(Component.literal("Хардкор — как в Escape From Tarkov: прицел сходится на вас, поблажек нет. Кошмар — ещё быстрее и точнее")));
+        addRenderableWidget(diff); row++;
+        toggle("Ранения НПС", () -> AiConfig.wounds, v -> AiConfig.wounds = v, "Нога — хромает, рука — хуже целится, кровь — теряет здоровье и оставляет след, пока не перевяжется");
+        toggle("Давят на перезарядке", () -> AiConfig.punish, v -> AiConfig.punish = v, "Слышат, что вы перезаряжаетесь или лечитесь рядом, и идут на вас именно тогда");
         slider("Меткость", "%", 5, 100, 0, () -> AiConfig.accuracy, v -> AiConfig.accuracy = v, "Чем выше, тем точнее стреляют НПС");
         slider("Время реакции", " с", 0, 3, 1, () -> AiConfig.reaction, v -> AiConfig.reaction = v, "Сколько НПС целится, прежде чем открыть огонь после того, как увидел цель");
         slider("Дальность боя", " бл.", 8, 96, 0, () -> AiConfig.range, v -> AiConfig.range = v, "С какого расстояния НПС начинают стрелять");
@@ -45,11 +51,11 @@ public class AiScreen extends Screen {
         toggle("Открывать двери", () -> AiConfig.doors, v -> AiConfig.doors = v, "НПС прокладывают путь через двери и открывают их");
 
         addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose())
-                .bounds(width / 2 - 100, height - 28, 200, 20).build());
+                .bounds(width / 2 - 100, height - 24, 200, 20).build());
     }
 
     private int x(int col) { return width / 2 - 155 + col * 160; }
-    private int y() { return 28 + (row / 2) * 22; }
+    private int y() { return 22 + (row / 2) * Math.min(22, Math.max(20, (height - 56) / 11)); }
 
     private void slider(String name, String unit, float lo, float hi, int dec, Supplier<Float> get, Consumer<Float> set, String tip) {
         int col = row % 2, yy = y(); row++;
@@ -76,7 +82,7 @@ public class AiScreen extends Screen {
 
     @Override public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
-        g.drawCenteredString(font, title, width / 2, 12, 0xFFFFFF);
+        g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
         super.render(g, mx, my, pt);
     }
 
