@@ -64,7 +64,7 @@ Classpath для javac — `/home/claude/inv/cp.txt` (mojmap): если конт
 `newgun.py` (zip → ref, лицензия, оси, вид сбоку, заготовка READY) → `roles.py` → `gunlab.sh <ид>` (сборка, `/tmp/pv_<ид>.jpg` — вид в прицел как в TACZ, бока; `guncheck.py` — прицел, оторванные куски, заливки, UV, магазин) → только при «ок» отдавать → `camjob.py` для проверки в игре.
 Готовый пак отдавать в «Новую папку» на рабочем столе (куски по 24 МБ + put_zone_guns.bat).
 
-Анимации пистолетов (Beretta, USP, Desert Eagle) — `dev/src/guns/pistol_anim.py` из CC BY-моделей (подробности в tools/README.md); АК-74М, АКМ, РПК, РПК-16, Сайга, Витязь, АН-94 — `ak_anim.py` из «AK-74M Animations» LokitoBlu (CC BY).
+Анимации пистолетов (Beretta, USP, Desert Eagle) — `dev/src/guns/pistol_anim.py` из CC BY-моделей (подробности в tools/README.md); АК — `ak_anim.py` («AK-74M Animations» LokitoBlu, CC BY: большие магазины — РПК, РПК-16) и `ak_small_anim.py` (движения АКС-74У: обычные магазины — АК-74М, АКМ, АКС-74У, Сайга, Витязь, АН-94).
 
 ## Отложено (заметки)
 - Экран модификаций «как в Таркове», шаг 2: больше мест (цевьё, газоотвод, крышка, планки по бокам/снизу цевья), каждая деталь пушки меняется отдельно — шаг 1 (свой экран, stalrefit) сделан.
