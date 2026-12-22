@@ -52,5 +52,7 @@
 - **ППШ-41** — "PPSh-41" by Artem Goyko, CC BY 4.0, https://sketchfab.com/3d-models/089bdfb09ada407da3e75cfcbe2180fe (ref/ppsh/)
 - **РПД** — "RPD Hand Machinegun" by Polly Hermiston, CC BY 4.0, https://sketchfab.com/3d-models/6e6b6f55c3544bb6a817b51b82a42a76 (ref/rpd/)
 - **РПК-16** — "RPK-16" by 42manako, CC BY 4.0, https://sketchfab.com/3d-models/700a3bdda1c1464db970b0f5555ba07d (ref/rpk16/)
+- **Анимации Beretta и Desert Eagle, доставание/убирание пистолетов, магазин с патронами Beretta и USP** — "animated pistol" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/animated-pistol-bd896167e7ca44f19597d3afe6a8d83f (изменено, руки не используются)
+- **Анимации перезарядки USP** — "FPS pistol animations" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d (изменено, руки не используются)
 
 Позы рук (static_idle) — свои, считает `handpose.py` под каждую пушку (кисть на рукояти, левая — под цевьём).

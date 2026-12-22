@@ -25,9 +25,13 @@ class Rig:
         s.clips = {a['name'].split('|')[-1]: a for a in g['animations']}
     def acc(s, k):
         a = s.g['accessors'][k]; bv = s.g['bufferViews'][a['bufferView']]
-        n = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
         dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a['componentType']]
         off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+        st = bv.get('byteStride', 0); sz = np.dtype(dt).itemsize * n
+        if st and st != sz:                                          # вершины вперемешку (stride)
+            raw = np.frombuffer(s.bufs[bv['buffer']], np.uint8, st * (a['count'] - 1) + sz, off)
+            return np.lib.stride_tricks.as_strided(raw, (a['count'], sz), (st, 1)).copy().view(dt).astype(float)
         return np.frombuffer(s.bufs[bv['buffer']], dt, a['count'] * n, off).reshape(a['count'], n).astype(float)
     def rest(s, i):
         n = s.N[i]

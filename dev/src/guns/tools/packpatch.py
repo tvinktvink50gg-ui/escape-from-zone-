@@ -58,8 +58,8 @@ if __name__ == '__main__':
         print('вершин', squeeze(geo, *a, bones=bones))
     save(pack, gid, geo)
 
-def cut_z(geo, z0, box, bones=None):
-    """разрезать грани плоскостью z=z0 (в коробке x0,x1,y0,y1) — добавить вершины посреди длинных граней"""
+def cut_z(geo, z0, box, bones=None, ax=2):
+    """разрезать грани плоскостью z=z0 (ax=1 — y=z0) (в коробке x0,x1,y0,y1) — добавить вершины посреди длинных граней"""
     x0, x1, y0, y1 = box; n = 0
     for b in geo['minecraft:geometry'][0]['bones']:
         pm = b.get('poly_mesh')
@@ -69,20 +69,20 @@ def cut_z(geo, z0, box, bones=None):
             k = (tuple(c0), tuple(c1)); kr = (tuple(c1), tuple(c0))
             if k in cache: return cache[k]
             if kr in cache: return cache[kr]
-            a = (z0 - P[c0[0]][2]) / (P[c1[0]][2] - P[c0[0]][2])
+            a = (z0 - P[c0[0]][ax]) / (P[c1[0]][ax] - P[c0[0]][ax])
             lerp = lambda A, i, j: [A[i][t] + a * (A[j][t] - A[i][t]) for t in range(len(A[i]))]
             P.append(lerp(P, c0[0], c1[0])); N.append(lerp(N, c0[1], c1[1])); U.append(lerp(U, c0[2], c1[2]))
             r = [len(P) - 1, len(N) - 1, len(U) - 1]; cache[k] = r; return r
         for q in pm['polys']:
             poly = [q[0]] + [c for i, c in enumerate(q[1:], 1) if c != q[i - 1]]
             if len(poly) > 1 and poly[-1] == poly[0]: poly = poly[:-1]
-            zs = [P[c[0]][2] for c in poly]; cx = [P[c[0]][0] for c in poly]; cy = [P[c[0]][1] for c in poly]
+            zs = [P[c[0]][ax] for c in poly]; cx = [P[c[0]][0] for c in poly]; cy = [P[c[0]][1] for c in poly]
             if not (min(zs) < z0 < max(zs)) or not (x0 <= sum(cx) / len(cx) <= x1 and y0 <= sum(cy) / len(cy) <= y1):
                 out.append(q); continue
             A, Bp = [], []
             for i, c in enumerate(poly):
-                d = poly[(i + 1) % len(poly)]; (A if P[c[0]][2] < z0 else Bp).append(c)
-                if (P[c[0]][2] < z0) != (P[d[0]][2] < z0):
+                d = poly[(i + 1) % len(poly)]; (A if P[c[0]][ax] < z0 else Bp).append(c)
+                if (P[c[0]][ax] < z0) != (P[d[0]][ax] < z0):
                     m = mid(c, d); A.append(m); Bp.append(m)
             for pg in (A, Bp):
                 for i in range(1, len(pg) - 1): out.append([pg[0], pg[i], pg[i + 1], pg[i + 1]])
