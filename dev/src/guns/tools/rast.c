@@ -21,7 +21,7 @@ int main(int c,char**a){
       float d=dx*fx+dy*fy+dz*fz;if(d<0.05){ok=0;break;}
       sx[k]=W/2+F*(dx*rx+dy*ry+dz*rz)/d;sy[k]=H/2-F*(dx*ux+dy*uy+dz*uz)/d;sd[k]=d;}
     if(!ok)continue;
-    float area=(sx[1]-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(sy[1]-sy[0]);if(fabsf(area)<1e-9)continue;if(cull&&area*cull<0)continue;
+    float area=(sx[1]-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(sy[1]-sy[0]);if(fabsf(area)<1e-9)continue;if((cull==1||cull==-1)&&area*cull<0)continue;
     int x0=floorf(fminf(sx[0],fminf(sx[1],sx[2]))),x1=ceilf(fmaxf(sx[0],fmaxf(sx[1],sx[2])));
     int y0=floorf(fminf(sy[0],fminf(sy[1],sy[2]))),y1=ceilf(fmaxf(sy[0],fmaxf(sy[1],sy[2])));
     if(x0<0)x0=0;if(y0<0)y0=0;if(x1>W-1)x1=W-1;if(y1>H-1)y1=H-1;

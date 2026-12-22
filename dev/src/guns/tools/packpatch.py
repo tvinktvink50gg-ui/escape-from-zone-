@@ -115,3 +115,47 @@ def renormal(geo, bones, box=None, angle=55):
                 acc = acc / (np.linalg.norm(acc) + 1e-12); N.append([float(v) for v in acc]); nq.append([pi, len(N) - 1, ui]); n += 1
             pm['polys'][qi] = nq
     return n
+
+def add_backfaces(geo, bones):
+    """каждой грани — обратная копия с той же диагональью (после drop + разрезов)"""
+    n = 0
+    for b in geo['minecraft:geometry'][0]['bones']:
+        pm = b.get('poly_mesh')
+        if not pm or b['name'] not in bones: continue
+        N = pm['normals']; add = []
+        for f in pm['polys']:
+            bq = []
+            for (pi, ni, ui) in [f[0], f[3], f[2], f[1]]:
+                N.append([-v for v in N[ni]]); bq.append([pi, len(N) - 1, ui])
+            add.append(bq); n += 1
+        pm['polys'] += add
+    return n
+
+def rebuild_backfaces(geo, bones, box=None, drop=False):
+    """двусторонние грани: обратная копия должна быть точным зеркалом лицевой (та же диагональ),
+    иначе после разрезов копии делятся по-разному и в игре мерцают полосами (z-fighting).
+    Пары ищутся по набору вершин; лицевая — та, у которой нормали совпадают с обходом. Вызывать ДО изменения формы."""
+    n = 0
+    for b in geo['minecraft:geometry'][0]['bones']:
+        pm = b.get('poly_mesh')
+        if not pm or b['name'] not in bones: continue
+        P = np.array(pm['positions'], float); N = pm['normals']
+        key = lambda q: frozenset(tuple(np.round(P[c[0]], 4)) for c in q)
+        groups, keep = {}, []
+        for q in pm['polys']:
+            c = P[[k[0] for k in q]].mean(0)
+            if box and not all(box[2*i] <= c[i] <= box[2*i+1] for i in range(3)): keep.append(q); continue
+            groups.setdefault(key(q), []).append(q)
+        for qs in groups.values():
+            if len(qs) < 2: keep.extend(qs); continue
+            def front(q):
+                V = P[[k[0] for k in q]]; g = np.cross(V[1] - V[0], V[2] - V[0]) + np.cross(V[2] - V[0], V[3] - V[0])
+                return float(np.dot(g, np.sum([N[k[1]] for k in q], 0)))
+            f = max(qs, key=front); keep.append(f)
+            if drop: n += 1; continue
+            bq = []
+            for (pi, ni, ui) in [f[0], f[3], f[2], f[1]]:
+                N.append([-v for v in N[ni]]); bq.append([pi, len(N) - 1, ui])
+            keep.append(bq); n += 1
+        pm['polys'] = keep
+    return n

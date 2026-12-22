@@ -49,7 +49,9 @@ def g(y, z):
     fi = np.interp(z, ZS, np.arange(len(ZS))); i0 = int(min(len(ZS) - 2, fi)); t = fi - i0
     return (1 - t) * np.interp(y, YS, Gs[i0]) + t * np.interp(y, YS, Gs[i0 + 1])
 import copy, meshcheck as mc
+print('убрано обратных копий', pp.rebuild_backfaces(geo, BN, drop=True))
 for z0 in (-7.6, -6.9, -6.2, -5.5, -5.0, -4.6): pp.cut_z(geo, z0, (-2, 2, 5.5, 9.7), BN)
+print('добавлено обратных', pp.add_backfaces(geo, BN))
 ref = copy.deepcopy(geo)
 for p in pm['positions']: p[0] = float(p[0] * g(p[1], p[2]))
 print('перекрутов', mc.folds(geo, ref, 'handguard_default'), 'нормалей', pp.renormal(geo, BN))
