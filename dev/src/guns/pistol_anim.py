@@ -49,9 +49,10 @@ def rot_between(a, b):
     a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
     K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c + 1e-9)
 
-def port(G, S, clip, t0, t1, O, speed=1.0, slide=0.0, slide_k=None, mag=False, kr=None, hands=True, z0=True, z1=True, step=0.05, tilt=0.0, lead=0.0, fade=4.0, rot_k=1.0):
+def port(G, S, clip, t0, t1, O, speed=1.0, slide=0.0, slide_k=None, mag=False, kr=None, hands=True, z0=True, z1=True, step=0.05, tilt=0.0, lead=0.0, fade=4.0, rot_k=1.0, away=None):
     """кусок клипа [t0,t1] → анимация. O — низ рукояти пушки (кости); slide — ход затвора пушки, px (0 — не двигать);
-    kr — px на метр для движения оружия целиком; tilt — доп. наклон шахты магазина, °; lead — время входа из позы покоя"""
+    kr — px на метр для движения оружия целиком; tilt — доп. наклон шахты магазина, °; lead — время входа из позы покоя;
+    away — {'left'/'right': сдвиг кисти вдали от покоя} (кисть у магазина / рукоятки затвора), без ключа 'right' правая всегда на рукояти"""
     k = S.k; kr = k * 0.55 if kr is None else kr; back = t1 < t0; L = abs(t1 - t0) / speed + lead
     M = F @ S.R; S4 = np.eye(4); S4[:3, :3] = k * M; S4[:3, 3] = O - k * M @ S.a; Si = np.linalg.inv(S4)
     ct, st = np.cos(np.radians(tilt)), np.sin(np.radians(tilt)); X = np.eye(4); X[:3, :3] = [[1, 0, 0], [0, ct, -st], [0, st, ct]]; X[:3, 3] = O - X[:3, :3] @ O
@@ -95,11 +96,11 @@ def port(G, S, clip, t0, t1, O, speed=1.0, slide=0.0, slide_k=None, mag=False, k
             for t in hs:
                 if rest(t): keys.append((t, H['pose'])); x = H['x'].copy(); continue
                 f = at(t); p, dr, Rw = f[side]; q = T(p); d = np.linalg.norm(q - b0)
-                w = 1.0 if side == 'right' else float(np.clip(1 - d / fade, 0, 1)); w = w * w * (3 - 2 * w)
-                hpos = q + off * w
+                aw = (away or {}).get(side); w = 1.0 if side == 'right' and aw is None else float(np.clip(1 - d / fade, 0, 1)); w = w * w * (3 - 2 * w)
+                hpos = q + off * w + (0 if aw is None else np.asarray(aw, float) * (1 - w))
                 Rd = rot_between(M @ f0[side][1], M @ dr); arm = Rd @ (H['sh'] - H['h'])
                 Rr = M @ Rw @ f0[side][2].T @ M.T
-                if side == 'left' and d < 0.12 or side == 'right': hpos = H['h'] if side == 'right' else hpos
+                if side == 'right' and aw is None: hpos = H['h']
                 if d < 0.12 and np.degrees(np.arccos(np.clip((np.trace(Rd) - 1) / 2, -1, 1))) < 1.5: keys.append((t, H['pose'])); x = H['x'].copy(); continue
                 pose, fit, h_, s_, x = handpose.solve(G.bones, side, hpos, hpos + arm, Rr @ H['palm'], x); keys.append((t, pose))
             last = None; ks = []
