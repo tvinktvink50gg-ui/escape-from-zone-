@@ -20,6 +20,17 @@ SRC = {   # папка, корпус, затвор, магазин, кисти, 
     'djak': ('djak', 'base', 'bolt', 'mag', ('L_wrist_03', 'R_wrist_026'), ('L_elbow_02', 'R_elbow_025'), ('allanims', 0.0), ('allanims', 2.45)),   # fps_ak_animated
     'carb': ('carb', 'base', 'handle', 'clip', ('L_wrist_03', 'R_wrist_027'), ('L_elbow_02', 'R_elbow_026'), ('allanims', 0.0), ('allanims', 3.95)),   # fps_animated_carbine
     'crak': ('crak', 'PBody_058', 'Rif_059', 'Pmag_062', ('Hand_L_016', 'Hand_R_037'), ('Forearm_L_04', 'Forearm_R_010'), ('AK_Idle', 0.0), ('AK_Reload_full', 2.5)),   # fps_ak-74m_animations
+    # третья волна (port_more2.py): deag/scor/uzi — 1Matzh, mp5/snp/rem/ben/pm — Cransh, smg9/rif — DJMaesen
+    'deag': ('deag', 'Weapon_0726', 'Charging_Handle_0727', 'Magazine_0732', ('DEF-hand.L_0458', 'DEF-hand.R_0583'), ('DEF-forearm.L_0456', 'DEF-forearm.R_0581'), ('Idle', 0.0), ('Reload_Empty', 2.0)),
+    'scor': ('scor', 'Weapon_0725', 'Changing_handle_0726', 'Magazine_0730', ('DEF-hand.L_0458', 'DEF-hand.R_0583'), ('DEF-forearm.L_0456', 'DEF-forearm.R_0581'), ('Idle', 0.0), ('Reload_Empty', 2.0)),
+    'uzi': ('uzi', 'UZI Body_0725', 'UZI Bullet C_0730', 'UZI Mag_0713', ('DEF-hand.L_0459', 'DEF-hand.R_0583'), ('DEF-forearm.L_0457', 'DEF-forearm.R_0581'), ('Idle', 0.0), ('Reload_Empty', 2.45)),
+    'mp5': ('mp5', 'bdy_86', 'charginghandle_79', 'mag_82', ('Hand_L_47', 'Hand_R_72'), ('Forearm_L_51', 'Forearm_R_76'), ('Arms_Idle', 0.0), ('Arms_fullreload', 1.0)),
+    'snp': ('snp', 'Body_057', 'Bolt_059', 'Mag_060', ('Hand_L_015', 'Hand_R_037'), ('Forearm_L_04', 'Forearm_R_010'), ('SRifle_Idle', 0.0), ('SRifle_Shot_nosight', 0.8)),
+    'rem': ('rem', 'Body_058', 'Slide_059', 'Load_061', ('Hand_L_016', 'Hand_R_038'), ('Forearm_L_04', 'Forearm_R_010'), ('SG_FPS_Idle', 0.0), ('SG_FPS_Shot', 0.5)),
+    'ben': ('ben', 'Main_054', 'Slider_055', 'Shell_058', ('hand_L_05', 'hand_R_031'), ('lowerarm_L_04', 'lowerarm_R_030'), ('M4_Idle', 0.0), ('M4_ReloadFull_type1', 3.0)),
+    'smg9': ('smg9', 'base', 'bolt', 'mag', ('L_wrist_00', 'R_wrist_026'), ('L_elbow_02', 'R_elbow_025'), ('allanims', 0.0), ('allanims', 2.1)),
+    'pm': ('pm', 'Body_015', 'Slide_016', 'Mag_019', ('Hand_L_021', 'Hand_R_042'), ('Forearm_L_04', 'Forearm_R_010'), ('MK_Idle', 0.0), ('MK_ReloadFull', 2.4)),
+    'rif': ('rif', 'base', 'bolt', 'clip', ('L_wrist_03', 'R_wrist_026'), ('L_elbow_02', 'R_elbow_025'), ('allanimationsloop', 0.0), ('allanimationsloop', 2.65)),
     'ak': ('ak-74m_animations_blender', 'Gun_56', 'Slide_53', 'Magazine_51', ('l_wrist_15', 'r_wrist_42'), ('l_forearm_21', 'r_forearm_47'), ('Repose', 0.0), ('Reload_Complete', 2.07)),
 }
 HAND_PX = 10.2       # длина кисти (запястье → кончик среднего) в px пушки: у «animated pistol» при масштабе 42,4
@@ -60,17 +71,17 @@ def load(name, root):
     if f[2] < 0: f = -f
     lat = vt[2] * np.sign(vt[2][0]); lat = lat - f * (lat @ f); lat /= np.linalg.norm(lat); u = np.cross(f, lat); S.R = np.array([lat, u, f]); S.fwd = f
     S.k = HAND_PX / np.mean([tip_len(S, 'left'), tip_len(S, 'right')])
-    if name in ('m4', 'vsk', 'sg', 'lmg1', 'lmg2', 'lmg3'): S.R = np.eye(3); S.fwd = S.R[2]
+    if name in ('m4', 'vsk', 'sg', 'lmg1', 'lmg2', 'lmg3', 'deag', 'uzi', 'ben', 'pm', 'smg9'): S.R = np.eye(3); S.fwd = S.R[2]
     S.k = {'sn': 0.376, 'sg': 1.0}.get(name, S.k)
     M = verts(S, S.mag); S.magv = M @ S.R.T; S.slv = verts(S, S.slide) @ S.R.T; S.gunv = V @ S.R.T
-    S.a = {'vsk': S.W0[S.mag][:3, 3] - [0, .06, 0], 'sg': S.frame(*S.idle)['right'][0]}.get(name)
+    S.a = {'vsk': S.W0[S.mag][:3, 3] - [0, .06, 0], **{x: S.frame(*S.idle)['right'][0] for x in ('sg', 'deag', 'uzi', 'pm', 'rem', 'ben')}}.get(name)
     if S.a is None: S.a = (M.min(0) + M.max(0)) / 2
     return S
 
 # ---------------------------------------------------------------- перенос куска клипа
 def sm(w): return w * w * (3 - 2 * w)
 
-def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right'), ext=None, old=None, reach=False):
+def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right'), ext=None, old=None, reach=False, shell_side='left', lw=None):
     """ev[рука] — [(t исходника, цель)]: 'r' — как в покое, ('m', точка) — на магазине, ('b', точка) — на затворе, ('p', точка) — в точке пушки;
     между ключами сдвиг кисти меняется плавно, а движение берётся из исходника. bolt_ax — (x, y) оси поворотного затвора. hide — магазин спрятан (t, t)."""
     k = S.k; kr = 0.5 * k if kr is None else kr; L = (t1 - t0) / speed + lead; M = pa.F @ S.R; ev = ev or {}
@@ -91,7 +102,7 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
         for t, g in ev.get(side, [(t0, 'r')]):
             if g == 'r': o.append((t, G.hand[side]['h'] - b0))
             elif g[0] == 'o': o.append((t, G.hand[side]['h'] - b0 + np.array(g[1])))          # как в покое, но со сдвигом (рука не лезет в камеру)
-            elif g[0] == 'v': o.append((t, g[1] - T(S.frame('Reload', .42)[side][0])))   # ружьё: в момент вставки патрона кисть — в этой точке
+            elif g[0] == 'v': o.append((t, g[1] - T(S.frame(*getattr(S, 'vref', ('Reload', .42)))[side][0])))   # ружьё: в момент вставки патрона кисть — в этой точке
             else: f = S.frame(clip, t); o.append((t, (obj(f, g[0], t) @ np.r_[g[1], 1])[:3] - T(f[side][0])))
         offs[side] = o
     def off(side, t):
@@ -111,7 +122,7 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
             R = M @ f['Rroot'] @ M.T
             if rot_k != 1: from scipy.spatial.transform import Rotation as Ro; R = Ro.from_rotvec(Ro.from_matrix(R).as_rotvec() * rot_k).as_matrix()
             lf = np.zeros(3)
-            if lift is not None: w = sm(min(1, t / .5, max(0, (L - t) / .5))); a = np.radians(lift[3] * w); lf = np.array(lift[:3]) * w; R = R @ np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+            if lift is not None: w = sm(min(1, t / .5, max(0, (L - t) / .5))) if lw is None else lw(t / L); a = np.radians(lift[3] * w); lf = np.array(lift[:3]) * w; R = R @ np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
             D = np.eye(4); D[:3, :3] = R; D[:3, 3] = O - R @ O + kr * M @ f['da'] + lf; RD[t] = D; r_, p_ = ga._bone_ch(D, G.bones['root']['pivot']); rr.append((t, r_)); rp.append((t, p_))
         if slide:
             r_, p_ = ga._bone_ch(obj(f, 'b'), G.bones['bolt']['pivot']); sl.append((t, p_)); sr.append((t, r_))
@@ -147,8 +158,8 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
             last = p['rotation']; ks.append((t, p))
         B[side + 'hand'] = {c: ch([(t, p[c]) for t, p in ks], False) for c in ('rotation', 'position', 'scale')}
     if shell:                                                                   # патрон едет с кистью; shell = (t исходника у окна, виден с, виден до)
-        ti, a, b = shell; w = np.array([q[1] for q in track['left']]); tt = [q[0] for q in track['left']]; ti = (ti - t0) / speed; hi = np.array([np.interp(ti, tt, w[:, i]) for i in range(3)])
-        B['mag_and_bullet'] = {'position': ch([(t, (q - hi).round(3).tolist()) for t, q in track['left']], False)}
+        ti, a, b = shell; w = np.array([q[1] for q in track[shell_side]]); tt = [q[0] for q in track[shell_side]]; ti = (ti - t0) / speed; hi = np.array([np.interp(ti, tt, w[:, i]) for i in range(3)])
+        B['mag_and_bullet'] = {'position': ch([(t, (q - hi).round(3).tolist()) for t, q in track[shell_side]], False)}
         a, b = [(v - t0) / speed for v in (a, b)]; on = lambda t: a <= t <= b; e = .004; kk = [(0, on(0))]
         for v in (a, b):
             if 0 < v - e and v < L: kk += [(v - e, on(v - e)), (v + e, on(v + e))]
