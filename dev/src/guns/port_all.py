@@ -14,6 +14,9 @@ SRC = {   # папка, корпус, затвор, магазин, кисти, 
     'smg': ('smg_fps_animations', 'PBody_058', 'Rif_059', 'Pmag_061', ('Hand_L_016', 'Hand_R_00'), ('Forearm_L_04', 'Forearm_R_010'), ('KDW_Reload_full', 0.0), ('KDW_Reload_full', 3.52)),
     'sg': ('animated_shotgun', 'Base_060', 'Pump_061', 'Shell_062', ('hand_L.L_010', 'hand_L.R_035'), ('lowerarm_L.L_09', 'lowerarm_L.R_034'), ('Shoot', 0.0), ('Shoot', 0.62)),
     'sn': ('sniper_animated', 'base', 'bolt', 'mag', ('L_wrist_03', 'R_wrist_027'), ('L_elbow_02', 'R_elbow_026'), ('allanims', 0.0), ('allanims', 1.0)),
+    'lmg1': ('lmg1', 'base', 'bolt', 'mag', ('L_wrist_02', 'R_wrist_025'), ('L_elbow_01', 'R_elbow_024'), ('allanims', 0.0), ('allanims', 0.83)),    # распакованы как lmg1..3: 3446e013, c02dc666, 50d67a9e
+    'lmg2': ('lmg2', 'base', 'bolt', 'mag', ('L_wrist_02', 'R_wrist_026'), ('L_elbow_01', 'R_elbow_025'), ('allanims', 0.0), ('allanims', 1.17)),
+    'lmg3': ('lmg3', 'base', 'bolt', 'mag', ('L_wrist_03', 'R_wrist_027'), ('L_elbow_02', 'R_elbow_026'), ('allanims', 0.0), ('allanims', 1.0)),
     'ak': ('ak-74m_animations_blender', 'Gun_56', 'Slide_53', 'Magazine_51', ('l_wrist_15', 'r_wrist_42'), ('l_forearm_21', 'r_forearm_47'), ('Repose', 0.0), ('Reload_Complete', 2.07)),
 }
 HAND_PX = 10.2       # длина кисти (запястье → кончик среднего) в px пушки: у «animated pistol» при масштабе 42,4
@@ -54,7 +57,7 @@ def load(name, root):
     if f[2] < 0: f = -f
     lat = vt[2] * np.sign(vt[2][0]); lat = lat - f * (lat @ f); lat /= np.linalg.norm(lat); u = np.cross(f, lat); S.R = np.array([lat, u, f]); S.fwd = f
     S.k = HAND_PX / np.mean([tip_len(S, 'left'), tip_len(S, 'right')])
-    if name in ('m4', 'vsk', 'sg'): S.R = np.eye(3); S.fwd = S.R[2]
+    if name in ('m4', 'vsk', 'sg', 'lmg1', 'lmg2', 'lmg3'): S.R = np.eye(3); S.fwd = S.R[2]
     S.k = {'sn': 0.376, 'sg': 1.0}.get(name, S.k)
     M = verts(S, S.mag); S.magv = M @ S.R.T; S.slv = verts(S, S.slide) @ S.R.T; S.gunv = V @ S.R.T
     S.a = {'vsk': S.W0[S.mag][:3, 3] - [0, .06, 0], 'sg': S.frame(*S.idle)['right'][0]}.get(name)
@@ -64,19 +67,20 @@ def load(name, root):
 # ---------------------------------------------------------------- перенос куска клипа
 def sm(w): return w * w * (3 - 2 * w)
 
-def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right')):
+def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right'), ext=None):
     """ev[рука] — [(t исходника, цель)]: 'r' — как в покое, ('m', точка) — на магазине, ('b', точка) — на затворе, ('p', точка) — в точке пушки;
     между ключами сдвиг кисти меняется плавно, а движение берётся из исходника. bolt_ax — (x, y) оси поворотного затвора. hide — магазин спрятан (t, t)."""
     k = S.k; kr = 0.5 * k if kr is None else kr; L = (t1 - t0) / speed + lead; M = pa.F @ S.R; ev = ev or {}
     S4 = np.eye(4); S4[:3, :3] = k * M; S4[:3, 3] = O - k * M @ S.a; Si = np.linalg.inv(S4); T = lambda p: (S4 @ np.r_[p, 1])[:3]
     f0 = S.frame(*S.idle); full = max(np.linalg.norm(S.frame(c, t)['slide'][:3, 3] - f0['slide'][:3, 3]) for c, t in S.full)
-    def obj(f, what):                                                           # перенос магазина/затвора пушки (система костей)
+    def obj(f, what, t=None):                                                           # перенос магазина/затвора пушки (система костей)
         if what == 'm': return ga._ortho(S4 @ f['mag'] @ Si)
         if what == 'b':
             d = np.linalg.norm(f['slide'][:3, 3] - f0['slide'][:3, 3]) / full; D = np.eye(4); d = np.clip((d - 0.06) / 0.94, 0, 1); D[2, 3] = slide * d
             if bolt_ax is not None:
                 R = M @ f['slide'][:3, :3] @ M.T; a = np.arctan2(R[1, 0] - R[0, 1], R[0, 0] + R[1, 1]); c, s_ = np.cos(a), np.sin(a); D[:2, :2] = [[c, -s_], [s_, c]]; p = np.r_[bolt_ax, 0]; D[:3, 3] += p - D[:3, :3] @ p
             return D
+        if ext and what in ext: return ext[what](t, (lambda: obj(f, 'm')))     # крышка, лента пулемёта
         return np.eye(4)
     offs = {}
     for side in ('left', 'right'):
@@ -85,7 +89,7 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
             if g == 'r': o.append((t, G.hand[side]['h'] - b0))
             elif g[0] == 'o': o.append((t, G.hand[side]['h'] - b0 + np.array(g[1])))          # как в покое, но со сдвигом (рука не лезет в камеру)
             elif g[0] == 'v': o.append((t, g[1] - T(S.frame('Reload', .42)[side][0])))   # ружьё: в момент вставки патрона кисть — в этой точке
-            else: f = S.frame(clip, t); o.append((t, (obj(f, g[0]) @ np.r_[g[1], 1])[:3] - T(f[side][0])))
+            else: f = S.frame(clip, t); o.append((t, (obj(f, g[0], t) @ np.r_[g[1], 1])[:3] - T(f[side][0])))
         offs[side] = o
     def off(side, t):
         o = offs[side]

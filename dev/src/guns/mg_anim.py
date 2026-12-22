@@ -157,21 +157,67 @@ def reload(G, empty):
         B[side + 'hand'] = {k: ch([(t, p[k]) for t, p in keys], False) for k in ('rotation', 'position', 'scale')}
     return {'loop': False, 'animation_length': A, 'bones': B}
 
+# ---------------------------------------------------------------- движения из «lmg animated» (DJMaesen, CC BY): какой пушке какой пулемёт
+# tac/emp — (t0, t1, скорость, левая рука, лента (снята с лотка t, t; уложена t, t), момент готовности); цели: m — короб, c — крышка, l — конец ленты; emp ещё правая: h — рукоятка
+LMG = {
+    'pkp': dict(src='lmg1', lift=(.4, 1.6, -3.0, 6),
+        tac=(1.0, 3.92, .76, [(1.0, 'r'), (1.1, 'r'), (1.36, 'c'), (1.68, 'c'), (1.98, 'm'), (2.7, 'm'), (2.98, 'l'), (3.17, 'l'), (3.36, 'c'), (3.5, 'c'), (3.8, 'r')], (1.86, 2.1, 2.86, 3.14), 3.5),
+        emp=(6.03, 10.5, .86, [(6.03, 'r'), (6.93, 'r'), (7.2, 'c'), (7.52, 'c'), (7.81, 'm'), (8.53, 'm'), (8.81, 'l'), (9.0, 'l'), (9.19, 'c'), (9.33, 'c'), (9.64, 'r')], (7.69, 7.9, 8.69, 8.97), 10.3, [(6.1, 'r'), (6.4, 'h'), (6.62, 'h'), (6.98, 'r'), (9.6, 'r'), (9.86, 'h'), (10.3, 'h'), (10.45, 'r')])),
+    'mg42': dict(src='lmg2', lift=(.4, .8, -4.0, 6),
+        tac=(1.33, 5.0, .93, [(1.33, 'r'), (1.4, 'r'), (1.8, 'c'), (2.16, 'c'), (2.52, 'm'), (3.35, 'm'), (3.6, 'l'), (3.85, 'l'), (4.18, 'c'), (4.35, 'c'), (4.85, 'r')], (2.4, 2.62, 3.5, 3.8), 4.34),
+        emp=(9.17, 14.92, 1.08, [(9.17, 'r'), (10.2, 'r'), (10.64, 'c'), (11.0, 'c'), (11.36, 'm'), (12.19, 'm'), (12.44, 'l'), (12.69, 'l'), (13.02, 'c'), (13.19, 'c'), (13.69, 'r')], (11.24, 11.46, 12.34, 12.64), 14.5, [(9.25, 'r'), (9.6, 'h'), (9.85, 'h'), (10.28, 'r'), (13.75, 'r'), (14.05, 'h'), (14.5, 'h'), (14.85, 'r')])),
+    'm249': dict(src='lmg3', lift=(.4, 1.6, -3.0, 8),
+        tac=(1.22, 4.6, .87, [(1.22, 'r'), (1.28, 'r'), (1.55, 'c'), (1.72, 'c'), (2.17, 'm'), (3.18, 'm'), (3.45, 'l'), (3.7, 'l'), (3.92, 'c'), (4.17, 'c'), (4.5, 'r')], (2.05, 2.4, 3.3, 3.62), 4.17),
+        emp=(5.5, 10.52, .97, [(5.5, 'r'), (6.38, 'r'), (6.7, 'c'), (6.86, 'c'), (7.33, 'm'), (8.34, 'm'), (8.6, 'l'), (8.85, 'l'), (9.08, 'c'), (9.33, 'c'), (9.66, 'r')], (7.2, 7.5, 8.45, 8.78), 10.15, [(5.55, 'r'), (5.86, 'h'), (6.05, 'h'), (6.38, 'r'), (9.63, 'r'), (9.86, 'h'), (10.16, 'h'), (10.45, 'r')])),
+}
+
+def reload_lmg(G, S, e, lift):
+    import port_all as po
+    empty = len(e) > 6; c = CFG[G.gid]; sd = c['side']; t0, t1, sp = e[:3]; drum = G.gid == 'mg42'
+    V = np.array(G.B['mag_standard']['poly_mesh']['positions']); mlo, mhi = V.min(0), V.max(0); mc = (mlo + mhi) / 2
+    C = np.array(G.B['cover']['poly_mesh']['positions']); chi = C.max(0); hy, hz = c['hinge']; zg = hz + .56 * (chi[2] - hz); w_ = C[np.abs(C[:, 2] - zg) < 1.5]
+    n = S.r.name; idle = S.idle; lid = n['lid']; Q0 = ga._ortho(S.W0[lid]); G0 = S.W0[S.gun]
+    def lid_a(t): W = S.r.world(e_clip, t); L_ = ga._ortho(G0 @ np.linalg.inv(W[S.gun]) @ W[lid]); return np.degrees(np.arccos(np.clip((np.trace(Q0[:3, :3].T @ L_[:3, :3]) - 1) / 2, -1, 1)))
+    e_clip = 'allanims'; g_ = np.arange(t0, t1 + .02, 1 / 60); A_ = np.array([lid_a(t) for t in g_]); A_ = A_ / A_.max() * -68
+    cova = lambda t: float(np.interp(t, g_, A_)); COV = lambda t, m=None: about(rotx(cova(t)), (0, hy, hz))
+    b = e[4]; hang = -112 * sd; bp = np.array([*c['bp'], 0]); BL = Line(([(t0, 0), (b[0], 0), (b[1], hang * .6), (b[1] + .2, hang), (b[2], hang), (b[2] + (b[3] - b[2]) * .5, hang * .5), (b[3], 0), (t1, 0)]) if not empty else [(t0, hang), (b[2], hang), (b[2] + (b[3] - b[2]) * .5, hang * .5), (b[3], 0), (t1, 0)])
+    BLT = lambda t: about(rotz(float(BL(t)[0])), bp)
+    Bv = np.array(G.B['bullet']['poly_mesh']['positions']); tip = Bv[np.argsort(Bv[:, 0] * -sd)[-200:]].mean(0) + [.2 * sd, .5, .3]
+    q = np.array(G.B['bolt']['poly_mesh']['positions']); hb = q[q[:, 0] < q[:, 0].min() + .7].mean(0) + [-.5, -.1, .5]
+    box = np.array([mhi[0] - .2, mc[1] - 1.0, mc[2] + .6]) if drum else np.array([mhi[0] - 1.6, mlo[1] + .3, mc[2] + .4])
+    T = {'m': ('m', box), 'c': ('c', np.array([min(w_[:, 0].max(), 1.4) + .4, w_[:, 1].max() + .5, zg])), 'l': ('l', tip), 'h': ('b', hb)}; K = lambda ev: [(t, T.get(g, g)) for t, g in ev]
+    ev = {'left': K(e[3])}
+    if empty: ev['right'] = K(e[6])
+    X = po.play(G, S, 'allanims', t0, t1, mc * [0 if not drum else 1, 1, 1], speed=sp, ev=ev, mag=True, slide=c['slide'] if empty else 0.0, lift=lift, rot_k=.75 if drum else 1.0, arm_w=.75, ext={'c': COV, 'l': lambda t, m: m() @ BLT(t)})
+    L = X['animation_length']; ts = [round(x, 4) for x in np.arange(0, L - 1e-3, 1 / 30)] + [L]; src = lambda t: min(t0 + t * sp, t1)
+    for nm, f in (('cover', COV), ('bullet', BLT)):
+        r, p = [], []
+        for t in ts: a, d = ga._bone_ch(f(src(t)), G.bones[nm]['pivot']); r.append((t, a)); p.append((t, d))
+        X['bones'][nm] = {'rotation': ch(_un(r), False), 'position': ch(p, False)}
+    if empty:                                                                      # у пустого лента появляется с новым коробом
+        zm = [(t, v['mag'][:3, 3]) for t, v in ((t, S.frame('allanims', src(t))) for t in ts)]; m0 = S.frame(*idle)['mag'][:3, 3]; tm = max(zm, key=lambda x: np.linalg.norm(x[1] - m0))[0]
+        X['bones']['bullet']['scale'] = ch([(0, [0.0] * 3), (tm, [0.0] * 3), (tm + .005, [1.0] * 3), (L, [1.0] * 3)], False)
+    return X, round((e[5] - t0) / sp, 3)
+
 def build(pack, gid, SS=None):
     G = pa.Gun(pack, gid)
     if not G.B['cover'].get('poly_mesh'): prep(G, pack)
-    an = G.anim['animations']; an['reload_tactical'], an['reload_empty'] = reload(G, False), reload(G, True)
+    an = G.anim['animations']; fd, cd = {'tactical': 3.66, 'empty': 4.42}, {}
+    if gid in LMG and SS:
+        c = LMG[gid]; S = SS(c['src']); (an['reload_tactical'], fd['tactical']), (an['reload_empty'], fd['empty']) = [reload_lmg(G, S, c[k], c['lift']) for k in ('tac', 'emp')]
+    else: an['reload_tactical'], an['reload_empty'] = reload(G, False), reload(G, True)
+    cd = {k: an['reload_' + k]['animation_length'] for k in ('tactical', 'empty')}; print(gid, 'готов', fd, 'всего', cd)
     for n in ('reload_tactical', 'reload_empty'): an[n + '_xmag'] = an[n]
     an['shoot']['bones'].pop('bolt', None)                                         # рукоятка при стрельбе стоит
     if SS:                                                                         # доставание, убирание, осмотр — как у автоматов (port_all)
         import port_all as po
         O = (np.array(G.B['mag_standard']['poly_mesh']['positions']).min(0) + np.array(G.B['mag_standard']['poly_mesh']['positions']).max(0)) / 2; O[0] = 0
-        for nm, (src, clip, t0, t1, sp), z0, z1 in (('draw', ('m4', 'Draw', 8.97, 10.0, 1.6), False, True), ('put_away', ('m4', 'Holster', 8.37, 8.93, 1.4), True, False), ('inspect', ('acr', 'Arms_FPS_Anim_rifle_inspect', 0, 2.653, .75), True, True)):
+        for nm, (src, clip, t0, t1, sp), z0, z1 in (('draw', ('lmg2', 'allanims', 6.5, 7.25, 1.15) if gid in ('pkp', 'mg42') else ('m4', 'Draw', 8.97, 10.0, 1.6), False, True), ('put_away', ('lmg2', 'allanims', 6.1, 6.5, 1.0) if gid in ('pkp', 'mg42') else ('m4', 'Holster', 8.37, 8.93, 1.4), True, False), ('inspect', ('acr', 'Arms_FPS_Anim_rifle_inspect', 0, 2.653, .75), True, True)):
             Z = SS(src); an[nm] = po.play(G, Z, clip, t0, t1, O, speed=sp, z0=z0, z1=z1, kr=Z.k * .6, arm_w=.7, rot_k=.55 if nm == 'put_away' else 1.0, ev={'left': [(t1, 'r')]})
         for n in ('inspect_empty', 'inspect_xmag', 'inspect_empty_xmag', 'inspect_01'):
             if n in an: an[n] = an['inspect']
     pp.save(pack, gid, G.geo); json.dump(G.anim, open(os.path.join(pack, 'assets/zone/animations', gid + '.animation.json'), 'w'), separators=(',', ':'))
-    p = os.path.join(pack, 'data/zone/data/guns', gid + '_data.json'); d = json.load(open(p)); d['reload']['feed'] = {'tactical': 3.66, 'empty': 4.42}; d['reload']['cooldown'] = {'tactical': 4.35, 'empty': 5.35}
+    p = os.path.join(pack, 'data/zone/data/guns', gid + '_data.json'); d = json.load(open(p)); d['reload']['feed'] = fd; d['reload']['cooldown'] = cd
     if SS: d['draw_time'] = 0.65
     json.dump(d, open(p, 'w'), ensure_ascii=False, indent=1); return G
 

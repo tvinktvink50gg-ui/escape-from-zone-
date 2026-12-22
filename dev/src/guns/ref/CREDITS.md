@@ -63,5 +63,8 @@
 - **Анимации: MP7, Vector, EVO 3** — "SMG FPS Animations" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/smg-fps-animations-ca37ea9148dc4fcc9cc632175d311b23 (изменено, руки и модель не используются)
 - **Анимации: Mossberg 500, Remington 870, SPAS-12** — "Animated Shotgun" by JUST, CC BY 4.0, https://sketchfab.com/3d-models/animated-shotgun-e048ba220f9e49c29a3e808cddc22a0a (изменено, руки и модель не используются)
 - **Анимации: СВ-98, L96A1** — "sniper animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/sniper-animated-eae1ba5b43ae4bc89b0647fb5d8a2d27 (изменено, руки и модель не используются)
+- **Анимации перезарядки: ПКП** — "lmg animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/lmg-animated-3446e01368544efaaceb4635232b6d46 (изменено, руки и модель не используются)
+- **Анимации перезарядки: MG 42 (и доставание/убирание ПКП, MG 42)** — "lmg animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/lmg-animated-c02dc6663f344008a502148e751c9974 (изменено, руки и модель не используются)
+- **Анимации перезарядки: M249** — "LMG animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/lmg-animated-50d67a9e586148a49c086fe3127e7abb (изменено, руки и модель не используются)
 
 Позы рук (static_idle) — свои, считает `handpose.py` под каждую пушку (кисть на рукояти, левая — под цевьём).
