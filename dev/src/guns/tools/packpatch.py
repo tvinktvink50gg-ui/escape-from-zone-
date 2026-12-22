@@ -1,6 +1,7 @@
 """Правка уже собранного пака (без исходников glTF): зеркалить сторону, вырезать, залатать.
 Координаты — как в geo пака (x — бок, y — вверх, z — вдоль ствола, дуло в минусе).
   python3 packpatch.py <pack> <ид> mirror zmin zmax ymin ymax [+1|-1]   — сторона со знаком (+1) копируется на другую, другая в коробке удаляется
+  python3 packpatch.py <pack> <ид> squeeze zmin zmax ymin ymax a k [кости] — бока в коробке: |x|>a → a+(|x|−a)·k
 """
 import json, sys, os, numpy as np
 
@@ -34,10 +35,25 @@ def mirror(geo, zmin, zmax, ymin, ymax, side=1, xmin=0.02, bones=None):
         pm['polys'] = keep
     return n_del, n_add
 
+def squeeze(geo, zmin, zmax, ymin, ymax, a, k, bones=None):
+    """в коробке сжать бока к оси: |x| > a → a + (|x| − a)·k (цевье прижать к ствольной коробке)"""
+    n = 0
+    for b in geo['minecraft:geometry'][0]['bones']:
+        pm = b.get('poly_mesh')
+        if not pm or (bones and b['name'] not in bones): continue
+        for p in pm['positions']:
+            x, y, z = p
+            if zmin <= z <= zmax and ymin <= y <= ymax and abs(x) > a:
+                p[0] = (a + (abs(x) - a) * k) * (1 if x > 0 else -1); n += 1
+    return n
+
 if __name__ == '__main__':
     pack, gid, op = sys.argv[1:4]
     geo = load(pack, gid)
     if op == 'mirror':
         a = [float(v) for v in sys.argv[4:8]]; side = int(sys.argv[8]) if len(sys.argv) > 8 else 1
         print('удалено/добавлено', mirror(geo, *a, side=side))
+    if op == 'squeeze':   # squeeze zmin zmax ymin ymax a k [кость,кость]
+        a = [float(v) for v in sys.argv[4:10]]; bones = sys.argv[10].split(',') if len(sys.argv) > 10 else None
+        print('вершин', squeeze(geo, *a, bones=bones))
     save(pack, gid, geo)
