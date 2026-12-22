@@ -23,6 +23,7 @@ public final class NpcPose {
     public boolean crouch, gun, pistol, item;
     public float headYaw, headPitch;            // радианы, относительно тела
     public float moveYaw, speed;                // куда идёт относительно тела (рад), блоков/тик
+    public boolean longGun;                     // длинный ствол (снайперка, ружьё, пулемёт): в патруле опущен меньше, чтобы не скрёб землю
     public float support = 8;                   // сколько пикселей от рукоятки до цевья
     public float attack;                        // удар рукой 0..1
     public float reloadLen = 2.5f;
@@ -184,7 +185,7 @@ public final class NpcPose {
             float pi = pistol ? 1 : 0;
             // патруль: ствол вниз-влево перед собой, приклад у плеча
             if (pistol) mix(1, B, -0.8f + sway * 0.3f, 8.2f, -4.6f, -14, 58, 0);
-            else mix(1, B, -0.7f + sway * 0.35f, 6.4f + 0.25f * sin(idle), -4.7f, -30 + sway * 2, 46, 8);
+            else mix(1, B, -0.7f + sway * 0.35f, 6.4f + 0.25f * sin(idle), -4.7f, longGun ? -38 + sway * 2 : -30 + sway * 2, longGun ? 31 : 46, 8);
             // настороже: ствол чуть опущен, готов вскинуть
             if (pistol) mix(wReady, B, -0.6f, 5.6f, -6.2f, -6, 32, 0);
             else mix(wReady, B, -1.4f + sway * 0.3f, 4.0f, -5.4f, -13, 25, 5);
@@ -210,7 +211,7 @@ public final class NpcPose {
             Vector3f bk = new Vector3f(0, -0.15f, 0.9f * kick).rotate(gq);
             gp.add(bk); gq.rotateX(rad(-2.6f * kick));
             gunM.identity().translate(gp).rotate(gq);
-            tr.lerp(gp, wGun);
+            tr.lerp(pistol ? gunM.transformPosition(new Vector3f(0, 1.3f, 1.7f)) : gp, wGun);   // пистолет торчит из кулака, а не тонет в перчатке
             // левая кисть — на цевьё, но не дальше, чем достаёт рука
             float s = pistol ? 0.4f : support;
             Vector3f g = new Vector3f();
@@ -246,7 +247,7 @@ public final class NpcPose {
         ik(2, sr, tr, pr); ik(3, sl, tl, pl);
     }
 
-    private void grip(Vector3f out, float s) { gunM.transformPosition(out.set(0.5f, pistol ? 0.6f : -0.3f, -s)); }
+    private void grip(Vector3f out, float s) { gunM.transformPosition(out.set(0.5f, pistol ? 1.6f : -0.3f, pistol ? 1.3f - s : -s)); }
 
     private Vector3f path(float t, Vector3f g, Vector3f mag, Vector3f pouch, Vector3f bolt) {
         Vector3f[] p = { g, mag, mag, pouch, pouch, mag, mag, bolt, bolt, g };

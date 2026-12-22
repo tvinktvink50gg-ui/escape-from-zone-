@@ -254,6 +254,7 @@ public final class TestBench {
                         .executes(c -> vsPlayer(c, 25, 120)).then(Commands.argument("dist", IntegerArgumentType.integer(4, 80)).executes(c -> vsPlayer(c, IntegerArgumentType.getInteger(c, "dist"), 120))
                                 .then(Commands.argument("sec", IntegerArgumentType.integer(5, 1200)).executes(c -> vsPlayer(c, IntegerArgumentType.getInteger(c, "dist"), IntegerArgumentType.getInteger(c, "sec"))))))))
                 .then(Commands.literal("patrol").executes(c -> patrol(c, 120)).then(Commands.argument("sec", IntegerArgumentType.integer(10, 1200)).executes(c -> patrol(c, IntegerArgumentType.getInteger(c, "sec")))))
+                .then(Commands.literal("poses").executes(TestBench::poses))
                 .then(Commands.literal("arena").then(Commands.argument("kind", StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("open", "house", "clear"), b)).executes(TestBench::arena)))
                 .then(Commands.literal("persona").then(Commands.argument("team", StringArgumentType.word()).then(Commands.argument("type", StringArgumentType.word()).executes(TestBench::persona))))
@@ -361,6 +362,31 @@ public final class TestBench {
         }
         log("старт: %d×%s против игрока, дистанция %d, %d с", n, gun, dist, sec);
         return 1;
+    }
+
+    /** выставка анимаций: ряд 1 — все позы, ряд 2 — разные пушки в прицеле, ряд 3 — они же в патруле (лицом на север) */
+    private static int poses(CommandContext<CommandSourceStack> c) {
+        ServerLevel lv = c.getSource().getLevel();
+        BlockPos o = here(c);
+        clearNpcs(lv);
+        clearBox(lv, o, 26, 12); floor(lv, o, 26);
+        begin("poses", o, 1200, lv);
+        String[] suits = { "", "loner_1", "loner_5", "bandit_1", "duty_1", "merc_1", "guard_blue", "", "monolith_1", "ssp_green", "heavy_1", "bandit_4", "loner_3" };
+        int[][] p = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 2, 0, 1 }, { 1, 0, 1 }, { 2, 4, 0 }, { 2, 8, 0 }, { 2, 16, 0 }, { 3, 0, 0 }, { 4, 0, 1 }, { 5, 0, 1 }, { 6, 0, 1 }, { 8, 0, 0 } };
+        for (int i = 0; i < p.length; i++) stand(lv, o, i * 2 - 12, 0, "ak47", suits[i], p[i]);
+        String[] g = { "m4a1", "svd", "hk_mp5a5", "glock_17", "spas_12", "rpk", "aug", "p90", "ai_awp", "deagle", "m249", "uzi", "kar98" };
+        for (int i = 0; i < g.length; i++) { stand(lv, o, i * 2 - 12, 9, g[i], suits[(i + 3) % suits.length], new int[] { 2, 0, 0 }); stand(lv, o, i * 2 - 12, 18, g[i], suits[(i + 6) % suits.length], new int[] { 0, 0, 0 }); }
+        watch(c, o);
+        return 1;
+    }
+    private static void stand(ServerLevel lv, BlockPos o, int x, int z, String gun, String suit, int[] pose) {
+        NpcEntity n = spawn(lv, Vec3.atBottomCenterOf(o).add(x, 0, z), 180, gun, "тест_поз", "", 1, gun);
+        if (n == null) return;
+        NpcSettings s = n.settings(); s.stationary = true; s.invulnerable = true; n.apply(s);
+        n.setYHeadRot(180); n.yBodyRot = 180;
+        var it = suit.isEmpty() ? null : ForgeRegistries.ITEMS.getValue(new ResourceLocation("stalmil", suit));
+        if (it != null) n.setItemSlot(EquipmentSlot.CHEST, new ItemStack(it));
+        Anim.FORCE.put(n, pose);
     }
 
     /** патруль: отряд из 3 с зоной (4 точки маршрута) и ночлегом; через половину времени — ночь (садятся у костра?) */

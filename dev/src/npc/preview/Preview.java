@@ -47,6 +47,7 @@ public class Preview {
             add(L, "бросок", "ak47", p -> { p.state = 8; }, 0, 0.56f);
             add(L, "пистолет, целится", "glock_17", p -> { p.state = 2; p.pistol = true; }, 0, 1);
             add(L, "пистолет, патруль", "glock_17", p -> { p.state = 0; p.pistol = true; p.speed = .09f; }, 0, 1);
+            add(L, "длинное, патруль", "ak47", p -> { p.state = 0; p.longGun = true; p.support = 9; }, 0, 1);
             add(L, "без оружия, идёт", null, p -> { p.speed = 0.09f; }, 0, 1.05f);
             add(L, "без оружия, бежит", null, p -> { p.speed = 0.27f; }, 0, 1.05f);
             add(L, "ПП, вверх", "hk_mp5a5", p -> { p.state = 2; p.headPitch = -0.5f; p.headYaw = 0.5f; p.support = 6; }, 0, 1);

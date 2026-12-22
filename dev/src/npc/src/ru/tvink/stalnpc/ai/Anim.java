@@ -44,8 +44,18 @@ public final class Anim {
         if (e.getTarget() instanceof NpcEntity n && e.getEntity() instanceof ServerPlayer p) { S s = MAP.get(n); if (s != null && s.sent != null) ZoneNet.anim(p, s.sent); }
     }
 
+    /** стенд /stalnpc test poses: держать заданную позу {состояние, флаги, присел} */
+    static final Map<NpcEntity, int[]> FORCE = new WeakHashMap<>();
+
     private static ZoneNet.AnimPkt compute(NpcEntity n, S s) {
         long now = n.level().getGameTime();
+        int[] fo = FORCE.get(n);
+        if (fo != null) {
+            var want = fo[2] != 0 ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING;
+            if (n.getPose() != want) n.setPose(want);
+            boolean loop = (fo[0] == NpcPose.RELOAD || fo[0] == NpcPose.THROW) && now % 60 < 4;              // повторять движение раз в 3 с
+            return new ZoneNet.AnimPkt(n.getId(), loop ? NpcPose.RELAX : fo[0], fo[1], -1, 50);
+        }
         Brain b = Brain.of(n);
         Blackboard bb = b == null ? null : b.bb;
         boolean fight = bb != null && n.getTarget() != null && bb.target != null;

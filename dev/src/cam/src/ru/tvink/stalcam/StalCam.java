@@ -102,7 +102,13 @@ public final class StalCam {
                     testing = true;
                     String w = Files.readString(aj, StandardCharsets.UTF_8).trim();
                     joined = true;
-                    mc.createWorldOpenFlows().loadLevel(mc.screen, w);
+                    if (mc.getLevelSource().levelExists(w)) mc.createWorldOpenFlows().loadLevel(mc.screen, w);
+                    else mc.createWorldOpenFlows().createFreshLevel(w,                          // нет такого — новый плоский творческий мир
+                            new net.minecraft.world.level.LevelSettings(w, net.minecraft.world.level.GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true,
+                                    new net.minecraft.world.level.GameRules(), net.minecraft.world.level.WorldDataConfiguration.DEFAULT),
+                            new net.minecraft.world.level.levelgen.WorldOptions(1L, false, false),
+                            r -> r.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET)
+                                    .getHolderOrThrow(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT).value().createWorldDimensions());
                 } catch (Exception ex) { joined = true; }
             }
         }
@@ -145,7 +151,7 @@ public final class StalCam {
             if (pendingShot) {
                 pendingShot = false;
                 String n = shotName;
-                Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), msg -> log("снимок " + n));
+                Screenshot.grab(mc.gameDirectory, n + ".png", mc.getMainRenderTarget(), msg -> log("снимок " + n + " fps=" + mc.getFps()));
             }
             if (finishSoon && !pendingShot && queue.isEmpty() && burstLeft == 0 && wait == 0) { finishSoon = false; finish(); }
         }

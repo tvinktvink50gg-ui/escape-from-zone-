@@ -68,6 +68,7 @@ public final class NpcAnim {
             p.gun = TaczBridge.isGun(it); p.item = !it.isEmpty() && !p.gun;
             WeaponProfile w = WeaponProfile.of(it);
             p.pistol = p.gun && w == WeaponProfile.PISTOL;
+            p.longGun = w == WeaponProfile.SNIPER || w == WeaponProfile.SHOTGUN || w == WeaponProfile.LMG;
             p.support = switch (w) { case SMG -> 6f; case LMG, SNIPER -> 9f; case SHOTGUN -> 8.5f; default -> 8f; };
         }
         // куда смотрит: при прицеливании — точно в цель, иначе — куда повёрнута голова
