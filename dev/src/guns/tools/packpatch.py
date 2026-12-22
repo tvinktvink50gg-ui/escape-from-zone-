@@ -89,3 +89,29 @@ def cut_z(geo, z0, box, bones=None):
             n += 1
         pm['polys'] = out
     return n
+
+def renormal(geo, bones, box=None, angle=55):
+    """пересчитать нормали граней в коробке по новой форме (после растяжений старые нормали дают тёмные пятна в игре);
+    сглаживание по граням с общим углом < angle°, лицевые и обратные копии не смешиваются"""
+    ca = np.cos(np.radians(angle)); n = 0
+    for b in geo['minecraft:geometry'][0]['bones']:
+        pm = b.get('poly_mesh')
+        if not pm or b['name'] not in bones: continue
+        P = np.array(pm['positions'], float); N = pm['normals']
+        sel = []
+        for qi, q in enumerate(pm['polys']):
+            V = P[[c[0] for c in q]]; c = V.mean(0)
+            if box and not all(box[2*i] <= c[i] <= box[2*i+1] for i in range(3)): continue
+            g = np.cross(V[1] - V[0], V[2] - V[0]) + np.cross(V[2] - V[0], V[3] - V[0]); l = np.linalg.norm(g)
+            if l < 1e-9: continue
+            sel.append((qi, g / l, l))
+        by = {}
+        for qi, g, l in sel:
+            for c in set(k[0] for k in pm['polys'][qi]): by.setdefault(c, []).append((g, l))
+        for qi, g, l in sel:
+            q = pm['polys'][qi]; nq = []
+            for (pi, ni, ui) in q:
+                acc = sum(gg * ll for gg, ll in by[pi] if np.dot(gg, g) > ca)
+                acc = acc / (np.linalg.norm(acc) + 1e-12); N.append([float(v) for v in acc]); nq.append([pi, len(N) - 1, ui]); n += 1
+            pm['polys'][qi] = nq
+    return n

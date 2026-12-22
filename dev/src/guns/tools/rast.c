@@ -5,7 +5,7 @@
 typedef struct{float x,y,z,u,v,nx,ny,nz;}V;
 int main(int c,char**a){
   int W=atoi(a[3]),H=atoi(a[4]),TW=atoi(a[6]),TH=atoi(a[7]);
-  float ex=atof(a[8]),ey=atof(a[9]),ez=atof(a[10]),tx=atof(a[11]),ty=atof(a[12]),tz=atof(a[13]),fov=atof(a[14]);
+  float ex=atof(a[8]),ey=atof(a[9]),ez=atof(a[10]),tx=atof(a[11]),ty=atof(a[12]),tz=atof(a[13]),fov=atof(a[14]);int cull=c>15?atoi(a[15]):0;
   FILE*f=fopen(a[1],"rb");int n;fread(&n,4,1,f);V*v=malloc(sizeof(V)*3*n);fread(v,sizeof(V),3*n,f);unsigned char*gl=malloc(n);fread(gl,1,n,f);fclose(f);
   unsigned char*T=malloc(TW*TH*4);f=fopen(a[5],"rb");fread(T,1,TW*TH*4,f);fclose(f);
   float fx=tx-ex,fy=ty-ey,fz=tz-ez,l=sqrtf(fx*fx+fy*fy+fz*fz);fx/=l;fy/=l;fz/=l;
@@ -21,7 +21,7 @@ int main(int c,char**a){
       float d=dx*fx+dy*fy+dz*fz;if(d<0.05){ok=0;break;}
       sx[k]=W/2+F*(dx*rx+dy*ry+dz*rz)/d;sy[k]=H/2-F*(dx*ux+dy*uy+dz*uz)/d;sd[k]=d;}
     if(!ok)continue;
-    float area=(sx[1]-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(sy[1]-sy[0]);if(fabsf(area)<1e-9)continue;
+    float area=(sx[1]-sx[0])*(sy[2]-sy[0])-(sx[2]-sx[0])*(sy[1]-sy[0]);if(fabsf(area)<1e-9)continue;if(cull&&area*cull<0)continue;
     int x0=floorf(fminf(sx[0],fminf(sx[1],sx[2]))),x1=ceilf(fmaxf(sx[0],fmaxf(sx[1],sx[2])));
     int y0=floorf(fminf(sy[0],fminf(sy[1],sy[2]))),y1=ceilf(fmaxf(sy[0],fmaxf(sy[1],sy[2])));
     if(x0<0)x0=0;if(y0<0)y0=0;if(x1>W-1)x1=W-1;if(y1>H-1)y1=H-1;
@@ -36,7 +36,7 @@ int main(int c,char**a){
       int tu=(int)(uu*TW),tv=(int)(vv*TH);if(tu<0)tu=0;if(tu>=TW)tu=TW-1;if(tv<0)tv=0;if(tv>=TH)tv=TH-1;
       if(T[4*(tv*TW+tu)+3]<128)continue;
       float nx=w0*A->nx+w1*B->nx+w2*C->nx,ny=w0*A->ny+w1*B->ny+w2*C->ny,nz=w0*A->nz+w1*B->nz+w2*C->nz;
-      l=sqrtf(nx*nx+ny*ny+nz*nz)+1e-9;float dl=fabsf((nx*L[0]+ny*L[1]+nz*L[2])/l);
+      l=sqrtf(nx*nx+ny*ny+nz*nz)+1e-9;float dl=(nx*L[0]+ny*L[1]+nz*L[2])/l;if(cull){if(dl<0)dl=0;}else dl=fabsf(dl);
       float sh=gl[t]?1.0f:0.45f+0.55f*dl;
       Z[y*W+x]=d;for(int k=0;k<3;k++){float cc=T[4*(tv*TW+tu)+k]*sh;O[3*(y*W+x)+k]=cc>255?255:cc;}
     }}

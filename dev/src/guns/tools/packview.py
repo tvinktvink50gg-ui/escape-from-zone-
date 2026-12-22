@@ -4,7 +4,7 @@ python3 packview.py <распакованный пак> <ид пушки> [вы�
 Рисует tools/rast.c (собирается сам в /tmp/rastz). Геометрия и текстура — из пака, без исходников."""
 import json, sys, os, subprocess, numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); RAST = '/tmp/rastz'
-if not os.path.exists(RAST): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', RAST, os.path.join(HERE, 'rast.c'), '-lm'], check=True)
+if not os.path.exists(RAST) or os.path.getmtime(RAST) < os.path.getmtime(os.path.join(HERE, 'rast.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', RAST, os.path.join(HERE, 'rast.c'), '-lm'], check=True)
 
 def load(pack, gid):
     A = os.path.join(pack, 'assets', 'zone')
@@ -24,11 +24,12 @@ def load(pack, gid):
     T = np.array(T, np.float32).reshape(-1, 8); T[:, 4] = 1 - T[:, 4]
     return T, tex, views
 
-def render(T, tex, eye, target, fov, W, H):
+def render(T, tex, eye, target, fov, W, H, cull=0):
+    """cull=±1 — как в игре: задние грани не рисуются, свет односторонний (видно вывернутые грани и тёмные треугольники)"""
     with open('/tmp/pv.bin', 'wb') as f: f.write(np.int32(len(T) // 3).tobytes()); f.write(T.tobytes()); f.write(np.zeros(len(T) // 3, np.uint8).tobytes())
     t4 = tex if tex.ndim == 3 and tex.shape[2] == 4 else np.dstack([tex[..., :3], np.full(tex.shape[:2], 255, np.uint8)])
     open('/tmp/pv.rgb', 'wb').write(np.ascontiguousarray(t4[..., [2, 1, 0, 3]]).tobytes())
-    subprocess.run([RAST, '/tmp/pv.bin', '/tmp/pv.ppm', str(W), str(H), '/tmp/pv.rgb', str(tex.shape[1]), str(tex.shape[0]), *map(str, eye), *map(str, target), str(fov)], check=True)
+    subprocess.run([RAST, '/tmp/pv.bin', '/tmp/pv.ppm', str(W), str(H), '/tmp/pv.rgb', str(tex.shape[1]), str(tex.shape[0]), *map(str, eye), *map(str, target), str(fov), str(cull)], check=True)
     return cv2.imread('/tmp/pv.ppm')
 
 def sheet(pack, gid, out):
