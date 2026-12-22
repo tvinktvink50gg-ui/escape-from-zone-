@@ -50,6 +50,7 @@ public final class ZoneNet {
             CH.registerMessage(0, ListPkt.class, ListPkt::write, ListPkt::read, ZoneNet::onList, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             CH.registerMessage(1, EditPkt.class, EditPkt::write, EditPkt::read, ZoneNet::onEdit, Optional.of(NetworkDirection.PLAY_TO_SERVER));
             CH.registerMessage(3, SmokePkt.class, SmokePkt::write, SmokePkt::read, ZoneNet::onSmoke, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            CH.registerMessage(4, AnimPkt.class, AnimPkt::write, AnimPkt::read, ZoneNet::onAnim, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
             CH.registerMessage(2, FlashPkt.class, FlashPkt::write, FlashPkt::read, ZoneNet::onFlash, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         });
     }
@@ -186,6 +187,18 @@ public final class ZoneNet {
     public record FlashPkt(float k, int ticks) {
         void write(FriendlyByteBuf b) { b.writeFloat(k); b.writeVarInt(ticks); }
         static FlashPkt read(FriendlyByteBuf b) { return new FlashPkt(b.readFloat(), b.readVarInt()); }
+    }
+
+    /** что НПС делает телом (NpcPose.state/flags), в кого целится (−1 — просто куда смотрит), сколько тиков перезаряжается */
+    public record AnimPkt(int id, int state, int flags, int target, int len) {
+        void write(FriendlyByteBuf b) { b.writeVarInt(id); b.writeByte(state); b.writeByte(flags); b.writeVarInt(target + 1); b.writeByte(Math.min(120, len)); }
+        static AnimPkt read(FriendlyByteBuf b) { return new AnimPkt(b.readVarInt(), b.readUnsignedByte(), b.readUnsignedByte(), b.readVarInt() - 1, b.readUnsignedByte()); }
+    }
+    static void anim(NpcEntity n, AnimPkt k) { if (CH != null) CH.send(PacketDistributor.TRACKING_ENTITY.with(() -> n), k); }
+    static void anim(ServerPlayer p, AnimPkt k) { if (CH != null) CH.send(PacketDistributor.PLAYER.with(() -> p), k); }
+    static void onAnim(AnimPkt k, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ru.tvink.stalnpc.ai.client.NpcAnim.receive(k)));
+        ctx.get().setPacketHandled(true);
     }
 
     /** дымовая завеса: клиент сам рисует облако частиц */

@@ -97,6 +97,7 @@ public final class AiConfig {
     public static boolean punish = true;    // слышат перезарядку и лечение игрока и давят в этот момент
     public static float hearReload = 14;    // на сколько слышно перезарядку, лечение, дверь, блоков
     public static float sniperDist = 28;    // снайпер не подпускает врага ближе, блоков
+    public static float runSpeed = 1.17f;   // самый быстрый бег НПС в бою (1,17 ≈ 5,4 блока/с — чуть медленнее бегущего игрока)
     public static boolean foliage = true;   // трава и кусты прячут присевшего
     public static boolean hard() { return difficulty >= 2; }
 
@@ -176,6 +177,7 @@ public final class AiConfig {
         healTicks = (int) f(p, "healTicks", healTicks, 10, 400);
         difficulty = (int) f(p, "difficulty", difficulty, 1, 3); wounds = b(p, "wounds", wounds); punish = b(p, "punish", punish);
         hearReload = f(p, "hearReload", hearReload, 0, 48); foliage = b(p, "foliage", foliage);
+        runSpeed = f(p, "runSpeed", runSpeed, 0.8f, 1.6f);
         sniperDist = f(p, "sniperDist", sniperDist, 10, 60);
         int ver = (int) f(p, "cfgVersion", 1, 1, 100);
         if (ver < 3) {                          // v3: хардкор — старые значения по умолчанию заменить, изменённые руками не трогать
@@ -190,14 +192,14 @@ public final class AiConfig {
             if (reaction >= 0.6f) reaction = 0.25f;
             if (losInterval >= 3) losInterval = 2;
         }
-        if (ver < 3 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null || p.getProperty("sniperDist") == null || p.getProperty("smokes") != null) save();   // старый файл — дописать новые ключи
+        if (ver < 3 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null || p.getProperty("sniperDist") == null || p.getProperty("runSpeed") == null || p.getProperty("smokes") != null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
         Properties p = new Properties();
         p.setProperty("cfgVersion", "3");
         p.setProperty("difficulty", "" + difficulty); p.setProperty("wounds", "" + wounds); p.setProperty("punish", "" + punish);
-        p.setProperty("hearReload", "" + hearReload); p.setProperty("foliage", "" + foliage); p.setProperty("sniperDist", "" + sniperDist);
+        p.setProperty("hearReload", "" + hearReload); p.setProperty("foliage", "" + foliage); p.setProperty("sniperDist", "" + sniperDist); p.setProperty("runSpeed", "" + runSpeed);
         p.setProperty("accuracy", "" + accuracy); p.setProperty("reaction", "" + reaction); p.setProperty("range", "" + range);
         p.setProperty("cover", "" + cover); p.setProperty("crouch", "" + crouch); p.setProperty("reposition", "" + reposition);
         p.setProperty("hideTime", "" + hideTime); p.setProperty("burst", "" + burst); p.setProperty("burstPause", "" + burstPause);

@@ -47,6 +47,7 @@ public final class Gunner {
     }
 
     // ---- линия огня: свой на пути — не стрелять ----
+    public long lastShot = -1000;         // когда последний раз выстрелил (анимация, темп бега)
     public long blockedAt = -1000;        // когда последний раз мешал свой (Engage/CoverFight шагают вбок)
     public Vec3 blocker;                  // где стоял мешающий свой
     public long wallAt = -1000;           // когда последний раз видел цель, но стене/углу было не выстрелить (Breach/Engage — сместиться)
@@ -262,7 +263,7 @@ public final class Gunner {
         npc.setYRot(yaw); npc.yBodyRot = yaw; npc.yHeadRot = yaw;
         int res = TaczBridge.shoot(npc, pitch, yaw);
         if (res == TaczBridge.OK) {
-            shots++; recoil++;
+            shots++; recoil++; lastShot = npc.level().getGameTime();
             TestBench.shot(npc);
             if (weapon == WeaponProfile.SNIPER) bb.postShots++;
             boolean close = bb.dist < 8;                   // вплотную — длинные очереди почти без пауз

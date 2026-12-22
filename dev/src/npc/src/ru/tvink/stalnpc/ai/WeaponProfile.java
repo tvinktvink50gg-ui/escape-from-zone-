@@ -34,10 +34,10 @@ public enum WeaponProfile {
     }
 
     static WeaponProfile classify(String id) {
-        if (has(id, "awp", "m700", "m95", "svd", "sniper", "kar98", "mosin", "m107", "vintorez", "vss", "ai_awp", "gauss", "izdelie")) return SNIPER;
-        if (has(id, "shotgun", "m870", "aa12", "spas", "saiga", "db_short", "toz", "ithaca", "m1014")) return SHOTGUN;
-        if (has(id, "glock", "deagle", "p320", "m1911", "pistol", "cz75", "makarov", "b93r", "fn57", "revolver")) return PISTOL;
-        if (has(id, "uzi", "mp5", "vector", "ump", "p90", "mp7", "ppsh", "bizon", "smg")) return SMG;
+        if (has(id, "awp", "m700", "m95", "svd", "sniper", "kar98", "mosin", "m107", "vintorez", "vss", "ai_awp", "gauss", "izdelie", "l96", "sr25", "m24", "sv98", "sv_98")) return SNIPER;
+        if (has(id, "shotgun", "m870", "aa12", "spas", "saiga", "db_short", "toz", "ithaca", "m1014", "mossberg", "r870")) return SHOTGUN;
+        if (has(id, "glock", "deagle", "p320", "m1911", "pistol", "cz75", "makarov", "b93r", "fn57", "revolver", "beretta", "usp", "desert", "m9_", "tt33", "fort12")) return PISTOL;
+        if (has(id, "uzi", "mp5", "vector", "ump", "p90", "mp7", "ppsh", "bizon", "vityaz", "evo3", "smg")) return SMG;
         if (has(id, "rpk", "m249", "pkm", "pkp", "mg42", "mg_42", "lmg", "minigun", "bren")) return LMG;
         return RIFLE; // АК, М4, АС «Вал» и всё остальное
     }

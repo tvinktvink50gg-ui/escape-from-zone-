@@ -1,0 +1,80 @@
+package ru.tvink.stalnpc.ai;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import ru.tvink.stalnpc.NpcAccess;
+import ru.tvink.stalnpc.NpcEntity;
+import ru.tvink.stalnpc.ai.client.NpcPose;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** Что НПС делает телом — для анимации у игроков. Сервер каждый тик выводит это из ИИ и шлёт, только когда изменилось. */
+@Mod.EventBusSubscriber(modid = "stalnpc")
+public final class Anim {
+    private Anim() {}
+    private static final class S { ZoneNet.AnimPkt sent; int mark = -1, markFlags; long markTill, foughtAt = -10000; }
+    private static final Map<NpcEntity, S> MAP = new WeakHashMap<>();
+    private static S of(NpcEntity n) { return MAP.computeIfAbsent(n, k -> new S()); }
+
+    /** патруль и прочее вне боя: держать состояние ещё ticks тиков (state −1 — только флаги) */
+    static void mark(NpcEntity n, int state, int flags, int ticks) {
+        S s = of(n); s.mark = state; s.markFlags = flags; s.markTill = n.level().getGameTime() + ticks;
+    }
+
+    @SubscribeEvent
+    public static void tick(LivingEvent.LivingTickEvent e) {
+        if (!(e.getEntity() instanceof NpcEntity n) || n.level().isClientSide || !n.isAlive()) return;
+        if (n.isLeftHanded()) n.setLeftHanded(false);                    // левшам (5 % мобов) TACZ оружие не рисует
+        S s = of(n);
+        ZoneNet.AnimPkt k = compute(n, s);
+        ZoneNet.AnimPkt o = s.sent;
+        // len — сколько осталось перезаряжаться: важно только в начале
+        if (o != null && o.state() == k.state() && o.flags() == k.flags() && o.target() == k.target()) return;
+        s.sent = k;
+        ZoneNet.anim(n, k);
+    }
+
+    @SubscribeEvent
+    public static void track(PlayerEvent.StartTracking e) {
+        if (e.getTarget() instanceof NpcEntity n && e.getEntity() instanceof ServerPlayer p) { S s = MAP.get(n); if (s != null && s.sent != null) ZoneNet.anim(p, s.sent); }
+    }
+
+    private static ZoneNet.AnimPkt compute(NpcEntity n, S s) {
+        long now = n.level().getGameTime();
+        Brain b = Brain.of(n);
+        Blackboard bb = b == null ? null : b.bb;
+        boolean fight = bb != null && n.getTarget() != null && bb.target != null;
+        int st = NpcPose.RELAX, f = Wounds.leg(n) ? NpcPose.F_LIMP : 0, tg = -1, len = 0;
+        if (fight) s.foughtAt = now;
+        Actions.Action a = fight ? b.current : null;
+        if (bb != null && bb.mood == Blackboard.Mood.SURRENDER) st = NpcPose.SURRENDER;
+        else if (NpcAccess.reloadLeft(n) > 0) { st = NpcPose.RELOAD; len = NpcAccess.reloadLeft(n); if (fight && b.nav.moving()) f |= NpcPose.F_HUNCH; }
+        else if (fight && now < bb.stunUntil || fight && bb.panic) st = NpcPose.PANIC;
+        else if ((a instanceof Actions.Heal || a instanceof Actions.Medic) && !b.nav.moving()) st = NpcPose.HEAL;
+        else if (fight && now < b.throwTill) st = NpcPose.THROW;
+        else if (fight) {
+            boolean shoots = now - b.gun.lastShot < 14, moves = b.nav.moving();
+            if (a instanceof Actions.CoverFight cf && !cf.peeking) {                          // спрятался: оружие у груди / палит не глядя
+                st = shoots ? NpcPose.AIM : NpcPose.READY; if (shoots) f |= NpcPose.F_BLIND;
+            } else if (moves && !shoots && b.nav.dash()) { st = NpcPose.READY; f |= NpcPose.F_HUNCH; }   // перебежка: пригнулся, оружие у груди
+            else {
+                st = NpcPose.AIM;
+                if (bb.sees && !(a != null && a.ownsLook && !(a instanceof Actions.Ambush))) tg = bb.target.getId();
+                if (moves && bb.suppression > 0.4f) f |= NpcPose.F_HUNCH;
+                if (a instanceof Actions.CoverFight && bb.cover != null && bb.cover.peek != null && n.blockPosition().closerThan(bb.cover.peek, 1.2)) {
+                    Vec3 c = Vec3.atBottomCenterOf(bb.cover.pos), to = bb.cover.threat.subtract(c), step = Vec3.atBottomCenterOf(bb.cover.peek).subtract(c);
+                    f |= step.x * -to.z + step.z * to.x > 0 ? NpcPose.F_LEAN_R : NpcPose.F_LEAN_L;       // правый бок = (−z, x)
+                }
+            }
+        } else {
+            if (now - s.foughtAt < 200) st = NpcPose.READY;                                  // бой только что кончился — ещё настороже
+            if (now <= s.markTill) { if (s.mark >= 0) st = s.mark; f |= s.markFlags; }
+        }
+        return new ZoneNet.AnimPkt(n.getId(), st, f, tg, len);
+    }
+}

@@ -134,7 +134,7 @@ public class PatrolGoal extends Goal {
             if (--repath <= 0 || npc.getNavigation().isDone()) { repath = 30; npc.getNavigation().moveTo(to.x, to.y, to.z, AiConfig.patrolSpeed); }
         } else {
             npc.getNavigation().stop();
-            sit(true);                                                     // «сидит» у костра
+            sit(true); Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.SIT, 0, 3);   // сидит у костра
             if (now() % 60 == npc.getId() % 60) npc.getLookControl().setLookAt(c.x, c.y + 0.5, c.z, 10f, 10f);
         }
     }
@@ -165,6 +165,7 @@ public class PatrolGoal extends Goal {
                 npc.getNavigation().stop(); sit(true);
             }
             npc.getLookControl().setLookAt(sus.pos.x, sus.pos.y + 1.5, sus.pos.z, 30f, 30f);
+            Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.READY, ru.tvink.stalnpc.ai.client.NpcPose.F_LISTEN, 3);
             if (--listen > 0) return;
             sit(false);
             Vec3 to = zone != null ? zone.clamp(npc.level(), sus.pos, zone.radius) : sus.pos;
@@ -177,6 +178,7 @@ public class PatrolGoal extends Goal {
             checkedAt = sus.at;
         }
         listen = 0;
+        if (checking) Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.READY, 0, 60);   // идёт проверять — оружие наготове
         // после боя — осмотреть тело (если оно на своей территории)
         if (AiConfig.loot && !checking && !looting && dest == null && pause == 0) {
             Intel.Suspect body = Intel.corpseFor(npc, 20 * 120);
@@ -310,7 +312,7 @@ public class PatrolGoal extends Goal {
             if (zone != null) { Vec3 c = zone.clamp(npc.level(), to, zone.radius); if (c != null) to = c; }
             double d = npc.position().distanceTo(to);
             if (d > 1.6) {
-                double sp = d > 10 ? 1.15 : moving ? AiConfig.patrolSpeed + 0.1 : AiConfig.patrolSpeed;
+                double sp = d > 10 ? 1.0 : moving ? AiConfig.patrolSpeed + 0.1 : AiConfig.patrolSpeed;
                 if (!npc.getNavigation().moveTo(to.x, to.y, to.z, sp)) npc.getNavigation().moveTo(leader, sp);
             } else npc.getNavigation().stop();
         }

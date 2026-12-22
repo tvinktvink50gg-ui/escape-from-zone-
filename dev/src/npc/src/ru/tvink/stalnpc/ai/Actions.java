@@ -97,7 +97,7 @@ public final class Actions {
             super.start(b);
             plan = GrenadeSolver.solve(b.npc, b.bb.lastSeen);
             b.bb.grenadeReadyAt = b.now() + (plan == null ? 60 : (long) (AiConfig.grenadeCooldown * 20)); // нет безопасного броска — попробуем позже
-            if (plan != null) { b.nav.stop(); b.crouch(false); }
+            if (plan != null) { b.nav.stop(); b.crouch(false); b.throwTill = b.now() + 16; }
         }
         boolean tick(Brain b) {
             if (plan == null) return false;
@@ -183,7 +183,12 @@ public final class Actions {
             if (done) return false;
             if (bb.cover == null || b.nav.stuck) { bb.cover = null; return false; }
             t++;
-            if (bb.sees && bb.dist < b.gun.weapon.maxRange && !bb.reloading) b.gun.fireAtTarget(); // на бегу — неточно (разброс ×1.7), но сразу
+            if (bb.sees && bb.dist < b.gun.weapon.maxRange && !bb.reloading) {
+                // боком и вперёд — отстреливается на ходу; спиной к врагу не стреляет: рядом — пятится с огнём, далеко (или ранен) — просто бежит
+                Vec3 way = Vec3.atBottomCenterOf(bb.cover.pos).subtract(b.npc.position()).multiply(1, 0, 1), foe = bb.target.position().subtract(b.npc.position()).multiply(1, 0, 1);
+                boolean back = way.lengthSqr() > 0.01 && way.normalize().dot(foe.normalize()) < -0.35;
+                if (!back || (way.lengthSqr() < 16 && !b.wounded())) b.gun.fireAtTarget();
+            }
             if (b.npc.blockPosition().closerThan(bb.cover.pos, 1.3)) { b.nav.stop(); if (retreatOnly) bb.cover = null; return false; }
             return t < 140;
         }
@@ -855,11 +860,12 @@ public final class Actions {
                     if (k == 0) {
                         plan = choose(b);
                         if (plan == null) { push(b); break; }
+                        b.throwTill = now + 14;
                     }
                     k++;
                     Vec3 look = b.npc.getEyePosition().add(plan.velocity().normalize().scale(5));
                     b.npc.getLookControl().setLookAt(look.x, look.y, look.z, 40f, 40f);
-                    if (k == 3) {
+                    if (k == 7) {
                         b.npc.swing(InteractionHand.OFF_HAND);
                         GrenadeEntity g = flash ? new FlashEntity(b.npc.level(), b.npc) : new GrenadeEntity(b.npc.level(), b.npc);
                         g.setPos(plan.from().x, plan.from().y, plan.from().z);

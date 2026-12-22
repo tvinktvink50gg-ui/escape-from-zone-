@@ -41,6 +41,7 @@ public final class Brain {
     boolean relocatingNow;            // перебегает внутри действия (отход перекатами) — напарники прикрывают
     private int currentTicks;
     private long lastShout = -1000;
+    long throwTill = -1000;           // бросает гранату — для анимации
 
     public Brain(NpcEntity npc) {
         this.npc = npc;
