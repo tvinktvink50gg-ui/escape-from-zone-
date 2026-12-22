@@ -28,17 +28,20 @@ for i in range(len(ZS)):                       # дыры в сетке (про�
 def O(y, z):
     fi = np.interp(z, ZS, np.arange(len(ZS))); i0 = int(min(len(ZS) - 2, fi)); t = fi - i0
     return (1 - t) * np.interp(y, YS, G[i0]) + t * np.interp(y, YS, G[i0 + 1])
+RT = float(sys.argv[6]) if len(sys.argv) > 6 else 1.4
 ymid = 7.3; yb = 5.86; ysh0, ysh1 = 8.0, 8.95
 def target(y, z, o):
     sq = 0.55 + (o - 0.55) * 0.5 if o > 0.55 else o
-    delta = W - O(ymid, z)
+    delta = W - O(ymid, ZR)
     if y < yb + r: Tt = W - r + np.sqrt(max(0.0, r * r - (yb + r - y) ** 2)) if y >= yb else W - r
     elif y <= ysh0: Tt = W
     else: f = np.clip((ysh1 - y) / (ysh1 - ysh0), 0, 1); f = f * f * (3 - 2 * f); Tt = max(o + delta * f, sq)
-    wz = np.clip((-4.0 - z) / 1.4, 0, 1); wz = wz * wz * (3 - 2 * wz)
+    wz = np.clip((-4.0 - z) / RT, 0, 1); wz = wz * wz * (3 - 2 * wz)
     return sq + (Tt - sq) * wz
 # коэффициент растяжения по x на сетке, сглаженный (иначе тонкие детали выворачиваются)
-Gs = np.array([[target(y, z, max(O(y, z), 0.3)) / max(O(y, z), 0.3) for y in YS] for z in ZS])
+ZR = -7.0   # профиль середины цевья: нос и края масштабируются как середина, не раздуваются «коброй»
+OU = lambda y, z: max(O(y, z), O(y, ZR), 0.3)
+Gs = np.array([[target(y, z, OU(y, z)) / OU(y, z) for y in YS] for z in ZS])
 import cv2
 SM = float(sys.argv[5]) if len(sys.argv) > 5 else 2.0
 Gs = cv2.GaussianBlur(Gs.astype(np.float32), (0, 0), sigmaX=SM, sigmaY=SM * 0.5, borderType=cv2.BORDER_REPLICATE)
