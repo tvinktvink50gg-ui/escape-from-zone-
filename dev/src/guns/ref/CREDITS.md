@@ -52,9 +52,16 @@
 - **ППШ-41** — "PPSh-41" by Artem Goyko, CC BY 4.0, https://sketchfab.com/3d-models/089bdfb09ada407da3e75cfcbe2180fe (ref/ppsh/)
 - **РПД** — "RPD Hand Machinegun" by Polly Hermiston, CC BY 4.0, https://sketchfab.com/3d-models/6e6b6f55c3544bb6a817b51b82a42a76 (ref/rpd/)
 - **РПК-16** — "RPK-16" by 42manako, CC BY 4.0, https://sketchfab.com/3d-models/700a3bdda1c1464db970b0f5555ba07d (ref/rpk16/)
-- **Анимации Beretta и Desert Eagle, доставание/убирание пистолетов, магазин с патронами Beretta и USP** — "animated pistol" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/animated-pistol-bd896167e7ca44f19597d3afe6a8d83f (изменено, руки не используются)
+- **Анимации Beretta и Desert Eagle, доставание/убирание пистолетов, магазин с патронами Beretta, USP и MP7** — "animated pistol" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/animated-pistol-bd896167e7ca44f19597d3afe6a8d83f (изменено, руки не используются)
 - **Анимации перезарядки USP** — "FPS pistol animations" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d (изменено, руки не используются)
-- **Перезарядка АК-74М, АКМ, «Сайга», «Витязь», АН-94 (обычный магазин)** — "Animated AKs-74u" by Vlasov Daniil, CC BY 4.0, https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f (изменено, движения — ref/aks74u_src.json)
+- **Перезарядка АК-74М, АКМ, «Сайга», АН-94 (обычный магазин)** — "Animated AKs-74u" by Vlasov Daniil, CC BY 4.0, https://sketchfab.com/3d-models/animated-aks-74u-34220aaa62e44b34b7d5ac30701f2b5f (изменено, движения — ref/aks74u_src.json)
 - **Анимации РПК, РПК-16 (большой магазин), выстрел остальных АК** — "AK-74M Animations (BLENDER)" by LokitoBlu (модель оружия — FJH), CC BY 4.0, https://sketchfab.com/3d-models/ak-74m-animations-blender-effd52406532433eaac9454740572c57 (изменено, руки и модель не используются)
+- **Анимации: M4A1, HK416, SR-25, G28, USAS-12, SCAR-L, LR-300 (перезарядка), доставание/убирание большинства автоматов** — "M4 - FPS Weapon Animations Pack (v.1)" by BarcodeGames, CC BY 4.0, https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef (изменено, руки и модель не используются)
+- **Анимации: G36, SG 550, SCAR-H (перезарядка), осмотр автоматов** — "Animated FPS hands (rifle animation pack)" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/animated-fps-hands-rifle-animation-pack-5f2d0ed780a94724b36ab505f7564057 (изменено, руки и модель не используются)
+- **Анимации: АС «Вал», ВСС (перезарядка)** — "FPS animations VSK" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/fps-animations-vsk-191e34e043d546718d9e899d19d2f974 (изменено, руки и модель не используются)
+- **Анимации: «Витязь», СВД (перезарядка), досылание G36/SG 550/SCAR-H** — "FPS Arms saiga animations remake" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/fps-arms-saiga-animations-remake-74e30b71e4a049b2a82b9d18f58e623c (изменено, руки и модель не используются)
+- **Анимации: MP7, Vector, EVO 3** — "SMG FPS Animations" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/smg-fps-animations-ca37ea9148dc4fcc9cc632175d311b23 (изменено, руки и модель не используются)
+- **Анимации: Mossberg 500, Remington 870, SPAS-12** — "Animated Shotgun" by JUST, CC BY 4.0, https://sketchfab.com/3d-models/animated-shotgun-e048ba220f9e49c29a3e808cddc22a0a (изменено, руки и модель не используются)
+- **Анимации: СВ-98, L96A1** — "sniper animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/sniper-animated-eae1ba5b43ae4bc89b0647fb5d8a2d27 (изменено, руки и модель не используются)
 
 Позы рук (static_idle) — свои, считает `handpose.py` под каждую пушку (кисть на рукояти, левая — под цевьём).

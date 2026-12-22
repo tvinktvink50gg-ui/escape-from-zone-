@@ -35,7 +35,7 @@ public final class EmptyHands {
     static float[] bufR, bufL;
 
     static boolean active(LocalPlayer pl) {
-        return pl != null && ArmsRender.enabled && pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty()
+        return pl != null && ArmsRender.enabled && !ArmsRender.body && pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty()
                 && !pl.isSleeping() && !pl.isSwimming() && !pl.isPassenger() && !pl.isSpectator() && !pl.isFallFlying();
     }
 

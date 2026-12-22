@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Рисует руку от первого лица вместо ванильного «бруска».
+ * Рисует руку от первого лица вместо ванильного «бруска». Стиль body — BodyArm; ниже — стиль glove:
  *
  *  • Рукав: если надет костюм stalmil — его собственный рукав (меш zm_&lt;id&gt;.bin, без кисти),
  *    иначе — рукав куртки из arms.bin (складки у локтя, манжета с липучкой).
@@ -54,8 +54,8 @@ public final class ArmsRender {
     static boolean failed;
 
     // ---------------------------------------------------------------- настройки
-    static boolean enabled = true, suitSleeve = true;
-    static float handScale = 1f;
+    static boolean enabled = true, suitSleeve = true, body = true;      // body — рука персонажа (BodyArm), иначе перчатка с пальцами
+    static float handScale = 1f, armScale = 0.85f;
     /**
      * кисть на оружии: куда смотрит ладонь (x,y,z в системе камеры: x вправо, y вверх, z к себе),
      * где центр хвата относительно запястья (к ладони, вдоль руки — в долях руки), пальцы: раскрыты, расслаблены, кулак, цевьё
@@ -70,12 +70,16 @@ public final class ArmsRender {
         cfgCheck = now + 2000;                                  // раз в 2 с смотрим, не поменялся ли файл
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalarms.properties");
         try {
-            if (!Files.exists(f) || !Files.readString(f).contains("version=4")) {
+            if (!Files.exists(f) || !Files.readString(f).contains("version=5")) {
                 Files.writeString(f, String.join("\n",
-                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=4",
+                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=5",
                         "# включить реалистичные руки от первого лица",
                         "enabled=true",
-                        "# рукав надетого костюма stalmil вместо куртки",
+                        "# вид: body — скруглённая рука персонажа, как от третьего лица; glove — рукав и перчатка с пальцами",
+                        "style=body",
+                        "# толщина руки персонажа (1 = как от третьего лица)",
+                        "armScale=0.85",
+                        "# рукав надетого костюма вместо куртки / голой руки",
                         "suitSleeve=true",
                         "# кисть на оружии (правая/левая): куда смотрит ладонь x,y,z (камера: x вправо, y вверх, z к себе),",
                         "# центр хвата от запястья (к ладони, вдоль руки), пальцы: раскрыты, расслаблены, кулак, цевьё",
@@ -92,6 +96,8 @@ public final class ArmsRender {
             try (Reader r = Files.newBufferedReader(f)) { p.load(r); }
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
             suitSleeve = Boolean.parseBoolean(p.getProperty("suitSleeve", "true"));
+            body = !"glove".equals(p.getProperty("style", "body").trim());
+            armScale = Math.max(0.5f, Math.min(1.3f, Float.parseFloat(p.getProperty("armScale", "0.85"))));
             arr(p.getProperty("gunRight"), gunR); arr(p.getProperty("gunLeft"), gunL);
             handScale = Math.max(0.5f, Math.min(2f, Float.parseFloat(p.getProperty("handScale", "1"))));
             String[] t = p.getProperty("tint", "1,1,1").split(",");
@@ -146,6 +152,7 @@ public final class ArmsRender {
     public static boolean render(PlayerRenderer pr, PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, boolean right) {
         config();
         if (!enabled) return false;
+        if (body) return BodyArm.render(pr, ps, buf, light, pl, right);
         load();
         if (MESH == null) return false;
 
