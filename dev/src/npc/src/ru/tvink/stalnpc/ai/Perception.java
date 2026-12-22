@@ -47,7 +47,7 @@ public final class Perception {
         if (t == null) return;
         bb.dist = npc.distanceTo(t);
         // ближний бой: враг в 6 блоках и виден/только что был виден — давить до конца (Breach продолжает штурм, без отхода)
-        if (bb.dist < 6 && (bb.sees || bb.lostTicks < 100) && AiConfig.breach && WeaponProfile.of(npc.getMainHandItem()) != WeaponProfile.SNIPER
+        if (bb.dist < (bb.sees && !bb.targetEnclosed ? 3.5 : 6) && (bb.sees || bb.lostTicks < 100) && AiConfig.breach && WeaponProfile.of(npc.getMainHandItem()) != WeaponProfile.SNIPER
                 && now >= bb.disengageUntil) bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
         if ((now + phase) % 20 == 0) {                                     // раз в секунду: враг засел в помещении?
             Vec3 at = bb.sees ? t.position() : bb.lastSeen;

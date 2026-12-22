@@ -47,7 +47,7 @@ public class AiScreen extends Screen {
         slider("Мин. отряд для штурма", " НПС", 2, 10, 0, () -> AiConfig.pushMin, v -> AiConfig.pushMin = v, "Сколько НПС (включая самого) нужно для штурма. Меньше — осторожный бой");
         slider("Радиус оценки отряда", " бл.", 8, 64, 0, () -> AiConfig.squadRadius, v -> AiConfig.squadRadius = v, "В каком радиусе НПС считает союзников и врагов (проверка раз в 15 тиков)");
         slider("Радиус преследования", " бл.", 10, 96, 0, () -> AiConfig.pursuit, v -> AiConfig.pursuit = v, "Как далеко штурмующие гонятся за целью, в том числе внутрь зданий");
-        slider("Дистанция осторожного боя", " бл.", 6, 48, 0, () -> AiConfig.cautiousDist, v -> AiConfig.cautiousDist = v, "Какую дистанцию держат 1–2 НПС: не лезут ближе и отходят, не поворачиваясь спиной");
+        slider("Дистанция снайпера", " бл.", 10, 60, 0, () -> AiConfig.sniperDist, v -> AiConfig.sniperDist = v, "Подошли ближе — снайпер отходит на новую позицию");
         toggle("Открывать двери", () -> AiConfig.doors, v -> AiConfig.doors = v, "НПС прокладывают путь через двери и открывают их");
 
         addRenderableWidget(Button.builder(Component.literal("Готово"), b -> onClose())

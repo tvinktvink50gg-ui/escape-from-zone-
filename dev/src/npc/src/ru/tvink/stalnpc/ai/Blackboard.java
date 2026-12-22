@@ -44,8 +44,6 @@ public final class Blackboard {
     public long weakUntil;            // враг перезаряжается/лечится — сейчас не стреляет
     public int peeks;                 // сколько раз уже выглядывал с этого места
     public Persona persona = Persona.NEUTRAL; // характер (Persona.of при начале боя)
-    public int smokes;
-    public long smokeUntil;           // своя дымовая ещё стоит — можно перебегать/лечиться
     public boolean panic;             // запаниковал — бежит, не стреляет
     public long panicUntil, panicRollAt;
     public float morale = 1f;         // мораль отряда (Morale.get), 1 — норма

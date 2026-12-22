@@ -20,7 +20,7 @@ public final class Actions {
     private Actions() {}
 
     static List<Action> all() {
-        return List.of(new Surrender(), new Flee(), new Evade(), new ReturnToZone(), new Retreat(), new ThrowSmoke(), new Medic(), new Ambush(), new ThrowGrenade(), new Heal(), new Breach(), new SniperPost(), new TakeCover(), new CoverFight(),
+        return List.of(new Surrender(), new Flee(), new Evade(), new ReturnToZone(), new Retreat(), new KeepAway(), new Medic(), new Ambush(), new ThrowGrenade(), new Heal(), new Breach(), new SniperPost(), new TakeCover(), new CoverFight(),
                 new Flank(), new Suppress(), new Advance(), new Engage(), new Search(), new TacticalReload(), new ClearLine());
     }
 
@@ -126,7 +126,7 @@ public final class Actions {
         float score(Brain b) {
             Blackboard bb = b.bb;
             if (!AiConfig.cover) return 0;
-            if (bb.cover == null && b.now() - bb.coverSearchAt < 30) return 0;   // только что искали — не нашли
+            if (bb.cover == null && b.now() - bb.coverSearchAt < (b.openShot() && !b.wounded() ? 80 : 30)) return 0;   // только что искали — не нашли
             boolean inCover = bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.5) && !bb.coverCompromised;
             if (inCover) return 0;
             float s = bb.suppression * 0.6f;
@@ -160,7 +160,8 @@ public final class Actions {
             // укрытия нет или до него далеко, а враг не дальше 24 блоков — не стоять в открытую, а сразу штурмовать
             double farR = 7 * bb.persona.cover;                                // осторожный и до дальнего укрытия добежит, отморозок — нет
             boolean far = bb.cover == null || b.npc.blockPosition().distSqr(bb.cover.pos) > farR * farR;
-            if (far && AiConfig.breach && !bb.lowHp && !hurt && !b.sniper() && !bb.reloading && bb.target != null && bb.dist <= 24 * bb.persona.assault && b.mobile()) {
+            if (far && b.openShot() && !hurt && !bb.lowHp && !bb.reloading && !b.sniper()) { bb.cover = null; done = true; return; }   // враг на виду, укрытие далеко — стрелять с места, а не бежать по открытому
+            if (far && !b.openShot() && AiConfig.breach && !bb.lowHp && !hurt && !b.sniper() && !bb.reloading && bb.target != null && bb.dist <= 24 * bb.persona.assault && b.mobile()) {
                 bb.cover = null; bb.assaultUntil = b.now() + 100; done = true; b.shout("breach");
                 return;
             }
@@ -231,7 +232,7 @@ public final class Actions {
                     peeking = true; phaseT = 0; held = 0;
                     bait = hard && !weak && bb.peeks == 0 && bb.cover.peek != null && b.npc.getRandom().nextFloat() < bb.rank.smart * 0.35f; // ложный выход: выманить выстрел
                     bb.peeks++;
-                    phaseLen = bait ? 8 : !hard ? 30 + b.gun.weapon.burst * 5 : 28 + b.npc.getRandom().nextInt(16) + (b.gun.weapon == WeaponProfile.LMG ? 40 : b.gun.weapon == WeaponProfile.SNIPER ? 18 : 0) + (weak ? 30 : 0);
+                    phaseLen = bait ? 8 : !hard ? 30 + b.gun.weapon.burst * 5 : 28 + b.npc.getRandom().nextInt(16) + (b.gun.weapon == WeaponProfile.LMG ? 40 : b.gun.weapon == WeaponProfile.SNIPER ? 40 : 0) + (weak ? 30 : 0);
                     if (bb.allyNeedsCover && AiConfig.coverAllies) { phaseLen *= 2; b.shout("covering"); } // прикрыть перебегающего
                     if (bb.cover.peek != null) b.nav.go(bb.cover.peek, 1.0);
                 }
@@ -264,7 +265,7 @@ public final class Actions {
             Blackboard bb = b.bb;
             if (Wounds.leg(b.npc)) return 0;                                      // хромой не обходит
             if (bb.role != Blackboard.Role.FLANKER || bb.lowHp || bb.reloading || bb.dist < 7 || b.sniper() || b.wounded()) return 0;
-            if (!(bb.targetInCover || (bb.sees && bb.targetVel.horizontalDistanceSqr() < 0.002))) return 0; // цель сидит на месте
+            if (b.openShot() || !bb.targetInCover) return 0;                       // врага видно — стрелять; обходить, когда спрятался
             Vec3 tp = bb.sees ? bb.target.position() : bb.lastSeen;
             if (b.now() - bb.flankDoneAt < 200 && bb.flankTargetAt != null && tp != null && tp.distanceToSqr(bb.flankTargetAt) < 25) return 0; // уже обошли эту позицию
             return 0.6f + Math.max(0, bb.aggression) * 0.2f;
@@ -286,7 +287,7 @@ public final class Actions {
         boolean tick(Brain b) {
             if (done) return false;
             t++;
-            if (b.bb.sees && b.bb.dist < 20 && t % 3 == 0) b.gun.fireAtTarget();
+            if (b.openShot() && t > 10) { b.nav.stop(); return false; }          // показался — остановиться и стрелять
             return t < 200 && b.nav.moving() && !b.nav.stuck;
         }
         void stop(Brain b) {
@@ -318,6 +319,7 @@ public final class Actions {
         Suppress() { super("подавление"); ownsLook = true; minTicks = 40; }
         float score(Brain b) {
             Blackboard bb = b.bb;
+            if (b.sniper()) return 0;                                           // снайпер по стенам не палит — ждёт, когда высунется
             boolean lmg = b.gun.weapon == WeaponProfile.LMG;                    // пулемётчик давит огнём и в одиночку
             if ((bb.role != Blackboard.Role.SUPPRESSOR && !lmg) || bb.sees || !bb.targetInCover || bb.reloading
                     || (bb.allies < 1 && !lmg) || bb.lostTicks > (lmg ? 200 : 120) || (AiConfig.hard() && Heal.wants(b))) return 0;   // истекает кровью — не до подавления
@@ -348,7 +350,8 @@ public final class Actions {
         float score(Brain b) {
             Blackboard bb = b.bb;
             if (bb.lowHp || bb.reloading || (bb.lastSeen == null && !bb.sees) || b.wounded()) return 0;
-            if (b.sniper() && !(bb.dist > b.gun.weapon.bestRange * 1.2 || (!bb.sees && bb.lostTicks > 600))) return 0; // снайпер не наступает
+            if (b.openShot() && !bb.pushOrder) return 0;                        // враг на виду и достаём — стрелять со своей позиции, не лезть
+            if (b.sniper() && (bb.sees ? bb.dist < b.gun.weapon.maxRange : bb.lostTicks < 900 || bb.dist < AiConfig.sniperDist * 1.5)) return 0; // снайпер не наступает
             float s = 0;
             if (bb.dist > b.gun.weapon.bestRange * 1.2) s = 0.58f;                         // далеко — сближаться
             if (!bb.sees && bb.lostTicks > 30) s = 0.62f;                                   // спрятался — идти за ним (обходом/перебежками)
@@ -369,6 +372,7 @@ public final class Actions {
         boolean tick(Brain b) {
             Blackboard bb = b.bb;
             t++;
+            if (b.openShot() && !bb.pushOrder && t > 10) { b.nav.stop(); return false; }   // показался — встать и стрелять
             Vec3 goal = bb.sees && bb.target != null ? bb.target.position() : bb.lastSeen;
             if (goal == null) return false;
             if (!bb.sees && b.npc.position().distanceToSqr(goal) < 9) return false;      // пришли туда, где видели, — пусть ищет
@@ -476,7 +480,12 @@ public final class Actions {
             Blackboard bb = b.bb;
             t++;
             WeaponProfile w = b.gun.weapon;
-            if (b.mobile() && b.now() - b.gun.blockedAt < 8 && bb.dist > 3) {     // свой на линии огня — шаг в сторону, а не в спину ему
+            boolean noShot = b.now() - b.gun.wallAt < 4;                          // видит, а выстрелить мешает угол
+            if (noShot && b.sniper()) bb.postShots = 99;                         // снайпер — сменит позицию (SniperPost)
+            if (b.mobile() && noShot && !b.sniper() && b.now() >= bb.assaultUntil) {
+                b.crouch(false);
+                if (t % 15 == 1) { Vec3 v = Actions.vantage(b, bb.target.position(), bb.target.getEyePosition()); if (v != null) b.nav.go(v, 1.15); }
+            } else if (b.mobile() && b.now() - b.gun.blockedAt < 8 && bb.dist > 3) {     // свой на линии огня — шаг в сторону, а не в спину ему
                 if (t % 10 == 1) {
                     Vec3 to = bb.target.position().subtract(b.npc.position()).multiply(1, 0, 1).normalize();
                     Vec3 side = b.npc.position().add(new Vec3(-to.z, 0, to.x).scale(2.5 * strafeDir));
@@ -495,7 +504,7 @@ public final class Actions {
                     Vec3 away = b.npc.position().subtract(bb.target.position()).multiply(1, 0, 1).normalize();
                     Vec3 to = b.npc.position().add(away.add(away.yRot(1.57f * strafeDir).scale(0.6)).normalize().scale(5));
                     if (t % 15 == 1) b.nav.go(to, 1.1);
-                } else if (bb.dist > w.bestRange * 1.4) {                      // далеко — подходить наискось, со своего угла
+                } else if (bb.dist > w.bestRange * 1.4 && !b.openShot()) {                      // далеко — подходить наискось, со своего угла
                     if (t % 25 == 1) {
                         Vec3 me = b.npc.position();
                         Vec3 dir = bb.target.position().subtract(me).multiply(1, 0, 1).normalize()
@@ -796,6 +805,7 @@ public final class Actions {
             // уже зашли — доводим до конца: ни укрытия, ни отход, ни «перестрелка на дистанции»
             boolean pinned = bb.suppression > 0.8f && b.npc.getHealth() < b.npc.getMaxHealth() * 0.5f && bb.dist > 8; // ранен и прижат огнём — не лезть грудью
             boolean hold = (b.wounded() || b.sniper()) && bb.dist > 4;              // ранен или снайпер — не лезть (в упор — отбиваться)
+            if (b.inOpen()) return 0;                                              // враг на открытом месте и на виду — не бежать на него, стрелять
             if (b.now() < bb.assaultUntil && b.npc.distanceTo(bb.target) < 26 && !bb.lowHp && !pinned && !hold && b.mobile()) return 1.2f;
             if (b.sniper()) return 0;
             if (!AiConfig.breach || !bb.targetEnclosed || bb.sees || bb.lastSeen == null || bb.reloading) return 0;
@@ -886,6 +896,7 @@ public final class Actions {
                     }
                     if (hide != null) { hide = null; b.crouch(false); }
                     if (bb.dist < bestD - 0.5) { bestD = bb.dist; bestAt = t; }  // ближе ли становимся
+                    if (b.inOpen()) { bb.assaultUntil = 0; b.nav.stop(); return false; }   // выбежал на открытое — огонь с места
                     if (bb.sees) {
                         if (now - b.gun.wallAt >= 4) vant = null;
                         vantFail = 0;
@@ -996,9 +1007,7 @@ public final class Actions {
             if (b.gun.weapon != WeaponProfile.SNIPER || bb.target == null || b.now() < bb.assaultUntil || bb.lowHp || bb.reloading || b.wounded()) return 0;
             if (b.now() - bb.postSearchAt < 80) return 0;
             // враг уже в упор или прижал огнём — не бегать по открытому, отстреливаться (Engage/укрытие)
-            boolean tooClose = bb.dist < b.gun.weapon.bestRange * 0.45 && bb.dist > 12 && bb.suppression < 0.5f;
-            if (!(tooClose || bb.postShots >= 3 || bb.post == null)) return 0;
-            return tooClose ? 0.8f : 0.68f;
+            return bb.postShots >= 5 || (bb.post == null && !bb.sees) ? 0.68f : 0f;   // близко подошли — отходит KeepAway
         }
 
         void start(Brain b) {
@@ -1034,7 +1043,7 @@ public final class Actions {
                     if (g == null || bb.isBad(g) || !bb.allowed(g)) continue;
                     Vec3 eye = Vec3.atBottomCenterOf(g).add(0, 1.6, 0);
                     double dt = eye.distanceTo(te);
-                    if (dt < w.bestRange * 0.6 || dt > w.maxRange * 0.9) continue;
+                    if (dt < Math.max(AiConfig.sniperDist, w.bestRange * 0.6) || dt > w.maxRange * 0.9) continue;
                     if (b.npc.level().clip(new net.minecraft.world.level.ClipContext(eye, te, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                             net.minecraft.world.level.ClipContext.Fluid.NONE, b.npc)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
                     double s = (g.getY() - b.npc.getY()) * 1.0 - Math.abs(dt - w.bestRange) * 0.08 - d * 0.05;
@@ -1047,6 +1056,72 @@ public final class Actions {
             for (Object[] c : cands) {
                 if (++paths > 3) break;
                 BlockPos g = (BlockPos) c[1];
+                var path = b.npc.getNavigation().createPath(g, 0);
+                if (path != null && path.canReach()) return Vec3.atBottomCenterOf(g);
+            }
+            return null;
+        }
+    }
+
+    // =====================================================================================================
+    /**
+     * Снайпер держит дистанцию (AiConfig.sniperDist): враг подошёл ближе — сорваться и отойти на новую точку подальше,
+     * лучше за укрытие, откуда его видно; добежал — снова стрелять. В упор (< 6 блоков, на виду) бежать поздно — отстреливается.
+     */
+    static final class KeepAway extends Action {
+        Vec3 spot; long nextAt;
+        KeepAway() { super("держит дистанцию"); needsMove = true; relocating = true; minTicks = 20; }
+        static double near(Brain b) {
+            Blackboard bb = b.bb;
+            return bb.sees || bb.lastSeen == null ? bb.dist : Math.sqrt(b.npc.distanceToSqr(bb.lastSeen));
+        }
+        float score(Brain b) {
+            Blackboard bb = b.bb;
+            if (!b.sniper() || bb.target == null || b.now() < nextAt || Wounds.leg(b.npc)) return 0;
+            double d = near(b);
+            if (d > AiConfig.sniperDist - 3 || (bb.sees && d < 6) || (!bb.sees && bb.lostTicks > 400)) return 0;
+            return 0.93f;
+        }
+        void start(Brain b) {
+            super.start(b);
+            Blackboard bb = b.bb;
+            spot = find(b, near(b));
+            if (spot == null) { nextAt = b.now() + 60; done = true; return; }          // прижат к краю — отстреливаться с места
+            bb.cover = null; bb.post = spot; bb.postShots = 0;
+            b.crouch(false); b.nav.go(spot, 1.4);
+            TestBench.note(b.npc, "отошёл на дистанцию");
+        }
+        boolean tick(Brain b) {
+            if (done) return false;
+            t++;
+            if (b.npc.position().distanceToSqr(spot) < 2.5 || b.nav.stuck || t > 160) {
+                b.nav.stop(); nextAt = b.now() + 50;                                   // хотя бы 2,5 с стреляет, потом снова может отойти
+                return false;
+            }
+            return true;
+        }
+        private static Vec3 find(Brain b, double cur) {
+            Blackboard bb = b.bb;
+            Vec3 foe = bb.sees || bb.lastSeen == null ? bb.target.position() : bb.lastSeen, me = b.npc.position(), eye = foe.add(0, 1.6, 0);
+            Vec3 away = me.subtract(foe).multiply(1, 0, 1);
+            if (away.lengthSqr() < 1e-3) return null;
+            away = away.normalize();
+            var r = b.npc.getRandom();
+            var lv = b.npc.level();
+            java.util.List<Object[]> c = new java.util.ArrayList<>();
+            for (int i = 0; i < 30; i++) {
+                Vec3 p = me.add(away.yRot((r.nextFloat() - 0.5f) * 3.2f).scale(7 + r.nextDouble() * 14));
+                BlockPos g = CoverFinder.ground(lv, Mth.floor(p.x), b.npc.getBlockY(), Mth.floor(p.z));
+                if (g == null || bb.isBad(g) || !bb.allowed(g)) continue;
+                Vec3 q = Vec3.atBottomCenterOf(g);
+                double dt = q.distanceTo(foe);
+                if (dt < cur + 4) continue;
+                boolean sees = !CoverFinder.blocked(lv, q.add(0, 1.6, 0), eye, b.npc), hides = CoverFinder.blocked(lv, q.add(0, 0.9, 0), eye, b.npc);
+                c.add(new Object[] { Math.min(dt, AiConfig.sniperDist + 14) + (sees ? 6 : 0) + (sees && hides ? 5 : hides ? 2 : 0) - q.distanceTo(me) * 0.25, g });
+            }
+            c.sort((x, y) -> Double.compare((double) y[0], (double) x[0]));
+            for (int i = 0; i < Math.min(4, c.size()); i++) {
+                BlockPos g = (BlockPos) c.get(i)[1];
                 var path = b.npc.getNavigation().createPath(g, 0);
                 if (path != null && path.canReach()) return Vec3.atBottomCenterOf(g);
             }
@@ -1126,7 +1201,7 @@ public final class Actions {
         float score(Brain b) {
             Blackboard bb = b.bb;
             if (bb.lowHp || bb.panic || bb.reloading || Heal.kits(b) <= 0 || (bb.sees && bb.dist < 10)) return 0;
-            if (bb.sees && bb.dist < 30 && b.now() > bb.smokeUntil) return 0;        // под прицелом через открытое — сначала дым или подавить
+            if (bb.sees && bb.dist < 30) return 0;        // под прицелом через открытое — сначала дым или подавить
             if (b.now() < bb.assaultUntil) return 0;
             if (bb.persona == Persona.COWARD && bb.sees) return 0;
             return find(b) != null ? 0.78f : 0f;
@@ -1205,56 +1280,4 @@ public final class Actions {
         void stop(Brain b) { b.crouch(false); b.bb.ambushReady = false; }
     }
 
-    // =====================================================================================================
-    /**
-     * Дымовая: поставить завесу между собой и врагом, когда надо перебежать по открытому — к раненому товарищу,
-     * отходя перекатами, лечиться без укрытия. Дым непрозрачен и для НПС (Smoke).
-     */
-    static final class ThrowSmoke extends Action {
-        GrenadeSolver.Throw plan;
-        ThrowSmoke() { super("дымовая"); ownsLook = true; minTicks = 10; }
-        float score(Brain b) {
-            Blackboard bb = b.bb;
-            if (!AiConfig.grenades || bb.smokes <= 0 || !bb.sees || bb.dist < 8 || bb.dist > 40 || b.now() < bb.smokeUntil || b.now() < bb.assaultUntil || !Intel.smokeFree(b.npc)) return 0;
-            boolean inCover = bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.5) && !bb.coverCompromised;
-            boolean need = (bb.morale < 0.4f && AiConfig.morale) || (Heal.wants(b) && !inCover) || (bb.lowHp && !inCover) || woundedAlly(b);
-            return need ? 0.86f : 0f;
-        }
-        static boolean woundedAlly(Brain b) {
-            String sq = NpcAccess.squad(b.npc);
-            if (sq.isEmpty()) return false;
-            for (ru.tvink.stalnpc.NpcEntity m : ZoneData.members(b.npc.level(), sq, b.npc.position(), 14))
-                if (m != b.npc && m.getHealth() / m.getMaxHealth() < 0.5f) return true;
-            return false;
-        }
-        void start(Brain b) {
-            super.start(b);
-            Blackboard bb = b.bb;
-            Vec3 me = b.npc.position(), to = bb.target.position();
-            Vec3 aim = me.add(to.subtract(me).scale(Math.min(0.45, 6 / Math.max(1, bb.dist))));   // между нами, ближе к себе
-            plan = GrenadeSolver.solve(b.npc, aim, 2.5, 0);
-            bb.smokeUntil = b.now() + 60;                                     // не получилось — попробовать позже
-            if (plan != null) b.nav.stop();
-        }
-        boolean tick(Brain b) {
-            if (plan == null) return false;
-            t++;
-            Vec3 look = b.npc.getEyePosition().add(plan.velocity().normalize().scale(5));
-            b.npc.getLookControl().setLookAt(look.x, look.y, look.z, 40f, 40f);
-            if (t == 4) {
-                b.npc.swing(InteractionHand.OFF_HAND);
-                SmokeEntity g = new SmokeEntity(b.npc.level(), b.npc);
-                g.setPos(plan.from().x, plan.from().y, plan.from().z);
-                g.setDeltaMovement(plan.velocity());
-                b.npc.level().addFreshEntity(g);
-                b.bb.smokes--;
-                b.bb.smokeUntil = b.now() + 330;
-                Intel.smokeUsed(b.npc);                                        // одна завеса на отряд — остальные ею пользуются
-                if (b.npc.getSquad() != null && !b.npc.getSquad().isEmpty())
-                    for (ru.tvink.stalnpc.NpcEntity m : ZoneData.members(b.npc.level(), b.npc.getSquad(), b.npc.position(), 24)) { Brain mb = Brain.of(m); if (mb != null) mb.bb.smokeUntil = b.bb.smokeUntil; }
-                b.shout("smoke");
-            }
-            return t < 8;
-        }
-    }
 }

@@ -62,6 +62,31 @@ public final class Tells {
         return ok;
     }
 
+    // ---- баллистика пушки: скорость (блок/тик) и падение пули ----
+    private static final Map<String, float[]> BALL = new HashMap<>();
+    /** {скорость блок/тик, падение блок/тик²} из данных TACZ; нет данных — null */
+    static float[] ballistics(net.minecraft.world.item.ItemStack gun) {
+        String id = gun.getTag() == null ? "" : gun.getTag().getString("GunId");
+        if (id.isEmpty()) return null;
+        if (BALL.containsKey(id)) return BALL.get(id);
+        float[] r = null;
+        try {
+            Object o = Class.forName("com.tacz.guns.api.TimelessAPI").getMethod("getCommonGunIndex", net.minecraft.resources.ResourceLocation.class)
+                    .invoke(null, new net.minecraft.resources.ResourceLocation(id));
+            Object idx = ((java.util.Optional<?>) o).orElse(null);
+            if (idx != null) {
+                Object bd = idx.getClass().getMethod("getBulletData").invoke(idx);
+                double k = 1;
+                try { k = ((Number) ((net.minecraftforge.common.ForgeConfigSpec.ConfigValue<?>) Class.forName("com.tacz.guns.config.common.AmmoConfig")
+                        .getField("GLOBAL_BULLET_SPEED_MODIFIER").get(null)).get()).doubleValue(); } catch (Exception ignored) {}
+                r = new float[] { (float) Math.max(1, (float) bd.getClass().getMethod("getSpeed").invoke(bd) * k / 20), (float) bd.getClass().getMethod("getGravity").invoke(bd) };
+                Log.info(String.format("[ИИ] баллистика %s: %.1f блок/тик, падение %.3f", id, r[0], r[1]));
+            }
+        } catch (Exception x) { Log.info("[ИИ] баллистика " + id + ": " + x); }
+        BALL.put(id, r);
+        return r;
+    }
+
     private static final Map<UUID, Integer> WAS = new HashMap<>();   // 0 — ничего, 1 — перезаряжается, 2 — лечится/ест
 
     /** раз в 5 тиков из Hearing.tick */
@@ -84,7 +109,7 @@ public final class Tells {
             b.bb.thinkNow = true;
             if (!said) { said = true; b.shout(k == 1 ? "he_reloads" : "he_heals"); }
             // рядом, цел и не снайпер — рывок; в отряде рвётся половина, остальные прижимают огнём
-            if (b.bb.dist < 16 && !b.wounded() && !b.sniper() && !b.bb.lowHp && b.mobile() && (b.bb.squadSize < 2 || b.bb.squadIdx % 2 == 0)) {
+            if (!b.inOpen() && b.bb.dist < 16 && !b.wounded() && !b.sniper() && !b.bb.lowHp && b.mobile() && (b.bb.squadSize < 2 || b.bb.squadIdx % 2 == 0)) {
                 b.bb.assaultUntil = Math.max(b.bb.assaultUntil, now + 70);
                 TestBench.note(b.npc, "давит на перезарядке/лечении");
             }

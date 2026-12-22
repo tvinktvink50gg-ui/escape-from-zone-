@@ -70,6 +70,7 @@ public final class TestBench {
         int shots, hits, ffHits, reloads, heals, grenades, stuck, switches, fastSwitches, nearMiss, blocked, idleTicks, idleStreak, combatTicks;
         float dmgDealt, dmgTaken;
         String action = "-", rank = "";
+        double minDist = 999;
         long firstHitT = -1, kill20T = -1; float dealt20; long contactT = -1;
         final Map<String, Integer> notes = new TreeMap<>();
         final Map<String, Integer> actions = new TreeMap<>();
@@ -97,6 +98,8 @@ public final class TestBench {
             s.wounds++; s.woundDelay += d; s.woundAt = -1;
             log("%s ранен → %s через %.2f с", tag(n), a, d);
         }
+        Brain bn = Brain.of(n);
+        if (bn != null && bn.inOpen() && (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход"))) { s.notes.merge("ПУШИТ НА ВИДУ", 1, Integer::sum); log("ПУШИТ НА ВИДУ: %s → %s", tag(n), a); }
         if (s.gun.contains("svd") || s.gun.contains("awp") || s.gun.contains("m700") || s.gun.contains("kar98")) {
             if (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход")) { s.sniperPush += a + " "; log("СНАЙПЕР ЛЕЗЕТ: %s → %s", tag(n), a); }
         }
@@ -174,12 +177,13 @@ public final class TestBench {
             if (s.firstTargetT < 0) s.firstTargetT = t;
             s.rank = b.bb.rank.title + "/" + b.bb.persona.title;
             if (s.contactT < 0 && b.bb.sees) s.contactT = t;
+            if (b.bb.sees) s.minDist = Math.min(s.minDist, b.bb.dist);
             s.combatTicks++;
             boolean known = b.bb.sees || b.bb.lostTicks < 60;
             boolean moving = n.getDeltaMovement().horizontalDistanceSqr() > 0.002 || b.nav.moving();
             boolean busy = t - s.lastShotT < 30 || b.bb.reloading || b.isHealing() || NpcAccess.reloadLeft(n) > 0 || t < b.bb.stunUntil
                     || (b.current != null && (b.current instanceof Actions.CoverFight || b.current instanceof Actions.Ambush || b.current instanceof Actions.Suppress
-                        || b.current instanceof Actions.ThrowGrenade || b.current instanceof Actions.ThrowSmoke || b.current instanceof Actions.Medic || b.current instanceof Actions.Surrender));
+                        || b.current instanceof Actions.ThrowGrenade || b.current instanceof Actions.Medic || b.current instanceof Actions.Surrender));
             if (known && !moving && !busy) {
                 s.idleTicks++;
                 if (++s.idleStreak == 40) log("ТУПИТ: %s 2 с стоит без дела: действие=%s видит=%s дист=%.0f хп=%d поз=%s цель=%s", tag(n),
@@ -218,7 +222,7 @@ public final class TestBench {
                     s.firstShotT < 0 || s.firstTargetT < 0 ? "-" : String.format("%.2fс", Math.max(0, s.firstShotT - s.firstTargetT) / 20.0),
                     s.shots, s.hits, s.dmgDealt, s.dmgTaken, s.nearMiss, s.ffHits, s.blocked, s.reloads, s.heals, s.grenades, s.stuck, s.idleTicks / 20.0,
                     s.switches, s.fastSwitches, acts);
-            log("%s (%s): увидел → попал %s, → 20 урона %s | %s", s.name, s.rank, sec(s.contactT, s.firstHitT), sec(s.contactT, s.kill20T), s.notes);
+            log("%s (%s): увидел → попал %s, → 20 урона %s | ближе всего враг был в %.0f бл. | %s", s.name, s.rank, sec(s.contactT, s.firstHitT), sec(s.contactT, s.kill20T), s.minDist, s.notes);
         }
         log("=== конец ===");
     }

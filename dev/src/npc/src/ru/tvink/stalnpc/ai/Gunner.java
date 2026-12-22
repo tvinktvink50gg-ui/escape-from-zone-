@@ -113,13 +113,14 @@ public final class Gunner {
             errPitch = rk.err * k * 0.35f * (float) r.nextGaussian();
             pickPart();
         }
-        float tau = rk.settle * Rank.hard() * 20f * (1f + (float) bb.dist / 70f) * (1f + bb.suppression * 1.2f) * (Wounds.arm(npc) ? 1.5f : 1f);
+        boolean sn = weapon == WeaponProfile.SNIPER;                              // оптика и упор: сводит быстрее, под огнём сбивается слабее
+        float tau = rk.settle * Rank.hard() * 20f * (sn ? 0.7f : 1f) * (1f + (float) bb.dist / (sn ? 160f : 70f)) * (1f + bb.suppression * (sn ? 0.6f : 1.2f)) * (Wounds.arm(npc) ? 1.5f : 1f);
         float d = (float) Math.exp(-1f / tau);
         errYaw *= d; errPitch *= d;
         Vec3 los = new Vec3(dx, 0, dz);
         double len = Math.max(1, los.length());
         double lateral = (bb.targetVel.x * -dz + bb.targetVel.z * dx) / len;     // скорость вбок, блоков/тик
-        double want = -Math.toDegrees(Math.atan2(lateral * rk.lag * Rank.hard(), len));
+        double want = -Math.toDegrees(Math.atan2(lateral * rk.lag * Rank.hard() * (sn ? 0.4f : 1f), len));
         lagYaw += (want - lagYaw) * 0.25;
     }
     /** попали — прицел сбит */
@@ -133,7 +134,7 @@ public final class Gunner {
         partY = bb.dist < 30 && f < bb.rank.head ? 0.90 : f > 1 - bb.rank.legs ? 0.28 : 0.66;
     }
     private float hardSpread(float mul) {
-        float s = bb.rank.disp * Rank.hard() * (0.15f + 0.85f * (100f - AiConfig.accuracy) / 45f) * (weapon == WeaponProfile.SNIPER ? 0.45f : weapon.spread);
+        float s = bb.rank.disp * Rank.hard() * (0.15f + 0.85f * (100f - AiConfig.accuracy) / 45f) * (weapon == WeaponProfile.SNIPER ? 0.2f : weapon.spread);
         if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) s *= 1.9f;      // на бегу — неточно
         if (npc.isCrouching()) s *= 0.75f;
         if (Wounds.arm(npc)) s *= 1.6f;
@@ -151,8 +152,9 @@ public final class Gunner {
         float react = hard ? bb.rank.react * Rank.hard() * (AiConfig.reaction / 0.25f) : AiConfig.reaction * bb.persona.reaction;
         if (!assault && bb.seeTicks < react * 20 && bb.dist > 5) return;             // время на реакцию; вплотную и при штурме — сразу
         // упреждение: где цель будет, когда долетит пуля
-        double flight = bb.dist / weapon.bulletSpeed;
-        double k = AiConfig.lead / 100.0 * flight;
+        float[] ball = hard ? Tells.ballistics(npc.getMainHandItem()) : null;
+        double flight = bb.dist / (ball != null ? ball[0] : weapon.bulletSpeed);
+        double k = (hard ? 1 : AiConfig.lead / 100.0) * flight;
         double lx = bb.targetVel.x * k, lz = bb.targetVel.z * k;
         // линия огня: пуля должна долететь — сначала в корпус, иначе в голову (из-за подоконника/забора), иначе не стрелять
         Vec3 eye = npc.getEyePosition();
@@ -162,9 +164,15 @@ public final class Gunner {
             aim = new Vec3(t.getX() + lx, t.getEyeY() - 0.1, t.getZ() + lz);
             if (!clear(eye, new Vec3(t.getX(), t.getEyeY() - 0.1, t.getZ()), 0)) { shots = 0; wallAt = npc.level().getGameTime(); return; }
         }
+        if (hard && weapon == WeaponProfile.SNIPER && bb.dist > 9) {                  // снайпер: с места и только когда навёл — одна пуля, одна цель
+            if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) return;
+            double off = Math.hypot(errYaw + lagYaw, errPitch) * bb.dist / 57.3;      // на сколько блоков мимо, если выстрелить сейчас
+            if (off > 0.22 && bb.seeTicks < 70) return;
+        }
+        if (ball != null && flight > 1) aim = aim.add(0, ball[1] * flight * (flight - 1) / 2, 0);   // поправка на падение пули
         if (friendInLine(eye, aim)) { shots = 0; return; }                           // свой на линии — не палить ему в спину
         aimed = true;
-        shoot(aim, hasSlot(t) ? 1f : hard ? 1.5f : 1.9f);
+        shoot(aim, hasSlot(t) || (hard && weapon == WeaponProfile.SNIPER) ? 1f : hard ? 1.5f : 1.9f);
         aimed = false;
     }
     /** пауза между очередями */

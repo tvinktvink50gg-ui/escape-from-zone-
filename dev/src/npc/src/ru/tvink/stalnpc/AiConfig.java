@@ -66,7 +66,6 @@ public final class AiConfig {
     // --- характеры, мораль, A-Life ---
     public static boolean personas = true;  // у НПС разные характеры (ветеран, новичок, трус, отморозок, осторожный, фанатик)
     public static boolean morale = true;    // мораль отряда: потери → отход перекатами, паника; победы → наглеют
-    public static int smokes = 1;           // дымовых у НПС на бой
     public static boolean tripwires = true; // отряды ставят растяжки на точках патруля
     public static int tripwireMax = 2;      // растяжек на отряд
     public static boolean loot = true;      // после боя осматривают тела
@@ -97,6 +96,7 @@ public final class AiConfig {
     public static boolean wounds = true;    // ранения по частям тела: хромота, сбитый прицел, кровотечение и бинт
     public static boolean punish = true;    // слышат перезарядку и лечение игрока и давят в этот момент
     public static float hearReload = 14;    // на сколько слышно перезарядку, лечение, дверь, блоков
+    public static float sniperDist = 28;    // снайпер не подпускает врага ближе, блоков
     public static boolean foliage = true;   // трава и кусты прячут присевшего
     public static boolean hard() { return difficulty >= 2; }
 
@@ -158,7 +158,7 @@ public final class AiConfig {
         hearSprint = f(p, "hearSprint", hearSprint, 0, 48);
         hearShot = f(p, "hearShot", hearShot, 0, 160);
         personas = b(p, "personas", personas); morale = b(p, "morale", morale);
-        smokes = (int) f(p, "smokes", smokes, 0, 10); tripwires = b(p, "tripwires", tripwires);
+        tripwires = b(p, "tripwires", tripwires);
         tripwireMax = (int) f(p, "tripwireMax", tripwireMax, 0, 10); loot = b(p, "loot", loot);
         nightCamp = b(p, "nightCamp", nightCamp); chatter = b(p, "chatter", chatter);
         fightMutants = b(p, "fightMutants", fightMutants); fightFactions = b(p, "fightFactions", fightFactions);
@@ -176,6 +176,7 @@ public final class AiConfig {
         healTicks = (int) f(p, "healTicks", healTicks, 10, 400);
         difficulty = (int) f(p, "difficulty", difficulty, 1, 3); wounds = b(p, "wounds", wounds); punish = b(p, "punish", punish);
         hearReload = f(p, "hearReload", hearReload, 0, 48); foliage = b(p, "foliage", foliage);
+        sniperDist = f(p, "sniperDist", sniperDist, 10, 60);
         int ver = (int) f(p, "cfgVersion", 1, 1, 100);
         if (ver < 3) {                          // v3: хардкор — старые значения по умолчанию заменить, изменённые руками не трогать
             if (attackSlots == 2) attackSlots = 4;
@@ -189,14 +190,14 @@ public final class AiConfig {
             if (reaction >= 0.6f) reaction = 0.25f;
             if (losInterval >= 3) losInterval = 2;
         }
-        if (ver < 3 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null) save();   // старый файл — дописать новые ключи
+        if (ver < 3 || p.getProperty("grenades") == null || p.getProperty("leash") == null || p.getProperty("memory") == null || p.getProperty("medkits") == null || p.getProperty("breach") == null || p.getProperty("personas") == null || p.getProperty("attackSlots") == null || p.getProperty("sniperDist") == null || p.getProperty("smokes") != null) save();   // старый файл — дописать новые ключи
     }
 
     public static void save() {
         Properties p = new Properties();
         p.setProperty("cfgVersion", "3");
         p.setProperty("difficulty", "" + difficulty); p.setProperty("wounds", "" + wounds); p.setProperty("punish", "" + punish);
-        p.setProperty("hearReload", "" + hearReload); p.setProperty("foliage", "" + foliage);
+        p.setProperty("hearReload", "" + hearReload); p.setProperty("foliage", "" + foliage); p.setProperty("sniperDist", "" + sniperDist);
         p.setProperty("accuracy", "" + accuracy); p.setProperty("reaction", "" + reaction); p.setProperty("range", "" + range);
         p.setProperty("cover", "" + cover); p.setProperty("crouch", "" + crouch); p.setProperty("reposition", "" + reposition);
         p.setProperty("hideTime", "" + hideTime); p.setProperty("burst", "" + burst); p.setProperty("burstPause", "" + burstPause);
@@ -214,7 +215,7 @@ public final class AiConfig {
         p.setProperty("memory", "" + memory); p.setProperty("memoryOut", "" + memoryOut); p.setProperty("fov", "" + fov);
         p.setProperty("detect", "" + detect); p.setProperty("hearing", "" + hearing); p.setProperty("hearWalk", "" + hearWalk);
         p.setProperty("hearSprint", "" + hearSprint); p.setProperty("hearShot", "" + hearShot);
-        p.setProperty("personas", "" + personas); p.setProperty("morale", "" + morale); p.setProperty("smokes", "" + smokes);
+        p.setProperty("personas", "" + personas); p.setProperty("morale", "" + morale);
         p.setProperty("tripwires", "" + tripwires); p.setProperty("tripwireMax", "" + tripwireMax); p.setProperty("loot", "" + loot);
         p.setProperty("nightCamp", "" + nightCamp); p.setProperty("chatter", "" + chatter);
         p.setProperty("fightMutants", "" + fightMutants); p.setProperty("fightFactions", "" + fightFactions);

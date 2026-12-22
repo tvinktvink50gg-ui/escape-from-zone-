@@ -48,7 +48,7 @@ public final class Brain {
         gun = new Gunner(npc, bb);
         nav = new Nav(npc, bb);
         bb.lastHp = npc.getHealth();
-        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;
+        bb.grenades = Math.round(AiConfig.grenadeCount); bb.flashbangs = AiConfig.flashbangs;
         bb.persona = Persona.of(npc); bb.rank = Rank.of(npc);
         if (bb.persona == Persona.MANIAC) bb.grenades++;
         ALL.put(npc, this);
@@ -57,6 +57,10 @@ public final class Brain {
     public long now() { return npc.level().getGameTime(); }
     public boolean mobile() { return !NpcAccess.stationary(npc); }
     /** снайпер держит дистанцию: не наступает, не штурмует, не обходит */
+    /** враг виден и достаём из своего оружия — стрелять со своей позиции; наступать и обходить только когда он пропал из виду */
+    public boolean openShot() { return bb.sees && bb.dist <= Math.min(AiConfig.range, gun.weapon.maxRange); }
+    /** то же, но враг не в помещении, не вплотную и выстрелу ничто не мешает — штурм не нужен */
+    public boolean inOpen() { return openShot() && !bb.targetEnclosed && bb.dist > 3.5 && now() - gun.wallAt >= 4; }
     public boolean sniper() { return gun.weapon == WeaponProfile.SNIPER; }
     /** ранен и есть чем лечиться (или совсем плох) — сначала укрытие и аптечка, а не штурм. Отморозок/фанатик терпят дольше (persona.retreat). */
     public boolean wounded() {
@@ -120,7 +124,7 @@ public final class Brain {
         current = null; nav.stop(); crouch(false);
         Tells.setAim(npc, false);
         bb.resetCombat();
-        bb.grenades = Math.round(AiConfig.grenadeCount) + (bb.persona == Persona.MANIAC ? 1 : 0); bb.flashbangs = AiConfig.flashbangs; bb.smokes = AiConfig.smokes;  // после боя «пополнил» гранаты
+        bb.grenades = Math.round(AiConfig.grenadeCount) + (bb.persona == Persona.MANIAC ? 1 : 0); bb.flashbangs = AiConfig.flashbangs;  // после боя «пополнил» гранаты
         bb.panic = false;
         if (bb.mood == Blackboard.Mood.COMBAT) bb.mood = Blackboard.Mood.CALM;
     }
@@ -152,7 +156,7 @@ public final class Brain {
             bb.panicRollAt = now + 100;                                     // раз в 5 с — не сорвался ли
             if (npc.getRandom().nextFloat() < bb.persona.panic) { bb.panic = true; bb.panicUntil = now + 200 + npc.getRandom().nextInt(120); shout("panic"); }
         }
-        if (AiConfig.breach && bb.sees && !bb.lowHp && !bb.panic && mobile()) {                // дробовик и ПП — сближаться и давить
+        if (AiConfig.breach && bb.sees && !inOpen() && !bb.lowHp && !bb.panic && mobile()) {                // дробовик и ПП — сближаться и давить
             if ((gun.weapon == WeaponProfile.SHOTGUN && bb.dist < 16) || (gun.weapon == WeaponProfile.SMG && bb.dist < 10))
                 bb.assaultUntil = Math.max(bb.assaultUntil, now + 60);
         }
