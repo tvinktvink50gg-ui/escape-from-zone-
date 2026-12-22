@@ -51,9 +51,15 @@ def hidden(fk, n, pose):
         m = fk.b[m].get('parent')
     return False
 
+def items(polys, pose):
+    """кости с геометрией + копия магазина на additional_magazine, если анимация её двигает (как в TACZ)"""
+    L = list(polys.items())
+    if 'additional_magazine' in pose and 'mag_standard' in polys: L.append(('additional_magazine', polys['mag_standard']))
+    return L
+
 def frame(bones, polys, pose, tex, eye, vs, W=480, H=300, fov=62, target=None):
     fk = FK(bones); out = []
-    for n, T in polys.items():
+    for n, T in items(polys, pose):
         if hidden(fk, n, pose): continue
         M = fk.world(n, pose) @ np.linalg.inv(fk.world(n, {}))
         X = T.copy(); p = np.c_[X[:, 0], 24 - X[:, 1], X[:, 2], np.ones(len(X))] @ M.T

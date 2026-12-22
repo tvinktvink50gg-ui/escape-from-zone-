@@ -68,3 +68,6 @@
 - **Анимации перезарядки: M249** — "LMG animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/lmg-animated-50d67a9e586148a49c086fe3127e7abb (изменено, руки и модель не используются)
 
 Позы рук (static_idle) — свои, считает `handpose.py` под каждую пушку (кисть на рукояти, левая — под цевьём).
+- **Анимации: АК-74М, АН-94** — "FPS AK-74m animations" by Cransh, CC BY 4.0, https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14 (изменено, руки и модель не используются)
+- **Анимации: АКМ, «Бизон», L85A1 (взвод)** — "fps AK animated" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/fps-ak-animated-b0b1bae40337449189483f6187cf7af7 (изменено, руки и модель не используются)
+- **Анимации: HK416, LR-300, AUG** — "fps animated carbine" by DJMaesen, CC BY 4.0, https://sketchfab.com/3d-models/fps-animated-carbine-62977bb4c53047a185b9f3a0cdf56b87 (изменено, руки и модель не используются)

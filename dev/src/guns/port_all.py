@@ -17,6 +17,9 @@ SRC = {   # папка, корпус, затвор, магазин, кисти, 
     'lmg1': ('lmg1', 'base', 'bolt', 'mag', ('L_wrist_02', 'R_wrist_025'), ('L_elbow_01', 'R_elbow_024'), ('allanims', 0.0), ('allanims', 0.83)),    # распакованы как lmg1..3: 3446e013, c02dc666, 50d67a9e
     'lmg2': ('lmg2', 'base', 'bolt', 'mag', ('L_wrist_02', 'R_wrist_026'), ('L_elbow_01', 'R_elbow_025'), ('allanims', 0.0), ('allanims', 1.17)),
     'lmg3': ('lmg3', 'base', 'bolt', 'mag', ('L_wrist_03', 'R_wrist_027'), ('L_elbow_02', 'R_elbow_026'), ('allanims', 0.0), ('allanims', 1.0)),
+    'djak': ('djak', 'base', 'bolt', 'mag', ('L_wrist_03', 'R_wrist_026'), ('L_elbow_02', 'R_elbow_025'), ('allanims', 0.0), ('allanims', 2.45)),   # fps_ak_animated
+    'carb': ('carb', 'base', 'handle', 'clip', ('L_wrist_03', 'R_wrist_027'), ('L_elbow_02', 'R_elbow_026'), ('allanims', 0.0), ('allanims', 3.95)),   # fps_animated_carbine
+    'crak': ('crak', 'PBody_058', 'Rif_059', 'Pmag_062', ('Hand_L_016', 'Hand_R_037'), ('Forearm_L_04', 'Forearm_R_010'), ('AK_Idle', 0.0), ('AK_Reload_full', 2.5)),   # fps_ak-74m_animations
     'ak': ('ak-74m_animations_blender', 'Gun_56', 'Slide_53', 'Magazine_51', ('l_wrist_15', 'r_wrist_42'), ('l_forearm_21', 'r_forearm_47'), ('Repose', 0.0), ('Reload_Complete', 2.07)),
 }
 HAND_PX = 10.2       # длина кисти (запястье → кончик среднего) в px пушки: у «animated pistol» при масштабе 42,4
@@ -67,7 +70,7 @@ def load(name, root):
 # ---------------------------------------------------------------- перенос куска клипа
 def sm(w): return w * w * (3 - 2 * w)
 
-def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right'), ext=None):
+def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_ax=None, kr=None, z0=True, z1=True, lead=0.0, hide=None, step=2, shell=None, rot_k=1.0, arm_w=0.35, lift=None, hands=('left', 'right'), ext=None, old=None, reach=False):
     """ev[рука] — [(t исходника, цель)]: 'r' — как в покое, ('m', точка) — на магазине, ('b', точка) — на затворе, ('p', точка) — в точке пушки;
     между ключами сдвиг кисти меняется плавно, а движение берётся из исходника. bolt_ax — (x, y) оси поворотного затвора. hide — магазин спрятан (t, t)."""
     k = S.k; kr = 0.5 * k if kr is None else kr; L = (t1 - t0) / speed + lead; M = pa.F @ S.R; ev = ev or {}
@@ -98,6 +101,7 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
             if t <= b: return u + (v - u) * sm((t - a) / (b - a))
         return o[-1][1]
     ts = [0.0] + [round(float(x), 4) for x in np.arange(lead or 1 / 30, L - 1e-3, 1 / 30)] + [round(L, 4)]; src = lambda t: t0 + max(t - lead, 0) * speed
+    if old: ts = sorted(set(ts + [round((x - t0) / speed + lead + d, 4) for x in old for d in (-.001, .001)]))      # второй магазин: подмена за один кадр
     rest = lambda t: (t == 0 and z0) or (t == ts[-1] and z1); B = {}; RD = {}; rr, rp, sl, sr, mr, mp, ms = [], [], [], [], [], [], []; Fr = {t: S.frame(clip, src(t)) for t in ts}
     un = lambda ks: _un(ks)
     for t in ts:
@@ -121,6 +125,12 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
     if mag:
         B['mag_and_bullet'] = {'rotation': ch(un(mr), False), 'position': ch(mp, False)}
         if hide: a, b = [(x - t0) / speed + lead for x in hide]; B['mag_and_bullet']['scale'] = ch([(0, [1] * 3), (a, [1] * 3), (a + .005, [0] * 3), (b, [0] * 3), (b + .005, [1] * 3), (L, [1] * 3)], False)
+    if old:                                                                     # старый магазин — additional_magazine (TACZ рисует там копию)
+        a, b = [(x - t0) / speed + lead for x in old]; ar, ap = [], []
+        for t in ts:
+            r_, p_ = ga._bone_ch(ga._ortho(S4 @ Fr[t]['old'] @ Si), G.bones['additional_magazine']['pivot']); ar.append((t, r_)); ap.append((t, p_))
+        kk = [(0, 0), (a - .001, 0), (a + .001, 1), (b - .001, 1), (b + .001, 0), (L, 0)]
+        B['additional_magazine'] = {'rotation': ch(_un(ar), False), 'position': ch(ap, False), 'scale': ch([(round(t, 4), [float(v)] * 3) for t, v in kk], False)}
     hs = [t for i, t in enumerate(ts) if i % step == 0 or t == ts[-1]]; track = {}
     for side in hands:
         H = G.hand[side]; b0 = T(f0[side][0]); keys = []; x = H.get('cont', H['x']) if not z0 else H['x']; x = x.copy(); moved = side in ev
@@ -128,7 +138,7 @@ def play(G, S, clip, t0, t1, O, speed=1.0, ev=None, mag=False, slide=0.0, bolt_a
             f = Fr[t]; p, dr, Rw = f[side]; h = T(p) + off(side, src(t)); track.setdefault(side, []).append((t, h))
             Rd = pa.rot_between(M @ f0[side][1], M @ dr); ang = np.degrees(np.arccos(np.clip((np.trace(Rd) - 1) / 2, -1, 1)))
             if rest(t) or not moved or (np.linalg.norm(h - H['h']) < 0.12 and ang < 2): keys.append((t, H['pose'])); x = H['x'].copy(); continue
-            arm = Rd @ (H['sh'] - H['h']); n = np.linalg.norm(arm); g_ = (np.linalg.inv(RD.get(t, np.eye(4))) @ np.r_[H['sh'], 1])[:3] - h; arm = arm / n * (1 - arm_w) + g_ / np.linalg.norm(g_) * arm_w; arm = arm / np.linalg.norm(arm) * n; Rr = M @ Rw @ f0[side][2].T @ M.T
+            arm = Rd @ (H['sh'] - H['h']); n = np.linalg.norm(arm); g_ = (np.linalg.inv(RD.get(t, np.eye(4))) @ np.r_[H['sh'], 1])[:3] - h; arm = arm / n * (1 - arm_w) + g_ / np.linalg.norm(g_) * arm_w; arm = arm / np.linalg.norm(arm) * (max(n, np.linalg.norm(g_) + 1.5) if reach else n); Rr = M @ Rw @ f0[side][2].T @ M.T
             pose, fit, h_, s_, x = handpose.solve(G.bones, side, h, h + arm, Rr @ H['palm'], x); keys.append((t, pose))
         H['cont'] = x.copy(); ks = []; last = None
         for t, p in keys:
