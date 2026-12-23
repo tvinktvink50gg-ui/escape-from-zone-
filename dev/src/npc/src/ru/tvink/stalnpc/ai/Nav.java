@@ -63,7 +63,7 @@ public final class Nav {
     void tick() {
         if (goal == null) return;
         Climb.assist(mob);
-        if (arrived(1.1) || (mob.getNavigation().isDone() && arrived(1.7))) {   // маршрут кончился рядом с точкой (угол, товарищ) — дошли mob.getNavigation().stop(); goal = null; return; }
+        if (arrived(1.1) || (mob.getNavigation().isDone() && arrived(1.7))) { mob.getNavigation().stop(); goal = null; return; }   // маршрут кончился рядом с точкой (угол, товарищ) — дошли
         double w = limit();
         cur += net.minecraft.util.Mth.clamp(w - cur, -0.12, 0.05);
         mob.getNavigation().setSpeedModifier(cur);
