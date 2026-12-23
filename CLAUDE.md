@@ -66,5 +66,7 @@ Classpath для javac — `/home/claude/inv/cp.txt` (mojmap): если конт
 
 Анимации пистолетов (Beretta, USP, Desert Eagle) — `dev/src/guns/pistol_anim.py` из CC BY-моделей (подробности в tools/README.md); АК — `ak_anim.py` («AK-74M Animations» LokitoBlu, CC BY: большие магазины — РПК, РПК-16) и `ak_small_anim.py` (движения АКС-74У: обычные магазины — АК-74М, АКМ, АКС-74У, Сайга, Витязь, АН-94). Остальные автоматы, ПП, снайперки и ружья — `port_all.py` (7 моделей CC BY). Пулемёты с лентой — `mg_anim.py` (ПКП, MG 42, M249 — движения «lmg animated» DJMaesen, РПД — своя); Bren из пака убран. Вторая волна (АК-74М, АН-94, АКМ, HK416, LR-300, «Гроза», AUG, L85A1, P90, «Бизон», ППШ) — `port_more.py`; третья (EVO 3, MP7, Desert Eagle, Beretta, AUG, L96A1, R870, SPAS-12, Vector, SCAR-L, USAS-12) — `port_more2.py`.
 
+Звуки всех пушек (выстрелы, глушители, перезарядка по кадрам) — `dev/src/guns/gun_snd.py` из записей CC0 (`snd_fetch.sh`), проверка `tools/sndcheck.py`; запускать после каждой правки анимаций.
+
 ## Отложено (заметки)
 - Экран модификаций «как в Таркове», шаг 2: больше мест (цевьё, газоотвод, крышка, планки по бокам/снизу цевья), каждая деталь пушки меняется отдельно — шаг 1 (свой экран, stalrefit) сделан.

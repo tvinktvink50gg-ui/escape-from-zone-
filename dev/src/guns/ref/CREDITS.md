@@ -86,3 +86,6 @@
 - **ПМ** — "Makarov pistol" by FractalStructure, CC BY 4.0, https://sketchfab.com/3d-models/706d9e315ed44f8ab140beb9c8325b4b (ref/pm)
 - **ТТ-33** — "Tulsky Tokarev(TT)" by egorbelous, CC BY 4.0, https://sketchfab.com/3d-models/525134dace5646f282b7ce727e787fe2 (ref/tt33)
 - **Наган** — "Nagant M1895 Revolver" by Mateusz Woliński, CC BY 4.0, https://sketchfab.com/3d-models/d8ce5431c53c4f32af9c82fbd2ffeac6 (ref/nagant; цепочка снята)
+
+## Звуки (0.64)
+- **Все выстрелы, глушители, магазины, затворы** (кроме гаусса — свой синтез) — The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney, **CC0**, https://opengameart.org/content/the-free-firearm-sound-library; брали с зеркал github.com/buddingmonkey/FreeFirearmsSFXLibrary и github.com/blkpanfa/sidekick-sounds
