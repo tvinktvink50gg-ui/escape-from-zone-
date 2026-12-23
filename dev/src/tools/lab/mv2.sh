@@ -1,0 +1,4 @@
+cd /tmp; export DISPLAY=:9; bash me.sh; bash s.sh "execute in minecraft:overworld run tp tvink 60.5 180 32 0 8" "kill @e[type=item]"; bash x.sh k F1 s 1
+(timeout 24 ffmpeg -loglevel error -y -f x11grab -framerate 15 -video_size 1280x720 -i :9 -t 21 -c:v libx264 -preset ultrafast -crf 22 /tmp/$1.mkv &) ; sleep .6
+xdotool keydown w; sleep 2; xdotool keyup w; sleep .6; xdotool keydown ctrl keydown w; sleep 1.6; xdotool key space; sleep 1; xdotool keyup w keyup ctrl; sleep .6; xdotool keydown shift; sleep .8; xdotool keyup shift; sleep .5; xdotool keydown c; sleep .3; xdotool keyup c; sleep 1.2; xdotool keydown s; sleep 2; xdotool keyup s; xdotool key c; sleep 1.2; xdotool key 9; sleep 1; xdotool key e; sleep 1.2; xdotool key Escape; sleep 3
+bash x.sh k F1; sleep 4; ffmpeg -loglevel error -y -i /tmp/$1.mkv -vf "crop=420:470:430:200,fps=2.2,scale=210:-2,tile=12x4" -frames:v 1 /tmp/$1.jpg

@@ -40,6 +40,7 @@ public final class NpcModel extends PlayerModel<NpcEntity> {
             Vector3f t = pose.gunM.getTranslation(new Vector3f());
             ps.translate(t.x / 16, t.y / 16, t.z / 16);
             ps.mulPose(pose.gunM.getUnnormalizedRotation(new Quaternionf()).normalize());
+            ps.scale(pose.gs, pose.gs, pose.gs);
             ps.mulPose(Z180);
             ps.translate(-1 / 16f, -0.125f, 0.625f);
             ps.mulPose(UNHAND);
@@ -47,8 +48,8 @@ public final class NpcModel extends PlayerModel<NpcEntity> {
         }
         int b = right ? 2 : 3;                                                    // предмет — в кисти согнутой руки
         (right ? rightArm : leftArm).translateAndRotate(ps);
-        ps.translate(0, NpcPose.ELBOW / 16, 0);
+        ps.translate(0, pose.elbow / 16, 0);
         ps.mulPose(Axis.XP.rotation(-pose.bend[b]));
-        ps.translate(0, -NpcPose.ELBOW / 16, 0);
+        ps.translate(0, -pose.elbow / 16, 0);
     }
 }

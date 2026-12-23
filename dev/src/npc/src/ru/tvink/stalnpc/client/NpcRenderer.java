@@ -43,8 +43,12 @@ public class NpcRenderer extends HumanoidMobRenderer<NpcEntity, PlayerModel<NpcE
         super.setupRotations(e, ps, age, NpcAnim.of(e).prepare(e, bodyYaw, partial), partial);
     }
 
+    /** человек падает сам (NpcPose.die), ванильный завал набок не нужен */
     @Override
-    protected void scale(NpcEntity e, PoseStack ps, float partial) { ps.scale(0.9375f, 0.9375f, 0.9375f); }
+    protected float getFlipDegrees(NpcEntity e) { return NpcBody.isHuman(e) ? 0 : 90; }
+
+    @Override
+    protected void scale(NpcEntity e, PoseStack ps, float partial) { float s = 0.9375f * NpcBody.size(e); ps.scale(s, s, s); }
 
     @Override
     public ResourceLocation getTextureLocation(NpcEntity e) { return NpcSkins.texture(e.effectiveSkin()); }

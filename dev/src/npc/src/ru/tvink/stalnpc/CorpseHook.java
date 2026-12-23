@@ -37,7 +37,7 @@ final class CorpseHook {
                 .dimension(npc.level().dimension().location().toString()).model((byte) 0).build();
         CorpseEntity c = new CorpseEntity(npc.level());
         try { java.lang.reflect.Field f = CorpseEntity.class.getDeclaredField("death"); f.setAccessible(true); f.set(c, death); } catch (ReflectiveOperationException e) { return false; }   // setDeath есть только на клиенте: на сервере его вырезает Forge
-        c.setCorpseUUID(new UUID(0x534E504300000000L | (npc.effectiveSlim() ? 1 : 0), npc.effectiveSkin().hashCode() & 0xFFFFFFFFL));   // скин для CorpseSkin
+        c.setCorpseUUID(new UUID(0x534E504300000000L | (npc.getUUID().hashCode() & 0x7FFFFFFFL) << 1 | (npc.effectiveSlim() ? 1 : 0), npc.effectiveSkin().hashCode() & 0xFFFFFFFFL));   // скин для CorpseSkin
         c.setCorpseModel((byte) 127);
         c.setCorpseName(npc.getName().getString());
         c.setEquipment(equip);

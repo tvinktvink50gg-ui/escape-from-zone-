@@ -34,11 +34,22 @@ public final class CorpseSkin extends CorpseRenderer {
     @Override
     public void render(CorpseEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
         UUID id = e.getCorpseUUID().orElse(null);
-        if (id == null || (id.getMostSignificantBits() & 0xFFFFFFFF00000000L) != MAGIC || e.isSkeleton()) { super.render(e, yaw, pt, ps, buf, light); return; }
+        if (id == null || (id.getMostSignificantBits() & 0xFFFFFFFF00000000L) != MAGIC || e.isSkeleton()) { if (!player(e, id, pt, ps, buf, light)) super.render(e, yaw, pt, ps, buf, light); return; }
         Body b = bodies.computeIfAbsent(e, k -> new Body(e, id));
+        if (NpcBody.humanAny(b)) { fall(b, e, pt, ps, buf, light); return; }
         ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
         boolean face = Main.SERVER_CONFIG.spawnCorpseOnFace.get(); ps.mulPose(Axis.XP.rotationDegrees(face ? 90 : -90)); ps.translate(0, -1, face ? -.125625 : .125625);
         EntityRenderer<? super Body> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, 1, ps, buf, light); ps.popPose();
+    }
+
+    /** люди (stalface) падают и лежат сами: PlayerAnim ставит позу, здесь — только место и поворот */
+    private static void fall(net.minecraft.client.player.AbstractClientPlayer b, CorpseEntity e, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-e.getYRot())); b.tickCount = e.tickCount; b.setId(e.getId()); EntityRenderer<? super net.minecraft.client.player.AbstractClientPlayer> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, pt, ps, buf, light); ps.popPose();
+    }
+    private final Map<CorpseEntity, DummyPlayer> players = new WeakHashMap<>();
+    private boolean player(CorpseEntity e, UUID id, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        if (id == null || e.isSkeleton()) return false; DummyPlayer b = players.computeIfAbsent(e, k -> new DummyPlayer((ClientLevel) e.level(), new GameProfile(id, e.getCorpseName()), e.getEquipment(), e.getCorpseModel()));
+        if (!NpcBody.humanAny(b)) return false; fall(b, e, pt, ps, buf, light); return true;
     }
 
     static final class Body extends DummyPlayer {

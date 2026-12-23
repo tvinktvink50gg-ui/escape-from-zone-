@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,6 +24,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import ru.tvink.stalarmor.GearItem;
+import ru.tvink.stalarmor.Looks;
 import ru.tvink.stalarmor.StalArmor;
 import ru.tvink.stalarmor.VestItem;
 import ru.tvink.stalarmor.Worn;
@@ -38,12 +39,18 @@ import java.util.Map;
 /** Отрисовка броника поверх костюма: торс и рукава, три уровня детализации; грудь костюма под ним поджимается. */
 public final class Vests {
     private Vests() {}
-    /** кости: 1 торс, 2 правая рука, 3 левая; вершины по 4 на грань: место, нормаль, развёртка */
+    /** кости: 0 голова, 1 торс, 4–5 ноги, 2 правая рука, 3 левая; вершины по 4 на грань: место, нормаль, развёртка */
     public record Mesh(int[] bone, float[][] v) {}
     private static final Map<String, Mesh[]> GEO = new HashMap<>(); private static final Map<String, ResourceLocation> TEX = new HashMap<>();
     private static final JsonObject SUITS = StalArmor.read("stalarmor_suits.json").getAsJsonObject();
 
+    /** общие значки поверх чужих модов: костюмы, медицина */
+    private static void icons(net.minecraftforge.event.AddPackFindersEvent e) {
+        if (e.getPackType() != net.minecraft.server.packs.PackType.CLIENT_RESOURCES) return; var p = net.minecraftforge.fml.ModList.get().getModFileById("stalarmor").getFile().findResource("packs/icons");
+        var k = net.minecraft.server.packs.repository.Pack.readMetaAndCreate("stalarmor_icons", net.minecraft.network.chat.Component.literal("Значки Зоны"), true, id -> new net.minecraftforge.resource.PathPackResources(id, true, p), net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.server.packs.repository.Pack.Position.TOP, net.minecraft.server.packs.repository.PackSource.BUILT_IN); if (k != null) e.addRepositorySource(c -> c.accept(k));
+    }
     public static void init(IEventBus b) {
+        b.addListener(Vests::icons);
         b.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> { for (var i : List.of(StalArmor.SHELL.get(), StalArmor.PLATES.get())) ItemProperties.register(i, new ResourceLocation("stalarmor", "n"), (s, l, w, seed) -> i.index(s) / 100f); }));
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, RenderLivingEvent.Pre.class, e -> pre(e.getEntity()));
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Worn.forget());
@@ -51,7 +58,7 @@ public final class Vests {
 
     private static Mesh[] geo(String id) {
         return GEO.computeIfAbsent(id, k -> {
-            try (var in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarmor", "vest/" + k + ".bin")), 1 << 16))) {
+            try (var in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarmor", (k.startsWith("gear/") ? k : "vest/" + k) + ".bin")), 1 << 16))) {
                 if (in.readInt() != 0x53544156) throw new IllegalStateException("не броник"); Mesh[] r = new Mesh[in.readInt()];
                 for (int l = 0; l < r.length; l++) {
                     int n = in.readInt(); r[l] = new Mesh(new int[n], new float[n][]);
@@ -64,47 +71,81 @@ public final class Vests {
             } catch (Exception e) { StalArmor.LOG.error("броник {}", k, e); return new Mesh[0]; }
         });
     }
+    // ------------------------------------------------------------ посадка на человека (stalface)
+    private static java.lang.invoke.MethodHandle human, bends;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalface")) try { human = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("human", LivingEntity.class)); bends = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("bends", LivingEntity.class)); } catch (Throwable t) { StalArmor.LOG.warn("stalface: посадка брони по-старому", t); } }
+    private static float[] bends(LivingEntity e) { if (bends == null) return null; try { return (float[]) bends.invoke(e); } catch (Throwable t) { bends = null; return null; } }
+    private static boolean human(LivingEntity e) { if (human == null) return false; try { return (boolean) human.invoke(e); } catch (Throwable t) { human = null; return false; } }
     private static ResourceLocation tex(String id) {
         return TEX.computeIfAbsent(id, k -> {
-            try (var in = Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarmor", "textures/vest/" + k + ".jpg"))) {
+            try (var in = Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarmor", "textures/" + (k.startsWith("gear/") ? k : "vest/" + k) + ".jpg"))) {
                 NativeImage im = NativeImage.read(NativeImage.Format.RGBA, in); var r = new ResourceLocation("stalarmor", "vest/" + k); Minecraft.getInstance().getTextureManager().register(r, new Soft(im)); return r;
             } catch (Exception e) { StalArmor.LOG.error("окраска {}", k, e); return new ResourceLocation("stalarmor", "textures/item/" + k + ".png"); }
         });
     }
     /** картинка с уменьшенными копиями: вдали ткань не рябит */
-    private static final class Soft extends DynamicTexture {
-        Soft(NativeImage im) { super(im); }
-        @Override public void upload() {
-            NativeImage im = getPixels(); if (im == null) return; int n = 4; com.mojang.blaze3d.platform.TextureUtil.prepareImage(getId(), n, im.getWidth(), im.getHeight()); bind(); NativeImage a = im;
-            for (int l = 0; l <= n; l++) { a.upload(l, 0, 0, 0, 0, a.getWidth(), a.getHeight(), true, true, true, false); if (l == n) break; NativeImage b = new NativeImage(Math.max(1, a.getWidth() / 2), Math.max(1, a.getHeight() / 2), false); for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) b.setPixelRGBA(x, y, avg(a.getPixelRGBA(x * 2, y * 2), a.getPixelRGBA(x * 2 + 1, y * 2), a.getPixelRGBA(x * 2, y * 2 + 1), a.getPixelRGBA(x * 2 + 1, y * 2 + 1))); if (a != im) a.close(); a = b; }
-            if (a != im) a.close(); setFilter(false, true);
+    private static final class Soft extends net.minecraft.client.renderer.texture.AbstractTexture {
+        /** картинка уходит на видеокарту, в памяти не остаётся */
+        Soft(NativeImage im) {
+            int n = 4; com.mojang.blaze3d.platform.TextureUtil.prepareImage(getId(), n, im.getWidth(), im.getHeight()); bind(); NativeImage a = im;
+            for (int l = 0; l <= n; l++) { a.upload(l, 0, 0, 0, 0, a.getWidth(), a.getHeight(), true, true, true, false); NativeImage b = null; if (l < n) { b = new NativeImage(Math.max(1, a.getWidth() / 2), Math.max(1, a.getHeight() / 2), false); for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) b.setPixelRGBA(x, y, avg(a.getPixelRGBA(x * 2, y * 2), a.getPixelRGBA(x * 2 + 1, y * 2), a.getPixelRGBA(x * 2, y * 2 + 1), a.getPixelRGBA(x * 2 + 1, y * 2 + 1))); } a.close(); a = b; }
+            setFilter(false, true);
         }
+        @Override public void load(net.minecraft.server.packs.resources.ResourceManager r) {}
         private static int avg(int a, int b, int c, int d) { int r = 0; for (int s = 0; s < 32; s += 8) r |= (((a >>> s & 255) + (b >>> s & 255) + (c >>> s & 255) + (d >>> s & 255) + 2) / 4) << s; return r; }
     }
 
     // ------------------------------------------------------------ кто сейчас рисуется
-    private static LivingEntity who; private static float squeeze = 1;
+    private static LivingEntity who; private static float squeeze = 1; private static Looks.Look look; private static VestItem vest; private static GearItem mask, helmet;
     /** до stalzone: костюм на время отрисовки с персонажа снимают */
     private static void pre(LivingEntity e) {
-        who = e; squeeze = 1; if (Worn.seen(e) == null) return; var k = ForgeRegistries.ITEMS.getKey(e.getItemBySlot(EquipmentSlot.CHEST).getItem()); if (k == null) return;
+        who = e; squeeze = 1; vest = null; mask = helmet = null; look = null; if (e.isInvisible()) return; look = Looks.of(e); Worn.Set s = Worn.seen(e); boolean own = look != null && look.sealed();
+        if (s != null) { vest = StalArmor.byId(s.vest()); if (!own) { mask = StalArmor.gear(s.mask()); helmet = StalArmor.gear(s.helmet()); } }
+        if (vest == null) return; var k = ForgeRegistries.ITEMS.getKey(e.getItemBySlot(EquipmentSlot.CHEST).getItem()); if (k == null) return;
         String id = (k.getNamespace().equals("stalmil") ? "zm_" : "") + k.getPath(); squeeze = SUITS.has(id) ? SUITS.get(id).getAsFloat() : 1;
     }
-    private static VestItem item(LivingEntity e) { String s = Worn.seen(e); return s == null || e.isInvisible() ? null : StalArmor.byId(s); }
+    /** для stalface: 1 — волосы спрятаны, 2 — низ лица поджат (борода), 4 — стёкла маски вместо глаз и всё лицо поджато, 8 — головы не видно совсем */
+    public static int head(LivingEntity e) {
+        if (e != who) return 0; if (look != null && look.sealed()) return 8; int r = 0;
+        if (helmet != null) r |= helmet.g.geo().equals("heavy") ? 1 | 4 : 1; if (mask != null) r |= switch (mask.g.geo()) { case "gp5" -> 1 | 4; case "baff" -> 1 | 2; case "resp" -> 2; default -> 4; }; return r;
+    }
     /** торс костюма под броником: карманы на груди поджаты, чтобы не торчали сквозь плиты */
-    public static ModelPart body(LivingEntity e, ModelPart b) { if (e != who || squeeze >= 1 || item(e) == null) return b; ModelPart r = new ModelPart(List.of(), Map.of()); r.copyFrom(b); r.zScale = b.zScale * squeeze; return r; }
+    public static ModelPart body(LivingEntity e, ModelPart b) { if (e != who || squeeze >= 1 || vest == null) return b; ModelPart r = new ModelPart(List.of(), Map.of()); r.copyFrom(b); r.zScale = b.zScale * squeeze; return r; }
     public static ModelPart[] suit(ModelPart[] b) { if (cur == null || b.length < 2) return b; ModelPart p = body(cur, b[1]); if (p == b[1]) return b; ModelPart[] r = b.clone(); r[1] = p; return r; }
     private static LivingEntity cur;
     public static void begin(Entity e) { cur = e instanceof LivingEntity l ? l : null; }
-    public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, PlayerModel<?> m) {
-        cur = null; VestItem v = item(e); if (v == null) return; Mesh g = lod(v, far(e)); if (g == null) return; ResourceLocation t = tex(v.v.id()); int ov = LivingEntityRenderer.getOverlayCoords(e, 0); VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t));
+    public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, PlayerModel<?> m) { cur = null; all(ps, buf, light, e, new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}, human(e) ? bends(e) : null); }
+
+    // ------------------------------------------------------------ всё снаряжение на теле
+    private static final float HEAD = .68f, KNEE = 7.4f, ELBOW = 4.9f;
+    /** bones — голова, торс, правая и левая руки, ноги; bend — сгиб локтей и коленей (рад) или null */
+    public static void all(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) {
+        if (e != who || e.isInvisible()) return; boolean man = human(e); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
+        String v = vest != null ? vest.v.id() : man && look != null ? look.vest() : null; VestItem vi = StalArmor.byId(v); if (vi != null) draw(ps, buf, light, ov, bones, bend, geo(vi.v.geo()), l, tex(v), -1, man, 1.7f);
+        if (!man) return;                                                                                       // шлемы и маски сделаны под человеческую голову
+        if (look != null) {
+            if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
+            gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); gear(ps, buf, light, ov, bones, bend, look.own(), l, -1);
+        }
+        boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
+    }
+    private static void gear(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, String id, int l, int tint) { String g = id == null ? null : StalArmor.SHAPE.get(id); if (g != null) draw(ps, buf, light, ov, bones, bend, geo("gear/" + g), l, tex("gear/" + id), tint, true, .4f); }
+    private static void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh[] ms, int l, ResourceLocation t, int tint, boolean man, float band) {
+        if (ms.length == 0) return; Mesh g = ms[Math.min(ms.length - 1, l)]; VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t)); int r = 255, gr = 255, bl = 255; if (tint >= 0) { r = Math.min(255, (tint >> 16 & 255) * 5 / 4); gr = Math.min(255, (tint >> 8 & 255) * 5 / 4); bl = Math.min(255, (tint & 255) * 5 / 4); }
         for (int p = 0; p < g.bone.length; p++) {
-            ModelPart b = g.bone[p] == 1 ? m.body : g.bone[p] == 2 ? m.rightArm : m.leftArm; ps.pushPose(); float sx = b.xScale, sy = b.yScale, sz = b.zScale; b.xScale = b.yScale = b.zScale = 1; b.translateAndRotate(ps); b.xScale = sx; b.yScale = sy; b.zScale = sz; Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal(); float[] a = g.v[p];
-            for (int i = 0; i < a.length; i += 8) vc.vertex(M, a[i], a[i + 1], a[i + 2]).color(255, 255, 255, 255).uv(a[i + 6], a[i + 7]).overlayCoords(ov).uv2(light).normal(N, a[i + 3], a[i + 4], a[i + 5]).endVertex();
+            int k = g.bone[p]; ModelPart b = bones[k]; ps.pushPose(); float sx = b.xScale, sy = b.yScale, sz = b.zScale; b.xScale = b.yScale = b.zScale = 1; b.translateAndRotate(ps); b.xScale = sx; b.yScale = sy; b.zScale = sz; if (k == 0 && man) { ps.translate(0, .006f, 0); ps.scale(HEAD, HEAD, HEAD); }
+            Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal(); float[] a = g.v[p]; float be = bend == null || k < 2 ? 0 : bend[k]; boolean arm = k < 4; float j = arm ? ELBOW : KNEE;
+            for (int i = 0; i < a.length; i += 8) {
+                float y = a[i + 1], z = a[i + 2], ny = a[i + 4], nz = a[i + 5];
+                if (Math.abs(be) > 1e-3f) {                                                                      // тот же сгиб, что у тела stalface
+                    float w = Math.max(0, Math.min(1, (y * 16 - j + band) / (2 * band))); if (w > 0) { double q = (arm ? -be : be) * w; float c = (float) Math.cos(q), s = (float) Math.sin(q), Y = y * 16 - j, Z = z * 16; y = (j + Y * c - Z * s) / 16; z = (Y * s + Z * c) / 16; Y = ny; ny = Y * c - nz * s; nz = Y * s + nz * c; }
+                }
+                vc.vertex(M, a[i], y, z).color(r, gr, bl, 255).uv(a[i + 6], a[i + 7]).overlayCoords(ov).uv2(light).normal(N, a[i + 3], ny, nz).endVertex();
+            }
             ps.popPose();
         }
     }
     private static double far(LivingEntity e) { return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()); }
-    private static Mesh lod(VestItem v, double d) { Mesh[] g = geo(v.v.geo()); return g.length == 0 ? null : g[Math.min(g.length - 1, d < 64 ? 0 : d < 400 ? 1 : 2)]; }
-    /** для stalnpc (через отражение): {картинка, кости, вершины} или null */
-    public static Object[] npc(LivingEntity e, double d) { VestItem v = item(e); if (v == null) return null; Mesh g = lod(v, d); return g == null ? null : new Object[]{tex(v.v.id()), g.bone, g.v}; }
+    /** для stalnpc, если НПС нарисован не человеком (через отражение): {картинка, кости, вершины} или null */
+    public static Object[] npc(LivingEntity e, double d) { if (e != who || vest == null) return null; Mesh[] g = geo(vest.v.geo()); if (g.length == 0) return null; Mesh m = g[Math.min(g.length - 1, d < 34 ? 0 : d < 300 ? 1 : 2)]; return new Object[]{tex(vest.v.id()), m.bone, m.v}; }
 }

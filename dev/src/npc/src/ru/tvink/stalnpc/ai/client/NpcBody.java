@@ -163,7 +163,7 @@ public final class NpcBody extends RenderLayer<NpcEntity, PlayerModel<NpcEntity>
     @Override
     public void render(PoseStack ps, MultiBufferSource buf, int light, NpcEntity e, float a, float b, float c, float d, float g, float h) {
         Object act = ACTIVE.get(e.getId());
-        if (act == null) return;
+        if (act == null && !human(e)) return;
         PlayerModel<NpcEntity> m = getParentModel();
         for (ModelPart p : new ModelPart[] { m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve, m.rightLeg, m.leftLeg, m.rightPants, m.leftPants }) p.xScale = p.yScale = p.zScale = 1;
         ModelPart[] bones = { m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg };
@@ -173,6 +173,8 @@ public final class NpcBody extends RenderLayer<NpcEntity, PlayerModel<NpcEntity>
         ModelPart[] skin = bones, suit = bones;
         if (face > 0) { skin = bones.clone(); skin[0] = Face.NONE; if (face > 1) suit = skin; }
         try {
+            if (face > 0 && Face.body(ps, buf, light, e, bones, bend)) { Face.draw(ps, buf, light, e, m.head); if (!Vest.all(ps, buf, light, e, bones, bend)) vest(ps, buf, light, ov, bones, bend, e); return; }
+            if (act == null) return;
             Object mo = aMesh.invoke(act);
             Mesh me = mesh(mo);
             if ((boolean) aBody.invoke(act)) {
@@ -195,6 +197,12 @@ public final class NpcBody extends RenderLayer<NpcEntity, PlayerModel<NpcEntity>
     }
     private static boolean warned;
 
+    /** НПС рисуется человеком в одежде (stalface) — у него свои пропорции */
+    static boolean human(NpcEntity e) { return Face.human(e); }
+    public static boolean isHuman(NpcEntity e) { return Face.human(e); }
+    static boolean humanAny(net.minecraft.world.entity.LivingEntity e) { return Face.humanAny(e); }
+    /** рост человека: множитель из настроек stalface */
+    public static float size(NpcEntity e) { return Face.size(e); }
     /** броник поверх костюма: рукава гнутся вместе с руками */
     private static final Map<Object, Mesh> VESTS = new java.util.IdentityHashMap<>();
     private static void vest(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, NpcEntity e) {
@@ -205,29 +213,38 @@ public final class NpcBody extends RenderLayer<NpcEntity, PlayerModel<NpcEntity>
     }
     /** «Броня Зоны» (stalarmor), если мод стоит */
     private static final class Vest {
-        private static java.lang.invoke.MethodHandle body, npc;
+        private static java.lang.invoke.MethodHandle body, npc, all;
         static {
             if (ModList.get().isLoaded("stalarmor")) try {
                 var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalarmor.client.Vests");
-                body = l.unreflect(c.getMethod("body", net.minecraft.world.entity.LivingEntity.class, ModelPart.class)); npc = l.unreflect(c.getMethod("npc", net.minecraft.world.entity.LivingEntity.class, double.class));
+                body = l.unreflect(c.getMethod("body", net.minecraft.world.entity.LivingEntity.class, ModelPart.class)); npc = l.unreflect(c.getMethod("npc", net.minecraft.world.entity.LivingEntity.class, double.class)); all = l.unreflect(c.getMethod("all", PoseStack.class, MultiBufferSource.class, int.class, net.minecraft.world.entity.LivingEntity.class, ModelPart[].class, float[].class));
             } catch (Throwable t) { LOG.warn("броня НПС недоступна", t); body = npc = null; }
         }
         static ModelPart body(NpcEntity e, ModelPart b) { if (body == null) return b; try { return (ModelPart) body.invoke((net.minecraft.world.entity.LivingEntity) e, b); } catch (Throwable t) { body = null; LOG.warn("броня НПС", t); return b; } }
+        /** броник, шлем, маска и навесное на человеке */
+        static boolean all(PoseStack ps, MultiBufferSource buf, int light, NpcEntity e, ModelPart[] bones, float[] bend) { if (all == null) return false; try { all.invoke(ps, buf, light, (net.minecraft.world.entity.LivingEntity) e, bones, bend); return true; } catch (Throwable t) { all = null; LOG.warn("снаряжение НПС", t); return false; } }
         static Object[] mesh(NpcEntity e, double d) { if (npc == null) return null; try { return (Object[]) npc.invoke((net.minecraft.world.entity.LivingEntity) e, d); } catch (Throwable t) { npc = null; LOG.warn("броня НПС", t); return null; } }
     }
     /** «Лица Зоны» (stalface), если мод стоит */
     private static final class Face {
         static final ModelPart NONE = new ModelPart(List.of(), Map.of());
-        private static java.lang.invoke.MethodHandle mode, draw;
+        private static java.lang.invoke.MethodHandle mode, draw, body, human, size;
         static {
             NONE.xScale = NONE.yScale = NONE.zScale = 1e-3f; NONE.y = 1e6f;
             if (ModList.get().isLoaded("stalface")) try {
                 var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalface.client.Faces");
                 mode = l.unreflect(c.getMethod("modeOf", net.minecraft.world.entity.LivingEntity.class));
                 draw = l.unreflect(c.getMethod("draw", PoseStack.class, MultiBufferSource.class, int.class, net.minecraft.world.entity.LivingEntity.class, ModelPart.class));
+                body = l.unreflect(c.getMethod("body", PoseStack.class, MultiBufferSource.class, int.class, net.minecraft.world.entity.LivingEntity.class, ModelPart[].class, float[].class));
+                human = l.unreflect(c.getMethod("human", net.minecraft.world.entity.LivingEntity.class)); size = l.unreflect(c.getMethod("size", net.minecraft.world.entity.LivingEntity.class));
             } catch (Throwable t) { LOG.warn("лица НПС недоступны", t); mode = draw = null; }
         }
         static int mode(NpcEntity e) { if (mode == null) return 0; try { return (int) mode.invoke((net.minecraft.world.entity.LivingEntity) e); } catch (Throwable t) { mode = null; LOG.warn("лица НПС", t); return 0; } }
+        static boolean human(NpcEntity e) { if (human == null) return false; try { return (boolean) human.invoke((net.minecraft.world.entity.LivingEntity) e); } catch (Throwable t) { human = null; return false; } }
+        static boolean humanAny(net.minecraft.world.entity.LivingEntity e) { if (human == null) return false; try { return (boolean) human.invoke(e); } catch (Throwable t) { return false; } }
+        static float size(NpcEntity e) { if (size == null) return 1; try { return (float) size.invoke((net.minecraft.world.entity.LivingEntity) e); } catch (Throwable t) { size = null; return 1; } }
+        /** человек в одежде вместо коробки */
+        static boolean body(PoseStack ps, MultiBufferSource buf, int light, NpcEntity e, ModelPart[] bones, float[] bend) { if (body == null) return false; try { return (boolean) body.invoke(ps, buf, light, (net.minecraft.world.entity.LivingEntity) e, bones, bend); } catch (Throwable t) { body = null; LOG.warn("тело НПС", t); return false; } }
         static void draw(PoseStack ps, MultiBufferSource buf, int light, NpcEntity e, ModelPart head) { if (draw != null) try { draw.invoke(ps, buf, light, (net.minecraft.world.entity.LivingEntity) e, head); } catch (Throwable t) { draw = null; LOG.warn("лица НПС", t); } }
     }
 

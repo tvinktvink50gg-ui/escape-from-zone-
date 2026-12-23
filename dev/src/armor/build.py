@@ -59,6 +59,49 @@ def base(k):
 def lod(X, frac, err):
     from meshoptimizer.simplifier import lib; import ctypes; z, v_ = ctypes.c_size_t, ctypes.c_void_p; f = lib.meshopt_simplifyWithAttributes; f.restype = z; f.argtypes = [v_, v_, z, v_, z, z, v_, z, v_, z, v_, z, ctypes.c_float, ctypes.c_uint, v_]
     u, ix = np.unique(np.round(X, 4), axis=0, return_inverse=True); ix = ix.ravel().astype(np.uint32); u = np.ascontiguousarray(u, np.float32); P = np.ascontiguousarray(u[:, :3]); A = np.ascontiguousarray(u[:, 3:]); w = np.array([1.5, 1.5, .12, .12, .12], np.float32); d = np.zeros_like(ix); n = f(d.ctypes.data, ix.ctypes.data, len(ix), P.ctypes.data, len(P), 12, A.ctypes.data, 20, w.ctypes.data, 5, None, int(len(ix) * frac) // 3 * 3, err, 0, None); return u[d[:n]]
+# ------------------------------------------------------------------ посадка на фигуру человека (stalface Body)
+_SURF = {}
+def surf():
+    """поверхность одежды человека: торс и плечо в точках костей; самая толстая куртка"""
+    if _SURF: return _SURF
+    import body as BD; from scipy.spatial import cKDTree
+    P = BD.make('olive', BD.OUTF['olive'], .35, geo=True); V, N, W_ = [], [], []
+    for k, Q, U_, F, w, c, _ in P:
+        if k != 'cloth': continue
+        n = BD.normals(Q, F); i = np.unique(F[:, :, 0]); V.append(Q[i]); N.append(n[i]); W_.append(w[i])
+    V, N, W_ = np.vstack(V), np.vstack(N), np.vstack(W_); t = (W_[:, 1] > .35) & (V[:, 1] < 13); a = W_[:, 2] > .5
+    N[:] *= np.where(((V - [0, 6, 0]) * N * [1, 0, 1]).sum(1)[t].mean() < 0, -1, 1)
+    _SURF.update(t=(V[t], N[t], cKDTree(V[t])), a=(V[a] - [-4.2, 1.7, 0], N[a], cKDTree(V[a] - [-4.2, 1.7, 0]))); return _SURF
+def hug(X, S, gap, it=5):
+    """вытолкнуть вещь наружу поверхности: соседние точки двигаются вместе, толщина и складки сохраняются"""
+    from scipy.spatial import cKDTree; X = X.copy()
+    for k in range(it):
+        d, i = S[2].query(X, 5); w = 1 / (d + .05) ** 2; w /= w.sum(1, keepdims=True); p = (S[0][i] * w[..., None]).sum(1); n = (S[1][i] * w[..., None]).sum(1); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6); sd = ((X - p) * n).sum(1); need = np.clip(gap - sd, 0, 3.2)
+        r = 1.5 - k * .22; t = cKDTree(X); _, j = t.query(X, 40, distance_upper_bound=r); ok = j < len(X); j = np.where(ok, j, 0); e = need[j] * ok; m = e.max(1); D_ = (n[j] * (e ** 3)[..., None]).sum(1); D_ /= np.maximum(np.linalg.norm(D_, axis=1, keepdims=True), 1e-9); X += D_ * m[:, None] * (.9 if k < it - 1 else 1.)
+    return X
+def human_fit(k):
+    P, U, F, t = glb(f'{G}/{k}.glb'); b = B[k]; side = arms(k, P, F); S = surf(); V = S['t'][0]; at = lambda y0, y1, m=None: V[(V[:, 1] > y0) & (V[:, 1] < y1)]
+    c = at(3, 6); hx = np.percentile(np.abs(c[np.abs(c[:, 2]) < .8][:, 0]), 60); zf, zb = np.percentile(c[:, 2], 3), np.percentile(c[:, 2], 97); sh = at(-2, 3); ys = np.percentile(sh[(np.abs(sh[:, 0]) > 1.9) & (np.abs(sh[:, 0]) < 3.)][:, 1], 12)
+    hz = (zb - zf) / 2; sx = hx * .93 / b['ax']; sz = hz * .92 / b['az']; sy = b['h'] * .87 / (b['top'] - b['bot']); T = np.stack([P[:, 0] * sx, (b['top'] - P[:, 1]) * sy + ys - .1, -(P[:, 2] - b['zc']) * sz + (zf + zb) / 2], 1); lim = hx + 1.5; ax = np.abs(T[:, 0]); T[:, 0] = np.sign(T[:, 0]) * np.where(ax > lim, lim + (ax - lim) * .45, ax)
+    use = np.zeros(len(P), bool); use[F[side == 0]] = True; low = T[:, 1] < 10.6; m = use & low; T[m] = hug(T[m], S['t'], .16); out = []
+    f = F[side == 0]; N = norms(T, f); out.append((1, np.hstack([T[f].reshape(-1, 3), U[f].reshape(-1, 2), N[f].reshape(-1, 3)]).astype(np.float32)))
+    a = b.get('arm')
+    if a:
+        A = S['a'][0]; r = np.percentile(np.hypot(A[(A[:, 1] > 1) & (A[:, 1] < 4)][:, 0] + .7, A[(A[:, 1] > 1) & (A[:, 1] < 4)][:, 2]), 70)
+        for s_, sg in ((1, -1), (2, 1)):
+            th = np.radians(a['ang']); q = P * np.array([sg, 1, 1]) - [a['sx'] + .05, a['sy'], b['zc'] + .02]; X = q[:, 0] * np.cos(th) + q[:, 1] * np.sin(th); Y = -q[:, 0] * np.sin(th) + q[:, 1] * np.cos(th); R = np.stack([-(.7 + X / a['r'] * r * .95), -Y * sy - 1.7, -q[:, 2] / a['r'] * r * .95], 1); u = np.zeros(len(P), bool); u[F[side == s_]] = True; R[u] = hug(R[u], S['a'], .12, 4); R[:, 0] *= -sg; f = F[side == s_]; N = norms(R, f); out.append((s_ + 1, np.hstack([R[f].reshape(-1, 3), U[f].reshape(-1, 2), N[f].reshape(-1, 3)]).astype(np.float32)))
+    return out
+def write(name, ms):
+    with open(f'{OUT}/vest/{name}.bin', 'wb') as f:
+        f.write(struct.pack('>ii', 0x53544156, 3)); pr = []
+        for fr, er in ((.62, .004), (.2, .03), (.06, .2)):
+            L = [(b, lod(x, fr, er)) for b, x in ms]; f.write(struct.pack('>i', len(L))); pr.append(sum(len(x) // 3 for _, x in L))
+            for b, x in L: x = x.copy(); x[:, :3] /= 16; f.write(struct.pack('>ii', b, len(x))); f.write(x.astype('>f4').tobytes())
+        print(name, pr)
+def humans():
+    for k in B:
+        ms = human_fit(k); write(k + '_h', ms)
+        if k in ('assault', 'sapper'): write(k + '_l_h', [(b, x.reshape(-1, 3, 8)[x.reshape(-1, 3, 8)[:, :, 1].max(1) < 10.6].reshape(-1, 8)) for b, x in ms if b == 1])
 # ------------------------------------------------------------------ окраски
 from face import uvr, vn, cell                                    # раскладка → точки, шум в объёме
 H = lambda h: np.array([int(h[i:i + 2], 16) for i in (5, 3, 1)], np.float32)
@@ -115,7 +158,7 @@ V = [  # ид, основа, облегчён, название, класс, к�
     ('sapper_black', 'sapper', 0, 'Броня «Глыба» чёрная', 6, 21.0, 360, dict(col='#3a3c40')),
     ('sapper_grey', 'sapper', 0, 'Броня «Глыба» серая', 6, 21.0, 380, dict(pat='urban')),
 ]
-def lite(ms): return [(b, x.reshape(-1, 3, 8)[x.reshape(-1, 3, 8)[:, :, 1].max(1) < 12.4].reshape(-1, 8)) for b, x in ms if b == 1]
+def lite(ms): return [(b, x.reshape(-1, 3, 8)[x.reshape(-1, 3, 8)[:, :, 1].max(1) < 11.3].reshape(-1, 8)) for b, x in ms if b == 1]
 PIV = {1: (0, 0, 0), 2: (-5, 2, 0), 3: (5, 2, 0)}
 def icon(ms, t, S=144):
     A = np.vstack([np.hstack([x[:, :3] + PIV[b], x[:, 3:]]) for b, x in ms]).astype(np.float32); A[:, :3] /= 16; A[:, 3:5] %= 1.; A[:, 1:3] *= -1; A[:, 6:8] *= -1; lo, hi = A[:, :3].min(0), A[:, :3].max(0); c = (lo + hi) / 2; e = np.array([.5, .16, 1.]); e /= np.linalg.norm(e); R = max(hi[1] - lo[1], (hi[0] - lo[0]) * .95 + .1) * 1.04; f = 2 * np.degrees(np.arctan(R / 2 / 6)); q = pv.render(A, np.clip(t * 1.12, 0, 254).astype(np.uint8), c + e * 6, c, f, S * 4, S * 4); bg = (q > 252).all(2).astype(np.uint8); m = np.zeros((S * 4 + 2, S * 4 + 2), np.uint8); fl = bg.copy(); cv2.copyMakeBorder(fl, 0, 0, 0, 0, 0); a = 1 - bg; q = cv2.GaussianBlur(q, (0, 0), .8) * a[..., None]; al = cv2.resize(a.astype(np.float32), (S, S), interpolation=cv2.INTER_AREA); o = cv2.resize(q.astype(np.float32), (S, S), interpolation=cv2.INTER_AREA) / np.maximum(al, .02)[..., None]; return np.dstack([np.clip(o, 0, 255), al * 255]).astype(np.uint8)
@@ -179,4 +222,4 @@ def depth(dirs):
                 for pr in g['meshes'][g['nodes'][nd]['mesh']]['primitives']: a = g['accessors'][pr['attributes']['POSITION']]; v = g['bufferViews'][a['bufferView']]; z.append(np.frombuffer(B_, '<f4', a['count'] * 3, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3) * 16)
             z = np.vstack(z); m = (z[:, 1] > .5) & (z[:, 1] < 10.5); r[id] = round(float(np.clip(2.55 / max(-z[m][:, 2].min(), 1), .55, 1)), 2)
     json.dump(r, open(D + '/pkg/stalarmor_suits.json', 'w')); print(len(r), 'костюмов', r)
-if __name__ == '__main__': main(sys.argv[1:]); parts()
+if __name__ == '__main__': humans() if sys.argv[1:] == ['humans'] else (main(sys.argv[1:]), parts(), humans())

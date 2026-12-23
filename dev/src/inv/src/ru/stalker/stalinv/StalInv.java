@@ -45,7 +45,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod("stalinv")
 public class StalInv {
    public static final String MODID = "stalinv";
-   public static final String NET_VERSION = "5";
+   public static final String NET_VERSION = "6";
    public static final UUID WEIGHT_MOD = UUID.fromString("6b0e2c1a-6f43-4f2e-9a51-2f1c0d6e7a11");
    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, "stalinv");
    public static final RegistryObject<MenuType<EquipMenu>> EQUIP = MENUS.register("equip", () -> IForgeMenuType.create(EquipMenu::client));

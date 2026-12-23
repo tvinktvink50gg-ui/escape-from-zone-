@@ -17,12 +17,17 @@ final class LootLink {
     private LootLink() {}
     static void init() {
         Parts.MAKERS.add(LootLink::deals);
-        Tables.MORE.put("weapon", List.of("stalarmor:kora_black 1 3", "stalarmor:old_khaki 1 3", "stalarmor:rig_olive 1 3", "stalarmor:part_plates{vest:\"c3\"} 1 4", "stalarmor:part_plates{vest:\"c4\"} 1 2", "stalarmor:part_straps 1 5"));
-        Tables.MORE.put("vault", List.of("stalarmor:carrier_olive 1 4", "stalarmor:carrier_multi 1 2", "stalarmor:assault_tan 1 2", "stalarmor:part_plates{vest:\"c5\"} 1 4", "stalarmor:part_plates{vest:\"c6\"} 1 1"));
+        Tables.MORE.put("weapon", List.of("stalarmor:kora_black 1 3", "stalarmor:old_khaki 1 3", "stalarmor:rig_olive 1 3", "stalarmor:part_plates{vest:\"c3\"} 1 4", "stalarmor:part_plates{vest:\"c4\"} 1 2", "stalarmor:part_straps 1 5", "stalarmor:steel 1 3", "stalarmor:ratnik 1 1", "stalarmor:gp5 1 3"));
+        Tables.MORE.put("med", List.of("stalarmor:filter 1 6", "stalarmor:resp 1 3", "stalarmor:gp5 1 2"));
+        Tables.MORE.put("vault", List.of("stalarmor:carrier_olive 1 4", "stalarmor:carrier_multi 1 2", "stalarmor:assault_tan 1 2", "stalarmor:part_plates{vest:\"c5\"} 1 4", "stalarmor:part_plates{vest:\"c6\"} 1 1", "stalarmor:pano 1 2", "stalarmor:heavy 1 1", "stalarmor:fast 1 2", "stalarmor:filter 1-2 5"));
         Tables.MORE.put("garage", List.of("stalarmor:part_straps 1 5", "stalarmor:scrap_rust 1 2"));
     }
     private static ItemStack loot(String id, int n) { var i = BuiltInRegistries.ITEM.get(new ResourceLocation("stalloot", id)); return i == Items.AIR ? ItemStack.EMPTY : new ItemStack(i, n); }
+    /** маски, шлемы и фильтры на обмен — всегда в списке */
+    private static final String[][] SHOP = {{"filter 2", "krona 1", "duct_tape 1"}, {"resp", "cigarettes 1", "duct_tape 1"}, {"gp5", "thermos 1", "duct_tape 2"}, {"pmk", "hose 1", "spirit 1"}, {"pmk_green", "hose 1", "spirit 1"}, {"pano", "hose 2", "aramid 1", "watch 1"}, {"baff", "matches 2"}, {"baff_olive", "matches 2"}, {"steel", "bolts 1", "paint 1"}, {"steel_black", "bolts 1", "paint 1"}, {"ratnik", "aramid 1", "bolts 1"}, {"ratnik_black", "aramid 1", "bolts 1"}, {"fast", "aramid 1", "radio 1"}, {"fast_black", "aramid 1", "radio 1"}, {"heavy", "aramid 2", "motor 1", "bolts 2"}};
+    private static ItemStack own(String s) { String[] q = s.split(" "); var i = BuiltInRegistries.ITEM.get(new ResourceLocation("stalarmor", q[0])); return new ItemStack(i, q.length > 1 ? Integer.parseInt(q[1]) : 1); }
     private static void deals(ServerPlayer p, Parts.Sink out) {
+        for (String[] d : SHOP) { List<ItemStack> g = new ArrayList<>(); for (int i = 1; i < d.length; i++) { String[] q = d[i].split(" "); add(g, loot(q[0], Integer.parseInt(q[1]))); } if (!g.isEmpty()) out.deal(Parts.trader(), g, own(d[0])); }
         for (var e : StalArmor.VESTS.entrySet()) {                                           // сборка: от чего есть чехол
             ItemStack shell = StalArmor.SHELL.get().of(e.getKey()); if (Parts.count(p, shell) == 0) continue; VestItem v = e.getValue().get();
             List<ItemStack> g = new ArrayList<>(List.of(shell, StalArmor.PLATES.get().of("c" + v.v.cls()), StalArmor.STRAPS.get().of(""))); add(g, loot("duct_tape", 1)); if (v.v.cls() >= 5) add(g, loot("aramid", 1)); out.deal(Parts.trader(), g, new ItemStack(v));

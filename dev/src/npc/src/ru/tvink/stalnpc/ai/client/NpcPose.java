@@ -28,6 +28,16 @@ public final class NpcPose {
     public float attack;                        // удар рукой 0..1
     public float reloadLen = 2.5f;
     public int seed;
+    public boolean air;                         // в воздухе
+    public float vy;                            // вертикальная скорость, блоков/тик
+
+    // ---- размеры скелета: коробочная модель или человек (Body из stalface) ----
+    private float tl = 12, sx = 5, sy = 2, lx = 1.9f, l1 = 6, l2 = 6;
+    public float elbow = ELBOW, palm = HAND, knee = KNEE; private float foot = 1.7f;
+    /** во сколько раз пушка меньше, чтобы к росту человека относилась как настоящая (модели пака — 29,3 точки на метр, человек — 17,7) */
+    public float gs = 1;
+    /** пропорции человека: ноги и руки длиннее, плечи у́же */
+    public void human(boolean h) { if (h) { tl = 11.2f; sx = 4.2f; sy = 1.7f; lx = 1.95f; l1 = 7.4f; l2 = 7.2f; elbow = 4.9f; palm = 10.7f; knee = 7.4f; foot = 2.3f; gs = 0.604f; } else { tl = 12; sx = 5; sy = 2; lx = 1.9f; l1 = l2 = 6; elbow = ELBOW; palm = HAND; knee = KNEE; foot = 1.7f; gs = 1; } }
 
     // ---- выход: 0 голова, 1 тело, 2 правая рука, 3 левая, 4 правая нога, 5 левая ----
     public final float[][] bone = new float[6][6];      // x y z xRot yRot zRot
@@ -37,6 +47,7 @@ public final class NpcPose {
 
     // ---- плавные веса ----
     private float wAim, wReady, wCr, wHide, wReload, wHeal, wSur, wSit, wPanic, wThrow, wBlind, hunch, lean, limp, wGun, wListen;
+    private float wAir, land, vyS; private boolean wasAir;
     private float spd, mvYaw, phase, kick, hurt, age, stT, hy, hp;
     private int prevState = -1;
     private boolean fresh = true;
@@ -77,6 +88,7 @@ public final class NpcPose {
         hunch = go(hunch, (flags & F_HUNCH) != 0 ? 1 : 0, 6, dt);
         lean = go(lean, (flags & F_LEAN_L) != 0 ? 1 : (flags & F_LEAN_R) != 0 ? -1 : 0, 7, dt);
         limp = go(limp, (flags & F_LIMP) != 0 ? 1 : 0, 4, dt);
+        wAir = go(wAir, air ? 1 : 0, air ? 11 : 16, dt); if (wasAir && !air) land = clamp(-vyS * 2.4f, 0.12f, 1); wasAir = air; if (air) vyS = go(vyS, vy, 20, dt); land *= (float) Math.exp(-7.5f * dt);
         spd = go(spd, moving ? speed : 0, 10, dt);
         float back = Math.abs(wrap(moveYaw)) > 1.75f ? -1 : 1;                         // пятится — шаги в обратную сторону
         float my = back < 0 ? wrap(moveYaw + (float) Math.PI) : wrap(moveYaw);
@@ -84,7 +96,7 @@ public final class NpcPose {
         hy = go(hy, headYaw, 25, dt); hp = go(hp, headPitch, 25, dt);
         float run = run();
         float stride = lerp(1.35f, 3.0f, run) * lerp(1, 0.68f, wCr);
-        phase += back * spd * 20 * dt / stride;
+        phase += back * spd * 20 * dt / stride * (1 - 0.8f * wAir);
         phase -= (float) Math.floor(phase);
         kick *= (float) Math.exp(-13 * dt); hurt *= (float) Math.exp(-7 * dt);
         fresh = false;
@@ -113,10 +125,12 @@ public final class NpcPose {
             float ct = lerp(lerp(kt, qt, wHide), 47 + 19 * s * a, walk), ck = lerp(lerp(kk, qk, wHide), 76 + 30 * sw * a, walk);
             t = lerp(t, ct, wCr); k = lerp(k, ck, wCr);
             t = lerp(t, i == 0 ? 108 : 122, wSit); k = lerp(k, i == 0 ? 96 : 118, wSit);
+            // прыжок: одна нога подобрана, другая тянется вниз; приземление — пружинит в коленях
+            float up = clamp(0.5f + vyS * 1.6f, 0, 1); t = lerp(t, i == 0 ? lerp(12, 44, up) : lerp(2, -10, up), wAir); k = lerp(k, i == 0 ? lerp(22, 70, up) : lerp(12, 32, up), wAir); t += 34 * land * (1 - wCr); k += 62 * land * (1 - wCr);
             th[i] = rad(t); kn[i] = rad(k);
             sp[i] = rad(lerp(lerp(2.5f, 5, wAim), lerp(5, 13, wHide), wCr) * lerp(1, 0.4f, walk) + 9 * wSit);
-            float sh = kn[i] - th[i], c1 = 6 * cos(th[i]);
-            ext = Math.max(ext, Math.max(c1 + 2f * smooth(55, 90, k), c1 + 6 * cos(sh) + 1.7f * Math.abs(sin(sh))));
+            float sh = kn[i] - th[i], c1 = l1 * cos(th[i]);
+            ext = Math.max(ext, Math.max(c1 + (foot + .3f) * smooth(55, 90, k), c1 + l2 * cos(sh) + foot * Math.abs(sin(sh))));
         }
         float bob = run * 0.9f * Math.abs(sin(tau * phase)) - limp * walk * 0.8f * Math.max(0, cos(tau * phase));
         ext = Math.max(ext, 2.2f) + bob;
@@ -124,13 +138,13 @@ public final class NpcPose {
         // ================================================================== корпус
         float gait = cos(tau * phase) * walk;
         float pitch = 2 + 2.5f * walk + 11 * run + 13 * hunch * (0.4f + 0.6f * walk) + 5 * wAim + 9 * wPanic
-                + wCr * lerp(lerp(9, 24, wHide), 20, walk) + 6 * wSit + 10 * wHeal + 0.9f * sin(idle) + 5 * wListen - 6 * wSur - hurt * 9;
+                + wCr * lerp(lerp(9, 24, wHide), 20, walk) + 6 * wSit + 10 * wHeal + 0.9f * sin(idle) + 5 * wListen - 6 * wSur - hurt * 9 + 16 * land + 6 * wAir;
         float ty = 6 * gait * lerp(1, 1.7f, run) + wAim * (rifle * 27 + 4) + 7 * wReady * rifle * still + 10 * hurt * ((seed & 1) == 0 ? 1 : -1);
         float thr = wThrow * throwYaw();
         ty += thr;
         float yaw = rad(ty) + hy * lerp(0.3f, 0.55f, wAim) * (1 - 0.4f * walk);
         float roll = rad(lean * -15 + 1.2f * sin(idle * 0.35f) * still + limp * walk * 5 * cos(tau * phase) - 2 * gait * (1 - run));
-        body.identity().translate(hipX, 24 - ext, hipZ).rotateY(yaw).rotateZ(roll).rotateX(rad(pitch)).translate(0, -12, 0);
+        body.identity().translate(hipX, 24 - ext, hipZ).rotateY(yaw).rotateZ(roll).rotateX(rad(pitch)).translate(0, -tl, 0);
         put(1, body);
         // ================================================================== голова
         Vector3f neck = body.transformPosition(new Vector3f(0, 0, 0));
@@ -141,12 +155,37 @@ public final class NpcPose {
         float hipYaw = mvYaw * walk + yaw * 0.35f * still;
         for (int i = 0; i < 2; i++) {
             float sg = i == 0 ? -1 : 1;
-            Vector3f h = new Vector3f(sg * 1.9f, 0, 0).rotateY(hipYaw * 0.6f).add(hipX, 24 - ext, hipZ);
+            Vector3f h = new Vector3f(sg * lx, 0, 0).rotateY(hipYaw * 0.6f).add(hipX, 24 - ext, hipZ);
             tmp.identity().translate(h).rotateY(hipYaw + rad(-sg * lerp(5, 12, wHide * wCr)) ).rotateZ(-sg * sp[i] * 1f).rotateX(-th[i]);
             put(4 + i, tmp);
             bend[4 + i] = kn[i];
         }
         arms(walk, run, still, gait, neck, idle);
+    }
+
+    // =================================================================== смерть
+    /** падение и лежащее тело: t — секунд с момента смерти, r — номер существа (как упадёт). Пол — y = 24. */
+    public void die(float t, int r) {
+        float[] q = new float[12]; int h = r * 31 + 17; for (int i = 0; i < q.length; i++) { h = h * 1103515245 + 12345; q[i] = (h >>> 16 & 1023) / 1023f; }
+        int kind = q[0] < 0.42f ? 0 : q[0] < 0.74f ? 1 : 2;                              // 0 навзничь, 1 ничком, 2 на бок
+        float side = q[1] < 0.5f ? -1 : 1, leg = l1 + l2, slow = kind == 1 ? 1.15f : 1, u = t / slow;
+        float buckle = smooth(0, 0.28f, u) * (1 - smooth(0.42f, 0.8f, u)), f = clamp((u - 0.14f) / 0.62f, 0, 1); f = f * f * (1.6f - 0.6f * f);
+        float th = rad(90 * f - 7 * sin((float) Math.PI * clamp((u - 0.78f) / 0.22f, 0, 1)) * (kind == 2 ? 0.5f : 1)), done = smooth(0.35f, 1.0f, u), loose = smooth(0, 0.35f, u);
+        float down = Math.max(2.3f, leg * cos(th * 0.92f) * (1 - (kind == 1 ? 0.42f : 0.28f) * buckle)), out = leg * 0.55f * sin(th);
+        Matrix4f p = new Matrix4f().rotateY((q[2] - 0.5f) * 0.9f * done).translate(kind == 2 ? side * out : 0, 24 - down, kind == 0 ? out : kind == 1 ? -out * 0.7f : 0);
+        if (kind == 0) p.rotateX(-th); else if (kind == 1) p.rotateX(th); else p.rotateZ(side * th).rotateY(side * rad(lerp(0, 25 + 25 * q[3], done)));
+        body.set(p).rotateX(rad((kind == 1 ? 24 : -8) * buckle)).rotateZ(rad((q[4] - 0.5f) * 14 * done)).translate(0, -tl, 0);
+        put(1, body); Vector3f neck = body.transformPosition(new Vector3f(0, 0, 0)); Quaternionf bq0 = body.getUnnormalizedRotation(new Quaternionf());
+        tmp.identity().translate(neck).rotate(bq0).rotateY(rad(kind == 1 ? side * (55 + 25 * q[5]) : (q[5] - 0.5f) * 110) * done).rotateX(rad(kind == 1 ? -14 : 8) * done + rad(22 * sin((float) Math.PI * clamp(u / 0.8f, 0, 1)) * (kind == 1 ? 1 : -1)));
+        put(0, tmp);
+        for (int i = 0; i < 2; i++) {
+            float sg = i == 0 ? -1 : 1, a = q[6 + i], b = q[8 + i], fl = sin((float) Math.PI * clamp(u / 0.9f, 0, 1));
+            tmp.set(p).translate(sg * lx, 0, 0).rotateX(rad(-(kind == 1 ? 10 : 34) * buckle)).rotateZ(-sg * rad(lerp(3, 4 + 20 * b, done))).rotateY(-sg * rad(lerp(5, 40 + 30 * a, done))); put(4 + i, tmp); bend[4 + i] = rad(lerp(4, (i == 0) == (q[10] < 0.5f) ? 20 + 75 * a : 8 + 14 * b, done) + 78 * buckle);
+            tmp.set(body).translate(sg * sx, sy, 0).rotateX(rad(-(kind == 1 ? 70 : 45) * fl * (1 - done * 0.6f)) * loose).rotateZ(-sg * rad(lerp(5, 22 + 95 * a, done))).rotateY(sg * rad(lerp(0, kind == 1 ? 80 : -80, done))); put(2 + i, tmp); bend[2 + i] = rad(lerp(25, 12 + 70 * b, done));
+        }
+        // оружие выпадает из рук и ложится на бок рядом
+        float g = clamp(u / 0.6f, 0, 1); gp.set(-1.6f, 7f, -5.4f).lerp(new Vector3f(-7.5f - 5 * q[10], 23.5f, (kind == 0 ? 6 : -5) * q[11] - 1), g); gp.y = 7 + 16.5f * g * g;
+        gq.identity().rotateY(rad(-20)).rotateX(rad(30)).slerp(new Quaternionf().rotateY((q[11] - 0.5f) * 5).rotateZ((float) Math.PI / 2), smooth(0, 1, g)); gunM.identity().translate(gp).rotate(gq).scale(gs);
     }
 
     private float throwYaw() { return stT < 0.4f ? -30 * smooth(0, 0.3f, stT) : lerp(-30, 32, smooth(0.4f, 0.55f, stT)) * (1 - smooth(0.6f, 0.8f, stT)); }
@@ -163,13 +202,13 @@ public final class NpcPose {
     }
 
     private void arms(float walk, float run, float still, float gait, Vector3f neck, float idle) {
-        Vector3f sr = body.transformPosition(new Vector3f(-5, 2, 0)), sl = body.transformPosition(new Vector3f(5, 2, 0));
+        Vector3f sr = body.transformPosition(new Vector3f(-sx, sy, 0)), sl = body.transformPosition(new Vector3f(sx, sy, 0));
         float sway = gait * 1.1f;
         // ---- без оружия: руки в противоход ногам
         float amp = lerp(24, 48, run) * walk;
         float el = rad(lerp(12, 78, run) + 6 * walk);
-        Matrix4f fr = new Matrix4f(body).translate(-5, 2, 0).rotateZ(rad(4)).rotateX(rad(amp * cos((float) Math.PI * 2 * phase) + 2 * sin(idle)) - (run * 0.3f));
-        Matrix4f fl = new Matrix4f(body).translate(5, 2, 0).rotateZ(rad(-4)).rotateX(rad(-amp * cos((float) Math.PI * 2 * phase) - 2 * sin(idle)) - (run * 0.3f));
+        Matrix4f fr = new Matrix4f(body).translate(-sx, sy, 0).rotateZ(rad(4 + 16 * wAir)).rotateX(rad(amp * cos((float) Math.PI * 2 * phase) + 2 * sin(idle)) - (run * 0.3f));
+        Matrix4f fl = new Matrix4f(body).translate(sx, sy, 0).rotateZ(rad(-4 - 16 * wAir)).rotateX(rad(-amp * cos((float) Math.PI * 2 * phase) - 2 * sin(idle)) - (run * 0.3f));
         if (attack > 0) { float a = sin(attack * (float) Math.PI); fr.rotateX(-rad(80) * a).rotateZ(rad(-15) * a); }
         if (item && !gun) { fr.rotateX(rad(-22)); }
         Vector3f hr0 = hand(fr, el), hl0 = hand(fl, el);
@@ -210,12 +249,12 @@ public final class NpcPose {
             // отдача
             Vector3f bk = new Vector3f(0, -0.15f, 0.9f * kick).rotate(gq);
             gp.add(bk); gq.rotateX(rad(-2.6f * kick));
-            gunM.identity().translate(gp).rotate(gq);
+            gunM.identity().translate(gp).rotate(gq).scale(gs);
             tr.lerp(pistol ? gunM.transformPosition(new Vector3f(0, 1.3f, 1.7f)) : gp, wGun);   // пистолет торчит из кулака, а не тонет в перчатке
             // левая кисть — на цевьё, но не дальше, чем достаёт рука
             float s = pistol ? 0.4f : support;
             Vector3f g = new Vector3f();
-            for (int k = 0; k < 14; k++) { grip(g, s); if (g.distance(sl) < HAND + 1.7f || s < 1.2f) break; s -= 0.5f; }
+            for (int k = 0; k < 14; k++) { grip(g, s); if (g.distance(sl) < palm + 1.7f || s < 1.2f) break; s -= 0.5f; }
             tl.lerp(g, wGun);
             // перезарядка: левая — к магазину, в разгрузку, обратно, к затвору
             if (wReload > 0.01f) {
@@ -256,7 +295,7 @@ public final class NpcPose {
         return new Vector3f(g);
     }
 
-    private static Vector3f hand(Matrix4f arm, float el) { return new Matrix4f(arm).translate(0, ELBOW, 0).rotateX(-el).transformPosition(new Vector3f(0, HAND - ELBOW, 0)); }
+    private Vector3f hand(Matrix4f arm, float el) { return new Matrix4f(arm).translate(0, elbow, 0).rotateX(-el).transformPosition(new Vector3f(0, palm - elbow, 0)); }
 
     /** плечо S, кисть T, куда смотрит локоть — в поворот плеча и сгиб локтя */
     private void ik(int b, Vector3f s0, Vector3f t, Vector3f pole) {
@@ -264,9 +303,9 @@ public final class NpcPose {
         float len = d.length();
         if (len < 1e-3f) return;
         d.div(len);
-        if (len > HAND - 0.25f) { float add = Math.min(len - (HAND - 0.25f), 1.8f); s.fma(add, d); len -= add; }   // плечо подаётся вперёд
-        len = clamp(len, 1.2f, HAND - 0.05f);
-        float l1 = ELBOW, l2 = HAND - ELBOW;
+        if (len > palm - 0.25f) { float add = Math.min(len - (palm - 0.25f), 1.8f); s.fma(add, d); len -= add; }   // плечо подаётся вперёд
+        len = clamp(len, 1.2f, palm - 0.05f);
+        float l1 = elbow, l2 = palm - elbow;
         float a = (float) Math.acos(clamp((l1 * l1 + len * len - l2 * l2) / (2 * l1 * len), -1, 1));
         float be = (float) Math.PI - (float) Math.acos(clamp((l1 * l1 + l2 * l2 - len * len) / (2 * l1 * l2), -1, 1));
         Vector3f p = new Vector3f(pole).fma(-pole.dot(d), d);
@@ -290,7 +329,7 @@ public final class NpcPose {
     /** матрица кости, пиксели (как ModelPart.translateAndRotate) */
     public Matrix4f matrix(int b) { float[] o = bone[b]; return new Matrix4f().translate(o[0], o[1], o[2]).rotate(new Quaternionf().rotationZYX(o[5], o[4], o[3])); }
     /** матрица кисти, пиксели: ось y — вдоль предплечья, начало — у локтя */
-    public Matrix4f forearm(int b) { return matrix(b).translate(0, ELBOW, 0).rotateX(-bend[b]); }
+    public Matrix4f forearm(int b) { return matrix(b).translate(0, elbow, 0).rotateX(-bend[b]); }
 
     // =================================================================== сгиб сетки
     private static final float BAND = 1.3f;

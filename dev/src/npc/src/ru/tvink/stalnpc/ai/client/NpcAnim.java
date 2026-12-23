@@ -53,7 +53,7 @@ public final class NpcAnim {
     public float prepare(NpcEntity e, float bodyYaw, float partial) {
         float age = e.tickCount + partial, dt = Float.isNaN(last) ? 5 : (age - last) / 20f;
         if (dt < 0) dt = 0;
-        if (e.deathTime > 0) { last = age; return yaw; }                            // упал — поза застывает
+        if (e.deathTime > 0) { last = age; if (NpcBody.human(e)) p0(e, partial); return yaw; }                            // упал — поза застывает
         last = age;
         NpcPose p = pose;
         ZoneNet.AnimPkt k = NET.get(e.getId());
@@ -61,7 +61,7 @@ public final class NpcAnim {
         p.flags = k == null ? 0 : k.flags();
         p.reloadLen = k == null || k.len() <= 0 ? 2.5f : k.len() / 20f;
         p.crouch = e.getPose() == Pose.CROUCHING;
-        p.seed = e.getId();
+        p.seed = e.getId(); p.human(NpcBody.human(e)); p.air = !e.onGround() && !e.isInWater() && !e.isPassenger() && !e.isNoAi(); p.vy = (float) (e.getY() - e.yo);
         ItemStack it = e.getMainHandItem();
         if (it != held) {
             held = it;
@@ -96,6 +96,8 @@ public final class NpcAnim {
         p.update(dt);
         return yaw;
     }
+
+    private void p0(NpcEntity e, float partial) { pose.human(true); pose.die((e.deathTime - 1 + partial) / 20f, e.getUUID().hashCode() & 0x7FFFFFFF); }
 
     static double distSqr(Entity e) {
         var cam = Minecraft.getInstance().gameRenderer.getMainCamera();

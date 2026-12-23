@@ -1,0 +1,299 @@
+[
+{
+"id": "gp5",
+"geo": "gp5",
+"kind": "mask",
+"name": "Противогаз ГП-5",
+"v": 45,
+"kg": 0.9,
+"hp": 900
+},
+{
+"id": "gp5_black",
+"geo": "gp5",
+"kind": "mask",
+"name": "Противогаз ГП-5 чёрный",
+"v": 45,
+"kg": 0.9,
+"hp": 900
+},
+{
+"id": "pmk",
+"geo": "pmk",
+"kind": "mask",
+"name": "Противогаз ПМК",
+"v": 60,
+"kg": 1.0,
+"hp": 1400
+},
+{
+"id": "pmk_green",
+"geo": "pmk",
+"kind": "mask",
+"name": "Противогаз ПМК армейский",
+"v": 60,
+"kg": 1.0,
+"hp": 1400
+},
+{
+"id": "pano",
+"geo": "pano",
+"kind": "mask",
+"name": "Противогаз «Сова»",
+"v": 75,
+"kg": 1.1,
+"hp": 2000
+},
+{
+"id": "pano_tan",
+"geo": "pano",
+"kind": "mask",
+"name": "Противогаз «Сова» наёмника",
+"v": 75,
+"kg": 1.1,
+"hp": 2000
+},
+{
+"id": "resp",
+"geo": "resp",
+"kind": "mask",
+"name": "Респиратор «Пыльник»",
+"v": 25,
+"kg": 0.3,
+"hp": 500
+},
+{
+"id": "resp_grey",
+"geo": "resp",
+"kind": "mask",
+"name": "Респиратор «Пыльник» серый",
+"v": 25,
+"kg": 0.3,
+"hp": 500
+},
+{
+"id": "baff",
+"geo": "baff",
+"kind": "mask",
+"name": "Балаклава",
+"v": 4,
+"kg": 0.1,
+"hp": 0
+},
+{
+"id": "baff_olive",
+"geo": "baff",
+"kind": "mask",
+"name": "Балаклава олива",
+"v": 4,
+"kg": 0.1,
+"hp": 0
+},
+{
+"id": "steel",
+"geo": "steel",
+"kind": "helmet",
+"name": "Стальная каска",
+"v": 3,
+"kg": 1.3,
+"hp": 90
+},
+{
+"id": "steel_black",
+"geo": "steel",
+"kind": "helmet",
+"name": "Стальная каска чёрная",
+"v": 3,
+"kg": 1.3,
+"hp": 90
+},
+{
+"id": "ratnik",
+"geo": "ratnik",
+"kind": "helmet",
+"name": "Шлем «Ратай»",
+"v": 4,
+"kg": 1.1,
+"hp": 130
+},
+{
+"id": "ratnik_black",
+"geo": "ratnik",
+"kind": "helmet",
+"name": "Шлем «Ратай» чёрный",
+"v": 4,
+"kg": 1.1,
+"hp": 130
+},
+{
+"id": "ratnik_snow",
+"geo": "ratnik",
+"kind": "helmet",
+"name": "Шлем «Ратай» зимний",
+"v": 4,
+"kg": 1.1,
+"hp": 130
+},
+{
+"id": "ratnik_blue",
+"geo": "ratnik",
+"kind": "helmet",
+"name": "Шлем «Ратай» охраны",
+"v": 4,
+"kg": 1.1,
+"hp": 130
+},
+{
+"id": "fast",
+"geo": "fast",
+"kind": "helmet",
+"name": "Шлем «Спарта» с наушниками",
+"v": 4,
+"kg": 1.4,
+"hp": 120
+},
+{
+"id": "fast_black",
+"geo": "fast",
+"kind": "helmet",
+"name": "Шлем «Спарта» чёрный",
+"v": 4,
+"kg": 1.4,
+"hp": 120
+},
+{
+"id": "fast_multi",
+"geo": "fast",
+"kind": "helmet",
+"name": "Шлем «Спарта» лес",
+"v": 4,
+"kg": 1.4,
+"hp": 120
+},
+{
+"id": "heavy",
+"geo": "heavy",
+"kind": "helmet",
+"name": "Штурмовой шлем «Забрало»",
+"v": 5,
+"kg": 3.4,
+"hp": 220
+},
+{
+"id": "heavy_black",
+"geo": "heavy",
+"kind": "helmet",
+"name": "Штурмовой шлем «Забрало» чёрный",
+"v": 5,
+"kg": 3.4,
+"hp": 220
+},
+{
+"id": "heavy_grey",
+"geo": "heavy",
+"kind": "helmet",
+"name": "Штурмовой шлем «Забрало» серый",
+"v": 5,
+"kg": 3.4,
+"hp": 220
+},
+{
+"id": "sphere_orange",
+"geo": "sphere",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "sphere_green",
+"geo": "sphere",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "sphere_blue",
+"geo": "sphere",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "sphere_grey",
+"geo": "sphere",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "seva_tan",
+"geo": "seva",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "seva_green",
+"geo": "seva",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "seva_grey",
+"geo": "seva",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "exo_green",
+"geo": "exo",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "exo_black",
+"geo": "exo",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "exo_grey",
+"geo": "exo",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "exo_rust",
+"geo": "exo",
+"kind": "own",
+"name": "",
+"v": 0,
+"kg": 0,
+"hp": 0
+}
+]

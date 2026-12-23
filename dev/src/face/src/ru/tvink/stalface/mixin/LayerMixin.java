@@ -20,7 +20,7 @@ public class LayerMixin {
 
     @Inject(method = "m_6494_", at = @At("RETURN"), remap = false)
     private void face$1(PoseStack ps, MultiBufferSource b, int light, Entity e, float a, float c, float d, float f, float g, float h, CallbackInfo ci) {
-        if (((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof PlayerModel<?> m && e instanceof LivingEntity l) Faces.end(ps, b, light, l, m.head);
+        if (((RenderLayer<?, ?>) (Object) this).getParentModel() instanceof PlayerModel<?> m && e instanceof LivingEntity l) Faces.end(ps, b, light, l, m);
         else Faces.cancel();
     }
 }

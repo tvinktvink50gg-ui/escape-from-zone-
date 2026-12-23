@@ -35,6 +35,9 @@ public final class Sizes {
     /** ключ или ключ-карта: в руки не взять никогда, даже в творческом режиме */
     public static boolean key(ItemStack s) { if (s.isEmpty()) return false; ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); return id != null && (id.getNamespace().equals("stalloot") || id.getNamespace().equals("stalkercubedr")) && (id.getPath().startsWith("key_") || id.getPath().equals("key") || id.getPath().startsWith("keycard")); }
     /** броник / граната — для своих ячеек */
+    /** (игрок, ячейка) → true, если это уже встроено в костюм и своё не надеть; ставит stalarmor */
+    public static java.util.function.BiPredicate<net.minecraft.world.entity.player.Player, String> BUILT_IN = (p, s) -> false;
+    public static boolean slot(ItemStack s, String k) { return s.getItem() instanceof Sized z && z.slot().equals(k); }
     public static boolean vest(ItemStack s) { return s.getItem() instanceof Sized z && z.slot().equals("vest"); }
     public static boolean grenade(ItemStack s) { if (s.isEmpty()) return false; if (s.getItem() instanceof Sized z) return z.slot().equals("grenade"); ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); return id != null && !(s.getItem() instanceof BlockItem) && id.getPath().matches(".*(grenade|flashbang|molotov|smoke|frag|rgd|rgn|rgo|f1_|_f1|m67|m84).*|f1") && !id.getPath().contains("launcher"); }
     /** нельзя держать в руках */

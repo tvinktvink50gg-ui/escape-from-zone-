@@ -63,12 +63,14 @@ public final class Head {
         ALL.put(id, h);
         return h;
     }
+    private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
     static void clear() { ALL.clear(); }
 
     /** blink 0…1; yaw/pitch — куда смотрят глаза, рад */
-    void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float blink, float yaw, float pitch) {
+    void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float blink, float yaw, float pitch, int gear) {
         Vector3f q = new Vector3f(), n = new Vector3f();
         for (Part p : lod[l]) {
+            if ((gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue;      // волосы — под шлемом, глаза — за стёклами
             VertexConsumer vc = buf.getBuffer(p.kind == 3 ? RenderType.entityTranslucent(hair) : RenderType.entityCutoutNoCull(p.kind == 4 ? hair : tex));
             Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal();
             float[] v = p.v;
@@ -79,6 +81,9 @@ public final class Head {
                 q.set(v[i], v[i + 1], v[i + 2]); n.set(v[i + 5], v[i + 6], v[i + 7]);
                 if (eyes) { q.sub(c); r.transform(q); q.add(c); r.transform(n); }
                 else if (lids && k < p.bi.length && p.bi[k] == a) { q.add(p.bd[k * 3] * blink, p.bd[k * 3 + 1] * blink, p.bd[k * 3 + 2] * blink); k++; }
+                if ((gear & 6) != 0 && p.kind != 4) {                                                            // борода и нос — внутрь маски
+                    float up = -(q.y + .0219f) / .003086f, fw = -(q.z + .0125f) / .003086f; float pull = .17f * ss(9.5f, 6.5f, up) * ss(-3.5f, -1f, up) * ss(0, 4, fw); if ((gear & 4) != 0) pull = Math.max(pull, .10f * ss(17.5f, 15.5f, up) * ss(-3.5f, -1f, up) * ss(0, 4, fw)); q.x *= 1 - pull; q.z *= 1 - pull;
+                }
                 vc.vertex(M, q.x, q.y, q.z).color(255, 255, 255, 255).uv(v[i + 3], v[i + 4]).overlayCoords(ov).uv2(light).normal(N, n.x, n.y, n.z).endVertex();
             }
         }

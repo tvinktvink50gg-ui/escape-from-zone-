@@ -218,6 +218,8 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       if (t.isEmpty()) textCenter(g, WEAPON_NAMES[i], SMALL, x + w[2] / 2, y + w[3] / 2 - 3, 0xFF5B625C); else { int[] v = Sizes.of(t); int cw = w[2] - 8, ch = w[3] - 6; g.enableScissor(x + 1, y + 1, x + w[2] - 1, y + w[3] - 1); if (Sizes.isGun(t) && Sizes.of(t)[0] > 3) Art.item(g, t, x + 4, y + 3 - ch, cw, ch * 3, false); else Art.item(g, t, x + 4, y + 3, cw, ch, false); g.disableScissor(); int n = t.getCount(); if (n > 1) textRight(g, n + "", BOLD, x + w[2] - 3, y + w[3] - 10, TXT); }
       g.pose().pushPose(); g.pose().translate(0, 0, 200); text(g, String.valueOf(i + 1), SMALL, x + 3, y + 3, on ? ACCENT : DIM); g.pose().popPose();
    }
+   /** маска и шлем уже есть у костюма — ячейка перечёркнута */
+   private void hint(GuiGraphics g, int i) { if (i < 4 || menu.slots.get(i).hasItem() || !Sizes.BUILT_IN.test(minecraft.player, i == 4 ? "helmet" : "mask")) return; var q = menu.slots.get(i); int x = leftPos + q.x, y = topPos + q.y; g.fill(x - 1, y - 1, x + 17, y + 17, 0x552F3A2A); textCenter(g, "свой", SMALL, x + 8, y + 5, GOOD); }
    private void small(GuiGraphics g, int i, int sel, String key) { net.minecraft.world.inventory.Slot q = menu.slots.get(i); boolean on = sel >= 0 && i - EquipMenu.S_QUICK + 4 == sel; int sz = box() ? 18 : 24; frame(g, leftPos + q.x, topPos + q.y, sz, on ? ACCENT : SLOT_EDGE); if (key != null) text(g, key, SMALL, leftPos + q.x - (box() ? 1 : 3), topPos + q.y - (box() ? 1 : 3), on ? ACCENT : DIM); }
 
    @Override
@@ -227,10 +229,10 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       String mo = Money.fmt(balance()) + " " + Money.symbol; textRight(g, mo, TITLE, x + imageWidth - 10, y + 6, MONEY); textRight(g, "Баланс", SMALL, x + imageWidth - 16 - width(mo, TITLE), y + 9, DIM); int top = y + 26, ph = imageHeight - 26;
       if (box()) {
          panel(g, x, top, 258, ph); header(g, menu.box.title.toUpperCase(java.util.Locale.ROOT), x + 8, top + 7); int used = 0; for (int s = 0; s < menu.box.grid.size(); s++) if (!menu.box.grid.get(s).isEmpty()) used += Sizes.area(menu.box.grid.get(s)); textRight(g, used + " / " + menu.box.grid.cols * menu.box.grid.rows, BOLD, x + 180, top + 7, DIM); button(g, x + 188, top + 4, 60, "Сложить", mx, my); drawGrid(g, 2, mx, my);
-         panel(g, x + 262, top, 118, ph); header(g, "СНАРЯЖЕНИЕ", x + 270, top + 7); for (int i = 0; i < 4; i++) small(g, i, -1, null); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пояс", SMALL, x + 272, y + 214, DIM); text(g, "Быстрые слоты", SMALL, x + 272, y + 250, DIM); text(g, "Сумка", SMALL, x + 270, y + 287, 0xFFD2A94E); 
+         panel(g, x + 262, top, 118, ph); header(g, "СНАРЯЖЕНИЕ", x + 270, top + 7); for (int i = 0; i < 6; i++) { small(g, i, -1, null); hint(g, i); } for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пояс", SMALL, x + 272, y + 214, DIM); text(g, "Быстрые слоты", SMALL, x + 272, y + 250, DIM); text(g, "Сумка", SMALL, x + 270, y + 287, 0xFFD2A94E); 
       } else {
-         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 122, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 65, y + 155, 48, (float) (x + 65 - mx), (float) (y + 75 - my), p); String[] gn = {"Костюм", "Броник", "Граната", "Граната"};
-         for (int i = 0; i < 4; i++) { small(g, i, -1, null); var q = menu.slots.get(i); textCenter(g, gn[i], SMALL, x + q.x + 8, y + q.y + 21, DIM); } text(g, "Сумка", BOLD, x + 181, y + 117, 0xFFD2A94E); text(g, "остаётся", SMALL, x + 181, y + 131, DIM); text(g, "после", SMALL, x + 181, y + 140, DIM); text(g, "смерти", SMALL, x + 181, y + 149, DIM);
+         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 114, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 61, y + 155, 48, (float) (x + 61 - mx), (float) (y + 75 - my), p); String[] gn = {"Костюм", "Броник", "Граната", "Граната", "Шлем", "Маска"};
+         for (int i = 0; i < 6; i++) { small(g, i, -1, null); hint(g, i); var q = menu.slots.get(i); textCenter(g, gn[i], SMALL, x + q.x + 8, y + q.y + 21, DIM); } text(g, "Сумка", BOLD, x + 181, y + 117, 0xFFD2A94E); text(g, "остаётся", SMALL, x + 181, y + 131, DIM); text(g, "после", SMALL, x + 181, y + 140, DIM); text(g, "смерти", SMALL, x + 181, y + 149, DIM);
          header(g, "ОРУЖИЕ", x + 8, y + 165); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пробел — повернуть", SMALL, x + 130, y + 214, DIM); text(g, "Shift — переложить", SMALL, x + 130, y + 226, DIM); header(g, "ПОЯС С АРТЕФАКТАМИ", x + 8, y + 243); textRight(g, "[" + ClientInit.beltKeyName() + "]", SMALL, x + 200, y + 244, DIM); header(g, "БЫСТРЫЕ СЛОТЫ", x + 8, y + 286);
          panel(g, x + 214, top, 166, ph); tab(g, x + 220, top + 6, "Персонаж", tab == 0); tab(g, x + 298, top + 6, "Эффекты", tab == 1); if (tab == 0) drawStats(g, p, x + 222, top + 28, top + ph - 6); else drawEffects(g, p, x + 220, top + 28, top + ph - 6);
       }
@@ -265,22 +267,22 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       if (g >= 0) { Grid q = menu.grid(g); int cell = cellAt(g, x, y), s = q.at(cell);
          if (c.isEmpty()) { if (s < 0 || q.hid[s]) return true; if (sizing) { edit(g, s, q.get(s), x, y); return true; } if (hasShiftDown()) { act(EquipMenu.QUICK, g, s, 0, 0); click(); return true; } rot = q.rot[s]; held = q.get(s).copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; act(EquipMenu.CLICK, g, 0, cell, b == 1 ? 1 : 0); click(); return true; }
          place(g, x, y, c, b == 1); return true; }
-      int w = weaponAt(x, y); if (sizing && w >= 0) { edit(3, 4 + w, minecraft.player.getInventory().getItem(w), x, y); return true; } if (sizing && hoveredSlot != null && hoveredSlot.hasItem()) { edit(3, hoveredSlot.index, hoveredSlot.getItem(), x, y); return true; }
-      if (w >= 0) { ItemStack t = minecraft.player.getInventory().getItem(w); if (c.isEmpty() && !t.isEmpty() && !hasShiftDown()) { rot = false; held = t.copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; } slotClicked(menu.slots.get(4 + w), 4 + w, b, hasShiftDown() ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.PICKUP); click(); return true; } return false;
+      int w = weaponAt(x, y); if (sizing && w >= 0) { edit(3, EquipMenu.S_WEAPON + w, minecraft.player.getInventory().getItem(w), x, y); return true; } if (sizing && hoveredSlot != null && hoveredSlot.hasItem()) { edit(3, hoveredSlot.index, hoveredSlot.getItem(), x, y); return true; }
+      if (w >= 0) { ItemStack t = minecraft.player.getInventory().getItem(w); if (c.isEmpty() && !t.isEmpty() && !hasShiftDown()) { rot = false; held = t.copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; } slotClicked(menu.slots.get(EquipMenu.S_WEAPON + w), EquipMenu.S_WEAPON + w, b, hasShiftDown() ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.PICKUP); click(); return true; } return false;
    }
    private void place(int g, double x, double y, ItemStack t, boolean one) { act(EquipMenu.CLICK, g, anchor(g, x, y, t), cellAt(g, x, y), (one ? 1 : 0) | (rot ? 2 : 0)); click(); }
    private void bar(double y) { int n = Math.max(0, menu.box.grid.rows - BOX_ROWS); scroll = (int) Math.max(0, Math.min(n, Math.round((y - topPos - 58 - 20) / (BOX_ROWS * C - 40) * n))); }
    @Override public boolean mouseDragged(double x, double y, int b, double dx, double dy) { if (dragBar) { bar(y); return true; } if (pressed || gridAt(x, y) >= 0) return true; return super.mouseDragged(x, y, b, dx, dy); }
    @Override public boolean mouseReleased(double x, double y, int b) {
       if (dragBar) { dragBar = false; return true; }
-      if (pressed && b == 0) { pressed = false; if (Math.hypot(x - pickX, y - pickY) > 7) { int g = gridAt(x, y), w = weaponAt(x, y); if (g >= 0) place(g, x, y, held, false); else if (w >= 0) { slotClicked(menu.slots.get(4 + w), 4 + w, 0, net.minecraft.world.inventory.ClickType.PICKUP); } else if (hoveredSlot != null) slotClicked(hoveredSlot, hoveredSlot.index, 0, net.minecraft.world.inventory.ClickType.PICKUP); else if (hasClickedOutside(x, y, leftPos, topPos, b)) slotClicked(null, -999, 0, net.minecraft.world.inventory.ClickType.PICKUP); } return true; }
+      if (pressed && b == 0) { pressed = false; if (Math.hypot(x - pickX, y - pickY) > 7) { int g = gridAt(x, y), w = weaponAt(x, y); if (g >= 0) place(g, x, y, held, false); else if (w >= 0) { slotClicked(menu.slots.get(EquipMenu.S_WEAPON + w), EquipMenu.S_WEAPON + w, 0, net.minecraft.world.inventory.ClickType.PICKUP); } else if (hoveredSlot != null) slotClicked(hoveredSlot, hoveredSlot.index, 0, net.minecraft.world.inventory.ClickType.PICKUP); else if (hasClickedOutside(x, y, leftPos, topPos, b)) slotClicked(null, -999, 0, net.minecraft.world.inventory.ClickType.PICKUP); } return true; }
       if (gridAt(x, y) >= 0 || weaponAt(x, y) >= 0) { isQuickCrafting = false; return true; } return super.mouseReleased(x, y, b);
    }
    @Override public boolean keyPressed(int k, int sc, int m) {
       double x = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth(), y = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight(); int g = gridAt(x, y), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, x, y)); boolean e = hand().isEmpty();
       if (k == 32) { if (!e) { if (!Grid.square(hand())) { rot = !rot; click(); } } else if (s >= 0) { act(EquipMenu.TURN, g, s, 0, 0); click(); } return true; }
       if (s >= 0 && e) { if (minecraft.options.keyDrop.matches(k, sc)) { act(EquipMenu.DROP, g, s, 0, hasControlDown() ? 0 : 1); return true; } for (int i = 0; i < 9; i++) if (minecraft.options.keyHotbarSlots[i].matches(k, sc)) { act(EquipMenu.HOTBAR, g, s, i, 0); click(); return true; } }
-      int w = weaponAt(x, y); if (w >= 0 && e && minecraft.options.keyDrop.matches(k, sc)) { slotClicked(menu.slots.get(4 + w), 4 + w, 1, net.minecraft.world.inventory.ClickType.THROW); return true; } return super.keyPressed(k, sc, m);
+      int w = weaponAt(x, y); if (w >= 0 && e && minecraft.options.keyDrop.matches(k, sc)) { slotClicked(menu.slots.get(EquipMenu.S_WEAPON + w), EquipMenu.S_WEAPON + w, 1, net.minecraft.world.inventory.ClickType.THROW); return true; } return super.keyPressed(k, sc, m);
    }
 
    private void tab(GuiGraphics var1, int var2, int var3, String var4, boolean var5) {
@@ -329,6 +331,7 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       var7 += 6;
       ItemStack ves = menu.extra.getItem(Extra.VEST);
       if (ves.getItem() instanceof Sized vz) { this.section(var1, "Броник", var3, var7); var7 += 12; for (String[] q : vz.info(ves)) var7 = this.stat(var1, var3, var7, q[0], q[1], q.length > 2 ? -2532276 : -1908012); var7 += 6; }
+      for (int gi = 0; gi < 2; gi++) { ItemStack q = menu.extra.getItem(Extra.HELMET + gi); if (q.getItem() instanceof Sized z) { this.section(var1, gi == 0 ? "Шлем" : "Маска", var3, var7); var7 += 12; for (String[] w : z.info(q)) var7 = this.stat(var1, var3, var7, w[0], w[1], w.length > 2 ? -2532276 : -1908012); var7 += 6; } }
       ItemStack var14 = var2.getInventory().getArmor(2);
       this.section(var1, "Костюм", var3, var7);
       var7 += 12;

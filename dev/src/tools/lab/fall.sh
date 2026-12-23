@@ -1,0 +1,4 @@
+# fall.sh <имя> — ряд людей без маски, убить, раскадровка падения
+cd /tmp; export DISPLAY=:9; bash s.sh "kill @e[type=corpse:corpse]" "kill @e[type=item]"; bash row.sh $1_0 "carrier_olive bandit_1" "none bandit_2" "old_birch loner_4" "rig_coyote merc_1" "none bandit_5" >/dev/null; bash s.sh "execute as @e[type=stalnpc:npc] run data merge entity @s {ArmorItems:[{},{},{},{}]}"; xdotool key F1; sleep 2
+(timeout 8 ffmpeg -loglevel error -y -f x11grab -framerate 20 -video_size 1280x720 -i :9 -t 5 -c:v libx264 -preset ultrafast -crf 20 /tmp/$1.mkv &); sleep .8
+bash s.sh "execute as @e[type=stalnpc:npc] run damage @s 200 minecraft:player_attack by tvink"; sleep 6; ffmpeg -loglevel error -y -ss ${2:-1} -i /tmp/$1.mkv -vf "crop=1280:560:0:160,fps=8,scale=640:-2,tile=2x6" -frames:v 1 /tmp/$1.jpg; xdotool key F1

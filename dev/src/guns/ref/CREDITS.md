@@ -89,3 +89,4 @@
 
 ## Звуки (0.64)
 - **Все выстрелы, глушители, магазины, затворы** (кроме гаусса — свой синтез) — The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney, **CC0**, https://opengameart.org/content/the-free-firearm-sound-library; брали с зеркал github.com/buddingmonkey/FreeFirearmsSFXLibrary и github.com/blkpanfa/sidekick-sounds
+- Люди, лица, одежда (stalface): MakeHuman — базовая сетка, цели, кожа, одежда, волосы (CC0). Маски, шлемы, броники, экзорама, медицина (stalarmor) — свои модели.

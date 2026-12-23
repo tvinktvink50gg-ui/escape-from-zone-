@@ -27,43 +27,86 @@ public final class Faces {
     private static final ModelPart ZERO = new ModelPart(List.of(), Map.of());
     static { ZERO.xScale = ZERO.yScale = ZERO.zScale = 1e-3f; ZERO.y = 1e6f; }   // за край мира: glTF-рисовальщик нулевой размер не понимает
 
-    static int id(LivingEntity e) { return Math.floorMod(e.getUUID().hashCode(), Conf.count); }
+    /** внешность — от номера существа; у тела убитого НПС номер прежнего хозяина зашит в UUID (stalnpc CorpseHook) */
+    static int seed(LivingEntity e) { var u = e.getUUID(); return (u.getMostSignificantBits() & 0xFFFFFFFF00000000L) == 0x534E504300000000L ? (int) ((u.getMostSignificantBits() & 0xFFFFFFFFL) >>> 1) : u.hashCode() & 0x7FFFFFFF; }
+    static int id(LivingEntity e) { return seed(e) % Conf.count; }
+    static boolean corpse(LivingEntity e) { return e.getClass().getName().contains("orpse"); }
 
     private static LivingEntity who; private static Mode whoMode = Mode.NONE;
     /** до stalzone: на время отрисовки он убирает костюм с персонажа, позже его уже не узнать */
-    static void pre(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> ev) { who = ev.getEntity(); whoMode = look(who); }
+    static void pre(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> ev) { who = ev.getEntity(); whoMode = look(who); whoWear = wear(who, whoMode); }
     static Mode mode(LivingEntity e) { return e == who ? whoMode : look(e); }
+
+    // ------------------------------------------------------------ «Броня Зоны» (stalarmor): во что одет костюм и что на голове
+    private static java.lang.invoke.MethodHandle wearOf, headOf;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
+    private static String suitWear(net.minecraft.world.item.ItemStack s) { if (wearOf == null) return null; try { return (String) wearOf.invoke(s); } catch (Throwable t) { wearOf = null; return null; } }
+    private static int headFlags(LivingEntity e) { if (headOf == null) return 0; try { return (int) headOf.invoke(e); } catch (Throwable t) { headOf = null; return 0; } }
 
     private static Mode look(LivingEntity e) {
         if (!Conf.on || e.isInvisible() || !(e instanceof Player) && !isNpc(e)) return Mode.NONE;
-        var st = e.getItemBySlot(EquipmentSlot.CHEST); var k = ForgeRegistries.ITEMS.getKey(st.getItem());
+        var st = e.getItemBySlot(EquipmentSlot.CHEST); if (Conf.body && suitWear(st) != null) return Mode.OPEN; var k = ForgeRegistries.ITEMS.getKey(st.getItem());
         if (st.isEmpty() || k == null || !k.getNamespace().equals("stalmil")) return Mode.SKIN;
         if (!Conf.open(k.getPath())) return Mode.NONE;
-        return e instanceof Player ? (Conf.playerOpen ? Mode.OPEN : Mode.NONE) : Math.floorMod(e.getUUID().getLeastSignificantBits() >> 8, 100) < Conf.npcOpen ? Mode.OPEN : Mode.NONE;
+        return e instanceof Player && (e.getUUID().getMostSignificantBits() >>> 32) != 0x534E5043L ? (Conf.playerOpen ? Mode.OPEN : Mode.NONE) : (seed(e) >> 8) % 100 < Conf.npcOpen ? Mode.OPEN : Mode.NONE;
     }
     static boolean isNpc(Entity e) { var k = ForgeRegistries.ENTITY_TYPES.getKey(e.getType()); return k != null && k.getNamespace().equals("stalnpc"); }
 
+    // ------------------------------------------------------------ одежда
+    private static final String[] WEAR = {"olive", "denim", "brown", "sweater", "plaid", "camo", "worker", "navy", "telnik", "bandit"};
+    private static String whoWear;
+    /** что надето на человека вместо коробочного тела: по костюму (если маска снята) или по номеру игрока; null — тело прежнее */
+    static String wear(LivingEntity e) { return e == who ? whoWear : wear(e, look(e)); }
+    private static String wear(LivingEntity e, Mode m) {
+        if (!Conf.body || m == Mode.NONE) return null; var st = e.getItemBySlot(EquipmentSlot.CHEST); int h = (seed(e) >>> 5) % 997;
+        if (st.isEmpty()) return WEAR[h % WEAR.length]; String sw = suitWear(st); if (sw != null) return sw; if (m != Mode.OPEN) return null; String k = ForgeRegistries.ITEMS.getKey(st.getItem()).getPath(); int n = Character.isDigit(k.charAt(k.length() - 1)) ? k.charAt(k.length() - 1) - '1' : 0;
+        String[] w = k.startsWith("bandit") ? new String[]{"bandit", "brown", "plaid", "bandit", "telnik", "worker"} : k.startsWith("merc") ? new String[]{"navy", "sweater", "navy", "camo"} : k.startsWith("loner") ? new String[]{"olive", "camo", "denim", "sweater", "brown", "olive", "plaid"} : new String[]{"camo"}; return w[n % w.length];
+    }
+    static boolean human() { return cur != Mode.NONE && who != null && whoWear != null; }
+    /** нарисовать тело: кости по порядку — голова, торс, правая и левая руки, ноги */
+    public static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) { boolean g = TaczLink.gun(e.getMainHandItem()) && !corpse(e) && e.deathTime <= 0; return body(ps, buf, light, e, bones, bend, g ? 1 : e.getMainHandItem().isEmpty() || corpse(e) ? .25f : .85f, g ? 1 : .25f); }
+    static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend, float fr, float fl) {
+        String w = wear(e); Body b = w == null ? null : Body.of(w); if (b == null) return false; double d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.getX(), e.getY() + 1, e.getZ());
+        b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 30 ? 0 : d < 256 ? 1 : 2, bones, bend, fr, fl, id(e)); return true;
+    }
+
     public static void begin(Entity e) { cur = e instanceof LivingEntity l ? mode(l) : Mode.NONE; }
     public static void cancel() { cur = Mode.NONE; }
-    public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart head) {
-        Mode m = cur; cur = Mode.NONE;
-        if (m != Mode.NONE) draw(ps, buf, light, e, head);
+    public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, net.minecraft.client.model.PlayerModel<?> p) {
+        Mode m = cur; cur = Mode.NONE; if (m == Mode.NONE) return;
+        body(ps, buf, light, e, new ModelPart[]{p.head, p.body, p.rightArm, p.leftArm, p.rightLeg, p.leftLeg}, PlayerAnim.bend(e)); draw(ps, buf, light, e, p.head);
     }
     private static ModelPart[] cut(ModelPart[] b) { ModelPart[] r = b.clone(); r[0] = ZERO; return r; }
     /** сетка .bin: голова скина рисуется отдельно (only = 0) или вместе с телом скина */
     public static ModelPart[] mesh(ModelPart[] b, ResourceLocation tex, int only) { return cur != Mode.NONE && (only == 0 || tex != null && !tex.getPath().startsWith("textures/suit/")) || cur == Mode.OPEN ? cut(b) : b; }
+    /** рисуется человек в одежде — прежнее тело и костюм не нужны */
+    public static boolean hide(boolean mesh, ResourceLocation tex, int only) { return human() && (!mesh || only != 0); }
+    public static boolean human(LivingEntity e) { return wear(e) != null; }
     public static ModelPart[] suit(ModelPart[] b) { return cur == Mode.OPEN ? cut(b) : b; }
 
     // ------------------------------------------------------------ для stalnpc (через отражение)
     /** 0 — лица нет, 1 — вместо головы скина, 2 — и голова костюма снята */
     public static int modeOf(LivingEntity e) { return mode(e).ordinal(); }
 
+    /** сгибы локтей и коленей игрока — для снаряжения */
+    public static float[] bends(LivingEntity e) { return PlayerAnim.bend(e); }
+    /** ванильный слой брони на человеке не нужен: костюм уже нарисован одеждой */
+    public static boolean noArmor(LivingEntity e, EquipmentSlot s) { return s == EquipmentSlot.CHEST && e == who && whoWear != null; }
+
+    static final float HEAD = .68f;
+    /** рост: множитель из настроек */
+    public static float size(LivingEntity e) { return human(e) ? Conf.size : 1; }
+    /** кто рисуется прямо сейчас */
+    static LivingEntity current() { return who; }
+    static boolean drawing(LivingEntity e) { return e == who; }
+    static void done() { who = null; whoWear = null; whoMode = Mode.NONE; }
+
     public static void draw(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart head) {
-        Head h = Head.of(id(e)); if (h == null) return;
+        int fl = headFlags(e); if ((fl & 8) != 0) return; Head h = Head.of(id(e)); if (h == null) return;
         var mc = Minecraft.getInstance(); Vec3 c = mc.gameRenderer.getMainCamera().getPosition(); double d = c.distanceToSqr(e.getX(), e.getEyeY(), e.getZ());
-        int l = d < 7 * 7 ? 0 : d < 16 * 16 ? 1 : 2;
+        int l = d < 34 ? 0 : d < 256 ? 1 : 2;
         float t = e.tickCount + mc.getPartialTick(), blink = 0, yaw = 0, pitch = 0; int s = e.getId() * 7919;
-        if (e.isDeadOrDying()) blink = 1;
+        if (e.isDeadOrDying() || corpse(e)) blink = 1;
         else if (l == 0) {
             // моргание раз в 2–5 с, иногда дважды; взгляд перескакивает, как у живого
             int p = 70, n = Mth.floor(t / p); float a = t - n * p - r(s, n) * 55, b = r(s, n + 5000) < .2f ? a - 7 : -1;
@@ -74,7 +117,8 @@ public final class Faces {
         ps.pushPose();
         float sx = head.xScale, sy = head.yScale, sz = head.zScale; head.xScale = head.yScale = head.zScale = 1;
         head.translateAndRotate(ps); head.xScale = sx; head.yScale = sy; head.zScale = sz;
-        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch);
+        if (human(e)) { ps.translate(0, .006f, 0); ps.scale(HEAD, HEAD, HEAD); }                                 // у человека голова не кукольная
+        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl);
         ps.popPose();
     }
     private static float lid(float a) { return a < 0 || a > 4.5f ? 0 : a < 1.4f ? a / 1.4f : a < 2.2f ? 1 : 1 - (a - 2.2f) / 2.3f; }
