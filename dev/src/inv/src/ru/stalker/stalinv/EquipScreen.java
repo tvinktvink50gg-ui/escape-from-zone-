@@ -131,7 +131,9 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
       this.renderBackground(var1); ItemStack c = menu.getCarried(); menu.setCarried(ItemStack.EMPTY); super.render(var1, var2, var3, var4); menu.setCarried(c); if (c.isEmpty()) { if (!pressed) rot = false; }
       if (!c.isEmpty()) { int[] v = Sizes.of(c, rot); int w = v[0] * C, h = v[1] * C; var1.pose().pushPose(); var1.pose().translate(0, 0, 300); var1.fill(var2 - w / 2, var3 - h / 2, var2 + w / 2, var3 + h / 2, Art.tint(c) & 0xFFFFFF | 0xB0000000); var1.renderOutline(var2 - w / 2, var3 - h / 2, w, h, 0xC0D2A94E); Art.item(var1, c, var2 - w / 2 + 2, var3 - h / 2 + 2, w - 4, h - 4, rot); Art.count(var1, c, var2 + w / 2, var3 + h / 2); var1.pose().popPose(); return; }
-      int g = gridAt(var2, var3), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, var2, var3)), wp = weaponAt(var2, var3); ItemStack t = s >= 0 ? menu.grid(g).get(s) : wp >= 0 ? minecraft.player.getInventory().getItem(wp) : ItemStack.EMPTY;
+      int g = gridAt(var2, var3), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, var2, var3)), wp = weaponAt(var2, var3); ItemStack t = s >= 0 ? menu.grid(g).hid[s] ? ItemStack.EMPTY : menu.grid(g).get(s) : wp >= 0 ? minecraft.player.getInventory().getItem(wp) : ItemStack.EMPTY;
+      drawEdit(var1, var2, var3); if (sizing && !ed.isEmpty() && var2 >= ex && var2 < ex + 128 && var3 >= ey && var3 < ey + 76) return;
+      if (sizing) return;
       if (!t.isEmpty()) var1.renderTooltip(font, getTooltipFromContainerItem(t), t.getTooltipImage(), t, var2, var3); else this.renderTooltip(var1, var2, var3);
    }
 
@@ -203,7 +205,7 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       Grid q = menu.grid(gi); int[] a = area(gi); int rows = Math.min(a[2], q.rows), x0 = a[0], y0 = a[1], w = q.cols * C, h = rows * C, off = shift(gi); g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, gi == 1 ? 0xFF6B5327 : 0xFF33393B); g.fill(x0, y0, x0 + w, y0 + h, SLOT);
       for (int i = 1; i < q.cols; i++) g.fill(x0 + i * C, y0, x0 + i * C + 1, y0 + h, 0xFF1C2022); for (int i = 1; i < rows; i++) g.fill(x0, y0 + i * C, x0 + w, y0 + i * C + 1, 0xFF1C2022);
       g.enableScissor(x0, y0, x0 + w, y0 + h); int hov = gridAt(mx, my) == gi ? q.at(cellAt(gi, mx, my)) : -1; ItemStack c = hand();
-      for (int s = 0; s < q.size(); s++) { ItemStack t = q.get(s); if (t.isEmpty() || q.cell[s] < 0) continue; int[] v = Sizes.of(t, q.rot[s]); int x = x0 + q.cell[s] % q.cols * C, y = y0 + (q.cell[s] / q.cols - off) * C; if (y + v[1] * C <= y0 || y >= y0 + h) continue; Art.tile(g, t, x, y, v[0] * C, v[1] * C, q.rot[s], s == hov && c.isEmpty()); }
+      for (int s = 0; s < q.size(); s++) { ItemStack t = q.get(s); if (t.isEmpty() || q.cell[s] < 0) continue; int[] v = Sizes.of(t, q.rot[s]); int x = x0 + q.cell[s] % q.cols * C, y = y0 + (q.cell[s] / q.cols - off) * C; if (y + v[1] * C <= y0 || y >= y0 + h) continue; if (q.hid[s]) Art.unknown(g, x, y, v[0] * C, v[1] * C, gi == 2 && menu.box.looking == s); else Art.tile(g, t, x, y, v[0] * C, v[1] * C, q.rot[s], s == hov && c.isEmpty()); }
       if (!c.isEmpty() && gridAt(mx, my) == gi) { int an = anchor(gi, mx, my, c); if (an >= 0) { int[] v = Sizes.of(c, rot); var u = q.under(an, v[0], v[1]); int hs = q.at(cellAt(gi, mx, my)); boolean merge = hs >= 0 && c.isStackable() && ItemStack.isSameItemSameTags(q.get(hs), c); if (merge) { v = Sizes.of(q.get(hs), q.rot[hs]); an = q.cell[hs]; } int x = x0 + an % q.cols * C, y = y0 + (an / q.cols - off) * C, col = merge || u != null && u.isEmpty() ? 0x4D6FBF5A : u != null && u.size() == 1 ? 0x4DD2A94E : 0x4DD95C4C; g.pose().pushPose(); g.pose().translate(0, 0, 250); g.fill(x, y, x + v[0] * C, y + v[1] * C, col); g.renderOutline(x, y, v[0] * C, v[1] * C, col | 0xFF000000); g.pose().popPose(); } }
       g.disableScissor();
       if (gi == 2 && q.rows > rows) { int bx = x0 + w + 4, k = Math.max(16, h * rows / q.rows), y = y0 + (h - k) * scroll / (q.rows - rows); g.fill(bx, y0, bx + 3, y0 + h, 0x30FFFFFF); g.fill(bx, y, bx + 3, y + k, ACCENT); }
@@ -234,14 +236,30 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
    }
    private void button(GuiGraphics g, int x, int y, int w, String s, int mx, int my) { boolean o = mx >= x && my >= y && mx < x + w && my < y + 14; g.fill(x, y, x + w, y + 14, o ? ACCENT : EDGE); g.fill(x + 1, y + 1, x + w - 1, y + 13, -15460332); textCenter(g, s, SMALL, x + w / 2, y + 4, o ? TXT : DIM); }
 
+   // ------------------------------------------------------------------ выбор размера предметов (операторам)
+   private static boolean sizing; private int eg, es, ex, ey; private ItemStack ed = ItemStack.EMPTY;
+   private boolean op() { return minecraft.player.hasPermissions(2); }
+   private void edit(int g, int s, ItemStack t, double x, double y) { if (t.isEmpty()) return; eg = g; es = s; ed = t.copy(); ex = (int) Math.min(x + 10, leftPos + imageWidth - 134); ey = (int) Math.min(y, topPos + imageHeight - 82); }
+   private void drawEdit(GuiGraphics g, int mx, int my) {
+      if (!op()) return; int bx = leftPos + imageWidth - 300, by = topPos + 4; boolean on = sizing; g.fill(bx, by, bx + 62, by + 14, on ? ACCENT : EDGE); g.fill(bx + 1, by + 1, bx + 61, by + 13, on ? 0xFF3A2F17 : -15460332); textCenter(g, "Размеры", SMALL, bx + 31, by + 4, on ? TXT : DIM); if (!sizing) return; if (ed.isEmpty()) { textRight(g, "Нажми на предмет", SMALL, bx - 6, by + 4, ACCENT); return; }
+      int[] v = Sizes.of(ed); g.pose().pushPose(); g.pose().translate(0, 0, 400); g.fill(ex, ey, ex + 128, ey + 76, 0xFF0B0D0E); g.renderOutline(ex, ey, 128, 76, ACCENT); String n = ed.getHoverName().getString(); while (width(n, BOLD) > 112) n = n.substring(0, n.length() - 1); text(g, n, BOLD, ex + 7, ey + 6, TXT); textRight(g, "×", BOLD, ex + 123, ey + 6, DIM);
+      for (int i = 0; i < 2; i++) { int y = ey + 22 + i * 18; text(g, i == 0 ? "Ширина" : "Высота", UI, ex + 7, y + 3, DIM); button(g, ex + 56, y, 16, "−", mx, my); textCenter(g, v[i] + "", BOLD, ex + 82, y + 3, TXT); button(g, ex + 92, y, 16, "+", mx, my); } text(g, Sizes.isGun(ed) ? "для всех таких пушек" : "для всех таких предметов", SMALL, ex + 7, ey + 62, DIM); g.pose().popPose();
+   }
+   private boolean clickEdit(double x, double y) {
+      if (!op()) return false; int bx = leftPos + imageWidth - 300, by = topPos + 4; if (x >= bx && x < bx + 62 && y >= by && y < by + 14) { sizing = !sizing; ed = ItemStack.EMPTY; click(); return true; } if (!sizing || ed.isEmpty() || x < ex || y < ey || x >= ex + 128 || y >= ey + 76) return false;
+      if (y < ey + 18 && x > ex + 112) { ed = ItemStack.EMPTY; return true; } int[] v = Sizes.of(ed).clone(); for (int i = 0; i < 2; i++) if (y >= ey + 22 + i * 18 && y < ey + 36 + i * 18) { int d = x >= ex + 56 && x < ex + 72 ? -1 : x >= ex + 92 && x < ex + 108 ? 1 : 0; if (d != 0) { v[i] = Math.max(1, Math.min(8, v[i] + d)); act(EquipMenu.SIZE, eg, es, v[0] | v[1] << 4, 0); click(); } } return true;
+   }
+
    private boolean gridClick(double x, double y, int b) {
+      if (b == 0 && clickEdit(x, y)) return true;
       if (b > 1) return false; int g = gridAt(x, y), top = topPos + 30; ItemStack c = hand();
       if (b == 0 && y >= top && y < top + 14) { if (x >= leftPos + 530 && x < leftPos + 584) { act(EquipMenu.SORT, 0, 0, 0, 0); click(); return true; } if (box() && x >= leftPos + 188 && x < leftPos + 248) { act(EquipMenu.SORT, 2, 0, 0, 0); click(); return true; } }
       if (box() && b == 0 && x >= leftPos + 250 && x < leftPos + 260 && y > topPos + 56) { dragBar = true; bar(y); return true; }
       if (g >= 0) { Grid q = menu.grid(g); int cell = cellAt(g, x, y), s = q.at(cell);
-         if (c.isEmpty()) { if (s < 0) return true; if (hasShiftDown()) { act(EquipMenu.QUICK, g, s, 0, 0); click(); return true; } rot = q.rot[s]; held = q.get(s).copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; act(EquipMenu.CLICK, g, 0, cell, b == 1 ? 1 : 0); click(); return true; }
+         if (c.isEmpty()) { if (s < 0 || q.hid[s]) return true; if (sizing) { edit(g, s, q.get(s), x, y); return true; } if (hasShiftDown()) { act(EquipMenu.QUICK, g, s, 0, 0); click(); return true; } rot = q.rot[s]; held = q.get(s).copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; act(EquipMenu.CLICK, g, 0, cell, b == 1 ? 1 : 0); click(); return true; }
          place(g, x, y, c, b == 1); return true; }
-      int w = weaponAt(x, y); if (w >= 0) { ItemStack t = minecraft.player.getInventory().getItem(w); if (c.isEmpty() && !t.isEmpty() && !hasShiftDown()) { rot = false; held = t.copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; } slotClicked(menu.slots.get(4 + w), 4 + w, b, hasShiftDown() ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.PICKUP); click(); return true; } return false;
+      int w = weaponAt(x, y); if (sizing && w >= 0) { edit(3, 4 + w, minecraft.player.getInventory().getItem(w), x, y); return true; } if (sizing && hoveredSlot != null && hoveredSlot.hasItem()) { edit(3, hoveredSlot.index, hoveredSlot.getItem(), x, y); return true; }
+      if (w >= 0) { ItemStack t = minecraft.player.getInventory().getItem(w); if (c.isEmpty() && !t.isEmpty() && !hasShiftDown()) { rot = false; held = t.copy(); pressed = b == 0; pickX = (int) x; pickY = (int) y; } slotClicked(menu.slots.get(4 + w), 4 + w, b, hasShiftDown() ? net.minecraft.world.inventory.ClickType.QUICK_MOVE : net.minecraft.world.inventory.ClickType.PICKUP); click(); return true; } return false;
    }
    private void place(int g, double x, double y, ItemStack t, boolean one) { act(EquipMenu.CLICK, g, anchor(g, x, y, t), cellAt(g, x, y), (one ? 1 : 0) | (rot ? 2 : 0)); click(); }
    private void bar(double y) { int n = Math.max(0, menu.box.grid.rows - BOX_ROWS); scroll = (int) Math.max(0, Math.min(n, Math.round((y - topPos - 58 - 20) / (BOX_ROWS * C - 40) * n))); }

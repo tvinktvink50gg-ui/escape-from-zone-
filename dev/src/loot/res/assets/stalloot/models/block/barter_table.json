@@ -1,0 +1,1 @@
+{"parent":"block/block","loader":"forge:obj","model":"stalloot:models/block/barter_table.obj","flip_v":true,"automatic_culling":false,"render_type":"minecraft:cutout","textures":{"particle":"stalloot:block/barter_table"}}

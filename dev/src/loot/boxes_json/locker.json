@@ -1,0 +1,68 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "door",
+   "pivot": [
+    0.20399999999999996,
+    0.0,
+    0.786
+   ],
+   "open": {
+    "axis": "y",
+    "deg": -112
+   },
+   "empty": {
+    "axis": "y",
+    "deg": -36,
+    "move": [
+     0.0,
+     -0.02,
+     0.0
+    ]
+   },
+   "sway": 0.08
+  },
+  {
+   "name": "coat",
+   "show": "full",
+   "pivot": [
+    0.5,
+    1.48,
+    0.5
+   ],
+   "sway": 0.8
+  },
+  {
+   "name": "boots",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "hanger",
+   "show": "empty",
+   "pivot": [
+    0.5,
+    1.48,
+    0.5
+   ],
+   "sway": 0.6
+  }
+ ],
+ "kind": "floor",
+ "slots": 12,
+ "cat": "pockets",
+ "sound": "metal",
+ "name": "Шкафчик",
+ "dim": [
+  0.6,
+  1.9,
+  0.6
+ ]
+}

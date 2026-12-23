@@ -1,0 +1,56 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "lid",
+   "pivot": [
+    0.5,
+    0.28,
+    0.25
+   ],
+   "open": {
+    "axis": "x",
+    "deg": -104
+   },
+   "empty": {
+    "axis": "x",
+    "deg": -26,
+    "move": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "sway": 0.08
+  },
+  {
+   "name": "straw",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "guns",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  }
+ ],
+ "kind": "floor",
+ "slots": 10,
+ "cat": "weapon",
+ "sound": "wood",
+ "name": "Оружейный ящик",
+ "dim": [
+  1,
+  0.5,
+  0.55
+ ]
+}

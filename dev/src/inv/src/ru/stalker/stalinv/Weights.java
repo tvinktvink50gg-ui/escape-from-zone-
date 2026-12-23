@@ -176,6 +176,10 @@ public final class Weights {
                return var3;
             }
 
+            if (var1 instanceof Sized z) {
+               return z.kg();
+            }
+
             if (var2.getNamespace().equals("tacz") && var2.getPath().contains("gun")) {
                return 0.35 + 0.35 * Sizes.area(var0);
             }

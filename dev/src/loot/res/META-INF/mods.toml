@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalloot"
+version="1.0.0"
+displayName="Добыча Зоны"
+authors="tvink"
+description='''Добыча, ящики для обыска, бартер.'''
+[[dependencies.stalloot]]
+modId="stalinv"
+mandatory=true
+versionRange="[3.1.0,)"
+ordering="AFTER"
+side="BOTH"

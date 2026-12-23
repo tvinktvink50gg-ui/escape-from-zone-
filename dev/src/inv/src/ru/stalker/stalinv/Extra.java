@@ -156,7 +156,7 @@ public final class Extra {
    /** разложить всё по местам; лишнее — под ноги */
    public static void settle(Player p) {
       Grids g = grids(p); List<ItemStack> out = new ArrayList<>(g.pouch.settle()); out.addAll(g.bag.settle());
-      for (int i = 4; i < 9; i++) { ItemStack t = p.getInventory().getItem(i); if (i != p.getInventory().selected && Sizes.area(t) > 4) { ItemStack r = g.bag.insert(t); if (r.getCount() != t.getCount()) p.getInventory().setItem(i, r); } }   // крупное не висит в быстрых слотах
+      for (int k = 0; k < 10; k++) { int i = k == 9 ? 40 : k; ItemStack t = p.getInventory().getItem(i); boolean bulk = Sizes.bulky(t); if (bulk || k > 3 && k < 9 && i != p.getInventory().selected && Sizes.area(t) > 4) { ItemStack r = g.bag.insert(t); if (r.getCount() != t.getCount()) p.getInventory().setItem(i, r); if (bulk && !r.isEmpty()) { p.getInventory().setItem(i, ItemStack.EMPTY); p.drop(r, false); full(p); } } }   // крупное не висит в быстрых слотах
       g.bag.promote(); for (ItemStack t : out) { ItemStack r = g.bag.insert(t); if (!r.isEmpty()) { p.drop(r, false); full(p); } }
       if (g.bag.moved || g.pouch.moved) { g.bag.moved = g.pouch.moved = false; root(p).putIntArray("stalinv_grid", g.bag.save()); root(p).putIntArray("stalinv_pouch", g.pouch.save()); dirty.put(p.getUUID(), true); }
    }
@@ -166,7 +166,7 @@ public final class Extra {
    /** подобрать предмет: оружие — в пустой оружейный слот, остальное — в рюкзак. Возвращает остаток */
    public static ItemStack give(Player p, ItemStack t) {
       if (Sizes.isGun(t)) { int[] v = Sizes.of(t); boolean pistol = v[0] <= 2; for (int i = pistol ? 2 : 0; i < (pistol ? 3 : 2); i++) if (p.getInventory().getItem(i).isEmpty()) { p.getInventory().setItem(i, t.copy()); return ItemStack.EMPTY; } }
-      ItemStack r = t.copy(); if (r.isStackable()) for (int i = 0; i < 9 && !r.isEmpty(); i++) { ItemStack o = p.getInventory().getItem(i); if (!o.isEmpty() && ItemStack.isSameItemSameTags(o, r)) { int k = Math.min(r.getCount(), o.getMaxStackSize() - o.getCount()); o.grow(k); r.shrink(k); } }
+      ItemStack r = t.copy(); if (r.isStackable() && !Sizes.bulky(r)) for (int i = 0; i < 9 && !r.isEmpty(); i++) { ItemStack o = p.getInventory().getItem(i); if (!o.isEmpty() && ItemStack.isSameItemSameTags(o, r)) { int k = Math.min(r.getCount(), o.getMaxStackSize() - o.getCount()); o.grow(k); r.shrink(k); } }
       if (!r.isEmpty()) { settle(p); r = grids(p).bag.insert(r); settle(p); } p.getInventory().setChanged(); return r;
    }
 

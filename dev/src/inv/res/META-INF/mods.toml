@@ -4,7 +4,7 @@ license="All rights reserved"
 
 [[mods]]
 modId="stalinv"
-version="3.0.0"
+version="3.1.0"
 displayName="Инвентарь Зоны"
 authors="PineconeMC"
 description='''Интерфейс снаряжения в стиле сталкера: экипировка, пояс с артефактами, характеристики, инвентарь с весом.'''

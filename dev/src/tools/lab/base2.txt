@@ -1,0 +1,44 @@
+forceload add -64 48 0 96
+forceload add -600 416 -552 464
+setblock -47 69 70 stalloot:coat_rack[facing=east]
+setblock -47 69 72 stalloot:coat_rack[facing=east]
+setblock -47 68 74 stalloot:locker[facing=east]
+setblock -47 68 75 stalloot:locker[facing=east]
+setblock -47 68 76 stalloot:locker[facing=east]
+setblock -47 68 78 stalloot:fridge[facing=east]
+setblock -44 68 67 stalloot:cabinet[facing=south]
+setblock -43 68 67 stalloot:safe[facing=south]
+setblock -37 68 67 stalloot:gun_crate[facing=south]
+setblock -36 68 67 stalloot:toolbox[facing=south]
+setblock -33 69 70 stalloot:med_cabinet[facing=west]
+setblock -33 68 70 stalloot:duffel[facing=west]
+setblock -33 68 75 stalloot:barter_table[facing=west]
+setblock -33 68 77 stalloot:pc_case[facing=west]
+fill -42 68 67 -38 68 67 minecraft:spruce_slab[type=top]
+summon stalloot:loose -41.70 69 67.35 {cat:"home",chance:100,Rotation:[-40f,0f]}
+summon stalloot:loose -41.26 69 67.65 {cat:"garage",chance:100,Rotation:[7f,0f]}
+summon stalloot:loose -40.82 69 67.35 {cat:"science",chance:100,Rotation:[-26f,0f]}
+summon stalloot:loose -40.38 69 67.65 {cat:"gold",chance:100,Rotation:[21f,0f]}
+summon stalloot:loose -39.94 69 67.35 {cat:"mutant",chance:100,Rotation:[-12f,0f]}
+summon stalloot:loose -39.50 69 67.65 {cat:"tools",chance:100,Rotation:[35f,0f]}
+summon stalloot:loose -39.06 69 67.35 {cat:"tech",chance:100,Rotation:[2f,0f]}
+summon stalloot:loose -38.62 69 67.65 {cat:"food",chance:100,Rotation:[-31f,0f]}
+summon stalloot:loose -38.18 69 67.35 {cat:"mutant",chance:100,Rotation:[16f,0f]}
+summon stalloot:loose -37.74 69 67.65 {cat:"garage",chance:100,Rotation:[-17f,0f]}
+summon stalloot:loose -37.30 69 67.35 {cat:"home",chance:100,Rotation:[30f,0f]}
+execute positioned -578 100 436 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:gun_crate[facing=south]
+execute positioned -576 100 436 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:duffel[facing=south]
+execute positioned -574 100 437 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:toolbox[facing=west]
+execute positioned -580 100 437 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:safe[facing=east]
+execute positioned -572 100 440 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:cabinet[facing=west]
+execute positioned -581 100 440 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ stalloot:pc_case[facing=east]
+execute positioned -577 100 439 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"garage",chance:100,Rotation:[0f,0f]}
+execute positioned -575.5 100 440 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"mutant",chance:100,Rotation:[50f,0f]}
+execute positioned -578.5 100 441 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"home",chance:100,Rotation:[100f,0f]}
+execute positioned -576 100 442.3 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"tools",chance:100,Rotation:[150f,0f]}
+execute positioned -573.8 100 442 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"ammo",chance:100,Rotation:[200f,0f]}
+execute positioned -579.5 100 443 positioned over motion_blocking_no_leaves run summon stalloot:loose ~ ~ ~ {cat:"weapon",chance:100,Rotation:[250f,0f]}
+execute positioned -576 100 438 positioned over motion_blocking_no_leaves run setblock ~ ~ ~ minecraft:campfire
+forceload remove all
+save-all flush
+stop

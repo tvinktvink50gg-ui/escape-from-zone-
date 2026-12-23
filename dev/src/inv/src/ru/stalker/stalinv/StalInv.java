@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.MinecraftForge;
@@ -71,6 +72,8 @@ public class StalInv {
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.player.EntityItemPickupEvent.class, Net2::pickup);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.entity.player.PlayerContainerEvent.Open.class, Net2::container);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, Net2::login);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, Net2::block);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.RegisterCommandsEvent.class, e -> e.getDispatcher().register(net.minecraft.commands.Commands.literal("invsize").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.argument("w", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).then(net.minecraft.commands.Commands.argument("h", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).executes(c -> { ItemStack t = c.getSource().getPlayerOrException().getMainHandItem(); if (t.isEmpty()) return 0; int w = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "w"), h = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "h"); Sizes.set(t, w, h); Net2.rules(); c.getSource().sendSuccess(() -> Component.literal(t.getHoverName().getString() + ": " + w + " × " + h + " клеток"), true); return 1; })))));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerLoggedOutEvent.class, var0 -> {
          if (var0.getEntity() instanceof ServerPlayer var1x) {
             Extra.unload(var1x);

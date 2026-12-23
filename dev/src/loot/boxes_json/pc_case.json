@@ -1,0 +1,57 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "panel",
+   "pivot": [
+    0.396,
+    0.01,
+    0.5
+   ],
+   "open": {
+    "axis": "z",
+    "deg": 78,
+    "move": [
+     -0.04,
+     0.0,
+     0.0
+    ]
+   },
+   "empty": {
+    "axis": "z",
+    "deg": 12
+   },
+   "sway": 0.1
+  },
+  {
+   "name": "guts",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "wires",
+   "show": "empty",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  }
+ ],
+ "kind": "floor",
+ "slots": 6,
+ "cat": "tech",
+ "sound": "metal",
+ "name": "Системный блок",
+ "dim": [
+  0.5,
+  0.5,
+  0.6
+ ]
+}

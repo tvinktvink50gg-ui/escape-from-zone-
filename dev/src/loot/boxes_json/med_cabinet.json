@@ -1,0 +1,57 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "door",
+   "pivot": [
+    0.15399999999999997,
+    0.0,
+    0.27
+   ],
+   "open": {
+    "axis": "y",
+    "deg": -118
+   },
+   "empty": {
+    "axis": "y",
+    "deg": -24,
+    "move": [
+     0.0,
+     -0.015,
+     0.0
+    ]
+   },
+   "sway": 0.12
+  },
+  {
+   "name": "meds",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "left",
+   "show": "empty",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  }
+ ],
+ "kind": "wall",
+ "slots": 9,
+ "cat": "med",
+ "sound": "metal",
+ "name": "Аптечный шкафчик",
+ "dim": [
+  0.75,
+  0.9,
+  0.35
+ ]
+}

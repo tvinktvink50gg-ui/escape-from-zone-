@@ -20,7 +20,7 @@ public final class Raids {
         public int hold, out; RaidData.Pt at; public final Set<RaidData.Pt> paid = new HashSet<>();
     }
     public static class Session {
-        public RaidData.Loc loc; public boolean pvp; public int start, end; public final Map<UUID, Runner> run = new LinkedHashMap<>(); public final Set<RaidData.Pt> lit = new HashSet<>(); int warned = 99;
+        public RaidData.Loc loc; public boolean pvp; public int start, end; public final long id = System.currentTimeMillis(); public final Map<UUID, Runner> run = new LinkedHashMap<>(); public final Set<RaidData.Pt> lit = new HashSet<>(); int warned = 99;
         public int left(MinecraftServer s) { return Math.max(0, end - s.getTickCount()); }
         public boolean canJoin(MinecraftServer s) { return s.getTickCount() - start <= loc.join * 1200; }
     }
@@ -32,6 +32,8 @@ public final class Raids {
     public static Session of(UUID u) { for (Session s : ALL.values()) if (s.run.containsKey(u)) return s; return null; }
     public static Runner runner(UUID u) { Session s = of(u); return s == null ? null : s.run.get(u); }
 
+    /** номер рейда, идущего в этом месте: по нему ящики решают, что пора наполниться заново; 0 — рейда нет */
+    public static long epoch(ServerLevel w, int x, int z) { boolean v = w.dimension() == Worlds.PVP; for (Session s : ALL.values()) if (s.pvp == v && s.loc.inside(x, z, 16)) return s.id; return 0; }
     /** войти в рейд; null — всё хорошо, иначе причина отказа */
     public static String enter(MinecraftServer srv, List<ServerPlayer> team, String id, boolean pvp) {
         RaidData d = RaidData.get(srv); RaidData.Loc l = d.locs.get(id); if (l == null) return "Локации больше нет"; if (!l.open) return "Локация закрыта"; if (l.problem() != null) return "Локация не готова: " + l.problem();

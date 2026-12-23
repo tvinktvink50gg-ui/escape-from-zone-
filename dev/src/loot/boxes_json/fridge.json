@@ -1,0 +1,52 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "door",
+   "pivot": [
+    0.03999999999999998,
+    0.0,
+    0.8400000000000001
+   ],
+   "open": {
+    "axis": "y",
+    "deg": -104
+   },
+   "empty": {
+    "axis": "y",
+    "deg": -22
+   },
+   "sway": 0.05
+  },
+  {
+   "name": "food",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "left",
+   "show": "empty",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  }
+ ],
+ "kind": "floor",
+ "slots": 15,
+ "cat": "food",
+ "sound": "fridge",
+ "name": "Холодильник",
+ "dim": [
+  1,
+  1.9,
+  0.9
+ ]
+}

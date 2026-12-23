@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"stalloot:block/barter_table","y":0},"facing=west":{"model":"stalloot:block/barter_table","y":90},"facing=north":{"model":"stalloot:block/barter_table","y":180},"facing=east":{"model":"stalloot:block/barter_table","y":270}}}

@@ -1,0 +1,141 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "drawer0",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "open": {
+    "move": [
+     0.0,
+     0.0,
+     0.34
+    ]
+   },
+   "at": [
+    0.35,
+    1
+   ],
+   "empty": {
+    "axis": "z",
+    "deg": 0,
+    "move": [
+     0.0,
+     0.0,
+     0.14
+    ]
+   }
+  },
+  {
+   "name": "files0",
+   "like": "drawer0",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "drawer1",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "open": {
+    "move": [
+     0.0,
+     0.0,
+     0.52
+    ]
+   },
+   "at": [
+    0,
+    0.7
+   ],
+   "empty": {
+    "axis": "z",
+    "deg": 0,
+    "move": [
+     0.0,
+     0.0,
+     0.06
+    ]
+   }
+  },
+  {
+   "name": "files1",
+   "like": "drawer1",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "drawer2",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "open": {
+    "move": [
+     0.0,
+     0.0,
+     0.24
+    ]
+   },
+   "at": [
+    0.2,
+    0.9
+   ],
+   "empty": {
+    "axis": "z",
+    "deg": -5,
+    "move": [
+     0.0,
+     -0.02,
+     0.22
+    ]
+   }
+  },
+  {
+   "name": "files2",
+   "like": "drawer2",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  },
+  {
+   "name": "papers",
+   "show": "empty",
+   "pivot": [
+    0.5,
+    0.0,
+    1.0
+   ],
+   "pop": 1
+  }
+ ],
+ "kind": "floor",
+ "slots": 12,
+ "cat": "office",
+ "sound": "drawer",
+ "name": "Картотека",
+ "dim": [
+  0.8,
+  1,
+  0.8
+ ]
+}

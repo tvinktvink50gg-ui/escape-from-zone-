@@ -1,0 +1,72 @@
+{
+ "parts": [
+  {
+   "name": "main"
+  },
+  {
+   "name": "lid",
+   "pivot": [
+    0.5,
+    0.2,
+    0.36
+   ],
+   "open": {
+    "axis": "x",
+    "deg": -112
+   },
+   "empty": {
+    "axis": "x",
+    "deg": -14
+   },
+   "sway": 0.1
+  },
+  {
+   "name": "tray",
+   "pivot": [
+    0.5,
+    0.13,
+    0.38
+   ],
+   "open": {
+    "move": [
+     0.0,
+     0.05,
+     0.0
+    ]
+   },
+   "at": [
+    0.5,
+    1
+   ],
+   "empty": {
+    "axis": "x",
+    "deg": -16,
+    "move": [
+     0.0,
+     0.02,
+     -0.04
+    ]
+   }
+  },
+  {
+   "name": "tools",
+   "like": "tray",
+   "show": "full",
+   "pivot": [
+    0.5,
+    0.0,
+    0.5
+   ]
+  }
+ ],
+ "kind": "floor",
+ "slots": 9,
+ "cat": "tools",
+ "sound": "metal",
+ "name": "Ящик с инструментом",
+ "dim": [
+  0.7,
+  0.5,
+  0.5
+ ]
+}
