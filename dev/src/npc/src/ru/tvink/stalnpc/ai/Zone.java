@@ -51,8 +51,8 @@ public final class Zone {
         for (double rr = r - 1.5; rr >= 0; rr -= 3) {                    // у края нет земли (стена, яма) — чуть ближе к центру
             double k = Math.max(0, rr) / Math.max(d, 1e-3);
             double x = cx + (to.x - cx) * k, z = cz + (to.z - cz) * k;
-            BlockPos g = CoverFinder.ground(lv, Mth.floor(x), Mth.floor(to.y), Mth.floor(z));
-            if (g == null) g = CoverFinder.ground(lv, Mth.floor(x), center.getY(), Mth.floor(z));
+            BlockPos g = CoverFinder.groundAny(lv, Mth.floor(x), Mth.floor(to.y), Mth.floor(z));
+            if (g == null) g = CoverFinder.groundAny(lv, Mth.floor(x), center.getY(), Mth.floor(z));
             if (g != null) return Vec3.atBottomCenterOf(g);
             if (rr < r - 10) break;
         }

@@ -63,7 +63,7 @@ public final class Nav {
     void tick() {
         if (goal == null) return;
         Climb.assist(mob);
-        if (arrived(1.1)) { mob.getNavigation().stop(); goal = null; return; }
+        if (arrived(1.1) || (mob.getNavigation().isDone() && arrived(1.7))) {   // маршрут кончился рядом с точкой (угол, товарищ) — дошли mob.getNavigation().stop(); goal = null; return; }
         double w = limit();
         cur += net.minecraft.util.Mth.clamp(w - cur, -0.12, 0.05);
         mob.getNavigation().setSpeedModifier(cur);
@@ -77,7 +77,8 @@ public final class Nav {
         if (moved > 0.6) { fails = 0; return; }
         fails++;
         if (fails == 1) {                                                // попытка выбраться: прыжок и шаг вбок
-            if (mob.horizontalCollision) mob.getJumpControl().jump();
+            var path = mob.getNavigation().getPath();                        // прыгать, только если маршрут и правда ведёт вверх: ящик и стенку — обойти
+            if (mob.horizontalCollision && path != null && !path.isDone() && path.getNextNodePos().getY() > mob.getY() + 0.5) mob.getJumpControl().jump();
             Vec3 d = goal.subtract(mob.position()).multiply(1, 0, 1).normalize();
             Vec3 side = new Vec3(-d.z, 0, d.x).scale(mob.getRandom().nextBoolean() ? 2 : -2);
             Vec3 s = mob.position().add(side);

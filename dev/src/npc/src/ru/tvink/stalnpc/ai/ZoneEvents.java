@@ -74,7 +74,7 @@ public final class ZoneEvents {
         String sq = ZoneNet.selected(p);
         if (sq.isEmpty()) { openMenu(p, "§eСначала выберите отряд слева — потом Shift+ПКМ по земле ставит его точки маршрута"); return; }
         BlockPos at = e.getFace() == Direction.UP || e.getFace() == null ? e.getPos().above() : e.getPos().relative(e.getFace());
-        BlockPos g = CoverFinder.ground(p.serverLevel(), at.getX(), at.getY(), at.getZ());
+        BlockPos g = CoverFinder.groundAny(p.serverLevel(), at.getX(), at.getY(), at.getZ());
         p.displayClientMessage(Component.literal(ZoneOps.point(p.serverLevel(), sq, g != null ? g : at)), true);
     }
 
@@ -363,7 +363,7 @@ public final class ZoneEvents {
     }
 
     private static void dot(ServerLevel lv, ServerPlayer p, ParticleOptions t, double x, int y, double z) {
-        BlockPos g = CoverFinder.ground(lv, (int) Math.floor(x), y, (int) Math.floor(z));
+        BlockPos g = CoverFinder.groundAny(lv, (int) Math.floor(x), y, (int) Math.floor(z));
         double yy = g != null ? g.getY() + 0.2 : y + 0.2;
         lv.sendParticles(p, t, true, x, yy, z, 1, 0, 0, 0, 0);
     }

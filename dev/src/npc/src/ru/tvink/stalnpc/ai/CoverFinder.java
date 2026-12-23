@@ -102,8 +102,41 @@ public final class CoverFinder {
         return lv.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who)).getType() != HitResult.Type.MISS;
     }
 
-    /** ближайшая точка, где можно стоять: твёрдо под ногами и два блока свободно */
+    /**
+     * Точка на верху препятствия — ящика, низкой стенки, мешков: под ногами блок, а по обе стороны от него земля на блок ниже.
+     * Такое обходят, а не перелезают (SafeNav), и стоять наверху не выбирают (ground). Обычный подъём рельефа (с одной стороны
+     * выше, с другой ниже), ступени, полублоки и мостики над ямой — не препятствие, по ним ходят как раньше.
+     */
+    public static boolean obstacle(net.minecraft.world.level.BlockGetter lv, int x, int y, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, y - 1, z);
+        var f = lv.getBlockState(m);
+        if (f.getBlock() instanceof net.minecraft.world.level.block.StairBlock || f.getBlock() instanceof net.minecraft.world.level.block.SlabBlock) return false;
+        var sh = f.getCollisionShape(lv, m);
+        if (sh.isEmpty() || sh.max(net.minecraft.core.Direction.Axis.Y) < 0.7) return false;
+        return (low(lv, m, x, y, z, 1, 0) && low(lv, m, x, y, z, -1, 0)) || (low(lv, m, x, y, z, 0, 1) && low(lv, m, x, y, z, 0, -1));
+    }
+    /** в эту сторону не дальше 2 блоков — спуск ровно на блок */
+    private static boolean low(net.minecraft.world.level.BlockGetter lv, BlockPos.MutableBlockPos m, int x, int y, int z, int dx, int dz) {
+        for (int k = 1; k <= 2; k++) {
+            m.set(x + dx * k, y, z + dz * k);
+            if (!lv.getBlockState(m).getCollisionShape(lv, m).isEmpty()) return false;       // дальше ещё выше — это склон или стена
+            m.setY(y - 1);
+            if (lv.getBlockState(m).getCollisionShape(lv, m).isEmpty()) {
+                m.setY(y - 2);
+                return !lv.getBlockState(m).getCollisionShape(lv, m).isEmpty();
+            }
+        }
+        return false;
+    }
+
+    /** ближайшая точка, где можно стоять (не на ящике и не на стенке — см. obstacle) */
     public static BlockPos ground(Level lv, int x, int y, int z) {
+        BlockPos p = groundAny(lv, x, y, z);
+        return p != null && obstacle(lv, p.getX(), p.getY(), p.getZ()) ? null : p;
+    }
+
+    /** ближайшая точка, где можно стоять: твёрдо под ногами и два блока свободно */
+    public static BlockPos groundAny(Level lv, int x, int y, int z) {
         for (int dy = 3; dy >= -4; dy--) {
             BlockPos p = new BlockPos(x, y + dy, z);
             if (lv.getBlockState(p.below()).isFaceSturdy(lv, p.below(), net.minecraft.core.Direction.UP)

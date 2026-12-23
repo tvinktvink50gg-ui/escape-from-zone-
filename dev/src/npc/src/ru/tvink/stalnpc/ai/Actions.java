@@ -129,6 +129,7 @@ public final class Actions {
             if (bb.cover == null && b.now() - bb.coverSearchAt < (b.openShot() && !b.wounded() ? 80 : 30)) return 0;   // только что искали — не нашли
             boolean inCover = bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.5) && !bb.coverCompromised;
             if (inCover) return 0;
+            if (b.current instanceof Engage e && e.running() && !b.wounded() && !bb.reloading) return 0;   // уже бежит к укрытию, отстреливаясь
             float s = bb.suppression * 0.6f;
             if (bb.reloading) s += 0.5f;
             if (bb.lowHp) s += 0.45f;
@@ -184,14 +185,20 @@ public final class Actions {
             if (bb.cover == null || b.nav.stuck) { bb.cover = null; return false; }
             t++;
             if (bb.sees && bb.dist < b.gun.weapon.maxRange && !bb.reloading) {
-                // боком и вперёд — отстреливается на ходу; спиной к врагу не стреляет: рядом — пятится с огнём, далеко (или ранен) — просто бежит
-                Vec3 way = Vec3.atBottomCenterOf(bb.cover.pos).subtract(b.npc.position()).multiply(1, 0, 1), foe = bb.target.position().subtract(b.npc.position()).multiply(1, 0, 1);
-                boolean back = way.lengthSqr() > 0.01 && way.normalize().dot(foe.normalize()) < -0.35;
-                if (!back || (way.lengthSqr() < 16 && !b.wounded())) b.gun.fireAtTarget();
+                runFire(b);
             }
             if (b.npc.blockPosition().closerThan(bb.cover.pos, 1.3)) { b.nav.stop(); if (retreatOnly) bb.cover = null; return false; }
             return t < 140;
         }
+    }
+
+    /** огонь на бегу к укрытию: боком и вперёд — отстреливается на ходу; спиной к врагу — рядом пятится с огнём, далеко (или ранен) просто бежит */
+    static void runFire(Brain b) {
+        Blackboard bb = b.bb;
+        if (bb.cover == null || bb.target == null) return;
+        Vec3 way = Vec3.atBottomCenterOf(bb.cover.pos).subtract(b.npc.position()).multiply(1, 0, 1), foe = bb.target.position().subtract(b.npc.position()).multiply(1, 0, 1);
+        boolean back = way.lengthSqr() > 0.01 && way.normalize().dot(foe.normalize()) < -0.35;
+        if (!back || (way.lengthSqr() < 16 && !b.wounded())) b.gun.fireAtTarget();
     }
 
     // =====================================================================================================
@@ -242,7 +249,7 @@ public final class Actions {
                     if (bb.cover.peek != null) b.nav.go(bb.cover.peek, 1.0);
                 }
             } else {                                                           // ---- выглянул
-                b.crouch(bb.cover.peek != null && bb.sees);                    // из-за угла можно и присев
+                b.crouch(bb.cover.peek != null && bb.sees && bb.peeks % 2 == 1 && b.now() - b.gun.wallAt > 10);   // из-за угла: раз с колена, раз стоя с наклоном
                 if (bait) { if (phaseT == 1) TestBench.note(b.npc, "ложный выход"); }
                 else if (bb.sees) b.gun.fireAtTarget();
                 else if (bb.role != Blackboard.Role.FLANKER && bb.targetInCover) b.gun.fireSuppressive(); // прижать огнём
@@ -336,7 +343,7 @@ public final class Actions {
             if (p == null) return false;
             b.nav.stop();
             b.npc.getLookControl().setLookAt(p.x, p.y + 1.2, p.z, 30f, 30f);
-            b.crouch(b.gun.weapon == WeaponProfile.LMG || b.gun.weapon == WeaponProfile.SNIPER);
+            b.crouch(t < 25 || b.now() - b.gun.lastShot < 25);                 // с колена; оттуда не выстрелить — встать
             b.gun.fireSuppressive();
             return t < (b.gun.weapon == WeaponProfile.LMG ? 100 : 60) && !b.bb.sees;
         }
@@ -358,7 +365,8 @@ public final class Actions {
             if (b.openShot() && !bb.pushOrder) return 0;                        // враг на виду и достаём — стрелять со своей позиции, не лезть
             if (b.sniper() && (bb.sees ? bb.dist < b.gun.weapon.maxRange : bb.lostTicks < 900 || bb.dist < AiConfig.sniperDist * 1.5)) return 0; // снайпер не наступает
             float s = 0;
-            if (bb.dist > b.gun.weapon.bestRange * 1.2) s = 0.58f;                         // далеко — сближаться
+            if (bb.dist > b.gun.weapon.bestRange * 1.2 && (bb.sees || bb.lostTicks > 25)) s = 0.58f;   // мелькнул за углом — не бросать огонь ради рывка
+                                   // далеко — сближаться
             if (!bb.sees && bb.lostTicks > 30) s = 0.62f;                                   // спрятался — идти за ним (обходом/перебежками)
             if (AiConfig.assault && bb.allies + 1 >= AiConfig.pushMin && bb.allies + 1 > bb.enemies) s = Math.max(s, 0.55f);
             if (b.gun.weapon == WeaponProfile.SHOTGUN && bb.dist > 8) s = Math.max(s, 0.6f);
@@ -410,7 +418,7 @@ public final class Actions {
                     dir = dir.yRot((float) Math.toRadians(fan(bb) + zig));
                     Vec3 to = me.add(dir.scale(Math.min(want, 5 + b.npc.getRandom().nextInt(3))));
                     BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(to.x), Mth.floor(me.y), Mth.floor(to.z));
-                    if (g == null || bb.isBad(g)) g = CoverFinder.ground(b.npc.level(), Mth.floor(goal.x), Mth.floor(goal.y), Mth.floor(goal.z));
+                    if (g == null || bb.isBad(g)) g = CoverFinder.groundAny(b.npc.level(), Mth.floor(goal.x), Mth.floor(goal.y), Mth.floor(goal.z));
                     if (g == null) return false;
                     b.nav.go(g, bb.dist > 12 ? 1.25 : 1.05);
                 }
@@ -470,7 +478,62 @@ public final class Actions {
     // =====================================================================================================
     /** Перестрелка на месте: держать свою дистанцию (по классу оружия), стрейфиться, вблизи — пятиться. */
     static final class Engage extends Action {
-        int strafeT; float strafeDir = 1;
+        float strafeDir = 1;
+        /** манера огня; чередуются, чтобы не стоять столбом в открытую: с колена → перебежка к укрытию с огнём → с колена → шаг вбок… */
+        enum Manner { KNEEL, RUN, SIDE, CREEP }
+        Manner man; int manT, manLen; long noKneel = -1000, runAt = -1000;
+        boolean running() { return man == Manner.RUN && !done; }
+        private boolean onMove(Brain b) { return man != null && man != Manner.KNEEL && b.nav.moving(); }
+
+        void start(Brain b) { super.start(b); man = null; next(b); }
+
+        private void next(Brain b) {
+            Blackboard bb = b.bb;
+            var r = b.npc.getRandom();
+            boolean heavy = b.gun.weapon == WeaponProfile.LMG || b.sniper(), first = man == null, wasStill = man == Manner.KNEEL;
+            manT = 0;
+            if (b.mobile() && !Wounds.leg(b.npc) && !(b.sniper()) && (wasStill || (first && !heavy && (bb.peeks > 0 || r.nextFloat() < 0.5f)))) {
+                if (run(b) || side(b, bb.dist > 12 && r.nextFloat() < 0.4f)) return;
+            }
+            man = Manner.KNEEL;
+            manLen = b.sniper() ? 80 : heavy ? 50 + r.nextInt(40) : bb.dist < 14 ? 14 + r.nextInt(14) : 26 + r.nextInt(22);
+            b.nav.stop();
+            TestBench.note(b.npc, "огонь с колена");
+        }
+        /** перебежка к укрытию (до 14 блоков), отстреливаясь */
+        private boolean run(Brain b) {
+            Blackboard bb = b.bb;
+            if (!AiConfig.cover || bb.dist < 6 || b.now() - runAt < 40) return false;
+            runAt = b.now();
+            CoverFinder.Spot s = CoverFinder.find(b.npc, bb.target.getEyePosition(), bb.aggression > 0.3f ? CoverFinder.Mode.FORWARD : CoverFinder.Mode.NEAR, 2, 14, bb, b.gun.weapon.bestRange);
+            if (s == null) return false;
+            bb.cover = s; bb.coverCompromised = false;
+            man = Manner.RUN; manLen = 100;
+            b.crouch(false); b.nav.go(s.pos, 1.3);
+            TestBench.note(b.npc, "огонь в перебежке");
+            return true;
+        }
+        /** шаг вбок на 3–5 блоков с огнём: быстрым шагом или гуськом */
+        private boolean side(Brain b, boolean creep) {
+            Blackboard bb = b.bb;
+            var r = b.npc.getRandom();
+            Vec3 me = b.npc.position(), to = bb.target.position().subtract(me).multiply(1, 0, 1);
+            if (to.lengthSqr() < 1e-3) return false;
+            to = to.normalize();
+            if (r.nextInt(3) == 0) strafeDir = -strafeDir;
+            for (int k = 0; k < 4; k++) {
+                if (k == 2) strafeDir = -strafeDir;
+                Vec3 p = me.add(new Vec3(-to.z, 0, to.x).scale(strafeDir * (3 + r.nextFloat() * 2.5))).add(to.scale(r.nextFloat() * 2.5 - 1.5));
+                BlockPos g = CoverFinder.ground(b.npc.level(), Mth.floor(p.x), b.npc.getBlockY(), Mth.floor(p.z));
+                if (g == null || bb.isBad(g) || !bb.allowed(g) || Math.abs(g.getY() - b.npc.getBlockY()) > 1) continue;
+                man = creep ? Manner.CREEP : Manner.SIDE; manLen = 50;
+                b.crouch(creep); b.nav.go(g, creep ? 1.0 : 1.05);
+                TestBench.note(b.npc, creep ? "огонь гуськом" : "огонь шагом вбок");
+                return true;
+            }
+            return false;
+        }
+
         Engage() { super("перестрелка"); minTicks = 20; }
         float score(Brain b) {
             Blackboard bb = b.bb;
@@ -487,7 +550,8 @@ public final class Actions {
             WeaponProfile w = b.gun.weapon;
             boolean noShot = b.now() - b.gun.wallAt < 4;                          // видит, а выстрелить мешает угол
             if (noShot && b.sniper()) bb.postShots = 99;                         // снайпер — сменит позицию (SniperPost)
-            if (b.mobile() && noShot && !b.sniper() && b.now() >= bb.assaultUntil) {
+            if (noShot && b.npc.isCrouching() && !onMove(b)) { noKneel = b.now() + 60; b.crouch(false); }   // с колена не достать — привстать
+            else if (b.mobile() && noShot && !b.sniper() && b.now() >= bb.assaultUntil && !onMove(b)) {
                 b.crouch(false);
                 if (t % 15 == 1) { Vec3 v = Actions.vantage(b, bb.target.position(), bb.target.getEyePosition()); if (v != null) b.nav.go(v, 1.15); }
             } else if (b.mobile() && b.now() - b.gun.blockedAt < 8 && bb.dist > 3) {     // свой на линии огня — шаг в сторону, а не в спину ему
@@ -516,15 +580,18 @@ public final class Actions {
                                 .yRot((float) Math.toRadians(fan(bb) + ((t / 25) % 2 == 0 ? 25 : -25)));
                         b.nav.go(me.add(dir.scale(5)), 0.95);
                     }
-                } else {                                                       // на своей дистанции — стрейф или присесть
-                    b.nav.stop();
-                    boolean steady = w == WeaponProfile.SNIPER || w == WeaponProfile.LMG || (bb.dist > 14 && !bb.reloading);
-                    if (AiConfig.hard() && steady && w != WeaponProfile.SNIPER && w != WeaponProfile.LMG) steady = !b.gun.pausing(); // стреляет с места, между очередями смещается
-                    b.crouch(steady);
-                    if (!steady) {
-                        if (--strafeT <= 0) { strafeT = 20 + b.npc.getRandom().nextInt(40); strafeDir = b.npc.getRandom().nextBoolean() ? 1 : -1; }
-                        b.npc.getMoveControl().strafe(0f, 0.45f * strafeDir);
+                } else {                                                       // на своей дистанции — чередовать манеры огня (Manner)
+                    manT++;
+                    if (man == Manner.KNEEL) {
+                        b.nav.stop(); b.crouch(bb.dist > 5 && b.now() >= noKneel);
+                        if (manT >= manLen && !b.sniper()) next(b);
+                    } else if (man == Manner.RUN && bb.cover != null && b.npc.blockPosition().closerThan(bb.cover.pos, 1.3)) {
+                        b.nav.stop(); return false;                                // добежал — дальше бой из укрытия
+                    } else if (!b.nav.moving() || b.nav.stuck || manT >= manLen) {
+                        if (man == Manner.RUN) bb.cover = null;
+                        next(b);
                     }
+                    if (man == Manner.RUN) { runFire(b); return true; }
                 }
             }
             b.gun.fireAtTarget();

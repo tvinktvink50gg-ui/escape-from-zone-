@@ -33,6 +33,8 @@ public class Preview {
             add(L, "бежит пригнувшись", "ak47", p -> { p.state = 1; p.speed = 0.25f; p.flags = 2; }, 0, 1.2f);
             add(L, "целится", "ak47", p -> { p.state = 2; }, 0, 1);
             add(L, "целится, шаг", "ak47", p -> { p.state = 2; p.speed = 0.07f; p.moveYaw = 1.2f; }, 0, 1.1f);
+            add(L, "огонь на бегу", "ak47", p -> { p.state = 2; p.flags = 2; p.speed = 0.2f; p.moveYaw = 1.1f; }, 0, 1.15f);
+            add(L, "огонь гуськом", "ak47", p -> { p.state = 2; p.crouch = true; p.speed = 0.125f; p.moveYaw = 1.2f; }, 0, 1.1f);
             add(L, "на колене", "ak47", p -> { p.state = 2; p.crouch = true; }, 0, 1);
             add(L, "за укрытием", "ak47", p -> { p.state = 1; p.crouch = true; }, 0, 1);
             add(L, "пригнувшись идёт", "ak47", p -> { p.state = 1; p.crouch = true; p.speed = 0.08f; }, 0, 1.1f);

@@ -70,7 +70,7 @@ public final class TestBench {
         int shots, hits, ffHits, reloads, heals, grenades, stuck, switches, fastSwitches, nearMiss, blocked, idleTicks, idleStreak, combatTicks;
         float dmgDealt, dmgTaken;
         String action = "-", rank = "";
-        double minDist = 999;
+        double minDist = 999; int seeTicks, openTicks, climbs; boolean onTop;
         long firstHitT = -1, kill20T = -1; float dealt20; long contactT = -1;
         final Map<String, Integer> notes = new TreeMap<>();
         final Map<String, Integer> actions = new TreeMap<>();
@@ -179,6 +179,13 @@ public final class TestBench {
             if (s.contactT < 0 && b.bb.sees) s.contactT = t;
             if (b.bb.sees) s.minDist = Math.min(s.minDist, b.bb.dist);
             s.combatTicks++;
+            boolean top = n.onGround() && CoverFinder.obstacle(lv, n.getBlockX(), n.getBlockY(), n.getBlockZ());
+            if (top && !s.onTop) { s.climbs++; log("ЗАЛЕЗ НА УКРЫТИЕ: %s у %s (действие %s)", tag(n), n.blockPosition().toShortString(), b.current == null ? "-" : b.current.name); }
+            s.onTop = top;
+            if (b.bb.sees) {
+                s.seeTicks++;
+                if (!n.isCrouching() && n.getDeltaMovement().horizontalDistanceSqr() < 0.0015 && !(b.bb.cover != null && n.blockPosition().closerThan(b.bb.cover.pos, 2.2))) s.openTicks++;
+            }
             boolean known = b.bb.sees || b.bb.lostTicks < 60;
             boolean moving = n.getDeltaMovement().horizontalDistanceSqr() > 0.002 || b.nav.moving();
             boolean busy = t - s.lastShotT < 30 || b.bb.reloading || b.isHealing() || NpcAccess.reloadLeft(n) > 0 || t < b.bb.stunUntil
@@ -216,6 +223,7 @@ public final class TestBench {
             StringBuilder acts = new StringBuilder();
             for (var a : s.actions.entrySet()) acts.append(a.getKey()).append('×').append(a.getValue()).append(' ');
             if (scenario.equals("patrol")) log("%s патруль: прошёл %.0f блоков, ночью у костра %d%% времени", s.name, s.moved, s.nightTicks == 0 ? 0 : s.campTicks * 100 / s.nightTicks);
+            if (s.seeTicks > 0) log("%s: столбом в открытую %.1f с из %.1f с под взглядом врага (%d%%), залезал на укрытия %d раз", s.name, s.openTicks / 20.0, s.seeTicks / 20.0, s.openTicks * 100 / s.seeTicks, s.climbs);
             if (s.wounds > 0) log("%s: ранений %d, в среднем до укрытия/лечения %.2f с", s.name, s.wounds, s.woundDelay / s.wounds);
             log("%s [%s %s] %s | первый выстрел через %s | выстр=%d попад=%d урон=%.0f | получил=%.0f свистело=%d | своим=%d мешал_свой=%d | перезар=%d леч=%d гран=%d | застр=%d тупил=%.1fс | смен=%d (резких %d) | %s",
                     s.name, s.team, s.gun, alive ? "жив хп" + (int) ((LivingEntity) en).getHealth() : "убит на " + String.format("%.1fс", (s.deathT - startT) / 20.0),
@@ -357,7 +365,7 @@ public final class TestBench {
         float yaw = p.getYRot() + 180;
         for (int i = 0; i < n; i++) {
             Vec3 at = p.position().add(fwd.scale(dist)).add(side.scale((i - (n - 1) / 2.0) * 3));
-            BlockPos g = CoverFinder.ground(lv, (int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z));
+            BlockPos g = CoverFinder.groundAny(lv, (int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z));
             spawn(lv, g != null ? Vec3.atBottomCenterOf(g) : at, yaw, "А" + (i + 1), "тест_а", "тест_б", 2, gun);
         }
         log("старт: %d×%s против игрока, дистанция %d, %d с", n, gun, dist, sec);
