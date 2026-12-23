@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalraid"
+version="1.0.0"
+displayName="Рейды Зоны"
+authors="tvink"
+description='''База, рейды ПвЕ и ПвП, высадки и выходы. Планшет рейдов — редактор прямо в игре.'''

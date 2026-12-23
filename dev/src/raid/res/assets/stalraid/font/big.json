@@ -1,0 +1,14 @@
+{
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "stalraid:big.ttf",
+   "size": 13,
+   "oversample": 6,
+   "shift": [
+    0,
+    1.5
+   ]
+  }
+ ]
+}
