@@ -20,6 +20,6 @@ public final class Net {
     static void to(ServerPlayer p, String a, CompoundTag t) { CH.send(PacketDistributor.PLAYER.with(() -> p), new Msg(a, t)); }
     public static void send(String a, CompoundTag t) { CH.sendToServer(new Msg(a, t)); }
     static void server(ServerPlayer p, String a, CompoundTag t) {
-        switch (a) { case "cat" -> { if (p.isCreative()) Placer.cycle(p, t.getInt("d")); } case "chance" -> { if (p.isCreative()) Placer.chance(p, t.getInt("d")); } case "deal" -> Barter.deal(p, t.getInt("i"), t.getInt("rev")); case "add" -> Barter.add(p, t.getString("trader")); case "del" -> Barter.del(p, t.getInt("i"), t.getInt("rev")); }
+        switch (a) { case "cat" -> { if (p.isCreative()) Placer.cycle(p, t.getInt("d")); } case "chance" -> { if (p.isCreative()) Placer.chance(p, t.getInt("d")); } case "lock" -> { if (p.isCreative() && p.hasPermissions(2)) LockTool.cycle(p, t.getInt("d")); } case "deal" -> Barter.deal(p, t.getInt("i"), t.getInt("rev")); case "add" -> Barter.add(p, t.getString("trader")); case "del" -> Barter.del(p, t.getInt("i"), t.getInt("rev")); default -> { if (a.matches("[rkc]_\\w+")) RoomEd.run(p, a, t); } }
     }
 }

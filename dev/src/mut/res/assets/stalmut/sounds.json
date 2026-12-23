@@ -1,0 +1,897 @@
+{
+ "blind_dog.idle": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_idle_3",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_growl_2",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.hurt": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_groan_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_groan_3",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.death": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_die_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_die_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_die_2",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.attack": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_attack_hit_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_attack_hit_3",
+    "stream": false
+   }
+  ]
+ },
+ "blind_dog.special": {
+  "subtitle": "subtitles.stalmut.blind_dog",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bdog_howl_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_howl_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bdog_howl_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.idle": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_3",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_idle_4",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.hurt": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_panic_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_panic_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_panic_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.death": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_death_3",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.attack": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_2",
+    "stream": false
+   }
+  ]
+ },
+ "flesh.special": {
+  "subtitle": "subtitles.stalmut.flesh",
+  "sounds": [
+   {
+    "name": "stalkercubedr:flesh_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:flesh_aggressive_2",
+    "stream": false
+   }
+  ]
+ },
+ "boar.idle": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_idle_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.hurt": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_anomaly_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_anomaly_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_anomaly_2",
+    "stream": false
+   }
+  ]
+ },
+ "boar.death": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_death_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.attack": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "boar.special": {
+  "subtitle": "subtitles.stalmut.boar",
+  "sounds": [
+   {
+    "name": "stalkercubedr:boar_aggressive_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:boar_aggressive_3",
+    "stream": false
+   }
+  ]
+ },
+ "snork.idle": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_idle_2",
+    "stream": false
+   }
+  ]
+ },
+ "snork.hurt": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.death": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.attack": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_hit_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_hit_1",
+    "stream": false
+   }
+  ]
+ },
+ "snork.special": {
+  "subtitle": "subtitles.stalmut.snork",
+  "sounds": [
+   {
+    "name": "stalkercubedr:snork_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:snork_attack_1",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.idle": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_idle_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_sucker_breath_0",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.hurt": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_2",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.death": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_die_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_2",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_die_3",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.attack": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:bs_attack_2",
+    "stream": false
+   }
+  ]
+ },
+ "bloodsucker.special": {
+  "subtitle": "subtitles.stalmut.bloodsucker",
+  "sounds": [
+   {
+    "name": "stalkercubedr:bs_invisible_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.idle": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_idle_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_idle_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_breath_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.hurt": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_hurt_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hurt_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hurt_2",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.death": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_death_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_death_1",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.attack": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_attack_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_attack_1",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_hit",
+    "stream": false
+   }
+  ]
+ },
+ "pseudogiant.special": {
+  "subtitle": "subtitles.stalmut.pseudogiant",
+  "sounds": [
+   {
+    "name": "stalkercubedr:giant_threaten_0",
+    "stream": false
+   },
+   {
+    "name": "stalkercubedr:giant_threaten_1",
+    "stream": false
+   }
+  ]
+ },
+ "rat.idle": {
+  "subtitle": "subtitles.stalmut.rat",
+  "sounds": [
+   {
+    "name": "stalkercubedr:rat_idle",
+    "type": "event"
+   }
+  ]
+ },
+ "rat.hurt": {
+  "subtitle": "subtitles.stalmut.rat",
+  "sounds": [
+   {
+    "name": "stalkercubedr:rat_death",
+    "type": "event",
+    "pitch": 1.3,
+    "volume": 0.7
+   }
+  ]
+ },
+ "rat.death": {
+  "subtitle": "subtitles.stalmut.rat",
+  "sounds": [
+   {
+    "name": "stalkercubedr:rat_death",
+    "type": "event"
+   }
+  ]
+ },
+ "rat.attack": {
+  "subtitle": "subtitles.stalmut.rat",
+  "sounds": [
+   {
+    "name": "stalkercubedr:tushkan_aggresive",
+    "type": "event",
+    "pitch": 1.3,
+    "volume": 0.6
+   }
+  ]
+ },
+ "rat.special": {
+  "subtitle": "subtitles.stalmut.rat",
+  "sounds": [
+   {
+    "name": "stalkercubedr:rat_idle",
+    "type": "event",
+    "pitch": 0.9,
+    "volume": 1.0
+   }
+  ]
+ },
+ "wolf.idle": {
+  "subtitle": "subtitles.stalmut.wolf",
+  "sounds": [
+   {
+    "name": "minecraft:entity.wolf.growl",
+    "type": "event",
+    "pitch": 0.75,
+    "volume": 1.0
+   },
+   {
+    "name": "stalkercubedr:pdog_idle",
+    "type": "event"
+   }
+  ]
+ },
+ "wolf.hurt": {
+  "subtitle": "subtitles.stalmut.wolf",
+  "sounds": [
+   {
+    "name": "minecraft:entity.wolf.hurt",
+    "type": "event",
+    "pitch": 0.8,
+    "volume": 1.0
+   },
+   {
+    "name": "stalkercubedr:bdog_hit",
+    "type": "event"
+   }
+  ]
+ },
+ "wolf.death": {
+  "subtitle": "subtitles.stalmut.wolf",
+  "sounds": [
+   {
+    "name": "stalkercubedr:pdog_death",
+    "type": "event"
+   },
+   {
+    "name": "minecraft:entity.wolf.death",
+    "type": "event",
+    "pitch": 0.75,
+    "volume": 1.0
+   }
+  ]
+ },
+ "wolf.attack": {
+  "subtitle": "subtitles.stalmut.wolf",
+  "sounds": [
+   {
+    "name": "minecraft:entity.wolf.growl",
+    "type": "event",
+    "pitch": 0.9,
+    "volume": 1.0
+   },
+   {
+    "name": "stalkercubedr:bdog_growl",
+    "type": "event"
+   }
+  ]
+ },
+ "wolf.special": {
+  "subtitle": "subtitles.stalmut.wolf",
+  "sounds": [
+   {
+    "name": "minecraft:entity.wolf.howl",
+    "type": "event",
+    "pitch": 0.75,
+    "volume": 1.0
+   }
+  ]
+ },
+ "deer.idle": {
+  "subtitle": "subtitles.stalmut.deer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.ambient",
+    "type": "event",
+    "pitch": 0.55,
+    "volume": 0.9
+   },
+   {
+    "name": "minecraft:entity.cow.ambient",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.6
+   }
+  ]
+ },
+ "deer.hurt": {
+  "subtitle": "subtitles.stalmut.deer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.hurt",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 0.9
+   }
+  ]
+ },
+ "deer.death": {
+  "subtitle": "subtitles.stalmut.deer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.death",
+    "type": "event",
+    "pitch": 0.55,
+    "volume": 1.0
+   }
+  ]
+ },
+ "deer.attack": {
+  "subtitle": "subtitles.stalmut.deer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.ram_impact",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 1.0
+   }
+  ]
+ },
+ "deer.special": {
+  "subtitle": "subtitles.stalmut.deer",
+  "sounds": [
+   {
+    "name": "minecraft:entity.goat.screaming.prepare_ram",
+    "type": "event",
+    "pitch": 0.55,
+    "volume": 1.0
+   },
+   {
+    "name": "minecraft:entity.ravager.roar",
+    "type": "event",
+    "pitch": 1.35,
+    "volume": 0.6
+   }
+  ]
+ },
+ "controller.idle": {
+  "subtitle": "subtitles.stalmut.controller",
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_presence",
+    "type": "event"
+   }
+  ]
+ },
+ "controller.hurt": {
+  "subtitle": "subtitles.stalmut.controller",
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_hit",
+    "type": "event"
+   }
+  ]
+ },
+ "controller.death": {
+  "subtitle": "subtitles.stalmut.controller",
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_die",
+    "type": "event"
+   }
+  ]
+ },
+ "controller.attack": {
+  "subtitle": "subtitles.stalmut.controller",
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_attack",
+    "type": "event"
+   }
+  ]
+ },
+ "controller.special": {
+  "subtitle": "subtitles.stalmut.controller",
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_prepare",
+    "type": "event"
+   }
+  ]
+ },
+ "chimera.idle": {
+  "subtitle": "subtitles.stalmut.chimera",
+  "sounds": [
+   {
+    "name": "stalkercubedr:himera_idle",
+    "type": "event"
+   },
+   {
+    "name": "stalkercubedr:cat_idle",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "chimera.hurt": {
+  "subtitle": "subtitles.stalmut.chimera",
+  "sounds": [
+   {
+    "name": "stalkercubedr:himera_attack_hit",
+    "type": "event",
+    "pitch": 1.0,
+    "volume": 0.9
+   }
+  ]
+ },
+ "chimera.death": {
+  "subtitle": "subtitles.stalmut.chimera",
+  "sounds": [
+   {
+    "name": "stalkercubedr:himera_death",
+    "type": "event"
+   },
+   {
+    "name": "stalkercubedr:chimera_death",
+    "type": "event"
+   }
+  ]
+ },
+ "chimera.attack": {
+  "subtitle": "subtitles.stalmut.chimera",
+  "sounds": [
+   {
+    "name": "stalkercubedr:himera_attck",
+    "type": "event"
+   },
+   {
+    "name": "stalkercubedr:chimera_attack",
+    "type": "event"
+   }
+  ]
+ },
+ "chimera.special": {
+  "subtitle": "subtitles.stalmut.chimera",
+  "sounds": [
+   {
+    "name": "stalkercubedr:cat_attack",
+    "type": "event",
+    "pitch": 0.55,
+    "volume": 1.0
+   },
+   {
+    "name": "stalkercubedr:chimera_idle",
+    "type": "event"
+   }
+  ]
+ },
+ "psi": {
+  "sounds": [
+   {
+    "name": "stalkercubedr:contr_attack_script",
+    "type": "event"
+   }
+  ]
+ },
+ "voices": {
+  "sounds": [
+   {
+    "name": "stalkercubedr:psy_voices",
+    "type": "event"
+   }
+  ]
+ },
+ "acid": {
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event",
+    "pitch": 0.7,
+    "volume": 0.8
+   },
+   {
+    "name": "minecraft:entity.slime.squish",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 1.0
+   }
+  ]
+ },
+ "slam": {
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.explode",
+    "type": "event",
+    "pitch": 0.6,
+    "volume": 0.8
+   },
+   {
+    "name": "stalkercubedr:giant_hit",
+    "type": "event",
+    "pitch": 1.0,
+    "volume": 1.0
+   }
+  ]
+ }
+}

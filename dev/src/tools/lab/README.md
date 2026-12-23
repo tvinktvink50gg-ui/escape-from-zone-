@@ -7,3 +7,5 @@
 - С модами игрока (кроме stalmil/stalzone — не хватает памяти: сервер -Xmx1500M, клиент -Xmx2600M; gltf_renderer_api в клиенте не грузится): `full.sh` — сборка и запуск, `enter.sh` — подключиться. Первое подключение часто «Timed out» — повторить через меню.
 - Одиночная игра: мир в `cli/game/saves`, `--quickPlaySingleplayer <папка>`. Готовый мир для показа — `base.txt` (команды постройки базы) + `/raid setup` + `mkdemo.py` (точка базы, вещи игрока в level.dat). Игроку: saves/Raid_demo + stalcam/autojoin.txt.
 - Remap теперь падает с ошибкой, если лямбду нельзя перевести (раньше — AbstractMethodError уже в игре; ошибки в enqueueWork молчат).
+- `raid.sh` — сохранить, перезапустить с новыми jar из /tmp и войти в рейд; `go.sh` — только войти; `killnpc.sh` — убить НПС рядом и обыскать; `duel.sh` — мутант против игрока; `nbt.py` — читать .dat мира. Мир лаборатории — `world_demo`.
+- Ошибка на сервере «нет метода», которого полно в jar: метод помечен @OnlyIn(CLIENT) (так было с CorpseEntity.setDeath).

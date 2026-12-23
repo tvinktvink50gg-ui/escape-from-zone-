@@ -32,8 +32,9 @@ public class LootEntity extends Entity {
         super.tick(); if (!spot() && !isNoGravity()) { Vec3 v = getDeltaMovement(); if (!onGround() || v.horizontalDistanceSqr() > 1e-5) { setDeltaMovement(v.add(0, isInWater() ? -.01 : -.04, 0)); move(MoverType.SELF, getDeltaMovement()); double f = onGround() ? .55 : .98; setDeltaMovement(getDeltaMovement().multiply(f, .98, f)); } }
         if (level().isClientSide) return; if (getY() < level().getMinBuildHeight() - 20) { discard(); return; }
         if (!spot()) { if (item().isEmpty() || !keep && ++age > 20 * 60 * 40) discard(); return; }
-        if (tickCount % 40 == 1) { long e = Epoch.of((ServerLevel) level(), blockPosition()); if (e != epoch && (epoch == Long.MIN_VALUE || level().getNearestPlayer(this, 24) == null || Epoch.raid(level()))) { epoch = e; item(random.nextInt(100) < chance() ? Tables.roll(cat(), random) : ItemStack.EMPTY); if (random.nextInt(3) == 0) setYRot(random.nextFloat() * 360); } }
+        if (tickCount % 40 == 1) { long e = Epoch.of((ServerLevel) level(), blockPosition()); if (e != epoch && (epoch == Long.MIN_VALUE || level().getNearestPlayer(this, 24) == null || Epoch.raid(level()))) { epoch = e; reroll(); if (random.nextInt(3) == 0) setYRot(random.nextFloat() * 360); } }
     }
+    void reroll() { ItemStack k = Keys.luck(cat(), random); item(!k.isEmpty() ? k : random.nextInt(100) < chance() ? Tables.roll(cat(), random) : ItemStack.EMPTY); }
     @Override public InteractionResult interact(Player p, InteractionHand h) {
         if (h != InteractionHand.MAIN_HAND || item().isEmpty() || p.isSpectator()) return InteractionResult.PASS; if (p.getMainHandItem().is(LootMod.TOOL.get())) return InteractionResult.PASS; if (level().isClientSide) return InteractionResult.SUCCESS;
         ItemStack t = item().copy(), r = p.isCreative() ? p.getInventory().add(t.copy()) ? ItemStack.EMPTY : t : Extra.give(p, t); if (r.getCount() == t.getCount()) { p.displayClientMessage(net.minecraft.network.chat.Component.literal("В рюкзаке нет места"), true); return InteractionResult.CONSUME; }

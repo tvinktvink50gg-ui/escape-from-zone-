@@ -1,0 +1,32 @@
+{
+ "siren": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "stalraid:siren",
+    "stream": true,
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "heli": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "stalraid:heli",
+    "stream": false,
+    "attenuation_distance": 220
+   }
+  ]
+ },
+ "rumble": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "stalraid:rumble",
+    "stream": true,
+    "attenuation_distance": 64
+   }
+  ]
+ }
+}

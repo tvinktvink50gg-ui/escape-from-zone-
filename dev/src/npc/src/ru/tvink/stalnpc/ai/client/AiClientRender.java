@@ -18,4 +18,8 @@ public final class AiClientRender {
         e.registerEntityRenderer(AiRegistry.SMOKE_TYPE, ThrownItemRenderer::new);
         e.registerEntityRenderer(AiRegistry.TRIP_TYPE, c -> new ThrownItemRenderer<>(c, 0.7f, true));
     }
+    @SubscribeEvent
+    public static void done(net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent e) {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("corpse")) e.enqueueWork(CorpseSkin::register);
+    }
 }

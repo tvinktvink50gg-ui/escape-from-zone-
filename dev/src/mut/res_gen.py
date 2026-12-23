@@ -1,0 +1,29 @@
+"""Ресурсы stalmut: python3 res_gen.py [папка с .zmut/.png от rig.py] [старый sounds.json]"""
+import os, sys, json, glob, shutil, numpy as np, cv2; D = os.path.dirname(os.path.abspath(__file__)) + '/res/'; A = D + 'assets/stalmut/'; OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/w/mut/out'
+def js(p, o): os.makedirs(os.path.dirname(D + p), exist_ok=True); json.dump(o, open(D + p, 'w'), ensure_ascii=False, indent=1)
+N = dict(rat='Крыса', blind_dog='Слепой пёс', flesh='Плоть', boar='Кабан', wolf='Пси-волк', deer='Олень-мутант', snork='Снорк', bloodsucker='Кровосос', controller='Контролёр', chimera='Химера', pseudogiant='Псевдогигант'); L = {'itemGroup.stalmut': 'Мутанты Зоны', 'entity.stalmut.shot': 'Кислота', 'death.attack.stalmut.mutant': '%1$s растерзан: %2$s', 'death.attack.stalmut.mutant.player': '%1$s растерзан: %2$s'}
+for d in ('zmut', 'textures/entity', 'textures/gui'): os.makedirs(A + d, exist_ok=True)
+for k, n in N.items(): shutil.copy(f'{OUT}/{k}.zmut', A + 'zmut/'); im = cv2.imread(f'{OUT}/{k}.png', -1); cv2.imwrite(A + f'textures/entity/{k}.png', im, [cv2.IMWRITE_PNG_COMPRESSION, 9]); js(f'assets/stalmut/models/item/{k}_spawn_egg.json', {'parent': 'item/template_spawn_egg'}); L.update({f'entity.stalmut.{k}': n, f'item.stalmut.{k}_spawn_egg': 'Яйцо призыва: ' + n, f'subtitles.stalmut.{k}': n})
+js('assets/stalmut/lang/ru_ru.json', L); js('assets/stalmut/lang/en_us.json', L); js('pack.mcmeta', {'pack': {'pack_format': 15, 'description': 'Мутанты Зоны'}})
+if len(sys.argv) > 2: json.dump({k: v for k, v in json.load(open(sys.argv[2])).items() if not k.startswith('tushkan')}, open(os.path.dirname(os.path.abspath(__file__)) + '/sounds_old.json', 'w'), indent=0)
+S = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/sounds_old.json')); ev = lambda *a: [dict(name=(x[0] if ':' in x[0] else 'stalkercubedr:' + x[0]), type='event', pitch=x[1], volume=x[2]) if isinstance(x, tuple) else dict(name=x if ':' in x else 'stalkercubedr:' + x, type='event') for x in a]; m = 'minecraft:entity.'
+def snd(k, **q): S.update({f'{k}.{e}': dict(subtitle=f'subtitles.stalmut.{k}', sounds=ev(*v)) for e, v in q.items()})
+snd('rat', idle=['rat_idle'], hurt=[('rat_death', 1.3, .7)], death=['rat_death'], attack=[('tushkan_aggresive', 1.3, .6)], special=[('rat_idle', .9, 1.)])
+snd('wolf', idle=[(m + 'wolf.growl', .75, 1.), 'pdog_idle'], hurt=[(m + 'wolf.hurt', .8, 1.), 'bdog_hit'], death=['pdog_death', (m + 'wolf.death', .75, 1.)], attack=[(m + 'wolf.growl', .9, 1.), 'bdog_growl'], special=[(m + 'wolf.howl', .75, 1.)])
+snd('deer', idle=[(m + 'goat.ambient', .55, .9), (m + 'cow.ambient', .7, .6)], hurt=[(m + 'goat.screaming.hurt', .6, .9)], death=[(m + 'goat.screaming.death', .55, 1.)], attack=[(m + 'goat.ram_impact', .7, 1.)], special=[(m + 'goat.screaming.prepare_ram', .55, 1.), (m + 'ravager.roar', 1.35, .6)])
+snd('controller', idle=['contr_presence'], hurt=['contr_hit'], death=['contr_die'], attack=['contr_attack'], special=['contr_prepare'])
+snd('chimera', idle=['himera_idle', ('cat_idle', .6, 1.)], hurt=[('himera_attack_hit', 1., .9)], death=['himera_death', 'chimera_death'], attack=['himera_attck', 'chimera_attack'], special=[('cat_attack', .55, 1.), 'chimera_idle'])
+S['psi'] = dict(sounds=ev('contr_attack_script')); S['voices'] = dict(sounds=ev('psy_voices')); S['acid'] = dict(sounds=ev(('minecraft:block.fire.extinguish', .7, .8), (m + 'slime.squish', .6, 1.))); S['slam'] = dict(sounds=ev(('minecraft:entity.generic.explode', .6, .8), ('giant_hit', 1., 1.))); js('assets/stalmut/sounds.json', S)
+# кислота: клякса с пузырями
+n = 128; y, x = np.mgrid[0:n, 0:n].astype(np.float32); x = (x - 63.5) / 64; y = (y - 63.5) / 64; r = np.hypot(x, y); a = np.arctan2(y, x); e = .72 + .10 * np.sin(a * 5 + 1) + .07 * np.sin(a * 9 + 2) + .04 * np.sin(a * 14); al = np.clip((e - r) * 9, 0, 1); g = np.random.default_rng(3); q = cv2.GaussianBlur(g.random((n, n)).astype(np.float32), (0, 0), 5); q = (q - q.min()) / np.ptp(q); c = np.dstack([.16 + .10 * q, .52 + .30 * q, .34 + .30 * q]); c *= (.55 + .55 * np.clip((e - r) * 3, 0, 1))[..., None]
+for _ in range(14): px, py, pr = g.uniform(-.55, .55), g.uniform(-.55, .55), g.uniform(.03, .09); d = np.hypot(x - px, y - py); c = np.where((np.abs(d - pr) < .014)[..., None], c * 1.5 + .12, c); c = np.where((np.hypot(x - px + pr * .4, y - py + pr * .4) < pr * .25)[..., None], .95, c)
+cv2.imwrite(A + 'textures/entity/acid.png', np.dstack([np.clip(c, 0, 1) * 255, al * 225]).astype(np.uint8))
+# пси: сосуды от краёв к середине
+n = 512; g = np.random.default_rng(11); im = np.zeros((n, n), np.float32); 
+def vein(px, py, an, w, d):
+    for _ in range(int(60 * w / 3) + 12):
+        nx, ny = px + np.cos(an) * 6, py + np.sin(an) * 6; cv2.line(im, (int(px * 8), int(py * 8)), (int(nx * 8), int(ny * 8)), float(min(1, .35 + w * .2)), max(1, int(round(w))), cv2.LINE_AA, 3); px, py = nx, ny; an += g.normal(0, .28); w *= .965
+        if d < 4 and g.random() < .10 * w / 3 + .03: vein(px, py, an + g.choice([-1, 1]) * g.uniform(.4, .9), w * .62, d + 1)
+        if w < .5 or np.hypot(px - 256, py - 256) < 130: return
+for i in range(40): t = i * 2 * np.pi / 40 + g.normal(0, .06); px, py = 256 + 350 * np.cos(t), 256 + 350 * np.sin(t); px, py = np.clip(px, 2, 509), np.clip(py, 2, 509); vein(px, py, np.arctan2(256 - py, 256 - px) + g.normal(0, .3), g.uniform(2, 4.6), 0)
+y, x = np.mgrid[0:n, 0:n].astype(np.float32); r = np.hypot((x - 256) / 256, (y - 256) / 256); vig = np.clip((r - .42) / .75, 0, 1) ** 1.5; bl = cv2.GaussianBlur(im, (0, 0), 4); al = np.clip(vig * .75 + im * .75 * np.clip((r - .35) * 2, 0, 1) + bl * .4, 0, 1); col = np.dstack([.05 + .10 * im, .04 + .10 * im, .10 + .55 * im + .12 * bl]); cv2.imwrite(A + 'textures/gui/psi.png', np.dstack([np.clip(col, 0, 1) * 255, al * 255]).astype(np.uint8)); print(sum(os.path.getsize(f) for f in glob.glob(A + '**/*', recursive=True) if os.path.isfile(f)) >> 20, 'МБ')

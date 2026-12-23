@@ -17,10 +17,13 @@ import net.minecraft.world.phys.AABB;
 import ru.stalker.stalinv.*;
 
 public class LootBoxBE extends BaseContainerBlockEntity {
-    NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY); long epoch = Long.MIN_VALUE; boolean rolled, searched; int openers;
+    NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY); long epoch = Long.MIN_VALUE; boolean rolled, searched; int openers; String cat = "";
     public boolean isOpen, isEmptied;                                       // видно игрокам
     public float open, open0, emp, emp0, shake; public int ticks; boolean first = true;                       // плавность на клиенте
     public LootBoxBE(BlockPos p, BlockState s) { super(LootMod.BE.get(), p, s); }
+    String cat() { return Tables.CATS.containsKey(cat) ? cat : box().cat; }
+    /** чем наполнять вместо обычного (закрытая комната); полный ящик пересобирается заново */
+    void cat(String c) { if (c.equals(cat)) return; cat = c.equals(box().cat) ? "" : c; if (openers == 0) { items.replaceAll(x -> ItemStack.EMPTY); rolled = searched = isEmptied = false; Box.forget(this); sync(); } setChanged(); }
     LootBox box() { return (LootBox) getBlockState().getBlock(); }
 
     /** раз в 2 с проверяем, не пора ли наполниться заново */
@@ -29,7 +32,7 @@ public class LootBoxBE extends BaseContainerBlockEntity {
         epoch = e; if (rolled || isEmptied) { items.replaceAll(x -> ItemStack.EMPTY); rolled = searched = false; Box.forget(this); isEmptied = false; sync(); } setChanged();
     }
     void open(ServerPlayer p) {
-        if (!rolled) { rolled = true; searched = false; Box.forget(this); Tables.fill(this, box().cat, box().slots, level.random); setChanged(); } if (p.isCreative()) { p.openMenu(this); return; }
+        if (!rolled) { rolled = true; searched = false; Box.forget(this); Tables.fill(this, cat(), box().slots, level.random); setChanged(); } if (p.isCreative()) { p.openMenu(this); return; }
         Box b = Box.loot(this, box().name, !searched, () -> { searched = true; setChanged(); }); b.tickle = () -> level.blockEvent(worldPosition, getBlockState().getBlock(), 1, 0); Net2.open(p, b);
     }
     void sync() { level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3); }
@@ -47,8 +50,8 @@ public class LootBoxBE extends BaseContainerBlockEntity {
     @Override public ItemStack removeItem(int i, int n) { ItemStack t = ContainerHelper.removeItem(items, i, n); setChanged(); return t; } @Override public ItemStack removeItemNoUpdate(int i) { return ContainerHelper.takeItem(items, i); }
     @Override public void setItem(int i, ItemStack t) { items.set(i, t); setChanged(); } @Override public boolean stillValid(Player p) { return Container.stillValidBlockEntity(this, p); } @Override public void clearContent() { items.clear(); }
     @Override protected Component getDefaultName() { return Component.literal(box().name); } @Override protected AbstractContainerMenu createMenu(int id, Inventory v) { return ChestMenu.threeRows(id, v, this); }
-    @Override public void load(CompoundTag t) { super.load(t); isOpen = t.getBoolean("o"); isEmptied = t.getBoolean("e"); if (t.contains("Items") || t.contains("epoch")) { items = NonNullList.withSize(27, ItemStack.EMPTY); ContainerHelper.loadAllItems(t, items); epoch = t.getLong("epoch"); rolled = t.getBoolean("rolled"); searched = t.getBoolean("searched"); } }
-    @Override protected void saveAdditional(CompoundTag t) { super.saveAdditional(t); ContainerHelper.saveAllItems(t, items); t.putLong("epoch", epoch); t.putBoolean("rolled", rolled); t.putBoolean("searched", searched); t.putBoolean("e", isEmptied); }
+    @Override public void load(CompoundTag t) { super.load(t); isOpen = t.getBoolean("o"); isEmptied = t.getBoolean("e"); if (t.contains("Items") || t.contains("epoch")) { items = NonNullList.withSize(27, ItemStack.EMPTY); ContainerHelper.loadAllItems(t, items); epoch = t.getLong("epoch"); rolled = t.getBoolean("rolled"); searched = t.getBoolean("searched"); cat = t.getString("cat"); } }
+    @Override protected void saveAdditional(CompoundTag t) { super.saveAdditional(t); ContainerHelper.saveAllItems(t, items); t.putLong("epoch", epoch); t.putBoolean("rolled", rolled); t.putBoolean("searched", searched); t.putString("cat", cat); t.putBoolean("e", isEmptied); }
     @Override public CompoundTag getUpdateTag() { CompoundTag t = new CompoundTag(); t.putBoolean("o", isOpen); t.putBoolean("e", isEmptied); return t; } @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public AABB getRenderBoundingBox() { return new AABB(worldPosition).inflate(1.2).expandTowards(0, 1.2, 0); }
 }

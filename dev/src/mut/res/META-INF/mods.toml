@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="stalmut"
+version="2.0.0"
+displayName="Мутанты Зоны"
+authors="tvink"
+credits="Звуки части мутантов — из мода STALKER Cubed | Reborn (MIT), он должен быть установлен. Модели сделаны в Meshy по своим рисункам."
+description='''
+Мутанты со своим поведением: крысы стаей, слепые псы, плоть с кислотой, кабан и олень с тараном, пси-волк с мороками, снорк, кровосос, контролёр, химера, псевдогигант.
+'''
+
+[[dependencies.stalmut]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.stalmut]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"

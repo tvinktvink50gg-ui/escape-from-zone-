@@ -17,7 +17,7 @@ public final class NpcCorpses {
         try {
             if (CorpseHook.spawn(npc, e.getDrops())) e.setCanceled(true);
         } catch (Throwable t) {
-            // без тела — обычный дроп
+            com.mojang.logging.LogUtils.getLogger().warn("[НПС] тело не получилось, обычный дроп", t);
         }
     }
 }

@@ -17,10 +17,10 @@ public final class Raids {
     public static final int HOLD = 8 * 20, OUT = 10 * 20;
     public static class Runner {
         public UUID id; public String name; public RaidData.Pt spawn; public final List<RaidData.Pt> exits = new ArrayList<>(); public Party party; public Set<UUID> squad = Set.of();
-        public int hold, out; RaidData.Pt at; public final Set<RaidData.Pt> paid = new HashSet<>();
+        public Stats stat; public int hold, out; RaidData.Pt at; public final Set<RaidData.Pt> paid = new HashSet<>();
     }
     public static class Session {
-        public RaidData.Loc loc; public boolean pvp; public int start, end; public final long id = System.currentTimeMillis(); public final Map<UUID, Runner> run = new LinkedHashMap<>(); public final Set<RaidData.Pt> lit = new HashSet<>(); int warned = 99;
+        public RaidData.Loc loc; public boolean pvp; public int start, end; public final long id = System.currentTimeMillis(); public final Map<UUID, Runner> run = new LinkedHashMap<>(); public final Set<RaidData.Pt> lit = new HashSet<>(); int warned = 99; public final Set<RaidData.Pt> done = new HashSet<>(); public int blowAt = -1, blowT = -1, heliAt = -1, wanderAt; public BlockPos crate; public int crateT;
         public int left(MinecraftServer s) { return Math.max(0, end - s.getTickCount()); }
         public boolean canJoin(MinecraftServer s) { return s.getTickCount() - start <= loc.join * 1200; }
     }
@@ -42,13 +42,13 @@ public final class Raids {
         Session s = session(id, pvp); RandomSource rnd = w.random;
         if (s != null && !s.canJoin(srv)) return "Вход закрыт, рейд закончится через " + (s.left(srv) / 1200 + 1) + " мин";
         if (s == null) {
-            s = new Session(); s.loc = l; s.pvp = pvp; s.start = srv.getTickCount(); s.end = s.start + l.minutes * 1200; ALL.put(key(id, pvp), s);
+            s = new Session(); s.loc = l; s.pvp = pvp; s.start = srv.getTickCount(); s.end = s.start + l.minutes * 1200; ALL.put(key(id, pvp), s); Events.plan(s, rnd);
             for (RaidData.Pt e : l.exits) if (e.type.equals("chance") && rnd.nextInt(100) < (e.param <= 0 ? 50 : e.param)) s.lit.add(e);
         }
         RaidData.Pt sp = pickSpawn(s, w, rnd); Party party = team.size() > 1 ? Party.of(team.get(0).getUUID()) : null; Set<UUID> squad = new HashSet<>(); for (ServerPlayer p : team) squad.add(p.getUUID());
         List<RaidData.Pt> ex = pickExits(l, sp, s); int i = 0;
         for (ServerPlayer p : team) {
-            Runner r = new Runner(); r.id = p.getUUID(); r.name = p.getGameProfile().getName(); r.spawn = sp; r.exits.addAll(ex); r.party = party; r.squad = squad; s.run.put(r.id, r);
+            Runner r = new Runner(); r.stat = new Stats(p); r.id = p.getUUID(); r.name = p.getGameProfile().getName(); r.spawn = sp; r.exits.addAll(ex); r.party = party; r.squad = squad; s.run.put(r.id, r);
             BlockPos q = place(w, sp.p, i++); p.stopRiding(); p.closeContainer(); p.teleportTo(w, q.getX() + .5, q.getY(), q.getZ() + .5, sp.yaw, 0); p.fallDistance = 0; p.invulnerableTime = 100;
             Net.to(p, "raid", hud(srv, s, r, true)); w.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 1, .8f);
         }
@@ -103,11 +103,11 @@ public final class Raids {
                 if (left == 0) { gone.add(r); mia(p, s.loc.name); continue; }
                 if (t % 2 == 0) exits(srv, s, r, p, gone); if (t % 20 == 0) bounds(s, r, p); if (t % 100 == 0) Net.to(p, "raid", hud(srv, s, r, false));
             }
-            for (Runner r : gone) s.run.remove(r.id);
+            for (Runner r : gone) s.run.remove(r.id); if (w != null) { Foes.tick(srv, s, w); Events.tick(srv, s, w); }
             int m = left / 1200, k = m < 1 ? 1 : m < 5 ? 5 : m < 10 ? 10 : 99;
             if (k < s.warned) { s.warned = k; if (s.loc.minutes > k && left > 0) for (Runner r : s.run.values()) { ServerPlayer p = srv.getPlayerList().getPlayer(r.id); if (p != null) { StalRaid.say(p, "§cДо конца рейда " + k + " мин. Ищи выход"); p.playNotifySound(SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.MASTER, 1, .7f); } } }
             if (t % 8 == 0 && w != null) for (RaidData.Pt e : s.lit) if (e.type.equals("chance") && w.isLoaded(e.p)) w.sendParticles(new DustParticleOptions(new Vector3f(.25f, .8f, .3f), 3.5f), e.p.getX() + .5, e.p.getY() + 3, e.p.getZ() + .5, 14, .35, 2.2, .35, .01);
-            if (s.run.isEmpty()) { it.remove(); StalRaid.LOG.info("[рейды] {} ({}) закончен", s.loc.name, s.pvp ? "ПвП" : "ПвЕ"); }
+            if (s.run.isEmpty()) { it.remove(); if (w != null) Foes.clear(w, s); Events.over(s); StalRaid.LOG.info("[рейды] {} ({}) закончен", s.loc.name, s.pvp ? "ПвП" : "ПвЕ"); }
         }
     }
     static void exits(MinecraftServer srv, Session s, Runner r, ServerPlayer p, List<Runner> gone) {
@@ -123,18 +123,19 @@ public final class Raids {
     }
 
     static void out(ServerPlayer p, Session s, RaidData.Pt e) {
-        int sec = (p.server.getTickCount() - s.start) / 20; toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Ты вышел из рейда"); n.putString("text", s.loc.name + " · " + e.name + " · " + sec / 60 + " мин " + sec % 60 + " с"); n.putBoolean("ok", true);
+        int sec = (p.server.getTickCount() - s.start) / 20; Runner me = s.run.get(p.getUUID()); toBase(p); CompoundTag n = new CompoundTag(); if (me != null && me.stat != null) n.put("stat", me.stat.finish(p, s, "out", null)); n.putString("title", "Ты вышел из рейда"); n.putString("text", s.loc.name + " · " + e.name + " · " + sec / 60 + " мин " + sec % 60 + " с"); n.putBoolean("ok", true);
         Net.to(p, "end", n); StalRaid.LOG.info("[рейды] {} вышел через «{}»", p.getGameProfile().getName(), e.name);
     }
-    static void mia(ServerPlayer p, String loc) {
-        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); try { Class.forName("ru.stalker.stalinv.Extra").getMethod("loseAll", net.minecraft.world.entity.player.Player.class).invoke(null, p); } catch (Throwable ignored) { } } toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); Net.to(p, "end", n);
+    static void mia(ServerPlayer p, String loc) { Session s0 = of(p.getUUID()); CompoundTag st = s0 != null && s0.run.get(p.getUUID()).stat != null ? s0.run.get(p.getUUID()).stat.finish(p, s0, "mia", null) : null;
+        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); try { Class.forName("ru.stalker.stalinv.Extra").getMethod("loseAll", net.minecraft.world.entity.player.Player.class).invoke(null, p); } catch (Throwable ignored) { } } toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); if (st != null) n.put("stat", st); Net.to(p, "end", n);
     }
-    static void died(ServerPlayer p) {
-        Session s = of(p.getUUID()); if (s == null) return; s.run.remove(p.getUUID()); CompoundTag n = new CompoundTag(); n.putString("title", "Ты погиб"); n.putString("text", s.loc.name + " · вещи остались на теле"); Net.to(p, "end", n); p.getPersistentData().putBoolean("stalraid_dead", true);
+    static final Map<UUID, CompoundTag> LAST = new HashMap<>();
+    static void died(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src) {
+        Session s = of(p.getUUID()); if (s == null) return; Runner me = s.run.get(p.getUUID()); if (me.stat != null) LAST.put(p.getUUID(), me.stat.finish(p, s, "dead", src)); s.run.remove(p.getUUID()); CompoundTag n = new CompoundTag(); n.putString("title", "Ты погиб"); n.putString("text", s.loc.name + " · вещи остались на теле"); Net.to(p, "end", n); Events.sky(p, 0, 0); p.getPersistentData().putBoolean("stalraid_dead", true);
     }
     /** на базу (нет базы — на точку появления мира) */
     public static void toBase(ServerPlayer p) {
-        RaidData d = RaidData.get(p.server); ServerLevel w = p.server.overworld(); BlockPos b = d.hasBase ? place(w, d.base, Math.floorMod(p.getUUID().hashCode(), RING.length)) : w.getSharedSpawnPos(); p.stopRiding(); p.closeContainer(); p.teleportTo(w, b.getX() + .5, b.getY(), b.getZ() + .5, d.baseYaw, 0); p.fallDistance = 0;
+        RaidData d = RaidData.get(p.server); ServerLevel w = p.server.overworld(); BlockPos b = d.hasBase ? place(w, d.base, Math.floorMod(p.getUUID().hashCode(), RING.length)) : w.getSharedSpawnPos(); p.stopRiding(); p.closeContainer(); Events.sky(p, 0, 0); p.teleportTo(w, b.getX() + .5, b.getY(), b.getZ() + .5, d.baseYaw, 0); p.fallDistance = 0;
     }
     /** при входе на сервер */
     static void login(ServerPlayer p) {

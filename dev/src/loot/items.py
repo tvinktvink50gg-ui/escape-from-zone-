@@ -139,6 +139,21 @@ def _(m): m.loft([np.c_[np.full(16, x), y + np.sin(a) * h, z + np.cos(a) * w] fo
 @item('pseudodog_hide', 'Шкура псевдособаки', 2, 2, 'mutant', 6100, res=256)
 def _(m):
     m.cyl((-10, 4, 0), (10, 4, 0), 4, FUR, 22); t = np.linspace(0, 4 * np.pi, 60); [m.tube(np.c_[np.full(60, x), 4 + np.sin(t) * (3.9 - t * .26), np.cos(t) * (3.9 - t * .26)], .42, SK, 6) for x in (-10.05, 10.05)]; [m.torus((x, 4, 0), 4.05, .42, CLO, 24, 7, ax=0) for x in (-5.6, -4.8, 5, 5.8)]; m.box((-10, 0, 2), (10, .6, 8.4), FUR, .2); [m.box((x, 0, 7.6), (x + 3, .5, 11 + (x % 3)), FUR, .2) for x in (-9, 6)]
+# ---------------------------------------------------------------- ключи
+def tag(m, T, c, txt): m.box((-1.3, 0, 0), (1.3, .22, 3.4), mat(c, ec=(200, 190, 160)), .1, T); m.torus((0, .11, .45), .32, .1, STL, 12, 6, T)
+def ring(m, x): a = np.arange(26) * 2 * np.pi / 26; m.tube(np.c_[x + np.cos(a) * 1.15, .3 + .12 * np.sin(a), np.sin(a) * 1.15], .11, STL, 6, None, True)
+@item('key_brass', 'Ключ', 1, 1, 'key', 6000)
+def _(m):
+    a = np.arange(22) * 2 * np.pi / 22; m.loft([np.c_[-3 + np.cos(a) * 1.25, np.full(22, y), np.sin(a) * 1.25] for y in (.08, .4)], BRS); m.box((-2, .1, -.42), (3.6, .38, .42), BRS, .06); [m.box((x, .1, .3), (x + .42, .38, .3 + h), BRS, .04) for x, h in ((.6, .5), (1.2, .3), (1.8, .62), (2.4, .4), (3, .55))]; m.box((-1.9, .3, -.1), (3.2, .44, .08), mat((130, 92, 36)), .02); ring(m, -4.2); tag(m, seq(rot(1, 212), mv(-5, .12, .4)), (150, 34, 28), '')
+@item('key_steel', 'Сейфовый ключ', 1, 1, 'key', 14000)
+def _(m):
+    m.cyl((-2.6, .45, 0), (3.6, .45, 0), .34, STL, 14, bev=.06); a = np.arange(30) * 2 * np.pi / 30; m.tube(np.c_[-3.7 + np.cos(a) * 1.15, np.full(30, .45), np.sin(a) * 1.45], .3, STL, 10, None, True); [m.box((x, .3, 0), (x + w, .6, h), STL, .05) for x, w, h in ((1.5, .4, 1.5), (2.1, .35, 1.1), (2.6, .5, 1.6), (3.2, .3, 1.2))]; [m.box((x, .3, -h), (x + w, .6, 0), STL, .05) for x, w, h in ((1.7, .4, 1.2), (2.5, .4, 1.5))]; [m.torus((x, .45, 0), .36, .12, STL, 16, 6, ax=0) for x in (-2.3, -1.9)]; ring(m, -5.4); tag(m, seq(rot(1, 158), mv(-6.2, .12, -.4)), (40, 70, 120), '')
+@item('key_card', 'Ключ-карта', 1, 1, 'key', 22000)
+def _(m):
+    m.box((-4.3, 0, -2.7), (4.3, .16, 2.7), mat((206, 204, 196), dirt=.2), .06); m.decal(1, 1, (-4.2, .1, -2.6), (4.2, .3, 2.6), label(420, 260, (210, 208, 200, 255), [('rect', 0, 0, 1, .22, (28, 62, 96)), ('ДОПУСК', .5, .11, .15, (232, 232, 226)), ('rect', .06, .32, .34, .84, (120, 124, 122)), ('rect', .14, .4, .26, .56, (64, 66, 66)), ('rect', .1, .6, .3, .84, (64, 66, 66)), ('НИИ', .66, .42, .15, (40, 44, 48)), ('УРОВЕНЬ 3', .66, .6, .11, (150, 34, 28)), ('rect', .42, .72, .92, .84, (30, 30, 32))], (90, 90, 88))); t = np.linspace(0, 1, 24); m.tube(np.c_[-4 - 2.2 * np.sin(t * np.pi), .2 + .1 * np.sin(t * 9), -1.6 + 3.2 * t], .2, BLU, 7)
+@item('key_old', 'Старый ключ', 1, 1, 'key', 4000)
+def _(m):
+    R_ = mat((92, 66, 48), mid=.3, ec=(150, 120, 96), rust=.6, metal=.2); m.cyl((-2.4, .5, 0), (4, .5, 0), .42, R_, 12, bev=.08); a = np.arange(30) * 2 * np.pi / 30; m.tube(np.c_[-3.9 + np.cos(a) * 1.5 * (1 + .12 * np.cos(2 * a)), np.full(30, .5), np.sin(a) * 1.7], .4, R_, 9, None, True); [m.box((x, .25, .2), (x + w, .75, h), R_, .08) for x, w, h in ((2.2, .55, 2.1), (3.3, .6, 2.1), (2.2, 1.7, 1.1))]; m.torus((-2.1, .5, 0), .5, .2, R_, 16, 7, ax=0); m.tube([(-5.2, .5, 0), (-6.4, .3, .8), (-7.4, .2, .2), (-6.6, .2, -1), (-5.3, .5, -.3)], .16, CLO, 6)
 if __name__ == '__main__':
     F = os.path.dirname(os.path.abspath(__file__)) + '/dims.json'; DM = json.load(open(F)) if os.path.exists(F) else {}; os.makedirs(R + 'models/item', exist_ok=True); os.makedirs(R + 'textures/item', exist_ok=True); only = sys.argv[1].split(',') if len(sys.argv) > 1 else list(ITEMS); sh = []
     for id in only:

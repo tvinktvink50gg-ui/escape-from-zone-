@@ -1,0 +1,1 @@
+cd /tmp; bash s.sh "gamemode survival tvink" "execute in minecraft:overworld run tp tvink -40 68 75"; sleep 3; bash x.sh k j s 2 c ${X:-215} ${Y:-530} s 1 c 1060 668 s 6 p a1; grep "рейды" srv.log | tail -3 | cut -c1-200
