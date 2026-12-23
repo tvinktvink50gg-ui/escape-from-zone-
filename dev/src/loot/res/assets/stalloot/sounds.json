@@ -1,0 +1,142 @@
+{
+ "key_in": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:key_in",
+    "attenuation_distance": 12,
+    "volume": 1
+   }
+  ]
+ },
+ "key_turn": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:key_turn",
+    "attenuation_distance": 12,
+    "volume": 1
+   }
+  ]
+ },
+ "lock_open": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:lock_open",
+    "attenuation_distance": 16,
+    "volume": 1
+   }
+  ]
+ },
+ "card_swipe": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:card_swipe",
+    "attenuation_distance": 12,
+    "volume": 1
+   }
+  ]
+ },
+ "card_ok": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:card_ok",
+    "attenuation_distance": 14,
+    "volume": 0.6
+   }
+  ]
+ },
+ "gate_deny": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_deny",
+    "attenuation_distance": 14,
+    "volume": 0.6
+   }
+  ]
+ },
+ "gate_press": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_press",
+    "attenuation_distance": 16,
+    "volume": 1
+   }
+  ]
+ },
+ "gate_buzz": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_buzz",
+    "attenuation_distance": 40,
+    "volume": 0.8
+   }
+  ]
+ },
+ "gate_bolt": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_bolt",
+    "attenuation_distance": 40,
+    "volume": 1
+   }
+  ]
+ },
+ "gate_steam": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_steam",
+    "attenuation_distance": 32,
+    "volume": 0.8
+   }
+  ]
+ },
+ "gate_move": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_move",
+    "attenuation_distance": 48,
+    "volume": 1
+   }
+  ]
+ },
+ "gate_move_small": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_move_small",
+    "attenuation_distance": 40,
+    "volume": 1
+   }
+  ]
+ },
+ "gate_swing": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_swing",
+    "attenuation_distance": 48,
+    "volume": 1
+   }
+  ]
+ },
+ "gate_stop": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:gate_stop",
+    "attenuation_distance": 64,
+    "volume": 1
+   }
+  ]
+ }
+}

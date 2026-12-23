@@ -79,10 +79,10 @@ def label(w, h, bg, items, border=None, wear=.05, seed=1):
     for t in items:
         if t[0] == 'rect': d.rectangle([t[1] * w, t[2] * h, t[3] * w, t[4] * h], fill=t[5]); continue
         if t[0] == 'oval': d.ellipse([t[1] * w, t[2] * h, t[3] * w, t[4] * h], fill=t[5]); continue
-        f = ImageFont.truetype(F_ + 'roboto/Roboto[wdth,wght].ttf', int(t[3] * h)); f.set_variation_by_axes([75 if len(t) > 5 and t[5] == 'c' else 100, 800]); d.text((t[1] * w, t[2] * h), t[0], fill=t[4], font=f, anchor='mm')
+        f = ImageFont.truetype(F_ + 'roboto/Roboto[wdth,wght].ttf', int(t[3] * h)); wd = 75 if len(t) > 5 and t[5] == 'c' else 100; f.set_variation_by_axes([800, wd] if 'eight' in str(f.get_variation_axes()[0]['name']) else [wd, 800]); d.text((t[1] * w, t[2] * h), t[0], fill=t[4], font=f, anchor='mm')
     a = np.array(im).astype(np.float32); r = np.random.default_rng(seed); n = cv2.GaussianBlur(r.random((h, w)).astype(np.float32), (0, 0), 2.2); n = (n - n.min()) / np.ptp(n); a[..., 3] *= np.where(n < wear * 1.8, .25, 1); a[..., :3] *= (.88 + .2 * n)[..., None]; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
-def build(M, size, unit=24., name='x', ang=42):
+def build(M, size, unit=24., name='x', ang=42, hide=0):
     """→ части {имя: (позиции n×3×3, нормали, uv)}, картинка RGBA. unit — сколько единиц запекания на самую длинную сторону"""
     T = np.array(M.t); n = len(T); own = np.array(M.m); part = np.array(M.p); k = unit / np.ptp(T.reshape(-1, 3), 0).max(); P = (T.reshape(-1, 3) * k); tris = np.arange(3 * n).reshape(n, 3); N = np.zeros((n, 3, 3))
     key = part * 1000 + own
@@ -91,7 +91,7 @@ def build(M, size, unit=24., name='x', ang=42):
     # свар одинаковых вершин внутри материала — xatlas режет по швам сам
     W = np.round(np.c_[P, np.repeat(key, 3) * 50.], 3); _, first, inv = np.unique(W, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); A = xatlas.Atlas(); A.add_mesh(P[first].astype(np.float32), inv.reshape(n, 3).astype(np.uint32)); co = xatlas.ChartOptions(); co.max_iterations = 1; po = xatlas.PackOptions(); po.padding = 1; po.create_image = False; po.resolution = 0; po.texels_per_unit = 4.; A.generate(co, po)
     vm, idx, uv = A[0]; idx = idx.reshape(-1, 3).astype(np.int64); assert len(idx) == n, (len(idx), n); uv = uv * [A.width, A.height] / 4.; ch = U.comps_(idx, len(uv)); vis = U.openness(V, N, np.zeros((n, 3, 2)), own.astype(float), n); NU = U.pack_(uv, idx, ch, size, size, V, N, np.zeros((n, 3, 2)), own.astype(float), n, vis, 2)
-    U.pack_in(V, N, NU, np.zeros((n, 3, 2)), own.astype(float), n); subprocess.run([U.BK, '/tmp/bk.in', '/tmp/bk.out', str(size), str(size)], check=True); f = open('/tmp/bk.out', 'rb'); m = int(np.fromfile(f, np.int32, 1)[0]); R = np.fromfile(f, np.float32).reshape(m, 17); tx = R[:, 0].copy().view(np.int32); g = R[:, 9].astype(int)
+    keep = np.ones(n, bool) if not hide else (np.asarray(vis).reshape(n, -1).max(1) > hide) | (np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1) > 30); U.pack_in(V, N, NU, np.zeros((n, 3, 2)), own.astype(float), n); subprocess.run([U.BK, '/tmp/bk.in', '/tmp/bk.out', str(size), str(size)], check=True); f = open('/tmp/bk.out', 'rb'); m = int(np.fromfile(f, np.int32, 1)[0]); R = np.fromfile(f, np.float32).reshape(m, 17); tx = R[:, 0].copy().view(np.int32); g = R[:, 9].astype(int)
     pos, nr = R[:, 1:4] / k, R[:, 4:7]; ao1, ao2, ed, n1, n2, n3 = R[:, 10], R[:, 11], R[:, 12], R[:, 13], R[:, 14], R[:, 15]; col = np.zeros((m, 4), np.float32)
     for i, q in enumerate(M.mats):
         s = g == i
@@ -119,7 +119,7 @@ def build(M, size, unit=24., name='x', ang=42):
         k3 = np.ones((3, 3), np.float32); w = cv2.filter2D(ok.astype(np.float32), -1, k3); b = cv2.filter2D(img * ok[..., None], -1, k3) / np.maximum(w, 1)[..., None]; nw = ~ok & (w > 0); img[nw] = b[nw]; ok |= nw
     img[~ok] = (40, 38, 35, 255); img = np.clip(img, 0, 255).astype(np.uint8); out = {}
     for i, p in enumerate(M.parts):
-        s = part == i
+        s = (part == i) & keep
         if s.any(): o = np.argsort([M.mats[j]['a'] for j in own[s]], kind='stable')[::-1]; out[p] = (T[s][o], N[s][o], NU[s][o])
     return out, img
 def smoothstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)

@@ -7,7 +7,7 @@ A=$(ls /opt/gradle-*/lib/asm*.jar | tr '\n' ':'); S="$D/../tools/srg2moj.txt"
 SRG="${SRG:-$(find "$L" -name 'client-1.20.1-*-srg.jar') $(find "$L" -name 'forge-1.20.1-47.4.28-client.jar') $(find "$L" -name 'forge-1.20.1-47.4.28-universal.jar')}"
 javac -d $W/rm -cp "$A" "$D/../tools/rm/Remap.java"
 javac -d $W/rm -cp "$A" "$D/../tools/rm/Open.java"; java -cp $W/rm:$A Open $W/open 'net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier' $M/forge*client.jar $M/client*.jar
-CP=$W/open:$(printf '%s:' $M/forge*client.jar $M/forge*universal.jar $M/client*.jar)$(find "$L" -name '*.jar' | grep -v 'srg.jar\|forge-1.20.1\|net/minecraft/' | tr '\n' ':')
+CP=${GL:-/home/claude/cli/lw/lwjgl-opengl.jar}:$W/open:$(printf '%s:' $M/forge*client.jar $M/forge*universal.jar $M/client*.jar)$(find "$L" -name '*.jar' | grep -v 'srg.jar\|forge-1.20.1\|net/minecraft/' | tr '\n' ':')
 INV="${INV:-$D/../inv/src}"; mkdir -p $W/inv; javac --release 17 -proc:none -nowarn -encoding UTF-8 -d $W/inv -cp "$CP" $(find "$INV" -name "*.java"); javac --release 17 -proc:none -nowarn -encoding UTF-8 -d $W/obj -cp "$W/inv:$CP" $(find "$D/src" -name '*.java')
 java -cp $W/rm:$A Remap obf "$S" $W/srg.jar $W/obj $SRG
 cd $W/apk && cp -r "$D/res/." . && unzip -qo $W/srg.jar

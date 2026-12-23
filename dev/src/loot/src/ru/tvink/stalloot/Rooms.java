@@ -59,7 +59,7 @@ public class Rooms extends SavedData {
     }
 
     // ------------------------------------------------------------------ открывание
-    static final int TIME = 32; static class Job { Room m; int t; Vec3 at; BlockHitResult hit; } static final Map<UUID, Job> JOBS = new HashMap<>(); static int sent = 0; static final Map<Integer, String> STATE = new HashMap<>();
+    static class Job { Room m; int t, max; String kind; Vec3 at; BlockHitResult hit; } static final Map<UUID, Job> JOBS = new HashMap<>(); static int sent = 0; static final Map<Integer, String> STATE = new HashMap<>();
     static void say(ServerPlayer p, String s) { p.displayClientMessage(Component.literal(s), true); }
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void click(PlayerInteractEvent.RightClickBlock e) {
         Level l = e.getLevel(); Player p = e.getEntity(); if (dim(l) < 0) return; boolean tool = p.getMainHandItem().is(LootMod.LOCKS.get()) && p.isCreative();
@@ -67,17 +67,27 @@ public class Rooms extends SavedData {
         ServerLevel w = (ServerLevel) l; ServerPlayer q = (ServerPlayer) p; if (tool) { e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS); if (e.getHand() == InteractionHand.MAIN_HAND) LockTool.block(q, canon(w, e.getPos())); return; }
         Rooms r = get(w.getServer()); if (r.all.isEmpty() || q.isCreative()) return; Room m = r.all.get(canon(w, e.getPos())); if (m == null || !locked(w, m)) return; e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS); if (e.getHand() != InteractionHand.MAIN_HAND || JOBS.containsKey(q.getUUID())) return;
         Keys.Key k = Keys.ALL.get(m.key); if (k == null) { say(q, "§cЗаперто, и ключа к этому замку нет"); return; } if (Keys.find(q, m.key) == null) { say(q, "§cЗаперто. Нужен «" + k.name + "»"); w.playSound(null, e.getPos(), SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, .8f, .8f); return; }
-        Job j = new Job(); j.m = m; j.at = q.position(); j.hit = e.getHitVec(); JOBS.put(q.getUUID(), j); w.playSound(null, e.getPos(), k.kind.equals("card") ? SoundEvents.NOTE_BLOCK_BIT.value() : SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, .8f, k.kind.equals("card") ? 1.4f : 1.3f);
+        Job j = new Job(); j.m = m; j.at = q.position(); j.hit = e.getHitVec(); j.kind = k.kind.equals("card") ? "card" : "key"; j.max = k.kind.equals("card") ? 38 : 50; JOBS.put(q.getUUID(), j); reach(q, j.kind, "key_" + k.kind, m.p, j.max);
     }
     /** запертое не сломать и не открыть с другой стороны */
     @SubscribeEvent public static void dig(net.minecraftforge.event.level.BlockEvent.BreakEvent e) { if (e.getLevel() instanceof ServerLevel w && dim(w) >= 0 && !e.getPlayer().isCreative()) { Rooms r = get(w.getServer()); if (!r.all.isEmpty() && r.all.containsKey(canon(w, e.getPos()))) e.setCanceled(true); } }
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return; MinecraftServer s = e.getServer(); RoomMaker.tick(s);
-        for (var it = JOBS.entrySet().iterator(); it.hasNext(); ) { var x = it.next(); Job j = x.getValue(); ServerPlayer p = s.getPlayerList().getPlayer(x.getKey()); if (p == null || !p.isAlive() || p.position().distanceToSqr(j.at) > .8) { if (p != null) progress(p, -1); it.remove(); continue; } j.t++; if (j.t % 3 == 0) progress(p, j.t); if (j.t == 14 || j.t == 24) p.level().playSound(null, j.m.p, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, .35f, 1.7f); if (j.t >= TIME) { it.remove(); progress(p, -1); unlock(p, j); } }
+        for (var it = JOBS.entrySet().iterator(); it.hasNext(); ) { var x = it.next(); Job j = x.getValue(); ServerPlayer p = s.getPlayerList().getPlayer(x.getKey()); if (p == null || !p.isAlive() || p.position().distanceToSqr(j.at) > (j.t < 9 ? 5 : .5)) { if (p != null) reach(p, "", "", BlockPos.ZERO, 0); it.remove(); continue; } j.t++; if (j.t == 9) j.at = p.position(); sounds(p.level(), j.m.p, j.kind, j.t, j.max); if (j.t >= j.max) { it.remove(); unlock(p, j); } }
         if (s.getTickCount() % 20 != 0) return; Rooms r = get(s);
         for (ServerLevel w : s.getAllLevels()) { int d = dim(w); if (d < 0) continue; if (!r.all.isEmpty() && s.getTickCount() % 40 == 0) for (Room m : r.all.values()) if (w.isLoaded(m.p) && locked(w, m)) shut(w, m.p); push(s, w, false); }
     }
-    static void progress(ServerPlayer p, int t) { CompoundTag n = new CompoundTag(); n.putInt("t", t); n.putInt("m", TIME); Net.to(p, "turn", n); }
+    /** рука тянется к замку или кнопке — видят все вокруг */
+    public static void reach(ServerPlayer p, String kind, String item, BlockPos at, int max) { CompoundTag n = new CompoundTag(); n.putInt("e", p.getId()); n.putString("k", kind); n.putString("i", item); n.putLong("p", at.asLong()); n.putInt("t", max); Net.CH.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new Net.Msg("reach", n)); }
+    public static void sounds(Level w, BlockPos p, String kind, int t, int max) { String s = kind.equals("card") ? t == (int) (max * .32) ? "card_swipe" : t == (int) (max * .62) ? "card_ok" : null : t == (int) (max * .26) ? "key_in" : t == (int) (max * .46) || t == (int) (max * .62) ? "key_turn" : t == (int) (max * .78) ? "lock_open" : null; if (s != null) w.playSound(null, p, ru.tvink.stalloot.gate.Gates.snd(s), SoundSource.BLOCKS, 1, .95f + w.random.nextFloat() * .1f); }
+    // ---- для шлюзов: ключи те же
+    /** название, вид, есть ли у игрока («» — нет); null — такого ключа нет */
+    public static String[] keyOf(ServerPlayer p, String id) { Keys.Key k = Keys.ALL.get(id); return k == null ? null : new String[]{k.name, k.kind, Keys.find(p, id) == null ? "" : "1"}; }
+    public static boolean spend(ServerPlayer p, String id) { Keys.Slot k = Keys.find(p, id); if (k == null) return false; String n = k.get().getHoverName().getString(); if (Keys.use(p, k)) say(p, "§e«" + n + "» больше не работает"); return true; }
+    public static ListTag keyList() { ListTag l = new ListTag(); for (Keys.Key k : Keys.ALL.values()) { CompoundTag c = new CompoundTag(); c.putString("id", k.id); c.putString("n", k.name); c.putString("t", k.kind); l.add(c); } return l; }
+    public static String newKey(String name, String kind) { Keys.Key k = Keys.create((kind.equals("card") ? "Пропуск · " : "Ключ · ") + name, kind); Keys.save(); return k.id; }
+    public static void giveKey(ServerPlayer p, String id) { net.minecraft.world.item.ItemStack r = ru.stalker.stalinv.Extra.give(p, Keys.stack(id)); if (!r.isEmpty()) p.drop(r, false); }
+    public static void send(ServerPlayer p, String a, CompoundTag t) { Net.to(p, a, t); }
     static void unlock(ServerPlayer p, Job j) {
         ServerLevel w = p.serverLevel(); Keys.Slot k = Keys.find(p, j.m.key); if (k == null) return; String name = k.get().getHoverName().getString(); boolean dead = Keys.use(p, k); j.m.open[dim(w)] = Epoch.of(w, j.m.p); get(w.getServer()).setDirty(); stock(w, j.m);
         w.playSound(null, j.m.p, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, .8f, 1.3f); if (dead) { w.playSound(null, p.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, .8f, 1); say(p, "§e«" + name + "» сломался в замке"); } else say(p, "§aОткрыто");

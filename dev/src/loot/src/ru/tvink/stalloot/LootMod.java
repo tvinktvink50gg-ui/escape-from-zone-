@@ -45,7 +45,7 @@ public class LootMod {
     static JsonObject read(String f) { try (Reader r = new InputStreamReader(LootMod.class.getResourceAsStream("/" + f), StandardCharsets.UTF_8)) { return JsonParser.parseReader(r).getAsJsonObject(); } catch (Exception e) { throw new RuntimeException("[stalloot] " + f, e); } }
 
     public LootMod() {
-        IEventBus b = FMLJavaModLoadingContext.get().getModEventBus(); BLOCKS.register(b); ITEMS.register(b); BES.register(b); ENTS.register(b); TABS.register(b); Net.init(); MinecraftForge.EVENT_BUS.register(this); MinecraftForge.EVENT_BUS.register(Rooms.class); b.addListener((FMLCommonSetupEvent e) -> { Keys.load(); Tables.load(); Barter.load(); });
+        IEventBus b = FMLJavaModLoadingContext.get().getModEventBus(); BLOCKS.register(b); ITEMS.register(b); BES.register(b); ENTS.register(b); TABS.register(b); ru.tvink.stalloot.gate.Gates.init(b); Net.init(); MinecraftForge.EVENT_BUS.register(this); MinecraftForge.EVENT_BUS.register(Rooms.class); b.addListener((FMLCommonSetupEvent e) -> { Keys.load(); Tables.load(); Barter.load(); });
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ru.tvink.stalloot.client.ClientInit.init(b));
     }
 
