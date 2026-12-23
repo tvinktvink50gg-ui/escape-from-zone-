@@ -99,5 +99,12 @@ Classpath для javac — `/home/claude/inv/cp.txt` (mojmap): если конт
 - Рука с ключом/картой/к кнопке — `client/Reach`: у себя рука рисуется в координатах мира (ключ попадает в скважину), игрок сам подходит и смотрит на замок; другим видна поза руки. `ArmPose.create` — только при запуске (`Reach.pose()` в ClientInit), иначе вылет.
 - Что где лежит — config/stalloot.json; бартер — config/stalloot-barter.json (`/barter`, `/barter у <торговец>`, для диалогов НПС `/barter for <игрок> <торговец>`, стол обмена; правка в окне оператором); `/loot_zone reload`. Части мутантов — `LootMod.PARTS`.
 
+## Руки и движения (stalarms 2 — клиент, stallean — клиент и сервер)
+- `arms/`: `Motion` — одно состояние на кадр (бег, шаг, присед, лечь/встать, ползком, прыжок) на пружинах; из него позы пустых рук (`ArmsAnim`), предметов (`ItemMotion`), камера и высота глаз. Оружие в движении рисует TACZ; своё (`GunMotion`) готово, но выключено — `weaponMotion=false` в config/stalarms.properties (пользователь просил только пустые руки).
+- `Hand` — настоящая кисть с костями: `hands.py` (`look`, `poses`, `out pkg`) из ref/generic-hand-right.glb (WebXR Input Profiles, MIT): позы open/relaxed/fist, затенение на каждую позу, картинки кожи и перчатки рисуются по месту на кисти; цвет — от перчаток костюма или скина (`Hand.fit`). Рукав костюма обрезается у запястья (`BodyArm.draw`). На оружии руки прежние.
+- Подбор поз на ходу: config/stalarms-dev.properties (`force.sprint=1`, `force.phase=1.57`, `arm.crouch=…`, `suit=zm_loner_4`), снимки — `tools/lab/sheet.py`, `zoom.py`; видео — `rec.sh`, `fr.sh`.
+- `lean/`: Q/E держать — выглянуть; коротко — как раньше (выбросить / инвентарь), с пушкой Q не выбрасывает. Сдвиг глаз — миксин `Entity.getEyePosition`, пули и коробка TACZ — `mixin/tacz`, зрение НПС — `SightMixin` + `stalnpc Gunner`.
+- Лечь — клавиша C (TACZ), `HoldToCrawl` в config/tacz-client.toml: true — держать, false — нажать.
+
 ## Отложено (заметки)
 - Экран модификаций «как в Таркове», шаг 2: больше мест (цевьё, газоотвод, крышка, планки по бокам/снизу цевья), каждая деталь пушки меняется отдельно — шаг 1 (свой экран, stalrefit) сделан.

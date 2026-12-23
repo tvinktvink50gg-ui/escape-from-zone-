@@ -1,0 +1,5 @@
+{
+  "required": true, "minVersion": "0.8", "package": "ru.tvink.stalarms.mixin", "compatibilityLevel": "JAVA_17",
+  "client": ["PlayerRendererMixin", "CameraMixin", "HandItemMixin"],
+  "injectors": {"defaultRequire": 1}
+}

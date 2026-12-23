@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stallean"
+version="1.0.0"
+displayName="Выглядывание Зоны"
+description="Держать Q или E — выглянуть из-за угла влево или вправо: камера, пули, попадания и НПС это учитывают, другие игроки видят наклон."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.stallean]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

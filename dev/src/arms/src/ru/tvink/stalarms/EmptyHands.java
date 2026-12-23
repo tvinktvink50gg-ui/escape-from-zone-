@@ -20,6 +20,7 @@ import org.joml.Vector3f;
 /**
  * Пустые руки от первого лица: обе руки из трёх частей (плечо, предплечье, кисть), локоть считается
  * двухзвенным IK от плеча к запястью; поза — ArmsAnim. F при пустых руках — осмотр рук.
+ * Стиль body — рука персонажа (BodyArm.free), glove — рукав и перчатка с пальцами.
  * Если в руках что-то есть — обычная отрисовка (наша рука через миксин).
  */
 @Mod.EventBusSubscriber(modid = "stalarms", value = Dist.CLIENT)
@@ -35,7 +36,7 @@ public final class EmptyHands {
     static float[] bufR, bufL;
 
     static boolean active(LocalPlayer pl) {
-        return pl != null && ArmsRender.enabled && !ArmsRender.body && pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty()
+        return pl != null && ArmsRender.enabled && pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty()
                 && !pl.isSleeping() && !pl.isSwimming() && !pl.isPassenger() && !pl.isSpectator() && !pl.isFallFlying();
     }
 
@@ -52,8 +53,7 @@ public final class EmptyHands {
         ArmsRender.config();
         LocalPlayer pl = Minecraft.getInstance().player;
         if (!active(pl)) return;
-        ArmsRender.load();
-        if (ArmsRender.MESH == null || ArmsRender.MESH.get("upper") == null) return;
+        if (ArmsRender.body ? !BodyArm.ready(pl) : !glove()) return;
         e.setCanceled(true);
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
 
@@ -64,12 +64,21 @@ public final class EmptyHands {
         float xb = Mth.lerp(pt, pl.xBobO, pl.xBob), yb = Mth.lerp(pt, pl.yBobO, pl.yBob);   // руки чуть запаздывают за взглядом
         ps.mulPose(Axis.XP.rotationDegrees((pl.getViewXRot(pt) - xb) * 0.1f));
         ps.mulPose(Axis.YP.rotationDegrees((pl.getViewYRot(pt) - yb) * 0.1f));
-        VertexConsumer vc = e.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(ArmsRender.TEX));
+        ps.mulPose(Axis.ZP.rotationDegrees(-3 * Motion.turn - 2.2f * Motion.side * (1 - Mth.clamp(Motion.sprint, 0, 1)) - 4 * Motion.lean + 2.5f * Motion.sprint * Mth.sin(Motion.phase) + 3 * Motion.crawl * Mth.sin(Motion.crawlPhase)));
         int light = e.getPackedLight();
+        if (ArmsRender.body) {
+            BodyArm.free(ps, e.getMultiBufferSource(), light, pl, R, true);
+            BodyArm.free(ps, e.getMultiBufferSource(), light, pl, L, false);
+            ps.popPose();
+            return;
+        }
+        VertexConsumer vc = e.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(ArmsRender.TEX));
         bufR = arm(ps, vc, light, R, false, bufR);
         bufL = arm(ps, vc, light, L, true, bufL);
         ps.popPose();
     }
+
+    static boolean glove() { ArmsRender.load(); return ArmsRender.MESH != null && ArmsRender.MESH.get("upper") != null; }
 
     static Vector3f perp(Vector3f v, Vector3f u) { return new Vector3f(v).sub(new Vector3f(u).mul(v.dot(u))); }
 

@@ -1,0 +1,5 @@
+{
+  "required": false, "minVersion": "0.8", "package": "ru.tvink.stallean.mixin.tacz", "compatibilityLevel": "JAVA_17",
+  "mixins": ["BulletMixin", "HitboxMixin"],
+  "injectors": {"defaultRequire": 1}
+}

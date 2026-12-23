@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalarms"
+version="2.0.0"
+displayName="Руки Зоны"
+description="Руки и движения от первого лица: бег, шаг, присед, лечь и встать, ползком, прыжок — с оружием TACZ, с предметами и с пустыми руками; рука персонажа с локтем или перчатка с пальцами."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.stalarms]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"

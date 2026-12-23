@@ -9,3 +9,6 @@
 - Remap теперь падает с ошибкой, если лямбду нельзя перевести (раньше — AbstractMethodError уже в игре; ошибки в enqueueWork молчат).
 - `raid.sh` — сохранить, перезапустить с новыми jar из /tmp и войти в рейд; `go.sh` — только войти; `killnpc.sh` — убить НПС рядом и обыскать; `duel.sh` — мутант против игрока; `nbt.py` — читать .dat мира. Мир лаборатории — `world_demo`.
 - Ошибка на сервере «нет метода», которого полно в jar: метод помечен @OnlyIn(CLIENT) (так было с CorpseEntity.setDeath).
+
+- `labup.sh [srv]` — перезапустить клиент (и сервер) и войти; `srg.sh <класс> [фильтр]` — SRG-имена членов класса; `sheet.py`/`zoom.py` — кадры застывших состояний рук; `rec.sh <с> <имя>` + `fr.sh <имя> <с> <до> <шаг> <столбцов> <строк>` — запись экрана и раскадровка.
+- Меши костюмов без stalzone: resourcepack с assets/stalzone/meshes и textures/suit (szrp.zip), костюм — `suit=` в stalarms-dev.properties.

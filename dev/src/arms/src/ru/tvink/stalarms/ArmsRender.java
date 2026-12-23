@@ -56,6 +56,9 @@ public final class ArmsRender {
     // ---------------------------------------------------------------- настройки
     static boolean enabled = true, suitSleeve = true, body = true;      // body — рука персонажа (BodyArm), иначе перчатка с пальцами
     static float handScale = 1f, armScale = 0.85f;
+    /** движения (бег, присед, лёжа…): включены, сила покачивания камеры и оружия */
+    static boolean motion = true, weaponMotion = false;
+    static float cameraMotion = 1f, gunMotion = 1f;
     /**
      * кисть на оружии: куда смотрит ладонь (x,y,z в системе камеры: x вправо, y вверх, z к себе),
      * где центр хвата относительно запястья (к ладони, вдоль руки — в долях руки), пальцы: раскрыты, расслаблены, кулак, цевьё
@@ -70,24 +73,32 @@ public final class ArmsRender {
         cfgCheck = now + 2000;                                  // раз в 2 с смотрим, не поменялся ли файл
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalarms.properties");
         try {
-            if (!Files.exists(f) || !Files.readString(f).contains("version=5")) {
+            if (!Files.exists(f) || !Files.readString(f).contains("version=6")) {
+                Properties o = new Properties();                                // старые значения игрока сохраняются
+                if (Files.exists(f)) try (Reader r = Files.newBufferedReader(f)) { o.load(r); }
                 Files.writeString(f, String.join("\n",
-                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=5",
-                        "# включить реалистичные руки от первого лица",
-                        "enabled=true",
+                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=6",
+                        "# включить руки от первого лица",
+                        "enabled=" + o.getProperty("enabled", "true"),
                         "# вид: body — скруглённая рука персонажа, как от третьего лица; glove — рукав и перчатка с пальцами",
-                        "style=body",
+                        "style=" + o.getProperty("style", "body"),
+                        "# движения пустых рук и предметов: бег, шаг, присед, лечь и встать, ползком, прыжок",
+                        "motion=true",
+                        "# то же для оружия (false — движения с оружием рисует TACZ, как раньше)",
+                        "weaponMotion=false",
+                        "# сила движений: оружие и руки; камера (0 — камера не качается, 1 — как задумано)",
+                        "gunMotion=1.0", "cameraMotion=1.0",
                         "# толщина руки персонажа (1 = как от третьего лица)",
-                        "armScale=0.85",
+                        "armScale=" + o.getProperty("armScale", "0.85"),
                         "# рукав надетого костюма вместо куртки / голой руки",
-                        "suitSleeve=true",
+                        "suitSleeve=" + o.getProperty("suitSleeve", "true"),
                         "# кисть на оружии (правая/левая): куда смотрит ладонь x,y,z (камера: x вправо, y вверх, z к себе),",
                         "# центр хвата от запястья (к ладони, вдоль руки), пальцы: раскрыты, расслаблены, кулак, цевьё",
-                        "gunRight=-1,-0.15,0,0.082,0.145,0,0,1,0", "gunLeft=0.35,1,0,0.09,0.13,0,0,0,1",
+                        "gunRight=" + o.getProperty("gunRight", "-1,-0.15,0,0.082,0.145,0,0,1,0"), "gunLeft=" + o.getProperty("gunLeft", "0.35,1,0,0.09,0.13,0,0,0,1"),
                         "# размер кисти (1 = как задумано)",
-                        "handScale=1.0",
+                        "handScale=" + o.getProperty("handScale", "1.0"),
                         "# оттенок куртки R,G,B (1,1,1 — без изменений)",
-                        "tint=1,1,1", ""));
+                        "tint=" + o.getProperty("tint", "1,1,1"), ""));
             }
             long st = Files.getLastModifiedTime(f).toMillis();
             if (st == cfgStamp) return;
@@ -97,6 +108,10 @@ public final class ArmsRender {
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
             suitSleeve = Boolean.parseBoolean(p.getProperty("suitSleeve", "true"));
             body = !"glove".equals(p.getProperty("style", "body").trim());
+            motion = Boolean.parseBoolean(p.getProperty("motion", "true").trim());
+            weaponMotion = motion && Boolean.parseBoolean(p.getProperty("weaponMotion", "false").trim());
+            cameraMotion = Math.max(0, Math.min(2, Float.parseFloat(p.getProperty("cameraMotion", "1"))));
+            gunMotion = Math.max(0, Math.min(1.5f, Float.parseFloat(p.getProperty("gunMotion", "1"))));
             armScale = Math.max(0.5f, Math.min(1.3f, Float.parseFloat(p.getProperty("armScale", "0.85"))));
             arr(p.getProperty("gunRight"), gunR); arr(p.getProperty("gunLeft"), gunL);
             handScale = Math.max(0.5f, Math.min(2f, Float.parseFloat(p.getProperty("handScale", "1"))));

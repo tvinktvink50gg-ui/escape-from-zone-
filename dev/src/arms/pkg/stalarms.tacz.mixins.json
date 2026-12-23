@@ -1,0 +1,5 @@
+{
+  "required": false, "minVersion": "0.8", "package": "ru.tvink.stalarms.mixin.tacz", "compatibilityLevel": "JAVA_17",
+  "client": ["GunTransformMixin", "GunRenderMixin", "TickAnimMixin"],
+  "injectors": {"defaultRequire": 0}
+}

@@ -162,8 +162,9 @@ public final class Gunner {
         double py = hard ? partY : 0.6;
         Vec3 aim = new Vec3(t.getX() + lx, t.getY(py), t.getZ() + lz);
         if (!clear(eye, new Vec3(t.getX(), t.getY(py), t.getZ()), 0)) {
-            aim = new Vec3(t.getX() + lx, t.getEyeY() - 0.1, t.getZ() + lz);
-            if (!clear(eye, new Vec3(t.getX(), t.getEyeY() - 0.1, t.getZ()), 0)) { shots = 0; wallAt = npc.level().getGameTime(); return; }
+            Vec3 te = t.getEyePosition();                                            // выглядывает (stallean) — голова сбоку от тела
+            aim = new Vec3(te.x + lx, te.y - 0.1, te.z + lz);
+            if (!clear(eye, new Vec3(te.x, te.y - 0.1, te.z), 0)) { shots = 0; wallAt = npc.level().getGameTime(); return; }
         }
         if (hard && weapon == WeaponProfile.SNIPER && bb.dist > 9) {                  // снайпер: с места и только когда навёл — одна пуля, одна цель
             if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) return;
