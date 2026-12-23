@@ -229,7 +229,7 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
          panel(g, x, top, 258, ph); header(g, menu.box.title.toUpperCase(java.util.Locale.ROOT), x + 8, top + 7); int used = 0; for (int s = 0; s < menu.box.grid.size(); s++) if (!menu.box.grid.get(s).isEmpty()) used += Sizes.area(menu.box.grid.get(s)); textRight(g, used + " / " + menu.box.grid.cols * menu.box.grid.rows, BOLD, x + 180, top + 7, DIM); button(g, x + 188, top + 4, 60, "Сложить", mx, my); drawGrid(g, 2, mx, my);
          panel(g, x + 262, top, 118, ph); header(g, "СНАРЯЖЕНИЕ", x + 270, top + 7); for (int i = 0; i < 4; i++) small(g, i, -1, null); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пояс", SMALL, x + 272, y + 214, DIM); text(g, "Быстрые слоты", SMALL, x + 272, y + 250, DIM); text(g, "Сумка", SMALL, x + 270, y + 287, 0xFFD2A94E); 
       } else {
-         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 122, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 65, y + 155, 48, (float) (x + 65 - mx), (float) (y + 75 - my), p); String[] gn = {"Костюм", "Пластина 1", "Пластина 2", "Граната"};
+         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 122, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 65, y + 155, 48, (float) (x + 65 - mx), (float) (y + 75 - my), p); String[] gn = {"Костюм", "Броник", "Граната", "Граната"};
          for (int i = 0; i < 4; i++) { small(g, i, -1, null); var q = menu.slots.get(i); textCenter(g, gn[i], SMALL, x + q.x + 8, y + q.y + 21, DIM); } text(g, "Сумка", BOLD, x + 181, y + 117, 0xFFD2A94E); text(g, "остаётся", SMALL, x + 181, y + 131, DIM); text(g, "после", SMALL, x + 181, y + 140, DIM); text(g, "смерти", SMALL, x + 181, y + 149, DIM);
          header(g, "ОРУЖИЕ", x + 8, y + 165); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пробел — повернуть", SMALL, x + 130, y + 214, DIM); text(g, "Shift — переложить", SMALL, x + 130, y + 226, DIM); header(g, "ПОЯС С АРТЕФАКТАМИ", x + 8, y + 243); textRight(g, "[" + ClientInit.beltKeyName() + "]", SMALL, x + 200, y + 244, DIM); header(g, "БЫСТРЫЕ СЛОТЫ", x + 8, y + 286);
          panel(g, x + 214, top, 166, ph); tab(g, x + 220, top + 6, "Персонаж", tab == 0); tab(g, x + 298, top + 6, "Эффекты", tab == 1); if (tab == 0) drawStats(g, p, x + 222, top + 28, top + ph - 6); else drawEffects(g, p, x + 220, top + 28, top + ph - 6);
@@ -327,6 +327,8 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       var7 = this.stat(var1, var3, var7, "Груз замедляет", var12 > 0.0 ? "-" + Math.round(var12 * 100.0) + "%" : "нет", var10 > cap() ? -2532276 : var12 > 0.0 ? 0xFFD2A94E : -7944334);
       if (var10 > cap()) var7 = this.stat(var1, var3, var7, "Перегруз", "бег невозможен", -2532276);
       var7 += 6;
+      ItemStack ves = menu.extra.getItem(Extra.VEST);
+      if (ves.getItem() instanceof Sized vz) { this.section(var1, "Броник", var3, var7); var7 += 12; for (String[] q : vz.info(ves)) var7 = this.stat(var1, var3, var7, q[0], q[1], q.length > 2 ? -2532276 : -1908012); var7 += 6; }
       ItemStack var14 = var2.getInventory().getArmor(2);
       this.section(var1, "Костюм", var3, var7);
       var7 += 12;

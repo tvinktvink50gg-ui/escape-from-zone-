@@ -40,6 +40,8 @@ public final class Tables {
         {"rifle", "Автоматы и ружья", gun("aks74u"), gun("ak74m"), gun("akm"), gun("mossberg"), gun("r870"), gun("ppsh"), gun("bizon"), gun("vityaz"), gun("saiga").replace(" 10", " 5"), gun("svd").replace(" 10", " 2"), gun("as_val").replace(" 10", " 2"), gun("pkp").replace(" 10", " 1")}};
     static String gun(String g) { return "tacz:modern_kinetic_gun{GunId:\"zone:" + g + "\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10"; }
 
+    /** добыча из других модов: категория → строки; в файл не пишется, пока её не правили в игре */
+    public static final Map<String, List<String>> MORE = new LinkedHashMap<>();
     static void load() {
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalloot.json");
         try {
@@ -47,6 +49,7 @@ public final class Tables {
             JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); minutes = o.has("refreshMinutes") ? o.get("refreshMinutes").getAsInt() : 45; CATS.clear(); NAMES.clear(); LOST.clear();
             for (var e : o.getAsJsonObject("categories").entrySet()) { JsonObject q = e.getValue().getAsJsonObject(); NAMES.put(e.getKey(), q.has("name") ? q.get("name").getAsString() : e.getKey()); List<Row> l = new ArrayList<>(); for (JsonElement s : q.getAsJsonArray("items")) { Row r = row(s.getAsString()); if (r != null) l.add(r); else LOST.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(s.getAsString()); } CATS.put(e.getKey(), l); }
             if (!o.has("v")) { for (String[] d : DEF) if (!CATS.containsKey(d[0])) { List<Row> l = new ArrayList<>(); for (int i = 2; i < d.length; i++) { Row r = row(d[i]); if (r != null) l.add(r); } CATS.put(d[0], l); NAMES.put(d[0], d[1]); } save(); }
+            for (var e : MORE.entrySet()) { List<Row> l = CATS.get(e.getKey()); if (l == null) continue; for (String s : e.getValue()) { Row r = row(s); if (r != null && l.stream().noneMatch(q -> q.item != null && ItemStack.isSameItem(q.item, r.item))) l.add(r); } }
             LootMod.LOG.info("[добыча] категорий {}, предметов {}", CATS.size(), CATS.values().stream().mapToInt(List::size).sum());
         } catch (Exception e) { LootMod.LOG.error("[добыча] config/stalloot.json", e); }
     }

@@ -23,6 +23,13 @@ import java.util.*;
 public final class Parts {
     public record Gun(String id, String name, String type, List<String> parts) { }
     public static final Map<String, Gun> GUNS = new LinkedHashMap<>(); public static final Map<String, RegistryObject<GunPart>> ITEMS = new LinkedHashMap<>();
+    /** сборки других модов (броня): добавляются в окно механика на лету */
+    public interface Sink { void deal(String trader, List<ItemStack> give, ItemStack get); }
+    public interface Maker { void deals(ServerPlayer p, Sink s); }
+    public static final List<Maker> MAKERS = new ArrayList<>();
+    public static String trader() { return trader; }
+    /** сколько таких у игрока: рюкзак, сумка, быстрые слоты, на базе — и склад */
+    public static int count(ServerPlayer p, ItemStack t) { return Barter.count(p, t); }
     static int whole = 12, wholeBoss = 60, second = 35; static String trader = "Механик"; static final Map<String, List<String>> WORK = new LinkedHashMap<>();
     static final String[][] KINDS = {{"receiver", "Ствольная коробка", "2", "2", "1.5"}, {"barrel", "Ствол с цевьём", "3", "1", "1.3"}, {"stock", "Приклад", "2", "1", "0.6"}, {"frame", "Рамка пистолета", "1", "1", "0.5"}, {"slide", "Затвор пистолета", "1", "1", "0.4"}};
 

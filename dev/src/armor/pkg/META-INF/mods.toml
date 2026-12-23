@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalarmor"
+version="1.0.0"
+displayName="Броня Зоны"
+description="Бронежилеты поверх любого костюма: защита по классам, износ, части с НПС и сборка у механика."
+[[dependencies.stalarmor]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+[[dependencies.stalarmor]]
+    modId="stalinv"
+    mandatory=true
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.stalarmor]]
+    modId="tacz"
+    mandatory=true
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.stalarmor]]
+    modId="stalloot"
+    mandatory=false
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="BOTH"

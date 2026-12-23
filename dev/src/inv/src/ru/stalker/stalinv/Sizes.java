@@ -34,6 +34,9 @@ public final class Sizes {
     }
     /** ключ или ключ-карта: в руки не взять никогда, даже в творческом режиме */
     public static boolean key(ItemStack s) { if (s.isEmpty()) return false; ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); return id != null && (id.getNamespace().equals("stalloot") || id.getNamespace().equals("stalkercubedr")) && (id.getPath().startsWith("key_") || id.getPath().equals("key") || id.getPath().startsWith("keycard")); }
+    /** броник / граната — для своих ячеек */
+    public static boolean vest(ItemStack s) { return s.getItem() instanceof Sized z && z.slot().equals("vest"); }
+    public static boolean grenade(ItemStack s) { if (s.isEmpty()) return false; if (s.getItem() instanceof Sized z) return z.slot().equals("grenade"); ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); return id != null && !(s.getItem() instanceof BlockItem) && id.getPath().matches(".*(grenade|flashbang|molotov|smoke|frag|rgd|rgn|rgo|f1_|_f1|m67|m84).*|f1") && !id.getPath().contains("launcher"); }
     /** нельзя держать в руках */
     public static boolean bulky(ItemStack s) { if (s.isEmpty()) return false; if (key(s)) return true; if (s.getItem() instanceof Sized z) return z.bulky(); ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); if (id == null || s.getItem() instanceof SpawnEggItem || s.getItem() instanceof ArmorItem) return false; String n = id.toString(); if (n.startsWith("stalkercubedr:army") || n.startsWith("stalkercubedr:armor")) return false; for (String b : BULK) if (n.startsWith(b)) return true; return false; }
     /** правка из игры: размер этого предмета (или этой пушки) */

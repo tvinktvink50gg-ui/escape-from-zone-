@@ -169,24 +169,67 @@ public final class NpcBody extends RenderLayer<NpcEntity, PlayerModel<NpcEntity>
         ModelPart[] bones = { m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg };
         int ov = LivingEntityRenderer.getOverlayCoords(e, 0);
         float[] bend = NpcAnim.of(e).pose.bend;
+        int face = Face.mode(e);                                       // 1 — лицо вместо головы скина, 2 — и маска костюма снята
+        ModelPart[] skin = bones, suit = bones;
+        if (face > 0) { skin = bones.clone(); skin[0] = Face.NONE; if (face > 1) suit = skin; }
         try {
             Object mo = aMesh.invoke(act);
             Mesh me = mesh(mo);
             if ((boolean) aBody.invoke(act)) {
-                draw(me, 0, 5, ps, buf, light, ov, bones, bend, getTextureLocation(e), (boolean[]) aOuter.invoke(act));
+                draw(me, 0, 5, ps, buf, light, ov, skin, bend, getTextureLocation(e), (boolean[]) aOuter.invoke(act));
+                if (face > 0) Face.draw(ps, buf, light, e, m.head);
+                vest(ps, buf, light, ov, bones, bend, e);
                 return;
             }
             boolean gpu = false;
-            if (glb != null) try { gpu = (boolean) glb.invoke(null, mo, ps, buf, light, ov, new ModelPart[] { m.head, m.body }); }
+            if (glb != null) try { gpu = (boolean) glb.invoke(null, mo, ps, buf, light, ov, new ModelPart[] { suit[0], Vest.body(e, m.body) }); }
             catch (Throwable t) { glb = null; LOG.warn("glb-костюмы НПС отключены", t); }
-            if (!gpu) draw(me, 0, 1, ps, buf, light, ov, bones, bend, me.tex, null);
+            if (!gpu) draw(me, 0, 1, ps, buf, light, ov, suit, bend, me.tex, null);
             Mesh li = limbs(me, NpcAnim.distSqr(e));
             draw(li, 2, 5, ps, buf, light, ov, bones, bend, li.tex, null);
             Object hd = aHead.invoke(act);
-            if (hd != null) draw(mesh(hd), 0, 0, ps, buf, light, ov, bones, bend, getTextureLocation(e), new boolean[6]);
+            if (hd != null && face == 0) draw(mesh(hd), 0, 0, ps, buf, light, ov, bones, bend, getTextureLocation(e), new boolean[6]);
+            if (face > 0) Face.draw(ps, buf, light, e, m.head);
+            vest(ps, buf, light, ov, bones, bend, e);
         } catch (Exception x) { if (!warned) { warned = true; LOG.warn("тело НПС", x); } }
     }
     private static boolean warned;
+
+    /** броник поверх костюма: рукава гнутся вместе с руками */
+    private static final Map<Object, Mesh> VESTS = new java.util.IdentityHashMap<>();
+    private static void vest(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, NpcEntity e) {
+        Object[] o = Vest.mesh(e, NpcAnim.distSqr(e)); if (o == null) return;
+        ResourceLocation t = (ResourceLocation) o[0];
+        Mesh me = VESTS.computeIfAbsent(o[2], k -> { int[] b = (int[]) o[1]; float[][] v = (float[][]) o[2]; List<Part> l = new ArrayList<>(); for (int i = 0; i < b.length; i++) l.add(new Part(b[i], 0, b[i] >= 2 ? NpcPose.split(b[i], v[i]) : v[i])); return new Mesh(l, null); });
+        draw(me, 1, 3, ps, buf, light, ov, bones, bend, t, null);
+    }
+    /** «Броня Зоны» (stalarmor), если мод стоит */
+    private static final class Vest {
+        private static java.lang.invoke.MethodHandle body, npc;
+        static {
+            if (ModList.get().isLoaded("stalarmor")) try {
+                var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalarmor.client.Vests");
+                body = l.unreflect(c.getMethod("body", net.minecraft.world.entity.LivingEntity.class, ModelPart.class)); npc = l.unreflect(c.getMethod("npc", net.minecraft.world.entity.LivingEntity.class, double.class));
+            } catch (Throwable t) { LOG.warn("броня НПС недоступна", t); body = npc = null; }
+        }
+        static ModelPart body(NpcEntity e, ModelPart b) { if (body == null) return b; try { return (ModelPart) body.invoke((net.minecraft.world.entity.LivingEntity) e, b); } catch (Throwable t) { body = null; LOG.warn("броня НПС", t); return b; } }
+        static Object[] mesh(NpcEntity e, double d) { if (npc == null) return null; try { return (Object[]) npc.invoke((net.minecraft.world.entity.LivingEntity) e, d); } catch (Throwable t) { npc = null; LOG.warn("броня НПС", t); return null; } }
+    }
+    /** «Лица Зоны» (stalface), если мод стоит */
+    private static final class Face {
+        static final ModelPart NONE = new ModelPart(List.of(), Map.of());
+        private static java.lang.invoke.MethodHandle mode, draw;
+        static {
+            NONE.xScale = NONE.yScale = NONE.zScale = 1e-3f; NONE.y = 1e6f;
+            if (ModList.get().isLoaded("stalface")) try {
+                var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalface.client.Faces");
+                mode = l.unreflect(c.getMethod("modeOf", net.minecraft.world.entity.LivingEntity.class));
+                draw = l.unreflect(c.getMethod("draw", PoseStack.class, MultiBufferSource.class, int.class, net.minecraft.world.entity.LivingEntity.class, ModelPart.class));
+            } catch (Throwable t) { LOG.warn("лица НПС недоступны", t); mode = draw = null; }
+        }
+        static int mode(NpcEntity e) { if (mode == null) return 0; try { return (int) mode.invoke((net.minecraft.world.entity.LivingEntity) e); } catch (Throwable t) { mode = null; LOG.warn("лица НПС", t); return 0; } }
+        static void draw(PoseStack ps, MultiBufferSource buf, int light, NpcEntity e, ModelPart head) { if (draw != null) try { draw.invoke(ps, buf, light, (net.minecraft.world.entity.LivingEntity) e, head); } catch (Throwable t) { draw = null; LOG.warn("лица НПС", t); } }
+    }
 
     private static final float[] T = new float[6];
     private static void draw(Mesh me, int from, int to, PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, ResourceLocation tex, boolean[] outer) {

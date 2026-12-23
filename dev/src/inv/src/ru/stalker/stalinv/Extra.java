@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 
 public final class Extra {
-   public static final int PLATE = 0;
-   public static final int PLATE2 = 1;
-   public static final int GRENADE = 2;
+   /** 0 — броник (раньше пластина), 1 и 2 — гранаты */
+   public static final int VEST = 0;
+   public static final int GRENADE = 1;
    public static final int BAG = 5;
    public static final int BAG_N = 61;
    public static final int POUCH = 66;
