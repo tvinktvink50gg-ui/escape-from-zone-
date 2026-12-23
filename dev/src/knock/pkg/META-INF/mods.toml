@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalknock"
+version="1.0.0"
+displayName="Нокаут Зоны"
+description="Раненый (PlayerRevive) не просто лежит: достаёт пистолет и отстреливается, экран не размыт, сдаться — держать пробел."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.stalknock]]
+    modId="playerrevive"
+    mandatory=true
+    versionRange="[2,)"
+    ordering="AFTER"
+    side="BOTH"
+[[dependencies.stalknock]]
+    modId="tacz"
+    mandatory=true
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="BOTH"

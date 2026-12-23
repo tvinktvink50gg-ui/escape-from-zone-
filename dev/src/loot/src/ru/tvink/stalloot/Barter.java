@@ -18,7 +18,9 @@ import ru.stalker.stalinv.*;
 
 /** Обмен вещи на вещь: config/stalloot-barter.json. Правится из игры: быстрые слоты 1–4 — отдать, 9 — получить */
 final class Barter {
-    static class Deal { String trader = ""; final List<ItemStack> give = new ArrayList<>(); ItemStack get = ItemStack.EMPTY; }
+    static class Deal { String trader = ""; final List<ItemStack> give = new ArrayList<>(); ItemStack get = ItemStack.EMPTY; boolean build; }
+    /** что игрок видел в окне: общие сделки и его сборка у механика (номер строки — отсюда) */
+    private static final Map<UUID, List<Deal>> SEEN = new HashMap<>();
     static final List<Deal> ALL = new ArrayList<>(); static int rev = 1;
     static final String[][] DEF = {
         {"Механик", g("aks74u", 30), "wrench", "bolts", "gun_oil"}, {"Механик", g("ak74m", 30), "motor", "gun_oil 2", "bolts 2"}, {"Механик", g("vityaz", 30), "circuit 2", "drill"}, {"Механик", g("as_val", 20), "gpu", "gun_oil 2", "aramid"}, {"Механик", g("pkp", 100), "samovar", "motor 2", "gunpowder 2"}, {"Механик", g("svd", 10), "laptop", "radio_tube 3", "gun_oil"}, {"Механик", "tacz:ammo{AmmoId:\"tacz:545x39\"} 60", "gunpowder", "bolts"}, {"Механик", "tacz:ammo{AmmoId:\"tacz:762x54\"} 40", "gunpowder 2"}, {"Механик", "tacz:ammo{AmmoId:\"zone:9x39\"} 40", "gunpowder", "circuit"}, {"Механик", "stalkercubedr:mediumrepairkit 1", "wrench", "pliers", "duct_tape 2"},
@@ -41,7 +43,7 @@ final class Barter {
     static void save() { try { JsonArray a = new JsonArray(); for (Deal d : ALL) { JsonObject o = new JsonObject(); o.addProperty("trader", d.trader); JsonArray q = new JsonArray(); d.give.forEach(t -> q.add(write(t))); o.add("give", q); o.addProperty("get", write(d.get)); a.add(o); } JsonObject o = new JsonObject(); o.add("deals", a); Files.writeString(file(), gson().toJson(o)); } catch (Exception e) { LootMod.LOG.error("[бартер] не сохранено", e); } }
 
     /** тот же ли предмет: у пушек, патронов и обвесов сравниваем только ид */
-    static boolean same(ItemStack want, ItemStack t) { if (t.isEmpty() || want.getItem() != t.getItem()) return false; if (!want.hasTag()) return true; for (String k : new String[]{"GunId", "AmmoId", "AttachmentId", "key"}) if (want.getTag().contains(k)) return t.hasTag() && want.getTag().getString(k).equals(t.getTag().getString(k)); return ItemStack.isSameItemSameTags(want, t); }
+    static boolean same(ItemStack want, ItemStack t) { if (t.isEmpty() || want.getItem() != t.getItem()) return false; if (!want.hasTag()) return true; for (String k : new String[]{"GunId", "AmmoId", "AttachmentId", "key", "gun"}) if (want.getTag().contains(k)) return t.hasTag() && want.getTag().getString(k).equals(t.getTag().getString(k)); return ItemStack.isSameItemSameTags(want, t); }
     /** откуда брать: рюкзак, сумка, быстрые слоты и личный склад (на базе) */
     static List<Grid> grids(ServerPlayer p) { List<Grid> l = new ArrayList<>(List.of(Extra.grids(p).bag(), Extra.grids(p).pouch())); if (!Epoch.raid(p.level())) l.add(Box.stash(p).grid); return l; }
     static int count(ServerPlayer p, ItemStack w) { int n = 0; for (Grid g : grids(p)) for (int s = 0; s < g.size(); s++) if (same(w, g.get(s))) n += g.get(s).getCount(); for (int i = 0; i < 9; i++) if (same(w, p.getInventory().getItem(i))) n += p.getInventory().getItem(i).getCount(); return n; }
@@ -49,13 +51,13 @@ final class Barter {
 
     static void open(ServerPlayer p, String trader) { CompoundTag n = new CompoundTag(); n.putString("trader", trader); n.putBoolean("open", true); send(p, n); }
     static void send(ServerPlayer p, CompoundTag n) {
-        Extra.settle(p); ListTag l = new ListTag(); for (Deal d : ALL) { CompoundTag q = new CompoundTag(); q.putString("t", d.trader); ListTag g = new ListTag(); int[] have = new int[d.give.size()]; for (int i = 0; i < have.length; i++) { ItemStack t = d.give.get(i); CompoundTag c = t.copyWithCount(1).save(new CompoundTag()); c.putInt("n", t.getCount()); g.add(c); have[i] = count(p, t); } q.put("g", g); q.putIntArray("h", have); CompoundTag c = d.get.copyWithCount(1).save(new CompoundTag()); c.putInt("n", d.get.getCount()); q.put("r", c); l.add(q); }
+        Extra.settle(p); ListTag l = new ListTag(); List<Deal> list = new ArrayList<>(ALL); list.addAll(Parts.deals(p)); SEEN.put(p.getUUID(), list); for (Deal d : list) { CompoundTag q = new CompoundTag(); q.putString("t", d.trader); q.putBoolean("b", d.build); ListTag g = new ListTag(); int[] have = new int[d.give.size()]; for (int i = 0; i < have.length; i++) { ItemStack t = d.give.get(i); CompoundTag c = t.copyWithCount(1).save(new CompoundTag()); c.putInt("n", t.getCount()); g.add(c); have[i] = count(p, t); } q.put("g", g); q.putIntArray("h", have); CompoundTag c = d.get.copyWithCount(1).save(new CompoundTag()); c.putInt("n", d.get.getCount()); q.put("r", c); l.add(q); }
         n.put("l", l); n.putInt("rev", rev); n.putBoolean("op", p.hasPermissions(2)); Net.to(p, "barter", n);
     }
     static void deal(ServerPlayer p, int i, int r) {
-        CompoundTag n = new CompoundTag(); if (r != rev || i < 0 || i >= ALL.size()) { n.putString("msg", "Список обновился"); send(p, n); return; } Deal d = ALL.get(i); for (ItemStack t : d.give) if (count(p, t) < t.getCount()) { n.putString("msg", "Не хватает: " + t.getHoverName().getString()); send(p, n); return; }
+        CompoundTag n = new CompoundTag(); List<Deal> list = SEEN.getOrDefault(p.getUUID(), ALL); if (r != rev || i < 0 || i >= list.size()) { n.putString("msg", "Список обновился"); send(p, n); return; } Deal d = list.get(i); for (ItemStack t : d.give) if (count(p, t) < t.getCount()) { n.putString("msg", "Не хватает: " + Parts.title(t)); send(p, n); return; }
         for (ItemStack t : d.give) take(p, t); Extra.settle(p); int left = d.get.getCount(); boolean drop = false; while (left > 0) { ItemStack t = d.get.copy(); t.setCount(Math.min(left, t.getMaxStackSize())); left -= t.getCount(); ItemStack rest = Extra.give(p, t); if (!rest.isEmpty() && !Epoch.raid(p.level())) { rest = Box.stash(p).grid.insert(rest); n.putString("msg", "Не влезло в рюкзак — лежит на складе"); } if (!rest.isEmpty()) { p.drop(rest, false); drop = true; } }
-        if (drop) n.putString("msg", "Нет места: вещи под ногами"); if (!n.contains("msg")) n.putString("ok", "Обмен: " + d.get.getHoverName().getString()); p.playNotifySound(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, .7f, 1); Extra.settle(p); Extra.save(p); send(p, n);
+        if (drop) n.putString("msg", "Нет места: вещи под ногами"); if (!n.contains("msg")) n.putString("ok", (d.build ? "Собрано: " : "Обмен: ") + Parts.title(d.get)); p.playNotifySound(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, .7f, 1); Extra.settle(p); Extra.save(p); send(p, n);
     }
     static void add(ServerPlayer p, String trader) {
         if (!p.hasPermissions(2)) return; CompoundTag n = new CompoundTag(); Deal d = new Deal(); d.trader = trader.isBlank() ? "Бармен" : trader.trim(); for (int i = 0; i < 4; i++) if (!p.getInventory().getItem(i).isEmpty()) d.give.add(p.getInventory().getItem(i).copy()); d.get = p.getInventory().getItem(8).copy();

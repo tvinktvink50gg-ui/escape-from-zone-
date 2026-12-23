@@ -114,6 +114,10 @@ public class StalInv {
             Extra.settle(var1);
          }
 
+         if (var1.isCreative() && var1.tickCount % 4 == 0) for (int i = 0; i < 9; i++) {                    // творческий: ключ из руки — в рюкзак
+            ItemStack k = var1.getInventory().getItem(i);
+            if (Sizes.key(k)) for (int j = 9; j < 36; j++) if (var1.getInventory().getItem(j).isEmpty()) { var1.getInventory().setItem(j, k); var1.getInventory().setItem(i, ItemStack.EMPTY); break; }
+         }
          if (var1.tickCount % 20 == 0) Extra.saveIfDirty(var1);
          if (var1.tickCount % 10 == 0 && var1 instanceof ServerPlayer p) Carry.tick(p);
       }

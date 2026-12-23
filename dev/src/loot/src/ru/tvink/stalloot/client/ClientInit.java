@@ -13,6 +13,8 @@ import ru.tvink.stalloot.*;
 
 public final class ClientInit {
     public static void init(IEventBus b) {
+        b.addListener((net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> { java.util.List<String> ids = new java.util.ArrayList<>(ru.tvink.stalloot.Parts.GUNS.keySet());   // какая пушка — номер модели
+            ru.tvink.stalloot.Parts.ITEMS.values().forEach(i -> net.minecraft.client.renderer.item.ItemProperties.register(i.get(), new ResourceLocation(LootMod.ID, "gun"), (t, w, p, n) -> (ids.indexOf(ru.tvink.stalloot.GunPart.gun(t)) + 1) / 100f + .001f)); }));
         Reach.pose();                                                          // поза руки — до первой отрисовки людей: потом перечисление уже не расширить
         b.addListener((EntityRenderersEvent.RegisterRenderers e) -> { e.registerEntityRenderer(LootMod.LOOSE.get(), LooseRenderer::new); e.registerBlockEntityRenderer(LootMod.BE.get(), LootBoxRenderer::new); e.registerBlockEntityRenderer(ru.tvink.stalloot.gate.Gates.GATE_BE.get(), GateRenderer::new); e.registerBlockEntityRenderer(ru.tvink.stalloot.gate.Gates.PANEL_BE.get(), GateRenderer.Panel::new); });
         b.addListener((ModelEvent.RegisterAdditional e) -> LootMod.BOXES.forEach((id, j) -> j.getAsJsonArray("parts").forEach(p -> e.register(new ResourceLocation(LootMod.ID, "box/" + id + "_" + p.getAsJsonObject().get("name").getAsString())))));

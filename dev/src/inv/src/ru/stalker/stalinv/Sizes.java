@@ -32,8 +32,10 @@ public final class Sizes {
         if (s.hasTag() && s.getTag().contains("AttachmentId") && !ITEMS.containsKey("tacz:attachment")) { String a = s.getTag().getString("AttachmentId"); return a.contains("silenc") || a.contains("scope") || a.contains("stock") || a.contains("suppress") ? new int[]{2, 1} : ONE; }
         return CACHE.computeIfAbsent(s.getItem(), k -> item(s));
     }
+    /** ключ или ключ-карта: в руки не взять никогда, даже в творческом режиме */
+    public static boolean key(ItemStack s) { if (s.isEmpty()) return false; ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); return id != null && (id.getNamespace().equals("stalloot") || id.getNamespace().equals("stalkercubedr")) && (id.getPath().startsWith("key_") || id.getPath().equals("key") || id.getPath().startsWith("keycard")); }
     /** нельзя держать в руках */
-    public static boolean bulky(ItemStack s) { if (s.isEmpty()) return false; if (s.getItem() instanceof Sized z) return z.bulky(); ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); if (id == null || s.getItem() instanceof SpawnEggItem || s.getItem() instanceof ArmorItem) return false; String n = id.toString(); if (n.startsWith("stalkercubedr:army") || n.startsWith("stalkercubedr:armor")) return false; for (String b : BULK) if (n.startsWith(b)) return true; return false; }
+    public static boolean bulky(ItemStack s) { if (s.isEmpty()) return false; if (key(s)) return true; if (s.getItem() instanceof Sized z) return z.bulky(); ResourceLocation id = ForgeRegistries.ITEMS.getKey(s.getItem()); if (id == null || s.getItem() instanceof SpawnEggItem || s.getItem() instanceof ArmorItem) return false; String n = id.toString(); if (n.startsWith("stalkercubedr:army") || n.startsWith("stalkercubedr:armor")) return false; for (String b : BULK) if (n.startsWith(b)) return true; return false; }
     /** правка из игры: размер этого предмета (или этой пушки) */
     static void set(ItemStack s, int w, int h) {
         w = Math.max(1, Math.min(8, w)); h = Math.max(1, Math.min(8, h)); String k = isGun(s) ? "guns" : "items", id = isGun(s) ? gunId(s) : String.valueOf(ForgeRegistries.ITEMS.getKey(s.getItem()));

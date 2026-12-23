@@ -1,0 +1,417 @@
+{
+"pkp": {
+"name": "ПКМ",
+"type": "mg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"mg42": {
+"name": "MG 42",
+"type": "mg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"gauss": {
+"name": "«Изделие № 62»",
+"type": "rpg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"sgauss": {
+"name": "Гаусс-винтовка «Зона»",
+"type": "rpg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"m249": {
+"name": "M249 SAW",
+"type": "mg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"rpd": {
+"name": "РПД",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"rpk": {
+"name": "РПК",
+"type": "mg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"svd": {
+"name": "СВД",
+"type": "dmr",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"sv98": {
+"name": "СВ-98",
+"type": "sniper",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"l96a1": {
+"name": "AWM",
+"type": "sniper",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"rpk16": {
+"name": "РПК-16",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"sr25": {
+"name": "AR-10(T)",
+"type": "dmr",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"g28": {
+"name": "HK G28",
+"type": "sniper",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"mossberg": {
+"name": "Mossberg 590",
+"type": "shotgun",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"r870": {
+"name": "Remington 870",
+"type": "shotgun",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"spas": {
+"name": "Franchi SPAS-12",
+"type": "shotgun",
+"parts": [
+"barrel",
+"stock"
+]
+},
+"ak74m": {
+"name": "АК-74М",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"akm": {
+"name": "АКМ",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"an94": {
+"name": "АН-94 «Абакан»",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"as_val": {
+"name": "АС «Вал»",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"vss": {
+"name": "ВСС «Винторез»",
+"type": "sniper",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"hk416": {
+"name": "HK416",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"lr300": {
+"name": "LR-300 ML",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"m4a1": {
+"name": "M4A1",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"scarh": {
+"name": "FN SCAR-H",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"sg550": {
+"name": "SIG SG 550",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"saiga": {
+"name": "Сайга-12",
+"type": "shotgun",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"aks74u": {
+"name": "АКС-74У",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"aug": {
+"name": "Steyr AUG",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock"
+]
+},
+"g36": {
+"name": "HK G36",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"l85a1": {
+"name": "L85A1",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"evo3": {
+"name": "CZ Scorpion EVO 3",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"ppsh": {
+"name": "ППШ-41",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"scarl": {
+"name": "FN SCAR-L",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"usas": {
+"name": "USAS-12",
+"type": "shotgun",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"vityaz": {
+"name": "ПП-19-01 «Витязь»",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"bizon": {
+"name": "ПП-19 «Бизон»",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"groza": {
+"name": "ОЦ-14 «Гроза»",
+"type": "rifle",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"p90": {
+"name": "FN P90",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"vector": {
+"name": "KRISS Vector",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"mp7": {
+"name": "HK MP7",
+"type": "smg",
+"parts": [
+"barrel",
+"stock",
+"receiver"
+]
+},
+"beretta": {
+"name": "Beretta 92FS",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+},
+"deagle": {
+"name": "Desert Eagle",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+},
+"nagant": {
+"name": "Наган М1895",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+},
+"pm": {
+"name": "ПМ",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+},
+"tt33": {
+"name": "ТТ-33",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+},
+"usp": {
+"name": "HK USP",
+"type": "pistol",
+"parts": [
+"frame",
+"slide"
+]
+}
+}

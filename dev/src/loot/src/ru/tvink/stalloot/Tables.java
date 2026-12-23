@@ -67,5 +67,5 @@ public final class Tables {
     }
     /** наполнить ящик: по числу клеток, иногда почти пусто */
     static void fill(Container c, String cat, int cells, RandomSource r) { boolean rich = cat.equals("vault"); int left = !rich && r.nextInt(12) == 0 ? 0 : Math.max(2, cells - r.nextInt(cells / 2 + 1)) + (rich ? 4 : 0), s = 0; ItemStack key = Keys.luck(cat, r); if (!key.isEmpty()) c.setItem(s++, key); for (int i = 0; i < 9 && left > 0 && s < c.getContainerSize(); i++) { ItemStack t = roll(cat, r); if (t.isEmpty()) continue; int a = ru.stalker.stalinv.Sizes.area(t); if (a > left && s > 0) continue; c.setItem(s++, t); left -= Math.max(2, a); } }
-    static void commands(CommandDispatcher<CommandSourceStack> d) { d.register(Commands.literal("loot_zone").requires(s -> s.hasPermission(2)).then(Commands.literal("reload").executes(c -> { Keys.load(); load(); Barter.load(); c.getSource().sendSuccess(() -> Component.literal("Добыча и бартер перечитаны из config"), true); return 1; }))); }
+    static void commands(CommandDispatcher<CommandSourceStack> d) { d.register(Commands.literal("loot_zone").requires(s -> s.hasPermission(2)).then(Commands.literal("reload").executes(c -> { Keys.load(); load(); Parts.load(); Barter.load(); c.getSource().sendSuccess(() -> Component.literal("Добыча и бартер перечитаны из config"), true); return 1; }))); }
 }
