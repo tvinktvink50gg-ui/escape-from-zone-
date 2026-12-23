@@ -45,7 +45,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod("stalinv")
 public class StalInv {
    public static final String MODID = "stalinv";
-   public static final String NET_VERSION = "4";
+   public static final String NET_VERSION = "5";
    public static final UUID WEIGHT_MOD = UUID.fromString("6b0e2c1a-6f43-4f2e-9a51-2f1c0d6e7a11");
    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, "stalinv");
    public static final RegistryObject<MenuType<EquipMenu>> EQUIP = MENUS.register("equip", () -> IForgeMenuType.create(EquipMenu::client));
@@ -54,7 +54,7 @@ public class StalInv {
    public static final RegistryObject<net.minecraft.world.level.block.Block> STASH = BLOCKS.register("stash", StashBlock::new);
    public static final RegistryObject<net.minecraft.world.item.Item> STASH_ITEM = ITEMS.register("stash", () -> new net.minecraft.world.item.BlockItem(STASH.get(), new net.minecraft.world.item.Item.Properties()));
    public static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
-      new ResourceLocation("stalinv", "main"), () -> "4", NetworkRegistry.acceptMissingOr("4"), NetworkRegistry.acceptMissingOr("4")
+      new ResourceLocation("stalinv", "main"), () -> NET_VERSION, NetworkRegistry.acceptMissingOr(NET_VERSION), NetworkRegistry.acceptMissingOr(NET_VERSION)
    );
 
    public StalInv() {
@@ -68,6 +68,7 @@ public class StalInv {
       }, var0 -> new StalInv.OpenMsg(), StalInv::handleOpen, Optional.of(NetworkDirection.PLAY_TO_SERVER));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerTickEvent.class, StalInv::onPlayerTick);
       Net2.init();
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent.class, Carry::jump);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, net.minecraftforge.event.entity.living.LivingDropsEvent.class, Extra::onDrops);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.player.EntityItemPickupEvent.class, Net2::pickup);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.entity.player.PlayerContainerEvent.Open.class, Net2::container);
@@ -76,7 +77,7 @@ public class StalInv {
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.RegisterCommandsEvent.class, e -> e.getDispatcher().register(net.minecraft.commands.Commands.literal("invsize").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.argument("w", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).then(net.minecraft.commands.Commands.argument("h", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).executes(c -> { ItemStack t = c.getSource().getPlayerOrException().getMainHandItem(); if (t.isEmpty()) return 0; int w = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "w"), h = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "h"); Sizes.set(t, w, h); Net2.rules(); c.getSource().sendSuccess(() -> Component.literal(t.getHoverName().getString() + ": " + w + " × " + h + " клеток"), true); return 1; })))));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerLoggedOutEvent.class, var0 -> {
          if (var0.getEntity() instanceof ServerPlayer var1x) {
-            Extra.unload(var1x);
+            Extra.unload(var1x); Carry.forget(var1x);
          }
       });
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, SaveToFile.class, var0 -> Extra.save(var0.getEntity()));
@@ -113,23 +114,8 @@ public class StalInv {
             Extra.settle(var1);
          }
 
-         if (var1.tickCount % 20 == 0) {
-            AttributeInstance var2 = var1.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (var2 != null) {
-               Extra.saveIfDirty(var1);
-               double var3 = !var1.isCreative() && !var1.isSpectator() ? Weights.penalty(Weights.totalAll(var1)) : 0.0;
-               AttributeModifier var5 = var2.getModifier(WEIGHT_MOD);
-               if (var5 == null || !(Math.abs(var5.getAmount() + var3) < 1.0E-4)) {
-                  if (var5 != null) {
-                     var2.removeModifier(WEIGHT_MOD);
-                  }
-
-                  if (var3 > 0.0) {
-                     var2.addTransientModifier(new AttributeModifier(WEIGHT_MOD, "stalinv overweight", -var3, Operation.MULTIPLY_TOTAL));
-                  }
-               }
-            }
-         }
+         if (var1.tickCount % 20 == 0) Extra.saveIfDirty(var1);
+         if (var1.tickCount % 10 == 0 && var1 instanceof ServerPlayer p) Carry.tick(p);
       }
    }
 

@@ -34,6 +34,9 @@ public final class ClientInit {
                }))
       );
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Opening.class, ClientInit::onOpening);
+      var0.addListener(EventPriority.NORMAL, false, net.minecraftforge.client.event.RegisterGuiOverlaysEvent.class, e -> e.registerAboveAll("carry", CarryHud::draw));
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.MovementInputUpdateEvent.class, CarryHud::input);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.ComputeFovModifierEvent.class, CarryHud::fov);
       MinecraftForge.EVENT_BUS
          .addListener(
             EventPriority.LOW,
@@ -44,10 +47,12 @@ public final class ClientInit {
                   ItemStack var1 = var0x.getItemStack();
                   double var2 = Weights.of(var1);
                   String var4 = "Вес: "
-                     + Weights.fmt(var2)
+                     + Weights.kg(var2)
                      + " кг"
                      + (var1.getCount() > 1 ? "  (×" + var1.getCount() + " = " + Weights.fmt(var2 * (double)var1.getCount()) + " кг)" : "");
                   var0x.getToolTip().add(Component.literal(var4).withStyle(ChatFormatting.DARK_GRAY));
+                  double bonus = Carry.bonus(var1);
+                  if (bonus > 0) var0x.getToolTip().add(Component.literal("Запас груза: +" + Weights.fmt(bonus) + " кг").withStyle(ChatFormatting.GREEN));
                   long var5 = Money.of(var1);
                   if (var5 > 0L) {
                      var0x.getToolTip().add(Component.literal("Номинал: " + Money.fmt(var5) + " " + Money.symbol).withStyle(ChatFormatting.GOLD));

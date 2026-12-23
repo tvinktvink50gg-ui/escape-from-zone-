@@ -132,13 +132,16 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       this.renderBackground(var1); ItemStack c = menu.getCarried(); menu.setCarried(ItemStack.EMPTY); super.render(var1, var2, var3, var4); menu.setCarried(c); if (c.isEmpty()) { if (!pressed) rot = false; }
       if (!c.isEmpty()) { int[] v = Sizes.of(c, rot); int w = v[0] * C, h = v[1] * C; var1.pose().pushPose(); var1.pose().translate(0, 0, 300); var1.fill(var2 - w / 2, var3 - h / 2, var2 + w / 2, var3 + h / 2, Art.tint(c) & 0xFFFFFF | 0xB0000000); var1.renderOutline(var2 - w / 2, var3 - h / 2, w, h, 0xC0D2A94E); Art.item(var1, c, var2 - w / 2 + 2, var3 - h / 2 + 2, w - 4, h - 4, rot); Art.count(var1, c, var2 + w / 2, var3 + h / 2); var1.pose().popPose(); return; }
       int g = gridAt(var2, var3), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, var2, var3)), wp = weaponAt(var2, var3); ItemStack t = s >= 0 ? menu.grid(g).hid[s] ? ItemStack.EMPTY : menu.grid(g).get(s) : wp >= 0 ? minecraft.player.getInventory().getItem(wp) : ItemStack.EMPTY;
-      drawEdit(var1, var2, var3); if (sizing && !ed.isEmpty() && var2 >= ex && var2 < ex + 128 && var3 >= ey && var3 < ey + 76) return;
+      drawEdit(var1, var2, var3); if (sizing && !ed.isEmpty() && var2 >= ex && var2 < ex + 128 && var3 >= ey && var3 < ey + eh()) return;
       if (sizing) return;
       if (!t.isEmpty()) var1.renderTooltip(font, getTooltipFromContainerItem(t), t.getTooltipImage(), t, var2, var3); else this.renderTooltip(var1, var2, var3);
    }
 
    protected void renderLabels(GuiGraphics var1, int var2, int var3) {
    }
+
+   private double bonus() { return Carry.bonus(minecraft.player); }
+   private double cap() { return Carry.max(bonus()); }
 
    private double weight() {
       LocalPlayer var1 = this.minecraft.player;
@@ -232,22 +235,26 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
          panel(g, x + 214, top, 166, ph); tab(g, x + 220, top + 6, "Персонаж", tab == 0); tab(g, x + 298, top + 6, "Эффекты", tab == 1); if (tab == 0) drawStats(g, p, x + 222, top + 28, top + ph - 6); else drawEffects(g, p, x + 220, top + 28, top + ph - 6);
       }
       for (int i = 0; i < 5; i++) small(g, EquipMenu.S_BELT + i, -1, null); for (int i = 0; i < 5; i++) small(g, EquipMenu.S_QUICK + i, sel, String.valueOf(i + 5)); drawGrid(g, 1, mx, my);
-      panel(g, x + 384, top, imageWidth - 384, ph); header(g, "РЮКЗАК", x + 392, top + 7); double w = weight(); textRight(g, Weights.fmt(w) + " / " + Weights.fmt(Weights.maxWeight) + " кг", BOLD, x + 522, top + 7, w > Weights.maxWeight ? BAD : TXT); button(g, x + 530, top + 4, 54, "Сложить", mx, my); g.fill(x + 392, top + 21, x + 584, top + 24, -16184567); double k = Math.min(1, w / Weights.maxWeight); g.fill(x + 392, top + 21, x + 392 + (int) (192 * k), top + 24, w > Weights.maxWeight ? BAD : k > .8 ? ACCENT : GOOD); drawGrid(g, 0, mx, my);
+      panel(g, x + 384, top, imageWidth - 384, ph); header(g, "РЮКЗАК", x + 392, top + 7); double w = weight(); textRight(g, Weights.fmt(w) + " / " + Weights.fmt(cap()) + " кг", BOLD, x + 522, top + 7, w > cap() ? BAD : TXT); button(g, x + 530, top + 4, 54, "Сложить", mx, my); g.fill(x + 392, top + 21, x + 584, top + 24, -16184567); double k = Math.min(1, w / cap()); boolean slow = Carry.penalty(w, bonus()) > 0; g.fill(x + 392, top + 21, x + 392 + (int) (192 * k), top + 24, w > cap() ? BAD : slow ? ACCENT : GOOD); int fr = x + 392 + (int) (192 * Carry.free(bonus()) / cap()); g.fill(fr, top + 20, fr + 1, top + 25, TXT); drawGrid(g, 0, mx, my);
    }
    private void button(GuiGraphics g, int x, int y, int w, String s, int mx, int my) { boolean o = mx >= x && my >= y && mx < x + w && my < y + 14; g.fill(x, y, x + w, y + 14, o ? ACCENT : EDGE); g.fill(x + 1, y + 1, x + w - 1, y + 13, -15460332); textCenter(g, s, SMALL, x + w / 2, y + 4, o ? TXT : DIM); }
 
    // ------------------------------------------------------------------ выбор размера предметов (операторам)
    private static boolean sizing; private int eg, es, ex, ey; private ItemStack ed = ItemStack.EMPTY;
    private boolean op() { return minecraft.player.hasPermissions(2); }
-   private void edit(int g, int s, ItemStack t, double x, double y) { if (t.isEmpty()) return; eg = g; es = s; ed = t.copy(); ex = (int) Math.min(x + 10, leftPos + imageWidth - 134); ey = (int) Math.min(y, topPos + imageHeight - 82); }
+   private void edit(int g, int s, ItemStack t, double x, double y) { if (t.isEmpty()) return; eg = g; es = s; ed = t.copy(); ex = (int) Math.min(x + 10, leftPos + imageWidth - 134); ey = (int) Math.min(y, topPos + imageHeight - 12 - eh()); }
+   private int rows() { return Carry.wearable(ed) ? 4 : 3; }
+   private int eh() { return 40 + rows() * 18; }
+   private String val(int i) { int[] v = Sizes.of(ed); return i < 2 ? v[i] + "" : i == 2 ? Weights.kg(Weights.of(ed)) : "+" + Weights.fmt(Carry.bonus(ed)); }
    private void drawEdit(GuiGraphics g, int mx, int my) {
-      if (!op()) return; int bx = leftPos + imageWidth - 300, by = topPos + 4; boolean on = sizing; g.fill(bx, by, bx + 62, by + 14, on ? ACCENT : EDGE); g.fill(bx + 1, by + 1, bx + 61, by + 13, on ? 0xFF3A2F17 : -15460332); textCenter(g, "Размеры", SMALL, bx + 31, by + 4, on ? TXT : DIM); if (!sizing) return; if (ed.isEmpty()) { textRight(g, "Нажми на предмет", SMALL, bx - 6, by + 4, ACCENT); return; }
-      int[] v = Sizes.of(ed); g.pose().pushPose(); g.pose().translate(0, 0, 400); g.fill(ex, ey, ex + 128, ey + 76, 0xFF0B0D0E); g.renderOutline(ex, ey, 128, 76, ACCENT); String n = ed.getHoverName().getString(); while (width(n, BOLD) > 112) n = n.substring(0, n.length() - 1); text(g, n, BOLD, ex + 7, ey + 6, TXT); textRight(g, "×", BOLD, ex + 123, ey + 6, DIM);
-      for (int i = 0; i < 2; i++) { int y = ey + 22 + i * 18; text(g, i == 0 ? "Ширина" : "Высота", UI, ex + 7, y + 3, DIM); button(g, ex + 56, y, 16, "−", mx, my); textCenter(g, v[i] + "", BOLD, ex + 82, y + 3, TXT); button(g, ex + 92, y, 16, "+", mx, my); } text(g, Sizes.isGun(ed) ? "для всех таких пушек" : "для всех таких предметов", SMALL, ex + 7, ey + 62, DIM); g.pose().popPose();
+      if (!op()) return; int bx = leftPos + imageWidth - 300, by = topPos + 4; boolean on = sizing; g.fill(bx, by, bx + 62, by + 14, on ? ACCENT : EDGE); g.fill(bx + 1, by + 1, bx + 61, by + 13, on ? 0xFF3A2F17 : -15460332); textCenter(g, "Размер и вес", SMALL, bx + 31, by + 4, on ? TXT : DIM); if (!sizing) return; if (ed.isEmpty()) { textRight(g, "Нажми на предмет", SMALL, bx - 6, by + 4, ACCENT); return; }
+      int[] v = Sizes.of(ed); g.pose().pushPose(); g.pose().translate(0, 0, 400); g.fill(ex, ey, ex + 128, ey + eh(), 0xFF0B0D0E); g.renderOutline(ex, ey, 128, eh(), ACCENT); String n = ed.getHoverName().getString(); while (width(n, BOLD) > 112) n = n.substring(0, n.length() - 1); text(g, n, BOLD, ex + 7, ey + 6, TXT); textRight(g, "×", BOLD, ex + 123, ey + 6, DIM);
+      String[] nm = {"Ширина", "Высота", "Вес, кг", "Запас, кг"}; for (int i = 0; i < rows(); i++) { int y = ey + 22 + i * 18; text(g, nm[i], UI, ex + 7, y + 3, DIM); button(g, ex + 56, y, 16, "−", mx, my); textCenter(g, val(i), BOLD, ex + 88, y + 3, TXT); button(g, ex + 105, y, 16, "+", mx, my); }
+      text(g, Sizes.isGun(ed) ? "для всех таких пушек" : "для всех таких предметов", SMALL, ex + 7, ey + eh() - 16, DIM); text(g, "Shift — ×10", SMALL, ex + 7, ey + eh() - 8, DIM); g.pose().popPose();
    }
    private boolean clickEdit(double x, double y) {
-      if (!op()) return false; int bx = leftPos + imageWidth - 300, by = topPos + 4; if (x >= bx && x < bx + 62 && y >= by && y < by + 14) { sizing = !sizing; ed = ItemStack.EMPTY; click(); return true; } if (!sizing || ed.isEmpty() || x < ex || y < ey || x >= ex + 128 || y >= ey + 76) return false;
-      if (y < ey + 18 && x > ex + 112) { ed = ItemStack.EMPTY; return true; } int[] v = Sizes.of(ed).clone(); for (int i = 0; i < 2; i++) if (y >= ey + 22 + i * 18 && y < ey + 36 + i * 18) { int d = x >= ex + 56 && x < ex + 72 ? -1 : x >= ex + 92 && x < ex + 108 ? 1 : 0; if (d != 0) { v[i] = Math.max(1, Math.min(8, v[i] + d)); act(EquipMenu.SIZE, eg, es, v[0] | v[1] << 4, 0); click(); } } return true;
+      if (!op()) return false; int bx = leftPos + imageWidth - 300, by = topPos + 4; if (x >= bx && x < bx + 62 && y >= by && y < by + 14) { sizing = !sizing; ed = ItemStack.EMPTY; click(); return true; } if (!sizing || ed.isEmpty() || x < ex || y < ey || x >= ex + 128 || y >= ey + eh()) return false;
+      if (y < ey + 18 && x > ex + 112) { ed = ItemStack.EMPTY; return true; } int[] v = Sizes.of(ed).clone(); for (int i = 0; i < rows(); i++) if (y >= ey + 22 + i * 18 && y < ey + 36 + i * 18) { int d = x >= ex + 56 && x < ex + 72 ? -1 : x >= ex + 105 && x < ex + 121 ? 1 : 0; if (d == 0) return true; if (i >= 2) { double o = i == 2 ? Weights.of(ed) : Carry.bonus(ed), st = i == 3 ? 1 : o < 0.1 - 1e-6 || d < 0 && o < 0.1 + 1e-6 ? 0.01 : 0.1, nv = Math.max(0, o + d * st * (hasShiftDown() ? 10 : 1)); act(i == 2 ? EquipMenu.KG : EquipMenu.BONUS, eg, es, (int) Math.min(32000, Math.round(nv * 100)), 0); click(); return true; } { v[i] = Math.max(1, Math.min(8, v[i] + d)); act(EquipMenu.SIZE, eg, es, v[0] | v[1] << 4, 0); click(); } } return true;
    }
 
    private boolean gridClick(double x, double y, int b) {
@@ -313,10 +320,12 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       double var8 = var2.getAttributeValue(Attributes.MOVEMENT_SPEED) / 0.1 * 100.0;
       var7 = this.stat(var1, var3, var7, "Скорость", Math.round(var8) + "%", var8 < 99.5 ? -2532276 : (var8 > 100.5 ? -7944334 : -1908012));
       double var10 = this.weight();
-      var7 = this.stat(var1, var3, var7, "Переносимый вес", Weights.fmt(Weights.maxWeight) + " кг", -1908012);
-      var7 = this.stat(var1, var3, var7, "Текущий вес", Weights.fmt(var10) + " кг", var10 > Weights.maxWeight ? -2532276 : -1908012);
-      double var12 = Weights.penalty(var10);
-      var7 = this.stat(var1, var3, var7, "Перегруз", var12 > 0.0 ? "-" + Math.round(var12 * 100.0) + "% к скорости" : "нет", var12 > 0.0 ? -2532276 : -7944334);
+      double bn = bonus(), var12 = Carry.penalty(var10, bn);
+      var7 = this.stat(var1, var3, var7, "Груз", Weights.fmt(var10) + " / " + Weights.fmt(cap()) + " кг", var10 > cap() ? -2532276 : -1908012);
+      var7 = this.stat(var1, var3, var7, "Не мешает до", Weights.fmt(Carry.free(bn)) + " кг", -1908012);
+      if (bn > 0) var7 = this.stat(var1, var3, var7, "Запас от костюма", "+" + Weights.fmt(bn) + " кг", -7944334);
+      var7 = this.stat(var1, var3, var7, "Груз замедляет", var12 > 0.0 ? "-" + Math.round(var12 * 100.0) + "%" : "нет", var10 > cap() ? -2532276 : var12 > 0.0 ? 0xFFD2A94E : -7944334);
+      if (var10 > cap()) var7 = this.stat(var1, var3, var7, "Перегруз", "бег невозможен", -2532276);
       var7 += 6;
       ItemStack var14 = var2.getInventory().getArmor(2);
       this.section(var1, "Костюм", var3, var7);

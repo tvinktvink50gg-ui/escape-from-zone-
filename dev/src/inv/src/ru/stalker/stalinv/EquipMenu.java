@@ -50,9 +50,9 @@ public class EquipMenu extends AbstractContainerMenu {
     }
 
     // ------------------------------------------------------------------ действия с сеткой (только на сервере)
-    static final int CLICK = 0, QUICK = 1, DROP = 2, HOTBAR = 3, SORT = 4, TURN = 5, SIZE = 6;
+    static final int CLICK = 0, QUICK = 1, DROP = 2, HOTBAR = 3, SORT = 4, TURN = 5, SIZE = 6, KG = 7, BONUS = 8;
     void act(ServerPlayer p, int op, int gi, int a, int b, int f) {
-        if (op == SIZE) { if (!p.hasPermissions(2)) return; ItemStack t = gi == 3 ? a >= 0 && a < S_GRID ? slots.get(a).getItem() : ItemStack.EMPTY : grid(gi) != null && has(grid(gi), a) ? grid(gi).get(a) : ItemStack.EMPTY; if (!t.isEmpty()) { Sizes.set(t, b & 15, b >> 4 & 15); Net2.rules(); broadcastChanges(); } return; }
+        if (op == SIZE || op == KG || op == BONUS) { if (!p.hasPermissions(2)) return; ItemStack t = gi == 3 ? a >= 0 && a < S_GRID ? slots.get(a).getItem() : ItemStack.EMPTY : grid(gi) != null && has(grid(gi), a) ? grid(gi).get(a) : ItemStack.EMPTY; if (!t.isEmpty()) { if (op == SIZE) Sizes.set(t, b & 15, b >> 4 & 15); else Carry.set(t, op == BONUS, b / 100.0); Net2.rules(); broadcastChanges(); } return; }
         Grid g = grid(gi); if (g == null || p.isSpectator()) return; boolean right = (f & 1) != 0, rot = (f & 2) != 0;
         switch (op) {
             case CLICK -> click(g, a, b, right, rot);

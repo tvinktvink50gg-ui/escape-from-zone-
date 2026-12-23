@@ -24,6 +24,7 @@ public final class Net2 {
     record Rules(String json) { void run(Supplier<NetworkEvent.Context> c) { var x = c.get(); x.enqueueWork(() -> { try { Sizes.apply(json); } catch (Exception ignored) { } }); x.setPacketHandled(true); } }
     static void init() {
         StalInv.NET.registerMessage(1, Act.class, Act::enc, Act::dec, Act::run, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        StalInv.NET.registerMessage(3, Carry.Load.class, Carry.Load::enc, Carry.Load::new, Carry.Load::run, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         StalInv.NET.registerMessage(2, Rules.class, (m, b) -> b.writeUtf(m.json, 60000), b -> new Rules(b.readUtf(60000)), Rules::run, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
     static void login(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) StalInv.NET.send(PacketDistributor.PLAYER.with(() -> p), new Rules(Sizes.json)); }

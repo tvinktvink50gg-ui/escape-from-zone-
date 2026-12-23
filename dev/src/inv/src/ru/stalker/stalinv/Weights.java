@@ -167,6 +167,8 @@ public final class Weights {
          Item var1 = var0.getItem();
          ResourceLocation var2 = ForgeRegistries.ITEMS.getKey(var1);
          if (var2 != null) {
+            Double kg = Carry.kg(var0);                                          // правила сервера — главные
+            if (kg != null) return kg;
             if (Sizes.isGun(var0)) {
                return 0.35 + 0.35 * Sizes.area(var0);
             }
@@ -229,9 +231,9 @@ public final class Weights {
       return var1;
    }
 
-   public static double penalty(double var0) {
-      return slowdown && !(var0 <= maxWeight) ? Math.min(0.85, (var0 - maxWeight) / maxWeight * 1.5) : 0.0;
-   }
+
+   /** вес одного предмета: лёгкое — с сотыми */
+   public static String kg(double v) { return v > 0 && v < 0.1 ? String.format(Locale.ROOT, "%.2f", v).replace('.', ',') : fmt(v); }
 
    public static String fmt(double var0) {
       return String.format(Locale.ROOT, "%.1f", var0).replace('.', ',');

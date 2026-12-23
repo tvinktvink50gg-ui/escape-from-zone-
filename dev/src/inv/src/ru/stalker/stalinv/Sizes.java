@@ -37,7 +37,11 @@ public final class Sizes {
     /** правка из игры: размер этого предмета (или этой пушки) */
     static void set(ItemStack s, int w, int h) {
         w = Math.max(1, Math.min(8, w)); h = Math.max(1, Math.min(8, h)); String k = isGun(s) ? "guns" : "items", id = isGun(s) ? gunId(s) : String.valueOf(ForgeRegistries.ITEMS.getKey(s.getItem()));
-        try { JsonObject o = JsonParser.parseString(json).getAsJsonObject(); if (!o.has(k)) o.add(k, new JsonObject()); o.getAsJsonObject(k).addProperty(id, w + "x" + h); json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o); Files.writeString(FMLPaths.CONFIGDIR.get().resolve("stalinv-sizes.json"), json); apply(json); } catch (Exception e) { System.err.println("[stalinv] размер не сохранён: " + e); }
+        int fw = w, fh = h; edit(o -> { if (!o.has(k)) o.add(k, new JsonObject()); o.getAsJsonObject(k).addProperty(id, fw + "x" + fh); });
+    }
+    /** поправить правила, сохранить в файл и применить */
+    static void edit(java.util.function.Consumer<JsonObject> f) {
+        try { JsonObject o = JsonParser.parseString(json).getAsJsonObject(); f.accept(o); json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o); Files.writeString(FMLPaths.CONFIGDIR.get().resolve("stalinv-sizes.json"), json); apply(json); } catch (Exception e) { System.err.println("[stalinv] правила не сохранены: " + e); }
     }
     private static int[] item(ItemStack s) {
         Item it = s.getItem(); ResourceLocation id = ForgeRegistries.ITEMS.getKey(it); String n = id == null ? "" : id.toString(), p = id == null ? "" : id.getPath(); int[] v = ITEMS.get(n); if (v != null) return v; if (it instanceof Sized z) return z.cells();
@@ -52,12 +56,12 @@ public final class Sizes {
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalinv-sizes.json");
         try {
             if (!Files.exists(f)) { JsonObject o = new JsonObject(); o.addProperty("_info", "Размер в клетках: ширина x высота. guns — по ид пушки, items — точный ид предмета (например \"minecraft:diamond\": \"1x1\"), words — по части имени"); o.add("guns", dump(GUNS)); o.add("items", new JsonObject()); o.add("words", dump(WORDS)); JsonArray b = new JsonArray(); BULK.forEach(b::add); o.addProperty("_bulk", "bulk — что нельзя держать в руках: начало ид предмета"); o.add("bulk", b); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); }
-            json = Files.readString(f); apply(json);
+            json = Files.readString(f); JsonObject all = JsonParser.parseString(json).getAsJsonObject(); if (Carry.fill(all)) edit(o -> Carry.fill(o)); apply(json);
         } catch (Exception e) { System.err.println("[stalinv] stalinv-sizes.json: " + e); }
     }
     private static JsonObject dump(Map<String, int[]> m) { JsonObject o = new JsonObject(); m.forEach((k, v) -> o.addProperty(k, v[0] + "x" + v[1])); return o; }
     static void apply(String s) {
-        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); version++; if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS);
+        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); version++; if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS); Carry.apply(o);
     }
     private static void fill(JsonObject o, String k, Map<String, int[]> m) { if (!o.has(k)) return; for (var e : o.getAsJsonObject(k).entrySet()) try { m.put(e.getKey(), parse(e.getValue().getAsString())); } catch (Exception ignored) { } }
 }
