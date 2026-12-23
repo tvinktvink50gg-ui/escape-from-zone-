@@ -1,0 +1,33 @@
+forceload add -64 48 0 96
+fill -51 68 63 -29 80 81 air
+fill -48 64 66 -32 66 80 stone
+fill -48 67 66 -32 67 80 light_gray_concrete
+fill -47 67 67 -33 67 79 smooth_stone
+fill -48 68 66 -32 72 80 cracked_stone_bricks hollow
+fill -48 68 66 -32 69 80 stone_bricks replace cracked_stone_bricks
+fill -47 67 67 -33 67 79 polished_andesite replace cracked_stone_bricks
+fill -48 72 66 -32 72 80 smooth_stone
+fill -49 73 65 -31 73 81 stone_brick_slab
+fill -42 68 80 -38 70 80 air
+fill -47 68 67 -33 71 79 air
+fill -46 70 80 -44 71 80 iron_bars
+fill -36 70 80 -34 71 80 iron_bars
+fill -48 70 70 -48 71 73 iron_bars
+fill -32 70 70 -32 71 73 iron_bars
+setblock -44 71 70 lantern[hanging=true]
+setblock -36 71 70 lantern[hanging=true]
+setblock -44 71 76 lantern[hanging=true]
+setblock -36 71 76 lantern[hanging=true]
+setblock -40 71 73 lantern[hanging=true]
+fill -42 69 67 -38 70 67 stalraid:board[facing=south]
+setblock -46 68 67 stalinv:stash[facing=south]
+setblock -45 68 67 stalinv:stash[facing=south]
+setblock -35 68 67 stalinv:stash[facing=south]
+setblock -34 68 67 stalinv:stash[facing=south]
+setblock -33 68 72 barrel[facing=up]{Items:[{Slot:0b,id:"tacz:modern_kinetic_gun",Count:1b,tag:{GunId:"zone:mg42",GunCurrentAmmoCount:50,GunFireMode:"AUTO"}},{Slot:1b,id:"tacz:modern_kinetic_gun",Count:1b,tag:{GunId:"zone:vityaz",GunCurrentAmmoCount:30,GunFireMode:"AUTO"}},{Slot:2b,id:"tacz:ammo",Count:60b,tag:{AmmoId:"tacz:792x57"}},{Slot:3b,id:"tacz:ammo",Count:60b,tag:{AmmoId:"tacz:9mm"}},{Slot:4b,id:"stalkercubedr:armymedkit",Count:1b}]}
+setblock -33 68 73 chest[facing=west]{Items:[{Slot:0b,id:"tacz:modern_kinetic_gun",Count:1b,tag:{GunId:"zone:svd",GunCurrentAmmoCount:10,GunFireMode:"SEMI"}},{Slot:1b,id:"stalkercubedr:guitar",Count:1b},{Slot:2b,id:"stalkercubedr:bread",Count:4b},{Slot:3b,id:"stalkercubedr:beer",Count:3b},{Slot:4b,id:"stalkercubedr:backpack_1lvl",Count:1b},{Slot:5b,id:"tacz:ammo",Count:40b,tag:{AmmoId:"tacz:762x54"}}]}
+fill -43 67 81 -37 67 90 gravel
+fill -43 68 81 -37 72 90 air
+forceload remove all
+save-all flush
+stop

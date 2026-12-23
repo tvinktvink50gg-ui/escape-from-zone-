@@ -125,7 +125,7 @@ public final class Raids {
         Net.to(p, "end", n); StalRaid.LOG.info("[рейды] {} вышел через «{}»", p.getGameProfile().getName(), e.name);
     }
     static void mia(ServerPlayer p, String loc) {
-        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); } toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); Net.to(p, "end", n);
+        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); try { Class.forName("ru.stalker.stalinv.Extra").getMethod("loseAll", net.minecraft.world.entity.player.Player.class).invoke(null, p); } catch (Throwable ignored) { } } toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); Net.to(p, "end", n);
     }
     static void died(ServerPlayer p) {
         Session s = of(p.getUUID()); if (s == null) return; s.run.remove(p.getUUID()); CompoundTag n = new CompoundTag(); n.putString("title", "Ты погиб"); n.putString("text", s.loc.name + " · вещи остались на теле"); Net.to(p, "end", n); p.getPersistentData().putBoolean("stalraid_dead", true);

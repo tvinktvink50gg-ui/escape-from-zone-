@@ -53,7 +53,7 @@ final class Actions {
             case "e_rm": if (q != null) L.remove(i); break;
             case "e_pt": if (q != null) { if (t.contains("name")) q.name = cut(t.getString("name"), 32); if (t.contains("type")) q.type = t.getString("type"); if (t.contains("param")) q.param = lim(t.getInt("param"), 0, 10_000_000); if (t.contains("r")) q.r = lim(t.getInt("r"), 1, 20); if (t.contains("yaw")) q.yaw = t.getFloat("yaw"); if (t.contains("p")) { BlockPos b = BlockPos.of(t.getLong("p")); q.p = t.getBoolean("top") ? top(w, b) : b; } if (t.contains("sw")) q.sw = BlockPos.of(t.getLong("sw")); } break;
             case "e_tp": if (q != null) p.teleportTo(p.serverLevel(), q.p.getX() + .5, q.p.getY(), q.p.getZ() + .5, q.yaw, 0); else if (t.contains("p")) { BlockPos b = top(w, BlockPos.of(t.getLong("p"))); p.teleportTo(w, b.getX() + .5, b.getY(), b.getZ() + .5, p.getYRot(), p.getXRot()); } else if (t.getBoolean("base") && d.hasBase) Raids.toBase(p); return;
-            case "e_preset": if (d.locs.isEmpty()) for (Object[] o : PRESET) { RaidData.Loc n = new RaidData.Loc(); n.id = d.newId(); n.name = (String) o[0]; n.diff = (int) o[1]; area(n, (int[]) o[2]); n.desc = (String) o[3]; d.locs.put(n.id, n); } break;
+            case "e_preset": preset(d); break;
             case "e_auto": if (l != null && l.hasArea()) auto(w, l); break;
             case "e_base": if (w != s.overworld()) { StalRaid.say(p, "§cБаза ставится только в основном мире"); break; } d.hasBase = true; d.base = p.blockPosition(); d.baseYaw = p.getYRot(); break;
             case "e_lock": d.locked = !d.locked; break;
@@ -63,6 +63,9 @@ final class Actions {
         }
         if (!a.equals("e_get")) { d.setDirty(); Worlds.remember(s); } sendAll(s);
     }
+    static void preset(RaidData d) { if (d.locs.isEmpty()) for (Object[] o : PRESET) { RaidData.Loc n = new RaidData.Loc(); n.id = d.newId(); n.name = (String) o[0]; n.diff = (int) o[1]; area(n, (int[]) o[2]); n.desc = (String) o[3]; d.locs.put(n.id, n); } }
+    /** /raid setup: заготовки локаций и точки там, где их ещё нет */
+    static int setup(MinecraftServer s) { RaidData d = RaidData.get(s); preset(d); int n = 0; for (RaidData.Loc l : d.locs.values()) if (l.hasArea() && l.spawns.isEmpty() && l.exits.isEmpty()) { auto(s.overworld(), l); n++; } d.setDirty(); Worlds.remember(s); sendAll(s); return n; }
     static final Object[][] PRESET = {
         {"Луговое", 1, new int[]{-900, 200, -300, 690}, "Брошенная деревня среди полей. Избы, сараи, огороды."}, {"Привал", 2, new int[]{-860, -660, -480, -280}, "Лагерь в глухом лесу. Мало света, много деревьев."}, {"В/ч 12-07", 3, new int[]{470, -460, 900, -60}, "Воинская часть за бетонным забором."},
         {"НИИ «Горизонт»", 4, new int[]{-440, -850, 100, -360}, "Научный институт на севере. Лучшая техника и хуже всего выходы."}, {"Красный молот", 4, new int[]{440, 180, 1000, 750}, "Завод: цеха, краны, железная дорога."}, {"Лагерь учёных", 2, new int[]{-60, 490, 330, 820}, "Полевой лагерь и болота вокруг."}};

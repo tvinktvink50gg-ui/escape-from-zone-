@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "stalinv:block/stash",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "stalinv:block/stash",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "stalinv:block/stash",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "stalinv:block/stash",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,56 @@
+package ru.stalker.stalinv;
+
+import com.google.gson.*;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.item.*;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/** Размер предмета в клетках. Правится в config/stalinv-sizes.json, сервер присылает свои правила игрокам. */
+public final class Sizes {
+    private static final Map<String, int[]> GUNS = new LinkedHashMap<>(), ITEMS = new LinkedHashMap<>(), WORDS = new LinkedHashMap<>();
+    private static final Map<Item, int[]> CACHE = new IdentityHashMap<>(); private static final int[] ONE = {1, 1}; static String json = "{}";
+    static {
+        String[] g = {"8x3 pkp mg42 gauss sgauss", "7x3 m249 rpd rpk", "8x2 svd sv98 l96a1", "7x2 rpk16 sr25 g28 mossberg r870 spas", "6x2 ak74m akm an94 as_val vss hk416 lr300 m4a1 scarh sg550 saiga", "5x2 aks74u aug g36 l85a1 evo3 ppsh scarl usas vityaz", "4x2 bizon groza p90 vector", "3x2 mp7", "2x1 beretta deagle nagant pm tt33 usp"};
+        for (String s : g) { String[] q = s.split(" "); for (int i = 1; i < q.length; i++) GUNS.put(q[i], parse(q[0])); }
+        // части имён предметов — по порядку, первое совпадение
+        String[] w = {"3x3 backpack_1lvl", "3x4 backpack_2lvl", "4x4 backpack_3lvl", "3x3 backpack", "2x5 guitar", "2x2 medpack", "2x1 armymedkit army_medkit scientificmedkit science_medkit", "2x2 bigrepairkit toolkit", "2x1 repairkit", "3x2 largecase militarygrate", "2x2 case_ skin psyhelmet titaniummesh",
+            "1x3 sapshovel", "2x3 gastank", "2x1 photocamera dryfood pnv nvg ammo_box", "1x2 knife beer vodka water drink nonstop wine cola emittingdetector dozimetr detector armburer armizlom prc_148", "2x2 raw_hide"};
+        for (String s : w) { String[] q = s.split(" "); for (int i = 1; i < q.length; i++) WORDS.put(q[i], parse(q[0])); }
+    }
+    private Sizes() { }
+    static int[] parse(String s) { String[] q = s.toLowerCase(Locale.ROOT).split("[xх*]"); return new int[]{Math.max(1, Math.min(8, Integer.parseInt(q[0].trim()))), Math.max(1, Math.min(8, Integer.parseInt(q[1].trim())))}; }
+
+    static boolean isGun(ItemStack s) { return s.hasTag() && s.getTag().contains("GunId"); }
+    static String gunId(ItemStack s) { String id = s.getTag().getString("GunId"); return id.substring(id.indexOf(':') + 1); }
+    /** ширина и высота, как предмет лежит без поворота */
+    public static int[] of(ItemStack s) {
+        if (s.isEmpty()) return ONE; if (isGun(s)) { int[] v = GUNS.get(gunId(s)); return v == null ? new int[]{5, 2} : v; }
+        if (s.hasTag() && s.getTag().contains("AttachmentId")) { String a = s.getTag().getString("AttachmentId"); return a.contains("silenc") || a.contains("scope") || a.contains("stock") || a.contains("suppress") ? new int[]{2, 1} : ONE; }
+        return CACHE.computeIfAbsent(s.getItem(), k -> item(s));
+    }
+    private static int[] item(ItemStack s) {
+        Item it = s.getItem(); ResourceLocation id = ForgeRegistries.ITEMS.getKey(it); String n = id == null ? "" : id.toString(), p = id == null ? "" : id.getPath(); int[] v = ITEMS.get(n); if (v != null) return v;
+        EquipmentSlot e = LivingEntity.getEquipmentSlotForItem(s); if (it instanceof ArmorItem || e.isArmor() && !(it instanceof BlockItem)) return e == EquipmentSlot.CHEST ? p.contains("exo") || p.contains("heavy") || p.startsWith("hvy") || p.startsWith("sx") ? new int[]{3, 4} : new int[]{3, 3} : new int[]{2, 2};
+        if (!p.contains("spawn_egg") && !(it instanceof BlockItem)) for (var w : WORDS.entrySet()) if (p.contains(w.getKey())) return w.getValue();
+        if (it instanceof SwordItem || it instanceof TieredItem) return new int[]{1, 3}; if (it instanceof BowItem || it instanceof CrossbowItem) return new int[]{2, 3}; if (it instanceof ShieldItem) return new int[]{2, 2}; return ONE;
+    }
+    public static int[] of(ItemStack s, boolean rot) { int[] v = of(s); return rot ? new int[]{v[1], v[0]} : v; }
+    public static int area(ItemStack s) { int[] v = of(s); return v[0] * v[1]; }
+
+    static void load() {
+        Path f = FMLPaths.CONFIGDIR.get().resolve("stalinv-sizes.json");
+        try {
+            if (!Files.exists(f)) { JsonObject o = new JsonObject(); o.addProperty("_info", "Размер в клетках: ширина x высота. guns — по ид пушки, items — точный ид предмета (например \"minecraft:diamond\": \"1x1\"), words — по части имени"); o.add("guns", dump(GUNS)); o.add("items", new JsonObject()); o.add("words", dump(WORDS)); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); }
+            json = Files.readString(f); apply(json);
+        } catch (Exception e) { System.err.println("[stalinv] stalinv-sizes.json: " + e); }
+    }
+    private static JsonObject dump(Map<String, int[]> m) { JsonObject o = new JsonObject(); m.forEach((k, v) -> o.addProperty(k, v[0] + "x" + v[1])); return o; }
+    static void apply(String s) {
+        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS);
+    }
+    private static void fill(JsonObject o, String k, Map<String, int[]> m) { if (!o.has(k)) return; for (var e : o.getAsJsonObject(k).entrySet()) try { m.put(e.getKey(), parse(e.getValue().getAsString())); } catch (Exception ignored) { } }
+}

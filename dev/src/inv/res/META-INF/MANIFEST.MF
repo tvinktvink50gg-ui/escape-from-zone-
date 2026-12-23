@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Implementation-Title: stalinv
+Implementation-Version: 2.0.0
+Created-By: 21.0.13.0.3 (Ubuntu)
+

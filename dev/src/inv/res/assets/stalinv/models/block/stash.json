@@ -1,0 +1,77 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "t": "stalinv:block/stash",
+  "particle": "stalinv:block/stash"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    1
+   ],
+   "to": [
+    16,
+    14,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0.0,
+      0.0,
+      8.0,
+      7.0
+     ]
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      7.0
+     ]
+    },
+    "east": {
+     "texture": "#t",
+     "uv": [
+      8.5,
+      0.0,
+      15.5,
+      7.0
+     ]
+    },
+    "west": {
+     "texture": "#t",
+     "uv": [
+      8.5,
+      0.0,
+      15.5,
+      7.0
+     ]
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0.0,
+      8.5,
+      8.0,
+      15.5
+     ]
+    },
+    "down": {
+     "texture": "#t",
+     "uv": [
+      8.0,
+      8.5,
+      16.0,
+      15.5
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+
+[[mods]]
+modId="stalinv"
+version="3.0.0"
+displayName="Инвентарь Зоны"
+authors="PineconeMC"
+description='''Интерфейс снаряжения в стиле сталкера: экипировка, пояс с артефактами, характеристики, инвентарь с весом.'''
+
+[[dependencies.stalinv]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.stalinv]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

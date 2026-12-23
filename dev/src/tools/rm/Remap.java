@@ -39,7 +39,8 @@ public class Remap {
         sup.put(name, cr.getSuperName()); itf.put(name, cr.getInterfaces());
         cr.accept(new ClassVisitor(Opcodes.ASM9) {
             public MethodVisitor visitMethod(int acc, String n, String d, String s, String[] ex) {
-                if (s2m.containsKey(n)) { String m = s2m.get(n); mIdx.put(name + "." + m + d, n); byName.computeIfAbsent(name + "." + m, k -> new ArrayList<>()).add(n); }
+                if (s2m.containsKey(n)) { String m = s2m.get(n); mIdx.put(name + "." + m + d, n); if ((acc & Opcodes.ACC_ABSTRACT) != 0) { List<String> l = byName.computeIfAbsent(name + "." + m, k -> new ArrayList<>()); if (!l.contains(n)) l.add(n); } }
+                else if ((acc & Opcodes.ACC_ABSTRACT) != 0 && name.startsWith("net/minecraftforge/")) byName.computeIfAbsent(name + "." + n, k -> new ArrayList<>(List.of(n)));   // свой метод Forge не путать с методом игры выше
                 return null;
             }
             public FieldVisitor visitField(int acc, String n, String d, String s, Object v) {
@@ -75,7 +76,9 @@ public class Remap {
             public String mapInvokeDynamicMethodName(String n, String d) {
                 String owner = Type.getReturnType(d).getInternalName();
                 List<String> l = byNameDeep(owner, n, new HashSet<>());
-                return l != null && l.size() == 1 ? l.get(0) : n;
+                if (l != null && l.size() == 1) return l.get(0);
+                if (l != null || owner.startsWith("net/minecraft/")) throw new IllegalStateException("лямбда не переведена: " + owner + "." + n + " " + l);   // иначе AbstractMethodError уже в игре
+                return n;
             }
         };
         try (ZipOutputStream zo = new ZipOutputStream(new FileOutputStream(a[2]))) {

@@ -1,0 +1,98 @@
+package ru.stalker.stalinv;
+
+import com.mojang.datafixers.util.Pair;
+import java.util.*;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+
+/** Снаряжение + рюкзак клетками + сумка; с Box — ещё и склад или сундук слева. */
+public class EquipMenu extends AbstractContainerMenu {
+    public static final int W = 600, H = 340, TOP = 26, CELL = 24, COLS = 8, ROWS = 11, GRID_X = 392, GRID_Y = 58, BOX_X = 8;
+    public static final int S_SUIT = 0, S_WEAPON = 4, S_BELT = 8, S_QUICK = 13, S_GRID = 18, S_POUCH = 106, S_BOX = 110;
+    public final Player owner; public final Container extra, belt; public final String faction; public final Box box; public final Grid bag, pouch;
+
+    public EquipMenu(int id, Inventory inv, Container extra, Container belt, String faction, Box box) {
+        super(StalInv.EQUIP.get(), id); this.owner = inv.player; this.extra = extra; this.belt = belt; this.faction = faction == null ? "" : faction; this.box = box;
+        if (owner.level().isClientSide) { bag = new Grid(COLS, ROWS, false, inv, 9, 27, extra, Extra.BAG, Extra.BAG_N); pouch = new Grid(2, 2, false, extra, Extra.POUCH, 4); } else { Extra.settle(owner); bag = Extra.grids(owner).bag(); pouch = Extra.grids(owner).pouch(); }
+        boolean b = box != null; int[][] gear = b ? new int[][]{{276, 52}, {303, 52}, {330, 52}, {357, 52}} : new int[][]{{136, 49}, {178, 49}, {136, 83}, {178, 83}};
+        addSlot(new ArmorSlot(inv, 38, gear[0][0], gear[0][1], EquipmentSlot.CHEST, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, owner)); addSlot(new OneSlot(extra, 0, gear[1][0], gear[1][1])); addSlot(new OneSlot(extra, 1, gear[2][0], gear[2][1])); addSlot(new Slot(extra, 2, gear[3][0], gear[3][1]));
+        for (int i = 0; i < 4; i++) addSlot(new Hidden(inv, i));
+        for (int i = 0; i < 5; i++) addSlot(new BeltSlot(belt, i, b ? 275 + i * 21 : 16 + (int) Math.round(i * 38.5), b ? 226 : 260)); for (int i = 0; i < 5; i++) addSlot(new Slot(inv, 4 + i, b ? 275 + i * 21 : 16 + (int) Math.round(i * 38.5), b ? 262 : 304));
+        for (int i = 0; i < 27; i++) addSlot(new Hidden(inv, 9 + i)); for (int i = 0; i < 61; i++) addSlot(new Hidden(extra, 5 + i)); for (int i = 0; i < 4; i++) addSlot(new Hidden(extra, Extra.POUCH + i));
+        if (b) { for (int i = 0; i < box.c.getContainerSize(); i++) addSlot(new Hidden(box.c, i)); box.c.startOpen(owner); } track(bag); track(pouch); if (b) track(box.grid);
+    }
+    static EquipMenu client(int id, Inventory inv, FriendlyByteBuf b) {
+        try { String f = b.readUtf(); Box x = null; if (b.readBoolean()) { int n = b.readVarInt(), rows = b.readVarInt(); x = Box.client(n, rows, b.readUtf(), b.readBoolean()); } return new EquipMenu(id, inv, new SimpleContainer(Extra.SIZE), ArtBelt.clientContainer(), f, x); } catch (RuntimeException e) { com.mojang.logging.LogUtils.getLogger().error("[stalinv] client menu", e); throw e; }
+    }
+    /** где в окне оружейные ячейки: x, y, ширина, высота */
+    public int[] weapon(int i) { if (box != null) return new int[]{270, 78 + i * 34, 106, 30}; return i < 2 ? new int[]{8 + i * 99, 177, 95, 31} : new int[]{i == 2 ? 8 : 76, 211, i == 2 ? 64 : 48, 27}; }
+    public int[] pouchPos() { return box != null ? new int[]{298, 287} : new int[]{128, 113}; }
+
+    private void track(Grid g) {
+        for (int i = 0; i < g.size(); i++) { int k = i; addDataSlot(new DataSlot() { @Override public int get() { return g.code(k); } @Override public void set(int v) { g.code(k, v); } }); }
+        addDataSlot(new DataSlot() { @Override public int get() { return g.rows; } @Override public void set(int v) { g.rows = v; } });
+    }
+    public Grid grid(int g) { return g == 0 ? bag : g == 1 ? pouch : box == null ? null : box.grid; }
+    public Slot slot(int g, int s) { return slots.get((g == 0 ? S_GRID : g == 1 ? S_POUCH : S_BOX) + s); }
+
+    @Override public void broadcastChanges() { if (!owner.level().isClientSide) { Extra.settle(owner); if (box != null) for (ItemStack t : box.grid.settle()) owner.drop(t, false); } super.broadcastChanges(); }
+    @Override public boolean stillValid(Player p) { return p.isAlive() && (box == null || box.stash || box.c.stillValid(p)); }
+    @Override public void removed(Player p) {
+        if (!p.level().isClientSide) { ItemStack c = getCarried(); if (!c.isEmpty()) { setCarried(ItemStack.EMPTY); if (p.isAlive() && !((ServerPlayer) p).hasDisconnected()) c = Extra.give(p, c); if (!c.isEmpty()) p.drop(c, false); } }
+        super.removed(p); if (box != null) box.c.stopOpen(p); if (!p.level().isClientSide) { Extra.settle(p); Extra.save(p); }
+    }
+
+    // ------------------------------------------------------------------ действия с сеткой (только на сервере)
+    static final int CLICK = 0, QUICK = 1, DROP = 2, HOTBAR = 3, SORT = 4, TURN = 5;
+    void act(ServerPlayer p, int op, int gi, int a, int b, int f) {
+        Grid g = grid(gi); if (g == null || p.isSpectator()) return; boolean right = (f & 1) != 0, rot = (f & 2) != 0;
+        switch (op) {
+            case CLICK -> click(g, a, b, right, rot);
+            case QUICK -> { if (has(g, a)) quick(p, gi, g, a); }
+            case DROP -> { if (has(g, a)) p.drop(g.take(a, right ? 1 : g.get(a).getCount()), true); }
+            case HOTBAR -> { if (b < 0 || b > 8) return; ItemStack h = p.getInventory().getItem(b); if (has(g, a)) { ItemStack t = g.get(a); if (b > 3 && Sizes.area(t) > 4) return; t = g.take(a, t.getCount()); p.getInventory().setItem(b, t); if (!h.isEmpty()) { ItemStack r = g.insert(h); if (!r.isEmpty()) r = Extra.give(p, r); if (!r.isEmpty()) p.drop(r, false); } } }
+            case SORT -> g.sort();
+            case TURN -> { if (has(g, a)) g.turn(a); }
+        }
+        p.getInventory().setChanged(); if (box != null) box.c.setChanged(); broadcastChanges();
+    }
+    private static boolean has(Grid g, int s) { return s >= 0 && s < g.size() && !g.get(s).isEmpty(); }
+    private void click(Grid g, int a, int hover, boolean right, boolean rot) {
+        ItemStack c = getCarried(); int hs = hover < 0 || hover >= g.cols * g.rows ? -1 : g.at(hover);
+        if (c.isEmpty()) { if (hs >= 0) setCarried(g.take(hs, right ? (g.get(hs).getCount() + 1) / 2 : g.get(hs).getCount())); return; }
+        if (hs >= 0 && c.isStackable() && ItemStack.isSameItemSameTags(g.get(hs), c)) { ItemStack o = g.get(hs); int k = Math.min(right ? 1 : c.getCount(), g.max(hs, o) - o.getCount()); if (k > 0) { o.grow(k); c.shrink(k); g.changed(hs); } return; }
+        int[] v = Sizes.of(c, rot); if (a < 0 || a >= g.cols * g.rows) return; Set<Integer> u = g.under(a, v[0], v[1]); if (u == null || u.size() > 1) return;
+        if (u.isEmpty()) { int s = g.empty(c); if (s < 0) return; g.put(s, c.split(right ? 1 : Math.min(c.getCount(), g.max(s, c))), a, rot); return; }
+        int s = u.iterator().next(); if (right || !g.allows(s, c) || c.getCount() > g.max(s, c)) return; ItemStack old = g.get(s); g.put(s, c.copy(), a, rot); setCarried(old);
+    }
+    private void quick(Player p, int gi, Grid g, int s) {
+        ItemStack t = g.get(s), r = t.copy();
+        if (gi == 2) r = bag.insert(r); else if (box != null) r = box.grid.insert(r); else if (gi == 1) r = bag.insert(r);
+        else { if (LivingEntity.getEquipmentSlotForItem(r) == EquipmentSlot.CHEST) moveItemStackTo(r, 0, 1, false); if (!r.isEmpty() && ArtBelt.isArtifact(r)) moveItemStackTo(r, S_BELT, S_QUICK, false); if (!r.isEmpty() && Sizes.isGun(r)) { if (Sizes.of(r)[0] <= 2) moveItemStackTo(r, 6, 7, false); else moveItemStackTo(r, 4, 6, false); } else if (!r.isEmpty() && Sizes.area(r) <= 4) moveItemStackTo(r, S_QUICK, S_GRID, false); }
+        int k = t.getCount() - r.getCount(); if (k > 0) { if (g.get(s) == t) g.take(s, k); }
+    }
+    @Override public ItemStack quickMoveStack(Player p, int i) {                              // Shift по ячейкам снаряжения
+        if (p.level().isClientSide || i < 0 || i >= S_GRID) return ItemStack.EMPTY; Slot q = slots.get(i); if (!q.hasItem() || !q.mayPickup(p)) return ItemStack.EMPTY; ItemStack r = bag.insert(q.getItem()); if (r.getCount() != q.getItem().getCount()) q.set(r); return ItemStack.EMPTY;
+    }
+
+    /** ячейка, которую рисует и нажимает сам экран */
+    static class Hidden extends Slot { Hidden(Container c, int i) { super(c, i, -9999, -9999); } @Override public boolean isActive() { return false; } }
+    static class ArmorSlot extends Slot {
+        private final EquipmentSlot type; private final Player owner; private final ResourceLocation icon;
+        ArmorSlot(Inventory c, int i, int x, int y, EquipmentSlot t, ResourceLocation icon, Player p) { super(c, i, x, y); type = t; owner = p; this.icon = icon; }
+        @Override public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() { return Pair.of(InventoryMenu.BLOCK_ATLAS, icon); }
+        @Override public int getMaxStackSize() { return 1; }
+        @Override public boolean mayPlace(ItemStack s) { return s.canEquip(type, owner); }
+        @Override public boolean mayPickup(Player p) { ItemStack s = getItem(); return (s.isEmpty() || p.isCreative() || !EnchantmentHelper.hasBindingCurse(s)) && super.mayPickup(p); }
+        @Override public void set(ItemStack s) { ItemStack o = getItem(); super.set(s); owner.onEquipItem(type, o, s); }
+    }
+    static class BeltSlot extends Slot { BeltSlot(Container c, int i, int x, int y) { super(c, i, x, y); } @Override public int getMaxStackSize() { return 1; } @Override public boolean mayPlace(ItemStack s) { return ArtBelt.isArtifact(s); } }
+    static class OneSlot extends Slot { OneSlot(Container c, int i, int x, int y) { super(c, i, x, y); } @Override public int getMaxStackSize() { return 1; } }
+}
