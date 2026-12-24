@@ -17,7 +17,7 @@ public class MapScreen extends Gui {
 
     @Override public void render(GuiGraphics g, int a, int b, float pt) {
         begin(g, a, b); g.fill(0, 0, width, height, BG); if (ClientData.raid != null) { inRaid(g); return; }
-        CompoundTag l = L(); int pw = Math.min(210, width / 3), px = width - pw - 8; map.area(8, 26, px - 16, height - 34); if (!fitted) { fitted = true; map.zoom = Math.min(map.w, map.h) / 1900.0; map.clamp(); }
+        CompoundTag l = L(); int pw = Math.min(210, width / 3), px = width - pw - 8; map.area(8, 26, px - 16, height - 34); if (!fitted) { fitted = true; if (loc("quarry") != null) { map.zoom = Math.min(map.w / 3060.0, map.h / 1900.0); map.cx = 582; } else map.zoom = Math.min(map.w, map.h) / 1900.0; map.clamp(); }
         boolean follow = l.contains("ploc") && !l.getBoolean("lead"); if (follow) { if (!l.getString("ploc").isEmpty()) sel = l.getString("ploc"); pvp = l.getBoolean("ppvp"); }
         text(g, "Карта рейдов", 10, 8, TEXT, BIG); int bx = px - 8 - 124; Runnable e = () -> mode(false), v = () -> mode(true); btn(g, bx, 5, 60, 16, "ПвЕ", !pvp, GREEN, follow ? null : e); btn(g, bx + 64, 5, 60, 16, "ПвП", pvp, RED, follow ? null : v);
         String mt = pvp ? "Игроки могут стрелять друг в друга" : "Игроки не ранят друг друга"; if (bx - 8 - w(mt, UI) > (l.getBoolean("op") ? 172 : 100)) text(g, mt, bx - 8 - w(mt, UI), 9, DIM, UI);
@@ -29,7 +29,7 @@ public class MapScreen extends Gui {
         panel(g, l, px, pw, follow);
     }
     void mode(boolean v) { pvp = v; pick(sel); }
-    void pick(String id) { sel = id; if (L().getBoolean("lead")) { CompoundTag t = new CompoundTag(); t.putString("loc", id); t.putBoolean("pvp", pvp); Net.send("pick", t); } }
+    void pick(String id) { sel = id; for (Tag q : L().getList("locs", 10)) { CompoundTag c = (CompoundTag) q; int[] a = c.getIntArray("a"); if (c.getString("id").equals(id) && a.length == 4 && (MapView.vx(a[0]) != a[0] || map.cx > 1024)) map.fit(a[0], a[1], a[2], a[3], .7); } if (L().getBoolean("lead")) { CompoundTag t = new CompoundTag(); t.putString("loc", id); t.putBoolean("pvp", pvp); Net.send("pick", t); } }
     void label(GuiGraphics g, String s, int x, int y, int c) { int w = w(s, BOLD); g.fill(x - w / 2 - 3, y - 2, x + w / 2 + 4, y + 10, 0xD00B0D0E); mid(g, s, x, y, c, BOLD); }
     void pin(GuiGraphics g, CompoundTag c, boolean on, boolean hov, int col) {
         int[] r = c.getIntArray("a"); if (r.length < 4 || r[2] <= r[0]) return; boolean ok = c.getBoolean("ok") && c.getBoolean(pvp ? "pvp" : "pve"); int k = ok ? on ? AMBER : TEXT : DIM; map.rect(g, r[0], r[1], r[2], r[3], on ? 0x40D9A441 : hov ? 0x28FFFFFF : 0x14FFFFFF, on ? AMBER : hov ? TEXT : 0x90E4E1D6);

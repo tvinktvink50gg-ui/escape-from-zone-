@@ -73,7 +73,7 @@ final class PolyScreen extends Screen {
     }
     private void world(GuiGraphics g, int x, int y, int w) {
         y = head(g, "Время и погода", x, y); rows(g, x, y, w, 3, new String[][]{{"День", "day"}, {"Сумерки", "dusk"}, {"Ночь", "night"}, {"Ясно", "sun"}, {"Дождь", "rain"}}, false); y += 24 * 2 + 6; y = head(g, "События", x, y);
-        rows(g, x, y, w, 2, new String[][]{{"Выброс", "cmd:vybros start"}, {"Выброс прекратить", "cmd:vybros stop"}, {"Ящик с воздуха сюда", "cmd:airdrop here"}, {"Вертолёт (в рейде)", "cmd:raid heli"}, {"Карта рейдов", "cmd:raid"}, {"Бартер", "cmd:barter"}, {"Раненый (нокаут)", "cmd:damage @s 100", "Урон 100 — проверить нокаут и подъём. Бессмертие должно быть выключено"}, {"Кровотечение", "cmd:damage @s 6"}}, true);
+        rows(g, x, y, w, 2, new String[][]{{"Выброс", "cmd:vybros start"}, {"Выброс прекратить", "cmd:vybros stop"}, {"Ящик с воздуха сюда", "cmd:airdrop here"}, {"Вертолёт (в рейде)", "cmd:raid heli"}, {"Карта рейдов", "cmd:raid"}, {"Перейти в карьер", "cmd:quarry", "Новая локация: X 6500, Z 500 основного мира"}, {"Бартер", "cmd:barter"}, {"Раненый (нокаут)", "cmd:damage @s 100", "Урон 100 — проверить нокаут и подъём. Бессмертие должно быть выключено"}, {"Кровотечение", "cmd:damage @s 6"}}, true);
     }
     private static List<String> mods;
     private void show(GuiGraphics g, int x, int y, int w) {

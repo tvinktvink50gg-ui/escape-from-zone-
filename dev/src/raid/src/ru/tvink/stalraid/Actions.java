@@ -64,7 +64,7 @@ final class Actions {
         }
         if (!a.equals("e_get")) { d.setDirty(); Worlds.remember(s); } sendAll(s);
     }
-    static void preset(RaidData d) { if (d.locs.isEmpty()) for (Object[] o : PRESET) { RaidData.Loc n = new RaidData.Loc(); n.id = d.newId(); n.name = (String) o[0]; n.diff = (int) o[1]; area(n, (int[]) o[2]); n.desc = (String) o[3]; d.locs.put(n.id, n); } }
+    static void preset(RaidData d) { if (d.locs.keySet().stream().allMatch(k -> k.equals("quarry"))) for (Object[] o : PRESET) { RaidData.Loc n = new RaidData.Loc(); n.id = d.newId(); n.name = (String) o[0]; n.diff = (int) o[1]; area(n, (int[]) o[2]); n.desc = (String) o[3]; d.locs.put(n.id, n); } }
     /** /raid setup: заготовки локаций и точки там, где их ещё нет */
     static int setup(MinecraftServer s) { RaidData d = RaidData.get(s); preset(d); int n = 0; for (RaidData.Loc l : d.locs.values()) if (l.hasArea() && l.spawns.isEmpty() && l.exits.isEmpty()) { auto(s.overworld(), l); n++; } for (RaidData.Loc l : d.locs.values()) if (l.hasArea() && l.foes.isEmpty()) Foes.auto(s.overworld(), l); d.setDirty(); Worlds.remember(s); sendAll(s); return n; }
     static final Object[][] PRESET = {
