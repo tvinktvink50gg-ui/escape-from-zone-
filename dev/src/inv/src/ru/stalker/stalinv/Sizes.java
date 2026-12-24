@@ -29,7 +29,7 @@ public final class Sizes {
     /** ширина и высота, как предмет лежит без поворота */
     public static int[] of(ItemStack s) {
         if (s.isEmpty()) return ONE; if (isGun(s)) { int[] v = GUNS.get(gunId(s)); return v == null ? new int[]{5, 2} : v; }
-        if (s.hasTag() && s.getTag().contains("AttachmentId") && !ITEMS.containsKey("tacz:attachment")) { String a = s.getTag().getString("AttachmentId"); return a.contains("silenc") || a.contains("scope") || a.contains("stock") || a.contains("suppress") ? new int[]{2, 1} : ONE; }
+        if (s.hasTag() && s.getTag().contains("AttachmentId") && !ITEMS.containsKey("tacz:attachment")) { String a = s.getTag().getString("AttachmentId"); return a.matches("zone:(pso1|p29|prism|lpvo|sniper)") || a.contains("silenc") || a.contains("scope") || a.contains("stock") || a.contains("suppress") ? new int[]{2, 1} : ONE; }
         return CACHE.computeIfAbsent(s.getItem(), k -> item(s));
     }
     /** ключ или ключ-карта: в руки не взять никогда, даже в творческом режиме */

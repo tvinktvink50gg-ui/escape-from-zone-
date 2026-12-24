@@ -100,7 +100,7 @@ def add(pack, g, groups, dens=95, small=(), hidden=None):
             if at: best = (at, p, rw, rh); break
         else: dens *= .93
     at, p, rw, rh = best; NU = (q * dens + p[ch][:, None] + 4 + np.array(at)) / [W, H]; print(g, 'новых граней', n, 'точек на единицу', round(dens), 'место', at, rw, rh)
-    old = np.concatenate([tris(b) for b in B.values() if b.get('poly_mesh') and b['poly_mesh']['polys']]); old = old[~hidden(old.mean(1))] if hidden else old; k = len(old)
+    old = np.concatenate([np.zeros((0, 3, 3))] + [tris(b) for b in B.values() if b.get('poly_mesh') and b['poly_mesh']['polys']]); old = old[~hidden(old.mean(1))] if hidden else old; k = len(old)
     U.openness(np.zeros((3, 3)) + np.eye(3), np.zeros((3, 3)), np.zeros((3, 2)), np.zeros(1), 1)                    # собрать bake
     U.pack_in(np.concatenate([T, old]).reshape(-1, 3), np.concatenate([N, np.repeat(np.tile([[0., 1, 0]], (k, 1))[:, None], 3, 1)]).reshape(-1, 3), np.concatenate([NU, np.zeros((k, 3, 2))]), np.full(((n + k) * 3, 2), .5), np.r_[own, np.full(k, len(groups))], n + k)
     subprocess.run([U.BK, '/tmp/bk.in', '/tmp/bk.out', str(W), str(H)], check=True); R = np.fromfile('/tmp/bk.out', np.float32)[1:].reshape(-1, 17); tx = np.fromfile('/tmp/bk.out', np.int32)[1::17]
