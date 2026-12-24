@@ -11,7 +11,7 @@ def ext(i):
 def rotbox(i, yaw):
     x0, x1, z0, z1, h = ext(i); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); P = [(x * c + z * s, -x * s + z * c) for x in (x0, x1) for z in (z0, z1)]; return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P)
 class Site:
-    def __init__(s, q, I): s.q, s.I = q, I; s.r = random.Random(77); s.occ = np.zeros((N, N), bool); s.loot = []; s.keep = set(); s.stat = {}
+    def __init__(s, q, I): s.q, s.I = q, I; s.r = random.Random(77); s.occ = np.zeros((N, N), bool); s.loot = []; s.keep = set(); s.gates = []; s.stat = {}
     def y(s, x, z): return int(s.I['hi'][int(z), int(x)])
     def mark(s, x0, z0, x1, z1, m=1): s.occ[max(0, z0 - m):z1 + 1 + m, max(0, x0 - m):x1 + 1 + m] = True
     # ---- вещи в точных координатах
@@ -63,6 +63,7 @@ class Site:
     # ---- шлюз
     def gate(s, kind, x, y, z, f, name, key='', auto=0, siren=True, panels=()):
         w, h = dict(big=(7, 5), small=(5, 4), vault=(5, 5))[kind]; cc = dict(north=(-1, 0), south=(1, 0), east=(0, -1), west=(0, 1))[f]
+        s.gates.append((x, y, z, w // 2 + 2))
         for dx in range(-(w // 2) - 1, w // 2 + 2):
             for dy in range(0, h + 1):
                 p = (x + cc[0] * dx, y + dy, z + cc[1] * dx); s.q.set(*p, 'stalloot:gate', facing=f, open=False); e = dict(gx=dx, gy=dy)
@@ -141,7 +142,10 @@ class Site:
         x0, z0, x1, z1 = rm
         for _ in range(30):
             sd = s.r.choice(['north', 'south', 'west', 'east']); x, z = {'north': (s.r.randint(x0, x1), z0), 'south': (s.r.randint(x0, x1), z1), 'west': (x0, s.r.randint(z0, z1)), 'east': (x1, s.r.randint(z0, z1))}[sd]
-            if s.q.get(x, y, z) == 0 and s.q.get(x, y + 1, z) == 0 and (x, y, z) not in s.keep and s.q.get(x, y - 1, z) != 0: s.box(b, x, y, z, dict(north='south', south='north', west='east', east='west')[sd]); s.near(b, rm, y); return True
+            if s.q.get(x, y, z) == 0 and s.q.get(x, y + 1, z) == 0 and (x, y, z) not in s.keep and s.q.get(x, y - 1, z) != 0 and s.backed(x, y, z, sd): s.box(b, x, y, z, dict(north='south', south='north', west='east', east='west')[sd]); s.near(b, rm, y); return True
+    def backed(s, x, y, z, sd):   # за спиной стена, а не ворота и не проём (и на шаг в стороны)
+        dx, dz = dict(north=(0, -1), south=(0, 1), west=(-1, 0), east=(1, 0))[sd]; g = s.gates
+        return all(s.q.get(x + dx + dz * k, y + 1, z + dz + dx * k) != 0 for k in (-1, 0, 1)) and not any(abs(x - a) <= w and abs(z - c) <= w and abs(y - b) < 6 for a, b, c, w in g)
     def near(s, b, rm, y):
         for _ in range(12):
             x, z = s.r.randint(rm[0], rm[2]), s.r.randint(rm[1], rm[3])
