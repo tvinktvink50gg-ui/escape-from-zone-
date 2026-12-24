@@ -92,6 +92,30 @@ public final class Arm {
         if (fit.kind != null) Gpu.draw(M[fit.rubber() ? 6 : full ? 5 : 4], fit.tex(), false, fit.r, fit.g, fit.b, 1, 14, fit.rubber() ? .07f : .015f, true);
         Gpu.draw(sleeve(fit.sleeve), Body.shared("sleeve_" + w + ".jpg"), false, 1, 1, 1, w.startsWith("chem") ? 0 : .8f, 14, w.startsWith("chem") ? .05f : 0, true);
     }
+    static boolean loaded() { return load(); }
+    private static final float[] G = new float[20];
+    /**
+     * Кисти от третьего лица: be — дополнение позы (Skel/Man: запястья, повороты, хват), arm — плечевые кости тела, gun — ид пушки. Кость тела до запястья рисует Body.
+     */
+    static void third(PoseStack ps, int light, int ov, float[] be, Matrix4f[] arm, String gun, float[] tint, Fit fit, int hide) {
+        Holds.Gun g = Holds.of(gun); if (g == null) g = Holds.of(null); final float S = 17.72f / 16, k = .93f; boolean full = fit.rubber() || "full".equals(fit.kind);
+        for (int s = 0; s < 2; s++) {
+            if ((hide >> s & 1) != 0) continue; int o = 17 + s * 7; float on = be[31 + s], cu = be[33 + s]; float[] hold = g == null ? RELAXED : s == 0 ? g.fr() : g.fl();
+            for (int i = 0; i < 20; i++) { float f = cu < .3f ? OPEN[i] + (RELAXED[i] - OPEN[i]) * cu / .3f : RELAXED[i] + (FIST[i] - RELAXED[i]) * (cu - .3f) / .7f; G[i] = f + (hold[i] - f) * on; } if (s == 0 && be[39] > 0) { G[6] += .30f * be[39]; G[7] += .18f * be[39]; }
+            Vector3f W = new Vector3f(be[o], be[o + 1], be[o + 2]).div(16), E = arm[s].transformPosition(new Vector3f(0, Body.ELBOW / 16, 0)); if (s == 1) E.x = -E.x; Quaternionf q = new Quaternionf(be[o + 3], be[o + 4], be[o + 5], be[o + 6]).normalize();
+            Matrix4f h = new Matrix4f().translation(W).rotate(q).scale(S).translate(-J[3].x, -J[3].y, -J[3].z); Vector3f d = new Vector3f(W).sub(E).normalize(), d0 = new Vector3f(J[3]).sub(J[1]).normalize().rotate(q);
+            B[0].translation(W).rotate(new Quaternionf().rotationTo(d0, d).mul(q)).scale(S).translate(-J[3].x, -J[3].y, -J[3].z); B[1].set(B[0]); B[2].set(B[0]); B[3].set(h); fingers(h, G);
+            for (int i = 0; i < 19; i++) { if (s == 1) Gpu.bones[i].scaling(-1, 1, 1).mul(B[i]); else Gpu.bones[i].set(B[i]); }
+            Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 19); Gpu.draw(fit.kind == null ? M[0] : full ? M[3] : M[1], Body.shared("skin.jpg"), false, tint[0] * k, tint[1] * k, tint[2] * k, 1, 34, .035f, false);
+            if (fit.kind != null) Gpu.draw(M[fit.rubber() ? 6 : full ? 5 : 4], fit.tex(), false, fit.r, fit.g, fit.b, .8f, 14, fit.rubber() ? .05f : .012f, true);
+        }
+    }
+    private static void fingers(Matrix4f hand, float[] f) {
+        for (int i = 0; i < 5; i++) {
+            int o = i * 4, j = 4 + i * 3; about(B[j].set(hand), new Quaternionf().rotationAxis(f[o + 1], AX[i][1]).mul(new Quaternionf().rotationAxis(f[o], AX[i][0])), J[j]);
+            about(B[j + 1].set(B[j]), new Quaternionf().rotationAxis(f[o + 2], AX[i][0]), J[j + 1]); about(B[j + 2].set(B[j + 1]), new Quaternionf().rotationAxis(f[o + 3], AX[i][0]), J[j + 2]);
+        }
+    }
     /** смесь двух поз пальцев */
     public static float[] mix(float[] out, float[] a, float[] b, float t) { for (int i = 0; i < 20; i++) out[i] = a[i] + (b[i] - a[i]) * t; return out; }
 }

@@ -67,9 +67,10 @@ public final class Faces {
     static boolean human() { return cur != Mode.NONE && who != null && whoWear != null; }
     /** нарисовать тело: кости по порядку — голова, торс, правая и левая руки, ноги */
     public static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) { boolean g = TaczLink.gun(e.getMainHandItem()) && !corpse(e) && e.deathTime <= 0; return body(ps, buf, light, e, bones, bend, g ? 1 : e.getMainHandItem().isEmpty() || corpse(e) ? .25f : .85f, g ? 1 : .25f); }
+    private static final org.joml.Matrix4f breast = new org.joml.Matrix4f(); private static LivingEntity breastOf;
     static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend, float fr, float fl) {
         String w = wear(e); Body b = w == null ? null : Body.of(w); if (b == null) return false; double d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.getX(), e.getY() + 1, e.getZ());
-        b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 30 ? 0 : d < 256 ? 1 : 2, bones, bend, fr, fl, id(e), w); return true;
+        b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 64 ? 0 : d < 300 ? 1 : 2, bones, bend, fr, fl, id(e), w, TaczLink.id(e.getMainHandItem())); breast.set(Body.local(bones[1])); breastOf = e; return true;
     }
 
     public static void begin(Entity e) { cur = e instanceof LivingEntity l ? mode(l) : Mode.NONE; }
@@ -95,7 +96,7 @@ public final class Faces {
     /** ванильный слой брони на человеке не нужен: костюм уже нарисован одеждой */
     public static boolean noArmor(LivingEntity e, EquipmentSlot s) { return s == EquipmentSlot.CHEST && e == who && whoWear != null; }
 
-    static final float HEAD = .68f;
+    static final float HEAD = .68f, UP = -.008f;
     /** рост: множитель из настроек */
     public static float size(LivingEntity e) { return human(e) ? Conf.size : 1; }
     /** кто рисуется прямо сейчас */
@@ -106,7 +107,7 @@ public final class Faces {
     public static void draw(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart head) {
         int fl = headFlags(e); if ((fl & 8) != 0) return; Head h = Head.of(id(e)); if (h == null) return;
         var mc = Minecraft.getInstance(); Vec3 c = mc.gameRenderer.getMainCamera().getPosition(); double d = c.distanceToSqr(e.getX(), e.getEyeY(), e.getZ());
-        int l = d < 34 ? 0 : d < 256 ? 1 : 2;
+        int l = d < 64 ? 0 : d < 300 ? 1 : 2;
         float t = e.tickCount + mc.getPartialTick(), blink = 0, yaw = 0, pitch = 0; int s = e.getId() * 7919;
         if (e.isDeadOrDying() || corpse(e)) blink = 1;
         else if (l == 0) {
@@ -116,10 +117,12 @@ public final class Faces {
             float g = 26, u = t + r(s, 3) * 26; int k = Mth.floor(u / g); float f = Mth.clamp((u - k * g) / 1.6f, 0, 1);
             yaw = Mth.lerp(f, look(s, k - 1), look(s, k)); pitch = Mth.lerp(f, look(s + 11, k - 1), look(s + 11, k)) * .45f;
         }
+        // низ шеи остаётся у ворота
+        if (human(e) && breastOf == e) { var r = new org.joml.Matrix4f().translation(0, UP, 0).scale(HEAD); Head.chest.set(Body.local(head)).mul(r).invert().mul(breast).mul(r).scale(.90f, 1, .84f); } else Head.chest.identity();
         ps.pushPose();
         float sx = head.xScale, sy = head.yScale, sz = head.zScale; head.xScale = head.yScale = head.zScale = 1;
         head.translateAndRotate(ps); head.xScale = sx; head.yScale = sy; head.zScale = sz;
-        if (human(e)) { ps.translate(0, .006f, 0); ps.scale(HEAD, HEAD, HEAD); }                                 // у человека голова не кукольная
+        if (human(e)) { ps.translate(0, UP, 0); ps.scale(HEAD, HEAD, HEAD); }                                 // у человека голова не кукольная
         h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl);
         ps.popPose();
     }

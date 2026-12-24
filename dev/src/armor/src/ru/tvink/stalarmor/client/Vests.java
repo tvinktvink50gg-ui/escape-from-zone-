@@ -117,7 +117,7 @@ public final class Vests {
     public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, PlayerModel<?> m) { cur = null; all(ps, buf, light, e, new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}, human(e) ? bends(e) : null); }
 
     // ------------------------------------------------------------ всё снаряжение на теле
-    private static final float HEAD = .68f, KNEE = 7.4f, ELBOW = 4.9f;
+    private static final float HEAD = .68f, UP = -.008f, KNEE = 7.4f, ELBOW = 4.9f;
     /** bones — голова, торс, правая и левая руки, ноги; bend — сгиб локтей и коленей (рад) или null */
     public static void all(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) {
         if (e != who || e.isInvisible()) return; boolean man = human(e), self = man && ON_GPU && OnGpu.self(); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
@@ -125,7 +125,7 @@ public final class Vests {
         if (!man) return;                                                                                       // шлемы и маски сделаны под человеческую голову
         if (look != null) {
             if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
-            if (!self) { gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
+            if (!self) { push = vi != null && look.back() != null && look.back().startsWith("pack") ? .034f : 0; gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); push = 0; gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
         }
         if (self) return;                                                                                       // от первого лица — ни шлема, ни маски, ни рюкзака
         boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
@@ -136,10 +136,11 @@ public final class Vests {
         if (ON_GPU && OnGpu.draw(ps, buf, light, ov, bones, bend, g, t, r / 255f, gr / 255f, bl / 255f, man, band, l)) return;
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t));
         for (int p = 0; p < g.bone.length; p++) {
-            int k = g.bone[p]; ModelPart b = bones[k]; ps.pushPose(); float sx = b.xScale, sy = b.yScale, sz = b.zScale; b.xScale = b.yScale = b.zScale = 1; b.translateAndRotate(ps); b.xScale = sx; b.yScale = sy; b.zScale = sz; if (k == 0 && man) { ps.translate(0, .006f, 0); ps.scale(HEAD, HEAD, HEAD); }
+            int k = g.bone[p]; ModelPart b = bones[k]; ps.pushPose(); float sx = b.xScale, sy = b.yScale, sz = b.zScale; b.xScale = b.yScale = b.zScale = 1; b.translateAndRotate(ps); b.xScale = sx; b.yScale = sy; b.zScale = sz; if (k == 0 && man) { ps.translate(0, UP, 0); ps.scale(HEAD, HEAD, HEAD); }
             Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal(); float[] a = g.v[p]; float be = bend == null || k < 2 ? 0 : bend[k]; boolean arm = k < 4; float j = arm ? ELBOW : KNEE;
             for (int i = 0; i < a.length; i += 8) {
                 float y = a[i + 1], z = a[i + 2], ny = a[i + 4], nz = a[i + 5];
+                if (man && ON_GPU && bend != null && k >= 1) { float[] q = P6; q[0] = a[i] * 16 + (k == 2 ? .7f : k == 3 ? -.7f : 0); q[1] = y * 16; q[2] = z * 16 + (k == 1 ? push * 16 : 0); q[3] = a[i + 3]; q[4] = ny; q[5] = nz; if (k >= 2) ru.tvink.stalface.client.Body.bent(k, bend, q, band); vc.vertex(M, q[0] / 16, q[1] / 16, q[2] / 16).color(r, gr, bl, 255).uv(a[i + 6], a[i + 7]).overlayCoords(ov).uv2(light).normal(N, q[3], q[4], q[5]).endVertex(); continue; }
                 if (Math.abs(be) > 1e-3f) {                                                                      // тот же сгиб, что у тела stalface
                     float w = Math.max(0, Math.min(1, (y * 16 - j + band) / (2 * band))); if (w > 0) { double q = (arm ? -be : be) * w; float c = (float) Math.cos(q), s = (float) Math.sin(q), Y = y * 16 - j, Z = z * 16; y = (j + Y * c - Z * s) / 16; z = (Y * s + Z * c) / 16; Y = ny; ny = Y * c - nz * s; nz = Y * s + nz * c; }
                 }
@@ -148,6 +149,11 @@ public final class Vests {
             ps.popPose();
         }
     }
+    /** начала костей, от которых отложены вершины снаряжения (блоки) */
+    private static final float[][] REST = {{0, 0}, {0, 0}, {-4.2f / 16, 1.7f / 16}, {4.2f / 16, 1.7f / 16}, {-1.95f / 16, 11.2f / 16}, {1.95f / 16, 11.2f / 16}};
+    /** наплечник сверху держится за грудь, снизу — за руку: рука поднята, а щиток не встаёт дыбом */
+    private static float hang(float y) { float t = Math.max(0, Math.min(1, (3.8f - y) / 4.2f)); return .72f * t * t * (3 - 2 * t); }
+    private static float push; private static final float[] P6 = new float[6];
     private static final boolean ON_GPU = net.minecraftforge.fml.ModList.get().isLoaded("stalface");
     /** через stalface: сетка лежит в видеопамяти, каждый кадр уходят только кости */
     private static final class OnGpu {
@@ -155,13 +161,13 @@ public final class Vests {
         static boolean self() { return ru.tvink.stalface.client.FirstPerson.drawing(); }
         static boolean draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh g, ResourceLocation t, float r, float gr, float b, boolean man, float band, int l) {
             if (!ru.tvink.stalface.client.Gpu.ready(buf)) return false; var m = ALL.get(g); if (m == null) ALL.put(g, m = upload(g));
-            ru.tvink.stalface.client.Body.bones(bones, bend, false, band); if (man) ru.tvink.stalface.client.Gpu.bones[0].translate(0, .006f, 0).scale(HEAD);
-            ru.tvink.stalface.client.Gpu.d0 = ru.tvink.stalface.client.Gpu.d1 = ru.tvink.stalface.client.Gpu.d2 = 0; ru.tvink.stalface.client.Gpu.pose(ps.last(), light, ov, false, 6);
+            ru.tvink.stalface.client.Body.bones(bones, bend, true, band); if (man) ru.tvink.stalface.client.Gpu.bones[0].translate(0, UP, 0).scale(HEAD); else ru.tvink.stalface.client.Gpu.arms(4.2f); if (push != 0) for (int i = 1; i < 7; i += 5) ru.tvink.stalface.client.Gpu.bones[i].translate(0, 0, push);
+            ru.tvink.stalface.client.Gpu.d0 = ru.tvink.stalface.client.Gpu.d1 = ru.tvink.stalface.client.Gpu.d2 = 0; ru.tvink.stalface.client.Gpu.pose(ps.last(), light, ov, false, 7);
             ru.tvink.stalface.client.Gpu.draw(m, t, false, r, gr, b, l == 0 ? .5f : 0, 16, .012f, true); return true;
         }
         private static ru.tvink.stalface.client.Gpu.Mesh upload(Mesh g) {
             int n = 0; for (float[] a : g.v) n += a.length / 8; float[] v = new float[n * 8]; byte[] b = new byte[n * 4], w = new byte[n * 4]; int[] ix = new int[n / 4 * 6]; int o = 0, k = 0;
-            for (int p = 0; p < g.bone.length; p++) for (int i = 0; i < g.v[p].length; i += 8, o++) { float[] a = g.v[p]; int q = o * 8; v[q] = a[i]; v[q + 1] = a[i + 1]; v[q + 2] = a[i + 2]; v[q + 3] = a[i + 6]; v[q + 4] = a[i + 7]; v[q + 5] = a[i + 3]; v[q + 6] = a[i + 4]; v[q + 7] = a[i + 5]; b[o * 4] = (byte) g.bone[p]; w[o * 4] = (byte) 255; }
+            for (int p = 0; p < g.bone.length; p++) for (int i = 0; i < g.v[p].length; i += 8, o++) { float[] a = g.v[p]; int q = o * 8; int bn = g.bone[p]; float[] rs = REST[bn]; v[q] = a[i] + rs[0]; v[q + 1] = a[i + 1] + rs[1]; v[q + 2] = a[i + 2]; v[q + 3] = a[i + 6]; v[q + 4] = a[i + 7]; v[q + 5] = a[i + 3]; v[q + 6] = a[i + 4]; v[q + 7] = a[i + 5]; b[o * 4] = (byte) bn; int c = bn == 2 || bn == 3 ? Math.round(255 * hang(a[i + 1] * 16)) : 0; w[o * 4] = (byte) (255 - c); b[o * 4 + 1] = 1; w[o * 4 + 1] = (byte) c; }
             for (int i = 0; i < n / 4; i++) { int a = i * 4; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + 2; ix[k++] = a; ix[k++] = a + 2; ix[k++] = a + 3; }
             return new ru.tvink.stalface.client.Gpu.Mesh(v, b, w, null, ix);
         }

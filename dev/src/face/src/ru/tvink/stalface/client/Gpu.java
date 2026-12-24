@@ -70,16 +70,18 @@ public final class Gpu {
     public static final Matrix4f[] bones = new Matrix4f[32]; static { for (int i = 0; i < 32; i++) bones[i] = new Matrix4f(); }
     /** начала костей (в блоках), место сгиба, угол и ширина сгиба — только для тела от третьего лица */
     static final float[] joint = new float[24], bend = new float[24];
-    public static float d0, d1, d2; static float mask;
+    public static float d0, d1, d2; static float mask; /** кости тела с суставами (Body.bones) */ static boolean man;
     private static ShaderInstance on;
 
+    /** плечи снаряжения на коробочном теле */
+    public static void arms(float x) { joint[8] = -x / 16; joint[12] = x / 16; }
     /** подготовить кости; skin — веса четырёх костей без сгибов (руки от первого лица) */
     public static void pose(PoseStack.Pose p, int light, int overlay, boolean skin, int n) {
         ShaderInstance s = shader; if (loc == null) { loc = new int[NAMES.length]; for (int i = 0; i < loc.length; i++) loc[i] = GL20.glGetUniformLocation(s.getId(), NAMES[i]); }
         s.apply(); BONES.clear(); for (int i = 0; i < n; i++) { Matrix4f m = bones[i]; BONES.put(m.m00()).put(m.m10()).put(m.m20()).put(m.m30()).put(m.m01()).put(m.m11()).put(m.m21()).put(m.m31()).put(m.m02()).put(m.m12()).put(m.m22()).put(m.m32()); } BONES.flip();
         GL20.glUniformMatrix4fv(loc[0], false, p.pose().get(M4)); GL20.glUniformMatrix3fv(loc[1], false, p.normal().get(M3)); GL20.glUniform4fv(loc[2], BONES);
         if (!skin) { SIX.clear(); SIX.put(joint).flip(); GL20.glUniform4fv(loc[3], SIX); SIX.clear(); SIX.put(bend).flip(); GL20.glUniform4fv(loc[4], SIX); }
-        GL20.glUniform4f(loc[5], d0, d1, d2, 0); GL20.glUniform4f(loc[6], light & 0xFFFF, light >> 16 & 0xFFFF, overlay & 0xFFFF, overlay >> 16 & 0xFFFF); GL20.glUniform4f(loc[7], skin ? 1 : 0, mask, 0, 0); s.clear();
+        GL20.glUniform4f(loc[5], d0, d1, d2, 0); GL20.glUniform4f(loc[6], light & 0xFFFF, light >> 16 & 0xFFFF, overlay & 0xFFFF, overlay >> 16 & 0xFFFF); GL20.glUniform4f(loc[7], skin ? 1 : 0, mask, man && !skin ? 1 : 0, 0); s.clear();
     }
     /** нарисовать сетку: картинка, оттенок, мелкий рельеф (сила, повторы), блеск, ткань ли */
     public static void draw(Mesh m, ResourceLocation tex, boolean soft, float r, float g, float b, float bump, float tile, float gloss, boolean cloth) {

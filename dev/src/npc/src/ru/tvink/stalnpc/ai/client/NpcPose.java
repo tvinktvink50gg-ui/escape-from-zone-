@@ -37,7 +37,7 @@ public final class NpcPose {
     /** во сколько раз пушка меньше, чтобы к росту человека относилась как настоящая (модели пака — 29,3 точки на метр, человек — 17,7) */
     public float gs = 1;
     /** пропорции человека: ноги и руки длиннее, плечи у́же */
-    public void human(boolean h) { if (h) { tl = 11.2f; sx = 4.2f; sy = 1.7f; lx = 1.95f; l1 = 7.4f; l2 = 7.2f; elbow = 4.9f; palm = 10.7f; knee = 7.4f; foot = 2.3f; gs = 0.604f; } else { tl = 12; sx = 5; sy = 2; lx = 1.9f; l1 = l2 = 6; elbow = ELBOW; palm = HAND; knee = KNEE; foot = 1.7f; gs = 1; } }
+    public void human(boolean h) { if (h) { tl = 11.2f; sx = 4.9f; sy = 1.7f; lx = 1.95f; l1 = 7.4f; l2 = 7.2f; elbow = 4.9f; palm = 10.7f; knee = 7.4f; foot = 2.3f; gs = 0.604f; } else { tl = 12; sx = 5; sy = 2; lx = 1.9f; l1 = l2 = 6; elbow = ELBOW; palm = HAND; knee = KNEE; foot = 1.7f; gs = 1; } }
     public float turn;                          // на сколько корпус повернулся за кадр (рад): стоя — переступает, на бегу — кренится
     public boolean shells, pump, bolt;          // патроны по одному, помпа, ручной затвор
     public float dead = -1;                     // секунд с момента гибели (−1 — жив): колени подломились, обмяк
@@ -46,18 +46,22 @@ public final class NpcPose {
 
     // ---- выход: 0 голова, 1 тело, 2 правая рука, 3 левая, 4 правая нога, 5 левая ----
     public final float[][] bone = new float[6][6];      // x y z xRot yRot zRot
-    public final float[] bend = new float[6];           // сгиб локтя (вперёд) / колена (назад), рад
+    public final float[] bend = new float[Man.EXT];     // сгиб локтя (вперёд) / колена (назад), рад; дальше — таз, стопы и кисти человека (Man)
+    public float prone;                                 // лёжа 0…1 (человек)
+    public Matrix4f lay;                                // если рисовальщик сам кладёт модель набок — чем это отменить (точки модели)
+    public String gunId;                                // ид пушки пака — по нему хват (Holds)
+    private final Man man = new Man(this);
     public final Matrix4f gunM = new Matrix4f();        // оружие: рукоятка в начале, ствол к −z
     public static final float KNEE = 6f, ELBOW = 4.5f, HAND = 9f;
 
     // ---- плавные веса ----
-    private float wAim, wReady, wCr, wHide, wReload, wHeal, wSur, wSit, wPanic, wThrow, wBlind, hunch, lean, limp, wGun, wListen, wLoot, wKneel;
-    private float feetYaw, stepW, stepPh, stillT, accF, bank, shT = 9;                    // ступни отстают от корпуса; разгон и крен; время с выстрела
-    private int gest; private float gT, gLen, gWait = -1, gW;                           // жесты на посту: 1 осмотр оружия, 2 маска, 3 лямка, 4 шея, 5 часы; у костра 6 греет руки, 7 дремлет, 8 ест
+    float wAim, wReady, wCr, wHide, wReload, wHeal, wSur, wSit, wPanic, wThrow, wBlind, hunch, lean, limp, wGun, wListen, wLoot, wKneel;
+    float feetYaw, stepW, stepPh, stillT, accF, bank, shT = 9;                    // ступни отстают от корпуса; разгон и крен; время с выстрела
+    int gest; float gT, gLen, gWait = -1, gW;                           // жесты на посту: 1 осмотр оружия, 2 маска, 3 лямка, 4 шея, 5 часы; у костра 6 греет руки, 7 дремлет, 8 ест
     private java.util.Random rnd;
     private boolean stepping;
-    private float wAir, land, vyS; private boolean wasAir;
-    private float spd, mvYaw, phase, kick, hurt, age, stT, hy, hp;
+    float wAir, land, vyS; boolean wasAir;
+    float spd, mvYaw, phase, kick, hurt, age, stT, hy, hp;
     private int prevState = -1;
     private boolean fresh = true;
 
@@ -115,7 +119,7 @@ public final class NpcPose {
         phase -= (float) Math.floor(phase);
         kick *= (float) Math.exp(-13 * dt); hurt *= (float) Math.exp(-7 * dt);
         fresh = false;
-        solve();
+        if (gs < 1) man.update(dt, moving); else { bend[6] = 0; solve(); }
     }
 
     /** стоит и поворачивается: ступни на месте, пока корпус не довернётся на 35°, потом переступает */
@@ -150,6 +154,7 @@ public final class NpcPose {
         gW = go(gW, gT < gLen - 0.35f ? 1 : 0, gT < gLen - 0.35f ? 6 : 8, dt);
         if (gT > gLen + 0.4f) { gest = 0; gW = 0; gWait = (state == SIT ? 2 : 5) + rnd.nextFloat() * 9; }
     }
+    float gest(int g) { return ge(g); }
     private float ge(int g) { return gest == g ? gW * gW * (3 - 2 * gW) : 0; }
 
     private float run() { return smooth(0.15f, 0.25f, spd) * (1 - wCr * 0.8f); }
@@ -244,10 +249,19 @@ public final class NpcPose {
             tmp.set(p).translate(sg * lx, 0, 0).rotateX(rad(-(kind == 1 ? 10 : 34) * buckle)).rotateZ(-sg * rad(lerp(3, 4 + 20 * b, done))).rotateY(-sg * rad(lerp(5, 40 + 30 * a, done))); put(4 + i, tmp); bend[4 + i] = rad(lerp(4, (i == 0) == (q[10] < 0.5f) ? 20 + 75 * a : 8 + 14 * b, done) + 78 * buckle);
             tmp.set(body).translate(sg * sx, sy, 0).rotateX(rad(-(kind == 1 ? 70 : 45) * fl * (1 - done * 0.6f)) * loose).rotateZ(-sg * rad(lerp(5, 22 + 95 * a, done))).rotateY(sg * rad(lerp(0, kind == 1 ? 80 : -80, done))); put(2 + i, tmp); bend[2 + i] = rad(lerp(25, 12 + 70 * b, done));
         }
+        rest(rad(lerp(5, kind == 1 ? 48 : 26, done)), .22f, null);
         // оружие выпадает из рук и ложится на бок рядом
         float g = clamp(u / 0.6f, 0, 1); gp.set(-1.6f, 7f, -5.4f).lerp(new Vector3f(-7.5f - 5 * q[10], 23.5f, (kind == 0 ? 6 : -5) * q[11] - 1), g); gp.y = 7 + 16.5f * g * g;
         gq.identity().rotateY(rad(-20)).rotateX(rad(30)).slerp(new Quaternionf().rotateY((q[11] - 0.5f) * 5).rotateZ((float) Math.PI / 2), smooth(0, 1, g)); gunM.identity().translate(gp).rotate(gq).scale(gs);
     }
+
+    static final int EXT = Man.EXT;
+    /** поза задана костями и сгибами (падение, ползком) — дополнить её: таз с грудью, стопы вытянуты на foot рад, кисти свободны и сжаты на curl; out — куда ещё записать */
+    void rest(float foot, float curl, float[] out) {
+        bend[6] = 1; System.arraycopy(bone[1], 0, bend, 7, 6); for (int i = 13; i < EXT; i++) bend[i] = 0; bend[13] = bend[14] = foot; for (int i = 0; i < 2; i++) man.free(i, curl); if (out != null) System.arraycopy(bend, 6, out, 6, EXT - 6);
+    }
+    /** кисть i — по предплечью, без оружия */
+    void restHand(int i, float curl, float[] out) { man.free(i, curl); for (int k = 17 + i * 7; k < 24 + i * 7; k++) out[k] = bend[k]; for (int k : new int[]{31, 33, 35, 37}) out[k + i] = bend[k + i]; }
 
     private float throwYaw() { return stT < 0.4f ? -30 * smooth(0, 0.3f, stT) : lerp(-30, 32, smooth(0.4f, 0.55f, stT)) * (1 - smooth(0.6f, 0.8f, stT)); }
 
@@ -411,6 +425,8 @@ public final class NpcPose {
         Vector3f p = m.getTranslation(new Vector3f()), e = m.get3x3(new Matrix3f()).getEulerAnglesZYX(new Vector3f());
         set(b, p, e);
     }
+    static void put(float[] o, Matrix4f m) { set(o, m.getTranslation(new Vector3f()), m.get3x3(new Matrix3f()).getEulerAnglesZYX(new Vector3f())); }
+    static void set(float[] o, Vector3f p, Vector3f e) { o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = e.x; o[4] = e.y; o[5] = e.z; }
     private void set(int b, Vector3f p, Vector3f e) { float[] o = bone[b]; o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = e.x; o[4] = e.y; o[5] = e.z; }
 
     /** матрица кости, пиксели (как ModelPart.translateAndRotate) */

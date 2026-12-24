@@ -51,7 +51,7 @@ def carrier(t=None,collar=False):
     for x in (-8.,0.,8.): pouch(t,'cord',x,-37.4,3.5,6.4,3.0,3.0,mag=x!=8.)
     pouch(t,'cord',-5.6,-24.2,3.6,3.4,3.0,1.7); 
     t.put('cord',(14,-50,-14),(28,-20,14),lambda g:smax(smax(g.D()-4.6,.9-g.D(),.2),rr(g.Z,g.Y,1.5,-34,3.3,7.0,.9),.9),lambda g:rr(g.Z,g.Y,1.5,-34,3.3,7.0,.9)); t.put('plastic',(14,-42,-8),(30,-12,10),lambda g:np.minimum(box(g,(21.6,-25.,1.5),(1.5,6.,2.4),.6),cyl(g,(21.6,-20,.2),(0,1,0),2.4,.7,.2))); t.add('plastic',(14,-26,-8),(34,2,12),lambda g:cap(g,[(21.4,-20,1.8),(21.,-4,2.4)],.42)); t.seam.append((None,None))
-    t.put('web',(-6,-13,-30),(6,0,-8),lambda g:cap(g,curve([(-3.4,-8.6,-17.4),(-2.6,-5.4,-19.4),(2.6,-5.4,-19.4),(3.4,-8.6,-17.4)],10),.75)); t.put('plastic',(4,-20,0),(14,-9,34),lambda g:np.maximum(smax(np.abs(g.D()-2.6)-1.2,rr(g.X,g.Y,8.6,-13.6,2.9,1.2,.4),.3),F_(g)),None,True)
+    t.put('web',(-7,-15,-32),(7,0,-4),lambda g:np.maximum(smax(np.abs(g.D()-2.2)-.75,np.abs(rr(g.X,g.Y,0,-8.6,3.3,3.4,2.2))-.75,.35),B_(g))); t.put('plastic',(4,-20,0),(14,-9,34),lambda g:np.maximum(smax(np.abs(g.D()-2.6)-1.2,rr(g.X,g.Y,8.6,-13.6,2.9,1.2,.4),.3),F_(g)),None,True)
     if collar: neck(t,'cord',4.6)
     return t
 def neck(t,mat,h,r=10.4,th=1.5):

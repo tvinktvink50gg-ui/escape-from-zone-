@@ -63,21 +63,25 @@ public final class Head {
         ALL.put(id, h);
         return h;
     }
+    /** грудь относительно головы (то же пространство, что у вершин головы): низ шеи остаётся у ворота, когда голова поворачивается */
+    static final Matrix4f chest = new Matrix4f();
+    /** насколько точка шеи держится за грудь; сзади раньше, под подбородком позже */
+    private static float neck(float y, float z) { y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
     private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
     static void clear() { for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
 
     private static Gpu.Mesh upload(Part p) {
-        int n = p.v.length / 8; float[] d = new float[n * 3]; for (int i = 0; i < p.bi.length; i++) System.arraycopy(p.bd, i * 3, d, p.bi[i] * 3, 3); byte[] b = new byte[n * 4], w = new byte[n * 4]; for (int i = 0; i < n; i++) { b[i * 4] = (byte) (p.kind == 1 || p.kind == 2 ? p.kind : 0); w[i * 4] = (byte) 255; }
+        int n = p.v.length / 8; float[] d = new float[n * 3]; for (int i = 0; i < p.bi.length; i++) System.arraycopy(p.bd, i * 3, d, p.bi[i] * 3, 3); byte[] b = new byte[n * 4], w = new byte[n * 4]; for (int i = 0; i < n; i++) { b[i * 4] = (byte) (p.kind == 1 || p.kind == 2 ? p.kind : 0); w[i * 4] = (byte) 255; if (p.kind == 0) { int c = Math.round(255 * neck(p.v[i * 8 + 1], p.v[i * 8 + 2])); w[i * 4] = (byte) (255 - c); b[i * 4 + 1] = 3; w[i * 4 + 1] = (byte) c; } }
         return new Gpu.Mesh(p.v, b, w, d, Gpu.quads(n));
     }
     /** blink 0…1; yaw/pitch — куда смотрят глаза, рад */
     void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float blink, float yaw, float pitch, int gear) {
         if (Gpu.ready(buf)) {
             Gpu.bones[0].identity(); for (int i = 0; i < 2; i++) Gpu.bones[1 + i].identity().translate(eye[i]).rotate(new Quaternionf().rotationYXZ(yaw, pitch, 0)).translate(-eye[i].x, -eye[i].y, -eye[i].z);
-            java.util.Arrays.fill(Gpu.joint, 0); java.util.Arrays.fill(Gpu.bend, 0); Gpu.d0 = Gpu.d1 = 0; Gpu.d2 = blink; float m = (gear & 4) != 0 ? 2 : (gear & 2) != 0 ? 1 : 0; Gpu.mask = m; Gpu.pose(ps.last(), light, ov, false, 3);
+            Gpu.man = false; Gpu.bones[3].set(chest); java.util.Arrays.fill(Gpu.joint, 0); java.util.Arrays.fill(Gpu.bend, 0); Gpu.d0 = Gpu.d1 = 0; Gpu.d2 = blink; float m = (gear & 4) != 0 ? 2 : (gear & 2) != 0 ? 1 : 0; Gpu.mask = m; Gpu.pose(ps.last(), light, ov, false, 4);
             for (int pass = 0; pass < 2; pass++) for (Part p : lod[l]) {
                 boolean soft = p.kind >= 3; if (soft != (pass == 1) || (gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue; if (p.gpu[0] == null) p.gpu[0] = upload(p);
-                if (p.kind == 4 && m > 0) { Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 3); }
+                if (p.kind == 4 && m > 0) { Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 4); }
                 Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 ? 1 : 0, 42, p.kind == 0 ? .04f : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
             }
             Gpu.mask = 0; return;
@@ -98,6 +102,7 @@ public final class Head {
                 if ((gear & 6) != 0 && p.kind != 4) {                                                            // борода и нос — внутрь маски
                     float up = -(q.y + .0219f) / .003086f, fw = -(q.z + .0125f) / .003086f; float pull = .17f * ss(9.5f, 6.5f, up) * ss(-3.5f, -1f, up) * ss(0, 4, fw); if ((gear & 4) != 0) pull = Math.max(pull, .10f * ss(17.5f, 15.5f, up) * ss(-3.5f, -1f, up) * ss(0, 4, fw)); q.x *= 1 - pull; q.z *= 1 - pull;
                 }
+                if (p.kind == 0) { float nk = neck(v[i + 1], v[i + 2]); if (nk > 0) q.lerp(chest.transformPosition(new Vector3f(q)), nk); }
                 vc.vertex(M, q.x, q.y, q.z).color(255, 255, 255, 255).uv(v[i + 3], v[i + 4]).overlayCoords(ov).uv2(light).normal(N, n.x, n.y, n.z).endVertex();
             }
         }

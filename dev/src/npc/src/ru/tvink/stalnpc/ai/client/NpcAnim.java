@@ -78,6 +78,7 @@ public final class NpcAnim {
             p.pistol = p.gun && w == WeaponProfile.PISTOL;
             p.longGun = w == WeaponProfile.SNIPER || w == WeaponProfile.SHOTGUN || w == WeaponProfile.LMG;
             String id = it.getTag() == null ? "" : it.getTag().getString("GunId");
+            p.gunId = id;
             p.shells = w == WeaponProfile.SHOTGUN && !has(id, "saiga", "aa12", "usas", "db_");
             p.pump = p.shells && !has(id, "m1014", "ithaca_auto");
             p.bolt = w == WeaponProfile.SNIPER && has(id, "awp", "l96", "m700", "kar98", "mosin", "m24", "sv98", "sv_98", "m95");

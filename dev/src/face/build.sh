@@ -11,7 +11,7 @@ javac -d $W/rm -cp "$A" "$D/../tools/rm/Remap.java"
 for f in $SRG $TZ; do [ -f $M/$(basename $f) ] || java -cp $W/rm:$A Remap deobf "$S" $f $M/$(basename $f); done
 LW=/home/claude/cli/lw; CP=$(ls $LW/*.jar 2>/dev/null | tr "\n" ":")$(printf '%s:' $M/forge*client.jar $M/forge*universal.jar $M/client*.jar $M/tacz*.jar)$(find "$L" -name '*.jar' | grep -v 'srg.jar\|forge-1.20.1' | tr '\n' ':')
 # движения — та же математика, что у НПС
-sed 's/^package .*/package ru.tvink.stalface.client;/; s/\bNpcPose\b/Skel/g' "$D/../npc/src/ru/tvink/stalnpc/ai/client/NpcPose.java" > "$D/src/ru/tvink/stalface/client/Skel.java"
+for f in NpcPose:Skel Man:Man Holds:Holds; do sed 's/^package .*/package ru.tvink.stalface.client;/; s/ru.tvink.stalnpc.ai.client/ru.tvink.stalface.client/; s/\bNpcPose\b/Skel/g' "$D/../npc/src/ru/tvink/stalnpc/ai/client/${f%%:*}.java" > "$D/src/ru/tvink/stalface/client/${f##*:}.java"; done
 javac --release 17 -proc:none -nowarn -encoding UTF-8 -d $W/obj -cp "$CP" $(find "$D/src" -name '*.java')
 java -cp $W/rm:$A Remap obf "$S" $W/srg.jar $W/obj $SRG $TZ
 cd $W/apk && cp -r "$D/pkg/." . && unzip -qo $W/srg.jar
