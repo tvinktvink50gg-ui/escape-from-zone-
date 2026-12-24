@@ -53,6 +53,17 @@ public class Preview {
             add(L, "без оружия, идёт", null, p -> { p.speed = 0.09f; }, 0, 1.05f);
             add(L, "без оружия, бежит", null, p -> { p.speed = 0.27f; }, 0, 1.05f);
             add(L, "ПП, вверх", "hk_mp5a5", p -> { p.state = 2; p.headPitch = -0.5f; p.headYaw = 0.5f; p.support = 6; }, 0, 1);
+        } else if (set.equals("fire")) {
+            add(L, "настороже", "ak47", p -> { p.state = 1; }, 0, 1);
+            add(L, "целится", "ak47", p -> { p.state = 2; }, 0, 1);
+            add(L, "огонь на шаге", "ak47", p -> { p.state = 2; p.speed = 0.1f; }, 0, 1.1f);
+            add(L, "на колене", "ak47", p -> { p.state = 2; p.crouch = true; }, 0, 1);
+            add(L, "выглянул влево", "ak47", p -> { p.state = 2; p.flags = 4; }, 0, 1);
+            add(L, "выглянул вправо", "ak47", p -> { p.state = 2; p.flags = 8; }, 0, 1);
+            add(L, "СВД", "svd", p -> { p.state = 2; p.longGun = true; p.support = 9; }, 0, 1);
+            add(L, "MP5", "hk_mp5a5", p -> { p.state = 2; p.support = 6; }, 0, 1);
+            add(L, "пистолет", "glock_17", p -> { p.state = 2; p.pistol = true; }, 0, 1);
+            add(L, "не глядя", "ak47", p -> { p.state = 2; p.flags = 16; }, 0, 1);
         } else if (set.equals("idle")) {
             String[] nm = { "", "осмотр оружия", "маска", "лямка", "шея", "часы", "греет руки", "дремлет", "ест" };
             for (int i = 1; i <= 8; i++) { int k = i; add(L, nm[i], "ak47", p -> { p.state = k > 5 ? 6 : 0; p.force = k; }, 0, k == 8 ? 1.15f : 1.6f); }
@@ -73,7 +84,7 @@ public class Preview {
             float tu = p.turn; if (p.speed > 0 && (float) o[3] < 0.3f) { float sp = p.speed; p.speed = 0; p.update(1 / 60f); p.speed = sp; }
             for (float t = 0; t < (float) o[3]; t += 1 / 60f) { p.turn = tu; p.update(1 / 60f); }
             for (int v = 0; v < 2; v++) {
-                BufferedImage im = draw(p, o[1] == null ? null : guns.get(o[1]), v == 0 ? 35 : 90);
+                BufferedImage im = draw(p, o[1] == null ? null : guns.get(o[1]), v == 0 ? (set.equals("fire") ? 12 : 35) : 90);
                 Graphics2D g = out.createGraphics(); g.drawImage(im, (i % cols) * vw + v * W, (i / cols) * H, null);
                 g.setColor(Color.BLACK); g.setFont(new Font("SansSerif", 1, 17)); if (v == 0) g.drawString((String) o[0], (i % cols) * vw + 8, (i / cols) * H + 20); g.dispose();
             }

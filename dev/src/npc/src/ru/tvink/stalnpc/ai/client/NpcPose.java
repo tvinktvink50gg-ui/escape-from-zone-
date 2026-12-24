@@ -243,18 +243,18 @@ public final class NpcPose {
         gp.lerp(p, w); gq.slerp(q2, w);
     }
 
-    /** где держит оружие: x y z рукоятки (от груди, при прицеливании — от шеи), рыскание, наклон ствола вниз, крен. Подобраны preview/Fit.java: оружие не заходит в тело, обе кисти достают */
+    /** где держит оружие: x y z рукоятки (от груди, при прицеливании — от шеи), рыскание, наклон ствола вниз, крен. Подобраны preview/Fit.java: оружие не заходит в тело, обе кисти достают. Стрельбу (3 настороже, 12–14) и стойку STANCE не подбирать: пользователь вернул прежние, «вынесено в сторону — неправдоподобно» */
     static final float[][] HOLD = {
         {-4.3f, 4.9f, -6.0f, -30, 46, 7}, {-3.0f, 6.3f, -7.2f, -42, 31, 8}, {-0.8f, 8.2f, -8.1f, -14, 58, 0},        // 0 патруль: автомат, длинное, пистолет
-        {-4.6f, 2.0f, -5.7f, -15, 25, 1}, {-0.6f, 5.6f, -8.2f, -6, 32, 0},                                           // 3 настороже
+        {-1.4f, 4.0f, -5.4f, -13, 25, 5}, {-0.6f, 5.6f, -8.2f, -6, 32, 0},                                           // 3 настороже
         {-1.3f, 6.4f, -8.0f, -56, -20, 14}, {-1.6f, 5.6f, -8.1f, -30, 12, 0},                                        // 5 бег
         {-4.8f, 6.0f, -5.5f, -19, -52, 0}, {-0.6f, 5.4f, -6.7f, -8, -52, 0},                                         // 7 за укрытием
         {-5.0f, 5.5f, -6.4f, -74, -21, 0}, {-2.5f, 4.4f, -7.4f, -64, -6, 26}, {-3.9f, 7.4f, -5.8f, -58, -26, 10},      // 9 сидит, 10 осматривает, 11 обыск
-        {-6.4f, -0.6f, -5.6f, 0, 0, 0}, {-0.6f, -0.6f, -9.7f, 0, 0, 0}, {-6.9f, -6.0f, -2.6f, 0, 20, 8},                // 12 целится, 13 пистолет, 14 не глядя
+        {-1.9f, -0.7f, -5.3f, 0, 0, 0}, {-0.5f, -0.9f, -7.6f, 0, 0, 0}, {-1.5f, -7.5f, -5.6f, 0, 6, 12},                // 12 целится, 13 пистолет, 14 не глядя
         {-5.7f, 5.6f, -6.5f, -14, -14, 23}, {-5.6f, 2.2f, -6.2f, -16, 21, 10}, {-2.8f, 6.8f, -7.1f, -62, -22, 30}, {-8.6f, -5.2f, -2.5f, 0, -78, 0},  // 15 перезарядка, 16 бросок, 17 лечение, 18 сдача
         {-4.9f, 5.6f, -4.6f, 0, -86, 0}, {-2.5f, 4.6f, -5.4f, 0, -80, 0}, {-3.4f, 5.4f, -5.2f, -30, 78, 6}};  // у стены: 19 стволом вверх, 20 пистолет, 21 вниз
     /** коробочная модель, стойка: разворот груди при прицеливании и настороже, сдвиг и наклон головы к прикладу, куда смотрит правый локоть (x, z) */
-    static final float[] STANCE = {31, 8, 1.7f, -5, .9f, 1f};
+    static final float[] STANCE = {10, 8, 0, -9, -.5f, .45f};
     private void at(float w, Matrix4f f, int i, float x, float y, float yaw, float down, float roll) { float[] h = HOLD[i]; mix(w, f, h[0] + x, h[1] + y, h[2], h[3] + yaw, h[4] + down, h[5] + roll); }
 
     private void arms(float walk, float run, float still, float gait, Vector3f neck, float idle) {
@@ -334,7 +334,6 @@ public final class NpcPose {
                 tl.lerp(o, ge(gest));
             }
             if (wLoot > 0.01f) tl.lerp(new Vector3f(1.5f + 2.2f * cos(age * 3.1f), 21.5f + 1.3f * sin(age * 5.3f), -8.5f + 1.6f * sin(age * 2.3f)), wLoot);
-            if (wBlind > .01f) tl.lerp(B.transformPosition(new Vector3f(3.2f, 7.5f, -6.4f)), wBlind);       // одной рукой
             // перезарядка: левая — к магазину, в разгрузку, обратно, к затвору
             if (wReload > 0.01f) {
                 Vector3f mag = gunM.transformPosition(new Vector3f(0.4f, pistol ? 2.6f : 2.9f, pistol ? 0.4f : -2.6f)), pouch = B.transformPosition(new Vector3f(4.6f, 10.2f, -5.8f)),
@@ -381,6 +380,7 @@ public final class NpcPose {
         GunShape g = GunShape.of(gunId, pistol, longGun); want.zero(); gunM.identity().translate(gp).rotate(gq).scale(gs);
         part(g, body, GunShape.CHEST, 1); part(g, head, GunShape.HEAD, 0);
         for (int i = 4; i < 6; i++) { tmp.set(matrix(i)); part(g, tmp, GunShape.THIGH, 2); tmp.translate(0, knee, 0).rotateX(bend[i]); part(g, tmp, GunShape.SHIN, 2); }
+        want.mul(1 - Math.max(wAim, wReady * (1 - clamp(speed * 20 / 4, 0, 1)) * (1 - wHide * wCr)) * (1 - wReload));                                      // целится — приклад у щеки, как у настоящего стрелка: не отталкивать (решение пользователя)
         float low = 0; for (Vector3f q : g.pts) low = Math.max(low, gunM.transformPosition(cp.set(q)).y - 23.7f); want.y -= Math.max(0, low + want.y);
         push.set(sp(35, push.x, want.x, 17, dtc), sp(36, push.y, want.y, 17, dtc), sp(37, push.z, want.z, 17, dtc)); gp.add(push);
     }
