@@ -195,6 +195,62 @@ def mp7(pack):
     geo = pp.load(pack, 'mp7'); B = {b['name']: b for b in geo['minecraft:geometry'][0]['bones']}; B['mag_standard']['poly_mesh'] = B['grip'].pop('poly_mesh'); b = B['bullet']['poly_mesh']; b['positions'] = [[x, y + 4.2, z + 2.05] for x, y, z in b['positions']]; pp.save(pack, 'mp7', geo)
 
 
+def ring(c, r0, r1, z0, z1, n=32, b=.02):
+    """кольцо по оси ствола: c — (x, y), r0 — отверстие, r1 — снаружи"""
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False); C = np.c_[np.cos(a), np.sin(a)]; T = []
+    prof = [(r1 - b, z0), (r1, z0 + b), (r1, z1 - b), (r1 - b, z1), (r0 + b, z1), (r0, z1 - b), (r0, z0 + b), (r0 + b, z0)]; P = [np.c_[c[0] + r * C[:, 0], c[1] + r * C[:, 1], np.full(n, z)] for r, z in prof]
+    for A, B in zip(P, P[1:] + P[:1]):
+        for i in range(n): j = (i + 1) % n; T += [(A[i], A[j], B[j]), (A[i], B[j], B[i])]
+    return np.array(T)
+
+
+def drum(c, r, x0, x1, n=14):
+    """барабанчик с насечкой вдоль x; c — (y, z)"""
+    a = np.linspace(0, 2 * np.pi, n * 2, endpoint=False); q = np.where(np.arange(n * 2) % 2, r, r * .9); T = extr(np.c_[c[1] + q * np.cos(a), c[0] + q * np.sin(a)], x0, x1, .025); return np.stack([T[..., 2], T[..., 1], T[..., 0]], -1)[:, ::-1]
+
+
+def turn(pm, M, o):
+    """копия сетки, повёрнутая матрицей M вокруг точки o"""
+    P = (np.array(pm['positions'], float) - o) @ M.T + o; return dict(pm, positions=P.round(5).tolist(), normals=(np.array(pm['normals'], float) @ M.T).round(4).tolist(), uvs=list(pm['uvs']), polys=[[list(v) for v in q] for q in pm['polys']])
+
+
+def join(*pms):
+    r = dict(normalized_uvs=True, positions=[], normals=[], uvs=[], polys=[])
+    for m in pms:
+        o = [len(r[k]) for k in ('positions', 'normals', 'uvs')]; [r[k].extend(m[k]) for k in ('positions', 'normals', 'uvs')]; r['polys'] += [[[v[i] + o[i] for i in range(3)] for v in q] for q in m['polys']]
+    return r
+
+
+def scarh(pack):
+    """у модели мушка была сложена, а вместо целика стояла пластина без прорези. Мушка поднята, целик новый — откидной диоптр на планке; с прицелом оба складываются (кости TACZ sight / sight_folded)"""
+    geo = pp.load(pack, 'scarh'); B = {b['name']: b for b in geo['minecraft:geometry'][0]['bones']}; pm = B['lower']['poly_mesh']; P, c = parts_of(pm); Q = np.array(pm['polys']); arm, base_, junk = (np.zeros(len(Q), bool) for _ in range(3)); post = arm.copy()
+    for k in np.unique(c):
+        p = P[Q[c == k][:, :, 0].ravel()]; lo, hi = p.min(0), p.max(0)
+        if lo[2] > 1.8 and hi[2] < 2.12 and lo[1] > 12.1: junk[c == k] = True
+        if (abs(lo - [-.47, 11.42, -19.64]) < .03).all(): arm[c == k] = True
+        if lo[1] > 11.8 and lo[2] < -19.1 and hi[2] < -18.7: post[c == k] = True
+        if (abs(lo - [-.29, 11.5, -17.47]) < .03).all() or (abs(lo[[1, 2]] - [11.88, -17.2]) < .03).all(): base_[c == k] = True          # колодка и ось: раньше их закрывала сложенная мушка
+    print('мушка', arm.sum(), post.sum(), 'колодка', base_.sum(), 'пластина', junk.sum()); H = np.array([0, 12.04, -17.04]); up = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); down = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); T = P[Q[:, :3, 0]]
+    pin = T[post].copy(); m = pin.reshape(-1, 3).mean(0); pin = (pin - m) * [1.35, 1.35, 1] + m; front = [(t - H) @ up.T + H for t in (T[arm], pin)]; y = 14.18; pm['polys'] = Q[~(arm | post | base_ | junk)].tolist()
+    pp.save(pack, 'scarh', geo); sy = lambda h: [(a, v) for a, v in h] + [(-a, v) for a, v in h[::-1]]; z = 4.2; h = 12.86
+    clamp = [extr(sy([(.62, 12.02), (.64, 12.10), (.64, 12.34), (.56, 12.52), (.44, 12.56)]), z - .62, z + .62, .05)] + [np.stack([t[..., 2], t[..., 1], t[..., 0]], -1)[:, ::-1] for s_ in (-1, 1) for t in [extr([(z - .24, 12.45), (z + .24, 12.45), (z + .24, 12.88), (z + .17, 13.05), (z, 13.12), (z - .17, 13.05), (z - .24, 12.88)], min(s_ * .33, s_ * .47), max(s_ * .33, s_ * .47), .025)]]
+    clamp += [knob((h, z), .10, -.52, .52, 16, .02), drum((12.3, z), .17, .62, .80), knob((12.3, z), .07, .78, .84, 10, .015)]
+    side = lambda h, x0, x1, b=.025: np.stack([(t := extr(h, x0, x1, b))[..., 2], t[..., 1], t[..., 0]], -1)[:, ::-1]
+    block = [side([(-17.36, 11.24), (-16.80, 11.24), (-16.80, 12.24), (-16.88, 12.33), (-17.22, 12.33), (-17.36, 12.16)], -.285, .285), side([(-17.6, 11.6), (-17.3, 11.6), (-17.3, 11.7), (-17.6, 11.7)], -.37, .37, .015), knob((12.04, -17.04), .16, -.43, .43, 16, .025), knob((12.04, -17.04), .07, -.46, .46, 6, .01)]
+    leaf = [extr(sy([(.31, 12.66), (.31, 13.42), (.24, 13.60), (.17, 13.84)]), z - .10, z + .10, .025), ring((0, y), .24, .40, z - .15, z + .15), drum((13.28, z), .15, .29, .50), extr(sy([(.13, 12.95), (.13, 13.35)]), z + .05, z + .16, .02)]
+    for bone, t in (('lower', clamp + block), ('sight', leaf), ('sight', front[:1]), ('sight', front[1:])): add(pack, 'scarh', [([bone], np.concatenate(t), 'dark', 32)], dens=84)      # частями: в картинке мало места подряд
+    geo = pp.load(pack, 'scarh'); bones = geo['minecraft:geometry'][0]['bones']; B = {b['name']: b for b in bones}; pm = B['sight']['poly_mesh']; q = np.array(pm['polys']); f = np.array(pm['positions'])[q[:, 0, 0]][:, 2] < 0; cut = lambda m: slim(dict(pm, polys=q[m].tolist()))
+    bones.insert(bones.index(B['sight']) + 1, dict(name='sight_folded', parent=B['sight']['parent'], pivot=B['sight']['pivot'], poly_mesh=join(turn(cut(f), up.T, H), turn(cut(~f), down, np.array([0, h, z])))))
+    p = B['iron_view']['pivot']; B['iron_view']['pivot'] = [p[0], y, p[2]]; pp.save(pack, 'scarh', geo)
+
+
+def slim(pm):
+    """оставить в сетке только нужные вершины"""
+    q = np.array(pm['polys']); r = dict(pm); o = np.zeros_like(q)
+    for i, k in enumerate(('positions', 'normals', 'uvs')): u, w = np.unique(q[:, :, i], return_inverse=True); r[k] = [pm[k][j] for j in u]; o[:, :, i] = w.reshape(q.shape[:2])
+    r['polys'] = o.tolist(); return r
+
+
 def item(pack, gid, rail, name, desc):
     """съёмная планка как деталь TACZ: тип stock — свободное место у АК; кость rail внутри attachment_adapter видна, когда деталь стоит. Подпись места и правило
     «прицел — только на планку» — stalrefit Rail"""
@@ -225,4 +281,5 @@ if __name__ == '__main__':
     pack, g = sys.argv[1:3]
     if g == 'akm': akm(pack, sys.argv[3])
     if g == 'mp7': mp7(pack)
+    if g == 'scarh': scarh(pack)
     if g == 'bizon': bizon(pack, sys.argv[3])

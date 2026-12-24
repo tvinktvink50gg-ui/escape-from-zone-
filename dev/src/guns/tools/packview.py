@@ -7,7 +7,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); RAST = '/tmp/rastz'
 if not os.path.exists(RAST) or os.path.getmtime(RAST) < os.path.getmtime(os.path.join(HERE, 'rast.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', RAST, os.path.join(HERE, 'rast.c'), '-lm'], check=True)
 
 def extra(b):
-    """съёмные детали (планка АКМ): без обвеса их не видно. RAIL=1 — показать"""
+    """съёмные детали (планка АКМ) и сложенные прицельные: без обвеса их не видно. RAIL=1 — показать планку"""
+    if b['name'] == 'sight_folded': return True
     return (b['name'] == 'mount' or b.get('parent') == 'attachment_adapter') and not os.environ.get('RAIL')
 
 def load(pack, gid):

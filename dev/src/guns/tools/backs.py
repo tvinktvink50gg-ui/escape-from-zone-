@@ -3,6 +3,11 @@
 изнанку, которую целиком накрывает более открытая встречная грань (вторую сторону stalrefit дорисует сам)."""
 import sys, os, json, subprocess; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..')]
 import numpy as np, uplift as U, packpatch as pp
+def tri(p):
+    """треугольник записывать только как [a, b, c, c]: у [a, b, b, c] загрузчик считает нормаль по первым трём точкам — выходит ноль, грань чёрная (цевьё «Вала», 0.67)"""
+    u = [p[0]]; [u.append(v) for v in p[1:] if v[0] != u[-1][0]]
+    if len(u) > 1 and u[0][0] == u[-1][0]: u.pop()
+    return u + [u[-1]] if len(u) == 3 else p
 def run(pack, g, write):
     if not os.path.exists('/tmp/backs') or os.path.getmtime('/tmp/backs') < os.path.getmtime(HERE + '/backs.c'): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', '/tmp/backs', HERE + '/backs.c', '-lm'], check=True)
     geo = pp.load(pack, g); L = []
@@ -28,7 +33,7 @@ def run(pack, g, write):
     cut = 0; at = 0
     for pm, t, own, m, name in L:
         d = drop[at:at + len(t)]; at += len(t); alive = np.zeros(m, bool); np.logical_or.at(alive, own, ~d); cut += m - alive.sum()
-        if write: pm['polys'] = [p for p, k in zip(pm['polys'], alive) if k]
+        if write: pm['polys'] = [tri(p) for p, k in zip(pm['polys'], alive) if k]
     if write: pp.save(pack, g, geo)
     print(f'{g:9s} граней {sum(l[3] for l in L):6d}, изнанок убрано {cut}', flush=True)
 if __name__ == '__main__':
