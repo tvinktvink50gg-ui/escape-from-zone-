@@ -208,7 +208,7 @@ final class Man {
                 // спокоен: приклад у плеча, ствол вниз-влево; настороже: готов вскинуть; бежит: наискось у груди
                 butt(1, -2.7f + .15f * sw, 2.7f + .10f * step, -2.75f, -33 + 2.2f * sw, lng ? 36 : 49, 8); butt(p.wReady, -2.75f + .12f * sw, 2.05f + .12f * step, -2.85f, -17 + 2.4f * sw, 27 + 1.3f * step, 6);
                 put(port, C, -2.2f + .55f * sw, 5.9f + .30f * step, -4.6f - .2f * step, -50 + 3 * sw, -27 + 2 * step, 16);
-                put(p.wHide * p.wCr, C, -2.0f, 5.2f, -4.9f, -10, -56, 4); put(p.wSit, C, -2.6f, 6.2f, -4.6f, -78, 4, 38);
+                put(p.wHide * p.wCr, C, -2.0f, 5.2f, -4.9f, -10, -56, 4); put(p.wSit, new Matrix4f(), -4.3f, 15.5f, -5.6f, -88, 2, 76);
                 put(ge(1), C, -2.4f, 4.6f, -6.0f, -62, -6 + 4 * sin(p.gT * 2), 26 + 22 * sin(p.gT * 1.7f)); put(p.wLoot, C, -4.4f, 8.6f, -2.8f, -14, 34, 10);
             }
             if (p.prone > .001f) { Matrix4f N = new Matrix4f().translate(neck).rotateY(p.hy * .6f); float c = sin(TAU * cph) * cw; put(p.prone, N, p.pistol ? -.4f : -1.7f, (p.pistol ? 3.0f : 2.5f) + .2f * c, (p.pistol ? -7.6f : -5.6f) + .9f * c, -9 + 5 * c, 5, 3 + 4 * c); }

@@ -1,0 +1,4 @@
+# sim.sh run <имя> <сек> | strip <имя> <с> <до> <шаг> <столбцов> [ширина] [crop w:h:x:y]
+S=/home/claude/w/sim; G=/home/claude/cli/game
+if [ $1 = run ]; then n=$2; : > /tmp/mark; st=$(stat -c %s /tmp/srv.log); (DISPLAY=:9 ffmpeg -loglevel error -y -f x11grab -framerate 20 -draw_mouse 0 -video_size 1280x720 -i :9 -t $3 -vf scale=960:-2 -c:v libx264 -preset ultrafast -crf 23 $S/rec/$n.mp4 &); mkdir -p $G/stalcam/in; cp $S/jobs/$n.json $G/stalcam/in/$n.tmp; mv $G/stalcam/in/$n.tmp $G/stalcam/in/$n.json; sleep $(($3+2)); tail -c +$st /tmp/srv.log > $S/rec/$n.txt; echo $n исключений $(grep -c Exception $S/rec/$n.txt); grep -a "ТЕСТ" $S/rec/$n.txt | sed 's/.*ТЕСТ\] //' | awk '/=== ИТОГ/{b=""} {b=b $0 "\n"} END{printf "%s",b}' | cut -c1-420
+else n=$2; r=$(python3 -c "import math;print(math.ceil(($4-$3)/$5/$6-1e-6))"); ffmpeg -loglevel error -y -ss $3 -to $4 -i $S/rec/$n.mp4 -vf "${8:+crop=$8,}fps=1/$5,scale=${7:-320}:-2,tile=$6x$r" -frames:v 1 -q:v 3 /tmp/$n.jpg; fi

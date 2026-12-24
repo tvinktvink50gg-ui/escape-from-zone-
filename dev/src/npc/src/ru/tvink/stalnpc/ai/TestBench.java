@@ -349,7 +349,7 @@ public final class TestBench {
         clearBox(lv, o, 26, 12); floor(lv, o, 26); open(lv, o); house(lv, o);
         begin("breach", o, sec, lv);
         String gun = StringArgumentType.getString(c, "gun");
-        NpcEntity d = spawn(lv, Vec3.atBottomCenterOf(o).add(1, 0, 1), 0, "Б1", "тест_б", "тест_а", 2, "tacz:ak47");
+        NpcEntity d = spawn(lv, Vec3.atBottomCenterOf(o).add(1, 0, 1), 0, "Б1", "тест_б", "тест_а", 2, "zone:ak74m");
         if (d != null) { NpcSettings s = d.settings(); s.stationary = true; d.apply(s); }
         int n = IntegerArgumentType.getInteger(c, "n");
         for (int i = 0; i < n; i++) {
@@ -394,7 +394,7 @@ public final class TestBench {
         begin("poses", o, 1200, lv);
         String[] suits = { "", "loner_1", "loner_5", "bandit_1", "duty_1", "merc_1", "guard_blue", "", "monolith_1", "ssp_green", "heavy_1", "bandit_4", "loner_3" };
         int[][] p = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 2, 0, 1 }, { 1, 0, 1 }, { 2, 4, 0 }, { 2, 8, 0 }, { 2, 16, 0 }, { 3, 0, 0 }, { 4, 0, 1 }, { 5, 0, 1 }, { 6, 0, 1 }, { 8, 0, 0 } };
-        for (int i = 0; i < p.length; i++) stand(lv, o, i * 2 - 12, 0, "ak47", suits[i], p[i]);
+        for (int i = 0; i < p.length; i++) stand(lv, o, i * 2 - 12, 0, "ak74m", suits[i], p[i]);
         String[] g = { "m4a1", "svd", "hk_mp5a5", "glock_17", "spas_12", "rpk", "aug", "p90", "ai_awp", "deagle", "m249", "uzi", "kar98" };
         for (int i = 0; i < g.length; i++) { stand(lv, o, i * 2 - 12, 9, g[i], suits[(i + 3) % suits.length], new int[] { 2, 0, 0 }); stand(lv, o, i * 2 - 12, 18, g[i], suits[(i + 6) % suits.length], new int[] { 0, 0, 0 }); }
         watch(c, o);
@@ -471,7 +471,7 @@ public final class TestBench {
         s.name = name; s.faction = team; s.squad = team; s.enemies = enemy; s.friends = ""; s.mode = mode; s.health = 30; s.invulnerable = false; s.stationary = false; s.leader = name.endsWith("1");
         n.apply(s);
         n.setHealth(n.getMaxHealth());
-        String id = gunId.contains(":") ? gunId : "tacz:" + gunId;
+        String id = gunId.contains(":") ? gunId : "zone:" + gunId;
         var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation("tacz", "modern_kinetic_gun"));
         if (item != null) {
             ItemStack gun = new ItemStack(item);
@@ -486,7 +486,7 @@ public final class TestBench {
         n.setPersistenceRequired();
         lv.addFreshEntity(n);
         Stat st = new Stat();
-        st.name = name; st.team = team; st.gun = id.replace("tacz:", ""); st.id = n.getId(); st.spawnT = lv.getGameTime();
+        st.name = name; st.team = team; st.gun = id.replace("zone:", "").replace("tacz:", ""); st.id = n.getId(); st.spawnT = lv.getGameTime();
         S.put(n.getId(), st);
         return n;
     }

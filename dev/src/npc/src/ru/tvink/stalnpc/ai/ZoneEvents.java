@@ -44,6 +44,10 @@ public final class ZoneEvents {
     private ZoneEvents() {}
 
     // ============================================================================================ поводок
+    /** пушки, которой в сборке нет, у НПС быть не должно */
+    @SubscribeEvent
+    public static void armed(net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent e) { if (e.getEntity() instanceof NpcEntity n && !n.level().isClientSide && e.getSlot().getType() == net.minecraft.world.entity.EquipmentSlot.Type.HAND) ZoneGuns.check(n); }
+
     @SubscribeEvent
     public static void target(LivingChangeTargetEvent e) {
         if (!(e.getEntity() instanceof NpcEntity n) || n.level().isClientSide) return;
