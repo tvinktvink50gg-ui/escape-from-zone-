@@ -47,6 +47,7 @@ public final class Gunner {
     }
 
     // ---- линия огня: свой на пути — не стрелять ----
+    public long blindAt = -1000;          // последний выстрел не глядя (только он рисуется с оружием над головой)
     public long lastShot = -1000;         // когда последний раз выстрелил (анимация, темп бега)
     public long blockedAt = -1000;        // когда последний раз мешал свой (Engage/CoverFight шагают вбок)
     public Vec3 blocker;                  // где стоял мешающий свой
@@ -176,7 +177,7 @@ public final class Gunner {
             aim = new Vec3(te.x + lx, te.y - 0.1, te.z + lz);
             if (!clear(eye, new Vec3(te.x, te.y - 0.1, te.z), 0)) { shots = 0; wallAt = npc.level().getGameTime(); why = "стена"; return; }
         }
-        if (hard && weapon == WeaponProfile.SNIPER && bb.dist > 9) {                  // снайпер: с места и только когда навёл — одна пуля, одна цель
+        if (weapon == WeaponProfile.SNIPER && bb.dist > 9) {                  // снайпер: с места и только когда навёл — одна пуля, одна цель
             if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) { why = "снайпер идёт"; return; }
             double off = Math.hypot(errYaw + lagYaw, errPitch) * bb.dist / 57.3;      // на сколько блоков мимо, если выстрелить сейчас
             if (off > 0.22 && bb.seeTicks < 70) { why = "сводит прицел"; return; }
@@ -220,10 +221,10 @@ public final class Gunner {
 
     /** огонь вслепую из-за укрытия: ствол над укрытием, по месту, где видели врага, с большим разбросом */
     public void fireBlind() {
-        if (npc.level().getGameTime() < bb.stunUntil || bb.panic || bb.lastSeen == null) return;
+        if (npc.level().getGameTime() < bb.stunUntil || bb.panic || bb.lastSeen == null || weapon == WeaponProfile.SNIPER) return;   // снайпер не глядя не стреляет
         Vec3 aim = bb.lastSeen.add(0, 1.1, 0);
         if (!clear(npc.getEyePosition(), aim, 1000) || friendInLine(npc.getEyePosition(), aim)) return; // в своё же укрытие и в своих не палить
-        shoot(aim, 3.5f);
+        long was = lastShot; shoot(aim, 3.5f); if (lastShot != was) blindAt = lastShot;
     }
 
     /** луч от глаз до точки свободен от блоков; nearEnd > 0 — можно упереться в блок не дальше nearEnd от точки */

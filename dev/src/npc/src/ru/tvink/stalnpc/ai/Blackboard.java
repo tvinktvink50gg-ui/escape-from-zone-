@@ -28,6 +28,13 @@ public final class Blackboard {
     public boolean targetInCover;     // цель прячется: не видна, но была рядом с укрытием (её можно «выкурить» гранатой)
     public Vec3 targetVel = Vec3.ZERO;// сглаженная скорость цели (для упреждения и обхода)
 
+    public int fleeT;                 // сколько тиков враг на виду уходит от нас
+    public boolean fleeing;           // убегает — можно преследовать, хоть его и видно
+    public boolean stillOpen;         // я его не вижу, но он, скорее всего, стоит на прежнем месте на виду (его видят свои или он не двигался, а отошёл я)
+    public long checkedAt = -1000;    // посмотрел на то место — его там нет: значит, и правда спрятался
+    public double lostVel;            // как быстро он шёл, когда пропал
+    public long creepAt = -1000;      // когда последний раз подбирался ближе к врагу, которого видит
+
     // ---- состояние самого НПС ----
     public float suppression;         // 0..1 — под огнём: точность хуже, тянет в укрытие
     public long lastHurtAt = -1000;
@@ -104,6 +111,6 @@ public final class Blackboard {
 
     public void resetCombat() {
         target = null; sees = false; seeTicks = 0; lostTicks = 0; lastSeen = null; cover = null; coverCompromised = false;
-        weakUntil = 0; peeks = 0; suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0; searchN = 0;
+        fleeT = 0; fleeing = false; stillOpen = false; checkedAt = -1000; weakUntil = 0; peeks = 0; suppression = 0; dangerPos = null; pushOrder = false; role = Role.RIFLEMAN; assaultUntil = 0; searchN = 0;
     }
 }

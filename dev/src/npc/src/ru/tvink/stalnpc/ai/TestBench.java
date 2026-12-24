@@ -102,7 +102,7 @@ public final class TestBench {
             log("%s ранен → %s через %.2f с", tag(n), a, d);
         }
         Brain bn = Brain.of(n);
-        if (bn != null && bn.inOpen() && (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход"))) { s.notes.merge("ПУШИТ НА ВИДУ", 1, Integer::sum); log("ПУШИТ НА ВИДУ: %s → %s", tag(n), a); }
+        if (bn != null && bn.inOpen() && !bn.bb.fleeing && (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход"))) { s.notes.merge("ПУШИТ НА ВИДУ", 1, Integer::sum); log("ПУШИТ НА ВИДУ: %s → %s", tag(n), a); }
         if (s.gun.contains("svd") || s.gun.contains("awp") || s.gun.contains("m700") || s.gun.contains("kar98")) {
             if (a.equals("наступление") || a.equals("штурм помещения") || a.equals("обход")) { s.sniperPush += a + " "; log("СНАЙПЕР ЛЕЗЕТ: %s → %s", tag(n), a); }
         }
@@ -213,7 +213,7 @@ public final class TestBench {
                 Entity en = lv.getEntity(s.id);
                 if (!(en instanceof NpcEntity n) || !n.isAlive()) continue;
                 Brain b = Brain.of(n);
-                sb.append(String.format(" %s:%s/хп%d/выстр%d", s.name, b != null && b.current != null && n.getTarget() != null ? b.current.name : "патруль", (int) n.getHealth(), s.shots));
+                sb.append(String.format(" %s:%s/хп%d/выстр%d/дист%.0f%s", s.name, b != null && b.current != null && n.getTarget() != null ? b.current.name : "патруль", (int) n.getHealth(), s.shots, b == null || b.bb.target == null ? -1 : b.bb.dist, b != null && b.bb.sees ? "видит" : ""));
             }
             log("t=%ds живы А=%d Б=%d |%s", (t - startT) / 20, alive[0], alive[1], sb);
         }

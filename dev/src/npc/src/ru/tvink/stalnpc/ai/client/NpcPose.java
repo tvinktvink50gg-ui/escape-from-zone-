@@ -35,12 +35,16 @@ public final class NpcPose {
     private float tl = 12, sx = 5, sy = 2, lx = 1.9f, l1 = 6, l2 = 6;
     public float elbow = ELBOW, palm = HAND, knee = KNEE; private float foot = 1.7f;
     /** во сколько раз пушка меньше, чтобы к росту человека относилась как настоящая (модели пака — 29,3 точки на метр, человек — 17,7) */
-    public float gs = 1;
+    public float gs = .85f;
+    public boolean box = true;                          // коробочная модель (не человек stalface)
     /** пропорции человека: ноги и руки длиннее, плечи у́же */
-    public void human(boolean h) { if (h) { tl = 11.2f; sx = 4.9f; sy = 1.7f; lx = 1.95f; l1 = 7.4f; l2 = 7.2f; elbow = 4.9f; palm = 10.7f; knee = 7.4f; foot = 2.3f; gs = 0.604f; } else { tl = 12; sx = 5; sy = 2; lx = 1.9f; l1 = l2 = 6; elbow = ELBOW; palm = HAND; knee = KNEE; foot = 1.7f; gs = 1; } }
+    public void human(boolean h) { if (h) { tl = 11.2f; sx = 4.9f; sy = 1.7f; lx = 1.95f; l1 = 7.4f; l2 = 7.2f; elbow = 4.9f; palm = 10.7f; knee = 7.4f; foot = 2.3f; gs = 0.604f; box = false; } else { tl = 12; sx = 5; sy = 2; lx = 1.9f; l1 = l2 = 6; elbow = ELBOW; palm = HAND; knee = KNEE; foot = 1.7f; gs = .85f; box = true; } }
     public float turn;                          // на сколько корпус повернулся за кадр (рад): стоя — переступает, на бегу — кренится
     public boolean shells, pump, bolt;          // патроны по одному, помпа, ручной затвор
     public float dead = -1;                     // секунд с момента гибели (−1 — жив): колени подломились, обмяк
+    public float wall; public boolean wallDown;          // ствол упёрся бы в блок (0…1): поднять к плечу или, если низкий потолок, опустить
+    public float squeeze;                       // стреляет, а ствол задевает угол (0…1): прижать оружие к себе
+    public final Matrix4f freeM = new Matrix4f();        // где было бы оружие без стен (NpcAnim проверяет лучами)
     public boolean idle;                        // жесты на посту — только НПС (игроку их не навязывать)
     public int force;                           // превью: показать жест № force
 
@@ -61,6 +65,7 @@ public final class NpcPose {
     int gest; float gT, gLen, gWait = -1, gW;                           // жесты на посту: 1 осмотр оружия, 2 маска, 3 лямка, 4 шея, 5 часы; у костра 6 греет руки, 7 дремлет, 8 ест
     private java.util.Random rnd;
     private boolean stepping;
+    float wWall; private float wDown, wSq;
     float wAir, land, vyS; boolean wasAir;
     float spd, kick, hurt, age, stT, hy, hp;
     float vX, vZ, dX, dZ, accS, tRate, lagY, hurtT = 9, landA, landT = 9, reT = 9, reL = 2.5f, thT = 9; private boolean inRe, inTh;   // ход: вправо и вперёд; рывок вбок; отставание оружия; часы движений
@@ -79,7 +84,7 @@ public final class NpcPose {
     private static float wrap(float a) { while (a > Math.PI) a -= 2 * (float) Math.PI; while (a < -Math.PI) a += 2 * (float) Math.PI; return a; }
 
     /** критически затухающая пружина: разгоняется и тормозит плавно (простое «приближение» трогалось с места мгновенно — отсюда рывки). Скорости — vel[id] */
-    private final float[] vel = new float[40];
+    private final float[] vel = new float[44];
     float sp(int id, float cur, float to, float rate, float dt) {
         if (fresh) { vel[id] = 0; return to; }
         float w = rate * 1.9f, x = cur - to, k = (vel[id] + w * x) * dt, e = (float) Math.exp(-w * dt);
@@ -92,7 +97,7 @@ public final class NpcPose {
     /** dt — секунд с прошлого кадра */
     public void update(float dt) {
         if (dt > 1) fresh = true;
-        dt = clamp(dt, 0, 0.25f);
+        dt = clamp(dt, 0, 0.25f); dtc = dt;
         age += dt;
         if (state != prevState) { stT = 0; prevState = state; } else stT += dt;
         boolean moving = speed > 0.02f;
@@ -112,6 +117,7 @@ public final class NpcPose {
         wListen = sp(14, wListen, (flags & F_LISTEN) != 0 ? 1 : 0, 5, dt);
         hunch = sp(15, hunch, (flags & F_HUNCH) != 0 ? 1 : 0, 6, dt);
         lean = sp(16, lean, (flags & F_LEAN_L) != 0 ? 1 : (flags & F_LEAN_R) != 0 ? -1 : 0, 7, dt);
+        wWall = sp(38, wWall, wall, wall > wWall ? 13 : 5, dt); wDown = sp(39, wDown, wallDown ? 1 : 0, 6, dt); wSq = sp(40, wSq, squeeze, 9, dt);
         limp = sp(17, limp, (flags & F_LIMP) != 0 ? 1 : 0, 4, dt);
         wAir = sp(18, wAir, air ? 1 : 0, air ? 11 : 16, dt); if (wasAir && !air) { landA = clamp(-vyS * 2.4f, 0.12f, 1); landT = 0; } wasAir = air; if (air) vyS = sp(19, vyS, vy, 14, dt); landT += dt; land = landA * bump(landT, 13);
         // скорость сглаживается вектором: при смене направления ноги проходят через «почти стоит», а не перескакивают
@@ -130,9 +136,9 @@ public final class NpcPose {
         if (state == THROW && !inTh) thT = 0; else thT += dt; inTh = state == THROW;
         hy = sp(27, hy, headYaw, own ? 40 : 15, dt); hp = sp(28, hp, headPitch, own ? 40 : 15, dt);
         kick *= (float) Math.exp(-13 * dt); hurtT += dt; hurt = bump(hurtT, 13);
-        fresh = false;
+        boolean f0 = fresh; fresh = false;
         man.update(dt, moving);
-        if (gs == 1) { bend[6] = 0; arms(man.walk, man.runW, 1 - man.walk, man.sw, bone0(), age * 1.3f + seed % 7); }
+        if (box) { fresh = f0; bend[6] = 0; arms(man.walk, man.runW, 1 - man.walk, man.sw, bone0(), age * 1.3f + seed % 7); fresh = false; }
     }
 
     /** стоит и поворачивается: ступни на месте, пока корпус не довернётся на 35°, потом переступает */
@@ -194,7 +200,7 @@ public final class NpcPose {
             tmp.set(p).translate(sg * lx, 0, 0).rotateX(rad(-(kind == 1 ? 10 : 34) * buckle)).rotateZ(-sg * rad(lerp(3, 4 + 20 * b, done))).rotateY(-sg * rad(lerp(5, 40 + 30 * a, done))); put(4 + i, tmp); bend[4 + i] = rad(lerp(4, (i == 0) == (q[10] < 0.5f) ? 20 + 75 * a : 8 + 14 * b, done) + 78 * buckle);
             tmp.set(body).translate(sg * sx, sy, 0).rotateX(rad(-(kind == 1 ? 70 : 45) * fl * (1 - done * 0.6f)) * loose).rotateZ(-sg * rad(lerp(5, 22 + 95 * a, done))).rotateY(sg * rad(lerp(0, kind == 1 ? 80 : -80, done))); put(2 + i, tmp); bend[2 + i] = rad(lerp(25, 12 + 70 * b, done));
         }
-        if (gs < 1) for (int i = 0; i < 4; i++) man.onFloor(i);
+        if (!box) for (int i = 0; i < 4; i++) man.onFloor(i);
         rest(rad(lerp(5, kind == 1 ? 48 : 26, done)), .22f, null);
         // оружие выпадает из рук и ложится на бок рядом
         float g = clamp(u / 0.6f, 0, 1); gp.set(-1.6f, 7f, -5.4f).lerp(new Vector3f(-7.5f - 5 * q[10], 23.5f, (kind == 0 ? 6 : -5) * q[11] - 1), g); gp.y = 7 + 16.5f * g * g;
@@ -237,6 +243,20 @@ public final class NpcPose {
         gp.lerp(p, w); gq.slerp(q2, w);
     }
 
+    /** где держит оружие: x y z рукоятки (от груди, при прицеливании — от шеи), рыскание, наклон ствола вниз, крен. Подобраны preview/Fit.java: оружие не заходит в тело, обе кисти достают */
+    static final float[][] HOLD = {
+        {-4.3f, 4.9f, -6.0f, -30, 46, 7}, {-3.0f, 6.3f, -7.2f, -42, 31, 8}, {-0.8f, 8.2f, -8.1f, -14, 58, 0},        // 0 патруль: автомат, длинное, пистолет
+        {-4.6f, 2.0f, -5.7f, -15, 25, 1}, {-0.6f, 5.6f, -8.2f, -6, 32, 0},                                           // 3 настороже
+        {-1.3f, 6.4f, -8.0f, -56, -20, 14}, {-1.6f, 5.6f, -8.1f, -30, 12, 0},                                        // 5 бег
+        {-4.8f, 6.0f, -5.5f, -19, -52, 0}, {-0.6f, 5.4f, -6.7f, -8, -52, 0},                                         // 7 за укрытием
+        {-5.0f, 5.5f, -6.4f, -74, -21, 0}, {-2.5f, 4.4f, -7.4f, -64, -6, 26}, {-3.9f, 7.4f, -5.8f, -58, -26, 10},      // 9 сидит, 10 осматривает, 11 обыск
+        {-6.4f, -0.6f, -5.6f, 0, 0, 0}, {-0.6f, -0.6f, -9.7f, 0, 0, 0}, {-6.9f, -6.0f, -2.6f, 0, 20, 8},                // 12 целится, 13 пистолет, 14 не глядя
+        {-5.7f, 5.6f, -6.5f, -14, -14, 23}, {-5.6f, 2.2f, -6.2f, -16, 21, 10}, {-2.8f, 6.8f, -7.1f, -62, -22, 30}, {-8.6f, -5.2f, -2.5f, 0, -78, 0},  // 15 перезарядка, 16 бросок, 17 лечение, 18 сдача
+        {-4.9f, 5.6f, -4.6f, 0, -86, 0}, {-2.5f, 4.6f, -5.4f, 0, -80, 0}, {-3.4f, 5.4f, -5.2f, -30, 78, 6}};  // у стены: 19 стволом вверх, 20 пистолет, 21 вниз
+    /** коробочная модель, стойка: разворот груди при прицеливании и настороже, сдвиг и наклон головы к прикладу, куда смотрит правый локоть (x, z) */
+    static final float[] STANCE = {31, 8, 1.7f, -5, .9f, 1f};
+    private void at(float w, Matrix4f f, int i, float x, float y, float yaw, float down, float roll) { float[] h = HOLD[i]; mix(w, f, h[0] + x, h[1] + y, h[2], h[3] + yaw, h[4] + down, h[5] + roll); }
+
     private void arms(float walk, float run, float still, float gait, Vector3f neck, float idle) {
         Vector3f sr = body.transformPosition(new Vector3f(-sx, sy, 0)), sl = body.transformPosition(new Vector3f(sx, sy, 0));
         float sway = gait * 1.1f;
@@ -259,36 +279,36 @@ public final class NpcPose {
             gp.set(0); gq.identity();
             float pi = pistol ? 1 : 0;
             // патруль: ствол вниз-влево перед собой, приклад у плеча
-            if (pistol) mix(1, B, -0.8f + sway * 0.3f, 8.2f, -4.6f, -14, 58, 0);
-            else mix(1, B, -0.7f + sway * 0.35f, 6.4f + 0.25f * sin(idle), -4.7f, longGun ? -38 + sway * 2 : -30 + sway * 2, longGun ? 31 : 46, 8);
+            at(1, B, pistol ? 2 : longGun ? 1 : 0, sway * 0.35f, pistol ? 0 : 0.25f * sin(idle), pistol ? 0 : sway * 2, 0, 0);
             // настороже: ствол чуть опущен, готов вскинуть
-            if (pistol) mix(wReady, B, -0.6f, 5.6f, -6.2f, -6, 32, 0);
-            else mix(wReady, B, -1.4f + sway * 0.3f, 4.0f, -5.4f, -13, 25, 5);
+            at(wReady, B, pistol ? 4 : 3, sway * 0.3f, 0, 0, 0, 0);
             // бег: оружие наискось у груди
             float wr = run * (1 - wAim * 0.65f) * (1 - wReload) * (1 - wThrow);
-            if (pistol) mix(wr, B, -1.6f + sway, 5.6f, -5.6f, -30, 12, 0);
-            else mix(wr, B, -1.3f + sway, 6.4f - Math.abs(gait) * 0.5f, -4.8f, -56, -20 + sway * 2, 14);
+            at(wr, B, pistol ? 6 : 5, sway, -Math.abs(gait) * 0.5f, 0, sway * 2, 0);
             // за укрытием: оружие у груди стволом вверх
-            mix(wHide * wCr, B, pistol ? -0.6f : -1.9f, 5.4f, -4.9f, -8, -52, 0);
+            at(wHide * wCr, B, pistol ? 8 : 7, 0, 0, 0, 0, 0);
             // сидит у костра: оружие на коленях
-            mix(wSit, B, -1.5f, 8.6f, -5.6f, -74, 6, 0);
+            at(wSit, B, 9, 0, 0, 0, 0, 0);
             // осматривает оружие; обыскивает тело — оружие в опущенной правой руке
-            mix(ge(1), B, -2.4f, 4.4f, -6.2f, -64, -6 + 4 * sin(gT * 2), 26 + 22 * sin(gT * 1.7f));
-            mix(wLoot, B, -3.6f, 7.4f, -4.4f, -58, -26, 10);
+            at(ge(1), B, 10, 0, 0, 0, 4 * sin(gT * 2), 22 * sin(gT * 1.7f));
+            at(wLoot, B, 11, 0, 0, 0, 0, 0);
             // целится: приклад в плече, глаз на линии прицела
             float aw = wAim;
-            if (pistol) mix(aw, A, -0.5f, -0.9f, -7.6f, 0, 0, 0);
-            else mix(aw, A, -1.9f, -0.7f, -5.3f, 0, 0, 0);
+            at(aw, A, pistol ? 13 : 12, 0, 0, 0, 0, 0);
             // очередь не глядя: оружие над головой
-            mix(wBlind * aw, A, -1.5f, -7.5f, -5f, 0, 6, 12);
-            mix(wReload, B, -2.3f, 3.6f, -5.6f, -14, -14, 24 * (1 - pi));
-            mix(wThrow, B, -2.6f, 5.2f, -5.0f, -16, 18, 8);
-            mix(wHeal, B, -2.8f, 6.8f, -5.2f, -62, -22, 30);
-            mix(wSur, B, -8.2f, -5.6f, -1.5f, 0, -78, 0);
+            at(wBlind * aw, A, 14, 0, 0, 0, 0, 0);
+            at(wReload, B, 15, 0, 0, 0, 0, -HOLD[15][5] * pi);
+            at(wThrow, B, 16, 0, 0, 0, 0, 0);
+            at(wHeal, B, 17, 0, 0, 0, 0, 0);
+            at(wSur, B, 18, 0, 0, 0, 0, 0); { float m = 4 * wSur * (1 - wSur); gp.add(body.transformDirection(cp.set(-2.5f, 0, -3.5f)).mul(m)); }      // руки вверх — в обход головы
+            freeM.identity().translate(gp).rotate(gq).scale(gs);
+            if (wSq > .001f) gp.add(gq.transform(cp.set(1.6f, .6f, 3.2f)).mul(wSq * aw));                // угол рядом — локти к себе
+            float ww = wWall * (1 - wSur) * (1 - wSit) * (1 - wLoot) * (dead >= 0 ? 0 : 1); Matrix4f U = new Matrix4f().translate(neck).rotateY((float) Math.atan2(-B.m20(), B.m22()) * -1);        // у стены — прямо, как бы ни наклонился корпус
+            at(ww * (1 - wDown), U, pistol ? 20 : 19, 0, 0, 0, 0, 0); at(ww * wDown, U, 21, 0, 0, 0, 0, 0);
             if (dead >= 0) mix(smooth(0.05f, 0.45f, dead), B, -8.2f, 8.4f, 1.2f, 0, 86, 84);          // выронил: лежит у правой руки
             // отдача
             Vector3f bk = new Vector3f(0, -0.15f, 0.9f * kick).rotate(gq);
-            gp.add(bk); gq.rotateX(rad(-2.6f * kick)); swing(gp, gq, body.transformPosition(new Vector3f(0, 4, 0)));
+            gp.add(bk); gq.rotateX(rad(-2.6f * kick)); swing(gp, gq, body.transformPosition(new Vector3f(0, 4, 0))); clear();
             gunM.identity().translate(gp).rotate(gq).scale(gs);
             tr.lerp(pistol ? gunM.transformPosition(new Vector3f(0, 1.3f, 1.7f)) : gp, wGun);   // пистолет торчит из кулака, а не тонет в перчатке
             // левая кисть — на цевьё, но не дальше, чем достаёт рука
@@ -303,10 +323,10 @@ public final class NpcPose {
             }
             // левая рука: маска, лямка, часы; у костра — к огню, ко рту
             if (gW > 0.01f && gest > 1 && gest != 4 && gest != 7) {
-                float r = sin(gT * 9), c = gT * 1.3f % 1, hs = gs < 1 ? 0.62f : 1;           // у человека голова меньше коробки
+                float r = sin(gT * 9), c = gT * 1.3f % 1, hs = box ? 1 : 0.62f;           // у человека голова меньше коробки
                 Vector3f o = switch (gest) {
                     case 2 -> head.transformPosition(new Vector3f((1.9f + 0.4f * r) * hs, -1.6f + 0.5f * r, -5.4f * hs));
-                    case 3 -> B.transformPosition(new Vector3f(-1.8f, 3.0f + 0.7f * r, -3.6f));
+                    case 3 -> B.transformPosition(new Vector3f(-1.0f, 3.0f + 0.7f * r, -6.0f));
                     case 5 -> B.transformPosition(new Vector3f(0.8f, 3.4f, -6.8f));
                     case 6 -> B.transformPosition(new Vector3f(3.0f + 0.5f * sin(gT * 2.3f), 4.6f, -8.6f + 0.4f * sin(gT * 3.1f)));
                     default -> B.transformPosition(new Vector3f(2.4f, 7f, -5.5f)).lerp(head.transformPosition(new Vector3f(0.8f, -1.2f, -5.6f * hs)), smooth(0.1f, 0.4f, c) * (1 - smooth(0.6f, 0.9f, c)));
@@ -314,9 +334,10 @@ public final class NpcPose {
                 tl.lerp(o, ge(gest));
             }
             if (wLoot > 0.01f) tl.lerp(new Vector3f(1.5f + 2.2f * cos(age * 3.1f), 21.5f + 1.3f * sin(age * 5.3f), -8.5f + 1.6f * sin(age * 2.3f)), wLoot);
+            if (wBlind > .01f) tl.lerp(B.transformPosition(new Vector3f(3.2f, 7.5f, -6.4f)), wBlind);       // одной рукой
             // перезарядка: левая — к магазину, в разгрузку, обратно, к затвору
             if (wReload > 0.01f) {
-                Vector3f mag = gunM.transformPosition(new Vector3f(0.4f, pistol ? 2.6f : 2.9f, pistol ? 0.4f : -2.6f)), pouch = B.transformPosition(new Vector3f(4.2f, 10.5f, -3.6f)),
+                Vector3f mag = gunM.transformPosition(new Vector3f(0.4f, pistol ? 2.6f : 2.9f, pistol ? 0.4f : -2.6f)), pouch = B.transformPosition(new Vector3f(4.6f, 10.2f, -5.8f)),
                         bolt = gunM.transformPosition(new Vector3f(0.6f, -1.3f, -1.2f));
                 if (shells) {                                                               // по одному: из подсумка в приёмник
                     float c = reT / 0.62f % 1;
@@ -336,13 +357,13 @@ public final class NpcPose {
             }
         }
         if (dead >= 0) { float l = smooth(0.02f, 0.4f, dead); tl.lerp(body.transformPosition(new Vector3f(9.5f, (seed & 1) == 0 ? 7.5f : 2.5f, 0.8f)), l); tr.lerp(body.transformPosition(new Vector3f(-8.4f, 7.6f, 0.9f)), l); }
-        if (wSur > 0.01f) { tl.lerp(body.transformPosition(new Vector3f(8.4f, -5.4f, -1.5f)), wSur); if (!gun) tr.lerp(body.transformPosition(new Vector3f(-8.4f, -5.4f, -1.5f)), wSur); }
+        if (wSur > 0.01f) { tl.lerp(body.transformPosition(new Vector3f(8.8f, -5.0f, -2.2f)), wSur).add(body.transformDirection(new Vector3f(3, 0, -4)).mul(4 * wSur * (1 - wSur))); if (!gun) tr.lerp(body.transformPosition(new Vector3f(-8.4f, -5.4f, -1.5f)), wSur); }
         if (wHeal > 0.01f && !gun) { tr.lerp(body.transformPosition(new Vector3f(-2f, 7f, -6f)), wHeal); tl.lerp(body.transformPosition(new Vector3f(0.5f + 1.5f * cos(age * 7), 6f + 1.5f * sin(age * 7), -6.5f)), wHeal); }
 
         float free = 1 - Math.max(dead >= 0 ? 1 : wGun, Math.max(wSur, wHeal));
         if (free > 0.99f) { put(2, fr); bend[2] = el; put(3, fl); bend[3] = el; return; }
         // локти: вниз и наружу; при прицеливании правый — вниз, левый — под оружие
-        Vector3f pr = body.transformDirection(new Vector3f(-0.75f + 0.25f * wAim, 1, 0.45f)), pl = body.transformDirection(new Vector3f(0.55f - 0.3f * wAim, 1, 0.25f));
+        Vector3f pr = body.transformDirection(new Vector3f(lerp(-0.75f, STANCE[4], wAim), 1, lerp(0.45f, STANCE[5], wAim))), pl = body.transformDirection(new Vector3f(0.55f - 0.3f * wAim, 1, 0.25f));
         if (wSur > 0.01f) { pr.lerp(body.transformDirection(new Vector3f(-1.4f, 0.8f, 0.1f)), wSur); pl.lerp(body.transformDirection(new Vector3f(1.4f, 0.8f, 0.1f)), wSur); }
         if (wThrow > 0.01f) pl.lerp(body.transformDirection(new Vector3f(1.4f, 0.1f, 0.5f)), clamp(wThrow * 2.5f, 0, 1));
         if (dead >= 0) { float l = smooth(0, 0.3f, dead); pr.lerp(body.transformDirection(new Vector3f(-1.2f, 0.2f, 0.6f)), l); pl.lerp(body.transformDirection(new Vector3f(1.2f, 0.2f, 0.6f)), l); }
@@ -353,6 +374,26 @@ public final class NpcPose {
     static float slide(Vector3f w, Vector3f d, Vector3f s, float max, float cap) {
         Vector3f v = new Vector3f(w).sub(s); float b = v.dot(d), c = v.lengthSquared() - max * max; if (c <= 0) return 0;
         float D = b * b - c, q = D > 0 ? -b - (float) Math.sqrt(D) : -b; return clamp(q, 0, Math.max(0, cap));
+    }
+    private final Vector3f push = new Vector3f(), want = new Vector3f(); private final Matrix4f inv = new Matrix4f(); private float dtc;
+    /** оружие не входит в голову, грудь, ноги и пол: насколько вошло — настолько отодвинуть (плавно, пружиной) */
+    private void clear() {
+        GunShape g = GunShape.of(gunId, pistol, longGun); want.zero(); gunM.identity().translate(gp).rotate(gq).scale(gs);
+        part(g, body, GunShape.CHEST, 1); part(g, head, GunShape.HEAD, 0);
+        for (int i = 4; i < 6; i++) { tmp.set(matrix(i)); part(g, tmp, GunShape.THIGH, 2); tmp.translate(0, knee, 0).rotateX(bend[i]); part(g, tmp, GunShape.SHIN, 2); }
+        float low = 0; for (Vector3f q : g.pts) low = Math.max(low, gunM.transformPosition(cp.set(q)).y - 23.7f); want.y -= Math.max(0, low + want.y);
+        push.set(sp(35, push.x, want.x, 17, dtc), sp(36, push.y, want.y, 17, dtc), sp(37, push.z, want.z, 17, dtc)); gp.add(push);
+    }
+    private final Vector3f cp = new Vector3f(), cd = new Vector3f();
+    private void part(GunShape g, Matrix4f m, float[] b, int kind) {
+        inv.set(m).invert(); cd.zero(); float best = .05f;
+        for (Vector3f q : g.pts) {
+            inv.transformPosition(gunM.transformPosition(cp.set(q)).add(want)); float d = GunShape.depth(b, cp); if (d <= 0) continue;
+            float front = cp.z - b[4], right = cp.x - b[0], down = b[3] - cp.y;                 // куда ближе выйти: вперёд, вправо, у головы ещё вниз
+            float e = kind == 2 ? front : kind == 1 ? Math.min(front, right) : Math.min(Math.min(front, right), down); if (e <= best || kind == 2 && d < .3f) continue; best = e;
+            if (kind == 2 || e == front) cd.set(0, 0, -e); else if (e == right) cd.set(-e, 0, 0); else cd.set(0, e, 0);
+        }
+        if (kind == 2) best = Math.min(best, 3); if (cd.lengthSquared() > 0) want.add(m.transformDirection(cd.normalize(best)));
     }
     /** инерция: оружие отстаёт на повороте корпуса вокруг точки c */
     void swing(Vector3f g, Quaternionf q, Vector3f c) { if (Math.abs(lagY) < 1e-3f) return; Quaternionf l = new Quaternionf().rotationY(lagY); g.sub(c).rotate(l).add(c); q.premul(l); }

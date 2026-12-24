@@ -51,7 +51,7 @@ public final class CorpseSkin extends CorpseRenderer {
         }
         dress(n, e); n.setCustomNameVisible(false); n.deathTime = 40; n.hurtTime = 0; n.tickCount++;
         double dx = net.minecraft.util.Mth.clamp(n.getX() - e.getX(), -.8, .8), dz = net.minecraft.util.Mth.clamp(n.getZ() - e.getZ(), -.8, .8);
-        ps.pushPose(); ps.translate(dx, 0, dz);
+        var off = NpcAnim.of(n).shift(); ps.pushPose(); ps.translate(dx + off.x, 0, dz + off.z);
         Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(n).render(n, 0, 1, ps, buf, light); ps.popPose();
     }
     private final Map<CorpseEntity, NpcEntity> lying = new WeakHashMap<>();

@@ -70,7 +70,8 @@ public final class Anim {
         else if (fight) {
             boolean shoots = now - b.gun.lastShot < 14, moves = b.nav.moving();
             if (a instanceof Actions.CoverFight cf && !cf.peeking) {                          // спрятался: оружие у груди / палит не глядя
-                st = shoots ? NpcPose.AIM : NpcPose.READY; if (shoots) f |= NpcPose.F_BLIND;
+                boolean blind = now - b.gun.blindAt < 14;                                       // именно не глядя; обычный выстрел перед тем, как спрятаться, — не в счёт
+                st = blind ? NpcPose.AIM : NpcPose.READY; if (blind) f |= NpcPose.F_BLIND;
             } else if (moves && !shoots && b.nav.dash()) { st = NpcPose.READY; f |= NpcPose.F_HUNCH; }   // перебежка: пригнулся, оружие у груди
             else {
                 st = NpcPose.AIM;

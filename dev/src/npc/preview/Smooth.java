@@ -40,7 +40,7 @@ public class Smooth {
         add("очередь", 2, (p, t) -> { p.state = 2; if (t > .5f && t < 1.2f && Math.floor(t * 10) != Math.floor((t - 1 / 60f) * 10)) p.shot(); });
         add("попадание", 2, (p, t) -> { p.state = 2; if (Math.abs(t - .5f) < .009f) p.hit(); });
         add("хромает", 4, (p, t) -> { p.speed = .08f; p.flags = 1; });
-        add("гибель", 2, (p, t) -> { p.state = 2; if (t > .5f) { p.state = 0; if (p.gs == 1) p.dead = t - .5f; } });
+        add("гибель", 2, (p, t) -> { p.state = 2; if (t > .5f) { p.state = 0; if (p.box) p.dead = t - .5f; } });
     }
     static final String[] P = {"голова", "грудь", "таз", "лок. пр", "лок. лев", "кисть пр", "кисть лев", "стопа пр", "стопа лев", "ствол"};
 

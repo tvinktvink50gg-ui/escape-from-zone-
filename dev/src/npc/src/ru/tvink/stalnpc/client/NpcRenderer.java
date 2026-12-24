@@ -53,6 +53,10 @@ public class NpcRenderer extends HumanoidMobRenderer<NpcEntity, PlayerModel<NpcE
         }
     }
 
+    /** у стены модель чуть отодвигается: плечи и руки шире хитбокса */
+    @Override
+    public net.minecraft.world.phys.Vec3 getRenderOffset(NpcEntity e, float partial) { return NpcAnim.of(e).shift(); }
+
     /** человек падает сам (NpcPose.die), ванильный завал набок не нужен */
     @Override
     protected float getFlipDegrees(NpcEntity e) { return 0; }

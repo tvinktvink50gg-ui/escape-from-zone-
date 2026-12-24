@@ -62,6 +62,33 @@ public final class Brain {
     public boolean openShot() { return bb.sees && bb.dist <= Math.min(AiConfig.range, gun.weapon.maxRange); }
     /** то же, но враг не в помещении, не вплотную и выстрелу ничто не мешает — штурм не нужен */
     public boolean inOpen() { return openShot() && !bb.targetEnclosed && bb.dist > 3.5 && now() - gun.wallAt >= 4; }
+    /** враг на виду и никуда не бежит — держать позицию, а не лезть на него; пуш — когда убегает или спрятался */
+    public boolean holdGround() { return openShot() && !bb.fleeing; }
+    /** в отряде вперёд идёт половина, вторая держит сектор; меняются раз в 3 с */
+    public boolean myTurn() { return bb.squadSize < 2 || bb.squadIdx % 2 == now() / 60 % 2; }
+    /** враг давно на виду, а я далеко — можно подобраться на одно укрытие ближе: по одному и не чаще раза в 10–15 с */
+    public boolean mayCreep() {
+        return !sniper() && gun.weapon != WeaponProfile.LMG && !wounded() && bb.suppression < 0.5f && bb.dist > Math.max(13, gun.weapon.bestRange * 0.6)
+                && now() - bb.combatStart > 120 && now() - bb.creepAt > 200 + (npc.getId() * 37 & 127) && (bb.squadSize < 2 || bb.squadIdx == now() / 120 % bb.squadSize);
+    }
+    private final Vec3[] fleeP = new Vec3[20]; private int fleeN = -1;
+    private void watchFlee() {
+        if ((now() + npc.getId()) % 5 == 0) {
+            boolean mate = false; String sq = NpcAccess.squad(npc);
+            if (!bb.sees && !sq.isEmpty()) for (Brain o : all()) if (o != this && o.bb.target == bb.target && o.bb.sees && !o.bb.fleeing && !o.bb.targetEnclosed && o.npc.isAlive() && o.npc.distanceToSqr(npc) < 1600 && sq.equalsIgnoreCase(NpcAccess.squad(o.npc))) { mate = true; break; }
+            if (bb.sees) bb.checkedAt = -1000;
+            else if (bb.lastSeen != null && !mate && bb.lostTicks > 10 && !CoverFinder.blocked(npc.level(), npc.getEyePosition(), bb.lastSeen.add(0, 1.4, 0), npc)) bb.checkedAt = now();   // место видно, а его нет
+            bb.stillOpen = !bb.sees && !bb.targetEnclosed && bb.checkedAt < 0 && (mate || (bb.lostVel < 0.07 && bb.lostTicks < 160));
+        }
+        if (bb.sees) bb.lostVel = bb.targetVel.horizontalDistance();
+        if (!bb.sees) { if (bb.fleeT > 0 && now() % 3 == 0) bb.fleeT--; bb.fleeing = bb.fleeT > 3 && bb.fleeing; fleeN = -1; return; }
+        // ушёл за последнюю секунду (по прямой от нас) — не по мгновенной скорости: она скачет
+        Vec3 p = bb.target.position(); if (fleeN < 0 || p.distanceToSqr(fleeP[(fleeN + 19) % 20] == null ? p : fleeP[(fleeN + 19) % 20]) > 16) { java.util.Arrays.fill(fleeP, p); fleeN = 0; }
+        Vec3 o = fleeP[fleeN]; fleeP[fleeN] = p; fleeN = (fleeN + 1) % 20;
+        double dx = p.x - npc.getX(), dz = p.z - npc.getZ(), len = Math.max(0.5, Math.sqrt(dx * dx + dz * dz)), away = ((p.x - o.x) * dx + (p.z - o.z) * dz) / len / 20;
+        bb.fleeT = away > 0.1 ? Math.min(40, bb.fleeT + 1) : Math.max(0, bb.fleeT - 2);                  // быстрее, чем крадётся
+        bb.fleeing = bb.dist > 7 && bb.fleeT > (bb.fleeing ? 4 : 8);
+    }
     public boolean sniper() { return gun.weapon == WeaponProfile.SNIPER; }
     /** ранен и есть чем лечиться (или совсем плох) — сначала укрытие и аптечка, а не штурм. Отморозок/фанатик терпят дольше (persona.retreat). */
     public boolean wounded() {
@@ -141,6 +168,7 @@ public final class Brain {
         }
         nav.tick();
         if (bb.target == null) return;
+        watchFlee();
         gun.cycle();
         gun.settle();
         if (AiConfig.hard()) Tells.setAim(npc, !(nav.moving() && isRelocating()) && !bb.reloading);   // бежит — от бедра, иначе целится
