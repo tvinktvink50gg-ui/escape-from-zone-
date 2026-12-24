@@ -4,6 +4,7 @@
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import animview as av
 from handpose import FK
+ROCK = {'aks74u', 'saiga', 'ak74m'}                                       # откидывают магазин на зацепе внутри коробки: без сдвига вбок снаружи не видно
 H = .12                                                                      # клетка
 def solid(polys, names):
     """клетки (y,z) → список занятых отрезков по x (между самой левой и самой правой гранью в клетке), отдельно верх/низ не нужен"""
@@ -34,7 +35,7 @@ if __name__ == '__main__':
     pack = sys.argv[1]; ids = sys.argv[2].split(',') if len(sys.argv) > 2 else sorted(f[:-9] for f in os.listdir(os.path.join(pack, 'assets/zone/geo_models/gun')) if f.endswith('_geo.json'))
     for g in ids:
         for a, (b, o) in scan(pack, g).items():
-            bad = [r for r in o if r[2] > .06 and (r[3] > 14 or abs(r[4]) > .35)]          # не на оси шахты и внутри корпуса
+            bad = [r for r in o if (r[2] > .06 and (r[3] > 14 or abs(r[4]) > .35) or r[2] > .025 and abs(r[4]) > .5) and not (g in ROCK and abs(r[4]) < .15)]          # не на оси шахты и внутри корпуса
             if '-v' in sys.argv:
                 for r in o[::3]: print(g, a, '%.2f %s внутри %.2f угол %.0f сдвиг %.1f %.1f %.1f' % r)
             w = max(bad, key=lambda r: r[2]) if bad else None
