@@ -35,9 +35,9 @@ public class NpcRenderer extends HumanoidMobRenderer<NpcEntity, PlayerModel<NpcE
         model.rightArmPose = model.leftArmPose = HumanoidModel.ArmPose.EMPTY;      // руки ставит NpcModel
         NpcBody.install(this, layers);
         int d = NpcBody.isHuman(e) ? 0 : e.deathTime, was = e.deathTime;                // человек (stalface) падает по-своему — NpcPose.die
-        NpcAnim.of(e).fall = d;
-        try { if (d > 0) e.deathTime = 0; super.render(e, yaw, partial, ps, buf, light); }       // падает в своих цветах, а не весь красный (мигает только от попадания)
-        finally { e.deathTime = was; }
+        int hurt = e.hurtTime; NpcAnim.of(e).fall = d; NpcAnim.of(e).pain = hurt; NpcAnim.of(e).gone = was;
+        try { e.deathTime = 0; e.hurtTime = 0; super.render(e, yaw, partial, ps, buf, light); }       // в своих цветах, а не весь красный: попадание видно по тому, как дёрнулся
+        finally { e.deathTime = was; e.hurtTime = hurt; }
     }
 
     /** корпус в бою смотрит туда, куда целится, а не туда, куда идёт */

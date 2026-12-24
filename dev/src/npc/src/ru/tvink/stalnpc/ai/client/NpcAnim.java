@@ -28,8 +28,10 @@ public final class NpcAnim {
     public static void receive(ZoneNet.AnimPkt k) { NET.put(k.id(), k); }
 
     public final NpcPose pose = new NpcPose();
+    public int gone;                            // deathTime у людей stalface: падают сами
+    public int pain;                            // hurtTime (тоже прячет)
     public int fall;                            // deathTime (NpcRenderer прячет его от ванили)
-    private float last = Float.NaN, yaw;
+    private float last = Float.NaN, yaw, yawV;
     private int hurt;
     private ItemStack held = ItemStack.EMPTY;
 
@@ -50,13 +52,43 @@ public final class NpcAnim {
         } catch (Throwable t) { org.slf4j.LoggerFactory.getLogger("stalnpc").warn("отдача НПС недоступна: {}", t.toString()); }
     }
 
+    private final float[] spin = new float[2];
+    private float look, lookV;
+    /** поворот к углу to: пружина с пределом скорости max, градусов в секунду */
+    private void turn(float to, float w, float max, float dt) {
+        for (int n = Math.max(1, (int) Math.ceil(dt / .02f)); n > 0; n--) {
+            float h = dt / Math.max(1, (int) Math.ceil(dt / .02f)), x = Mth.wrapDegrees(spin[0] - to), q = (spin[1] + w * x) * h, ex = (float) Math.exp(-w * h), v = (spin[1] - w * q) * ex, d = Mth.wrapDegrees((x + q) * ex - x);
+            if (Math.abs(d) > max * h) { d = Math.signum(d) * max * h; v = Math.signum(d) * max; }
+            spin[0] = Mth.wrapDegrees(spin[0] + d); spin[1] = v;
+        }
+    }
+    private void hold(ItemStack it) {
+        NpcPose p = pose;
+        if (it != held) {
+            held = it;
+            p.gun = TaczBridge.isGun(it); p.item = !it.isEmpty() && !p.gun;
+            WeaponProfile w = WeaponProfile.of(it);
+            p.pistol = p.gun && w == WeaponProfile.PISTOL;
+            p.longGun = w == WeaponProfile.SNIPER || w == WeaponProfile.SHOTGUN || w == WeaponProfile.LMG;
+            String id = it.getTag() == null ? "" : it.getTag().getString("GunId");
+            p.gunId = id;
+            p.shells = w == WeaponProfile.SHOTGUN && !has(id, "saiga", "aa12", "usas", "db_");
+            p.pump = p.shells && !has(id, "m1014", "ithaca_auto");
+            p.bolt = w == WeaponProfile.SNIPER && has(id, "awp", "l96", "m700", "kar98", "mosin", "m24", "sv98", "sv_98", "m95");
+            p.support = switch (w) { case SMG -> 6f; case LMG, SNIPER -> 9f; case SHOTGUN -> 8.5f; default -> 8f; };
+        }
+    }
+    /** тело, которое не видели живым: сразу лежит */
+    void lie(float y, int seed) { yaw = y; pose.seed = seed; }
+    float yaw() { return yaw; }
+
     /** посчитать позу на этот кадр; возвращает поворот корпуса, градусы */
     public float prepare(NpcEntity e, float bodyYaw, float partial) {
         float age = e.tickCount + partial, dt = Float.isNaN(last) ? 5 : (age - last) / 20f;
         if (dt < 0) dt = 0;
-        if (e.deathTime > 0) { last = age; if (NpcBody.human(e)) p0(e, partial); return yaw; }                            // упал — поза застывает
+        if (gone > 0 && fall == 0) { last = age; if (NpcBody.human(e)) p0(e, partial); return yaw; }                            // упал — поза застывает
         if (fall > 0) {                                                       // убит: обмяк и падает (NpcRenderer.setupRotations кладёт тело)
-            last = age;
+            last = age; if (fall > 20) hold(e.getMainHandItem());
             pose.dead = (fall + partial - 1) / 20f; pose.speed = 0; pose.turn = 0; pose.crouch = false; pose.flags = 0; pose.state = NpcPose.RELAX;
             pose.update(dt);
             return yaw;
@@ -71,19 +103,7 @@ public final class NpcAnim {
         p.crouch = e.getPose() == Pose.CROUCHING;
         p.seed = e.getId(); p.human(NpcBody.human(e)); p.air = !e.onGround() && !e.isInWater() && !e.isPassenger() && !e.isNoAi(); p.vy = (float) (e.getY() - e.yo);
         ItemStack it = e.getMainHandItem();
-        if (it != held) {
-            held = it;
-            p.gun = TaczBridge.isGun(it); p.item = !it.isEmpty() && !p.gun;
-            WeaponProfile w = WeaponProfile.of(it);
-            p.pistol = p.gun && w == WeaponProfile.PISTOL;
-            p.longGun = w == WeaponProfile.SNIPER || w == WeaponProfile.SHOTGUN || w == WeaponProfile.LMG;
-            String id = it.getTag() == null ? "" : it.getTag().getString("GunId");
-            p.gunId = id;
-            p.shells = w == WeaponProfile.SHOTGUN && !has(id, "saiga", "aa12", "usas", "db_");
-            p.pump = p.shells && !has(id, "m1014", "ithaca_auto");
-            p.bolt = w == WeaponProfile.SNIPER && has(id, "awp", "l96", "m700", "kar98", "mosin", "m24", "sv98", "sv_98", "m95");
-            p.support = switch (w) { case SMG -> 6f; case LMG, SNIPER -> 9f; case SHOTGUN -> 8.5f; default -> 8f; };
-        }
+        hold(it);
         // куда смотрит: при прицеливании — точно в цель, иначе — куда повёрнута голова
         float hy = Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot), hp = Mth.lerp(partial, e.xRotO, e.getXRot());
         boolean aims = p.state == NpcPose.AIM || p.state == NpcPose.THROW;
@@ -94,9 +114,15 @@ public final class NpcAnim {
                 hy = (float) Math.toDegrees(Math.atan2(-d.x, d.z)); hp = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
             }
         }
+        // взгляд переходит на новую цель не мгновенно; корпус — следом
+        if (dt > 1) { look = hy; lookV = 0; }
+        else { spin[0] = look; spin[1] = lookV; turn(hy, aims ? 30 : 24, 820, dt); look = spin[0]; lookV = spin[1]; }
+        hy = look;
         float was = yaw;
         float want = aims || p.state == NpcPose.RELOAD ? hy : bodyYaw;
-        yaw = dt > 1 ? want : yaw + Mth.wrapDegrees(want - yaw) * (1 - (float) Math.exp(-(aims ? 11 : 14) * dt));
+        // поворот корпуса — с разгоном и торможением
+        if (dt > 1) { yaw = want; yawV = 0; }
+        else { spin[0] = yaw; spin[1] = yawV; turn(want, aims ? 22 : 20, 560, dt); yaw = spin[0]; yawV = spin[1]; }
         float rel = Mth.wrapDegrees(hy - yaw);
         if (Math.abs(rel) > 72) { yaw = hy - Math.signum(rel) * 72; rel = Math.signum(rel) * 72; }
         yaw = Mth.wrapDegrees(yaw);
@@ -106,13 +132,13 @@ public final class NpcAnim {
         p.speed = e.isPassenger() ? 0 : (float) Math.min(0.5, Math.sqrt(dx * dx + dz * dz));
         if (p.speed > 0.01f) p.moveYaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - yaw) * Mth.DEG_TO_RAD;
         p.attack = p.gun ? 0 : e.getAttackAnim(partial);
-        if (e.hurtTime > hurt) p.hit();
-        hurt = e.hurtTime;
+        if (pain > hurt) p.hit();
+        hurt = pain;
         p.update(dt);
         return yaw;
     }
 
-    private void p0(NpcEntity e, float partial) { pose.human(true); pose.die((e.deathTime - 1 + partial) / 20f, e.getUUID().hashCode() & 0x7FFFFFFF); }
+    private void p0(NpcEntity e, float partial) { pose.human(true); pose.die((gone - 1 + partial) / 20f, e.getUUID().hashCode() & 0x7FFFFFFF); }
     private static boolean has(String id, String... k) { for (String s : k) if (id.contains(s)) return true; return false; }
 
     static double distSqr(Entity e) {

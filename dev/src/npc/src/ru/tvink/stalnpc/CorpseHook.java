@@ -28,7 +28,7 @@ final class CorpseHook {
             if (st.isEmpty()) continue;
             if (i < main.size()) main.set(i++, st); else extra.add(st);
         }
-        if (i == 0 && extra.isEmpty()) return false;
+        // пустое тело тоже остаётся: мод Corpse сам уберёт его через полминуты
         Death death = new Death.Builder(UUID.randomUUID(), UUID.randomUUID())
                 .playerName(npc.getName().getString())
                 .mainInventory(main).armorInventory(armor).offHandInventory(off).additionalItems(extra).equipment(equip)

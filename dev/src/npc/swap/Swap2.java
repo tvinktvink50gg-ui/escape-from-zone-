@@ -20,5 +20,10 @@ public class Swap2 { public static void main(String[] a) throws Exception {
       }
     }}
   if (n != 12) throw new IllegalStateException("ожидалось 12 замен, сделано " + n);
+  // после смерти остаётся тело — белого облачка (событие 60) нет: handleEntityEvent
+  if (cn.methods.stream().anyMatch(m -> m.name.equals("m_7822_"))) throw new IllegalStateException("m_7822_ уже есть");
+  MethodNode h=new MethodNode(Opcodes.ACC_PUBLIC,"m_7822_","(B)V",null,null); LabelNode go=new LabelNode(); InsnList l=h.instructions;
+  l.add(new VarInsnNode(Opcodes.ILOAD,1)); l.add(new IntInsnNode(Opcodes.BIPUSH,60)); l.add(new JumpInsnNode(Opcodes.IF_ICMPNE,go)); l.add(new InsnNode(Opcodes.RETURN));
+  l.add(go); l.add(new FrameNode(Opcodes.F_SAME,0,null,0,null)); l.add(new VarInsnNode(Opcodes.ALOAD,0)); l.add(new VarInsnNode(Opcodes.ILOAD,1)); l.add(new MethodInsnNode(Opcodes.INVOKESPECIAL,cn.superName,"m_7822_","(B)V",false)); l.add(new InsnNode(Opcodes.RETURN)); cn.methods.add(h);
   ClassWriter cw=new ClassWriter(ClassWriter.COMPUTE_MAXS); cn.accept(cw); Files.write(Path.of(a[1]),cw.toByteArray()); System.out.println("patched "+n);
 }}

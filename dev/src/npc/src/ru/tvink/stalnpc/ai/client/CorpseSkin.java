@@ -13,6 +13,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import ru.tvink.stalnpc.NpcEntity;
+import ru.tvink.stalnpc.StalNpc;
 import ru.tvink.stalnpc.client.NpcSkins;
 
 import java.util.Map;
@@ -35,29 +38,41 @@ public final class CorpseSkin extends CorpseRenderer {
     public void render(CorpseEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
         UUID id = e.getCorpseUUID().orElse(null);
         if (id == null || (id.getMostSignificantBits() & 0xFFFFFFFF00000000L) != MAGIC || e.isSkeleton()) { if (!player(e, id, pt, ps, buf, light)) super.render(e, yaw, pt, ps, buf, light); return; }
+        NpcEntity n = lying.get(e);
+        if (e.tickCount < 24) {                                                 // пока боец падает, рисуется он сам; тело появится там и так, как он упал
+            int h = (int) (id.getMostSignificantBits() & 0xFFFFFFFFL) >>> 1;
+            for (NpcEntity d : e.level().getEntitiesOfClass(NpcEntity.class, e.getBoundingBox().inflate(3), d -> d.deathTime > 0 && (d.getUUID().hashCode() & 0x7FFFFFFF) == h)) { lying.put(e, d); dress(d, e); return; }
+        }
         Body b = bodies.computeIfAbsent(e, k -> new Body(e, id));
-        if (NpcBody.humanAny(b)) { fall(b, e, pt, ps, buf, light); return; }
-        if (e.tickCount < 24 && !e.level().getEntitiesOfClass(ru.tvink.stalnpc.NpcEntity.class, e.getBoundingBox().inflate(1.5), n -> n.deathTime > 0).isEmpty()) return;   // пока НПС падает, тело не показывать
-        ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
-        boolean face = Main.SERVER_CONFIG.spawnCorpseOnFace.get(); ps.mulPose(Axis.XP.rotationDegrees(face ? 90 : -90)); ps.translate(0, -1, face ? -.125625 : .125625);
-        EntityRenderer<? super Body> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, 1, ps, buf, light); ps.popPose();
+        if (NpcBody.humanAny(b)) { fall(b, e, n == null ? e.getYRot() : NpcAnim.of(n).yaw(), pt, ps, buf, light); return; }
+        if (n == null) {                                                        // как падал, не видели (подошли позже)
+            n = new NpcEntity(StalNpc.NPC.get(), e.level()); n.setId(e.getId()); n.previewSkin = b.skin; n.previewSlim = b.slim; n.setPos(e.getX(), e.getY(), e.getZ());
+            NpcAnim.of(n).lie(e.getYRot(), id.hashCode()); lying.put(e, n);
+        }
+        dress(n, e); n.setCustomNameVisible(false); n.deathTime = 40; n.hurtTime = 0; n.tickCount++;
+        double dx = net.minecraft.util.Mth.clamp(n.getX() - e.getX(), -.8, .8), dz = net.minecraft.util.Mth.clamp(n.getZ() - e.getZ(), -.8, .8);
+        ps.pushPose(); ps.translate(dx, 0, dz);
+        Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(n).render(n, 0, 1, ps, buf, light); ps.popPose();
     }
+    private final Map<CorpseEntity, NpcEntity> lying = new WeakHashMap<>();
+    /** снаряжение — из тела: у самого бойца сервер его уже забрал */
+    private static void dress(NpcEntity n, CorpseEntity e) { var q = e.getEquipment(); for (EquipmentSlot s : EquipmentSlot.values()) if (s.ordinal() < q.size() && n.getItemBySlot(s) != q.get(s.ordinal())) n.setItemSlot(s, q.get(s.ordinal())); }
 
     /** люди (stalface) падают и лежат сами: PlayerAnim ставит позу, здесь — только место и поворот */
-    private static void fall(net.minecraft.client.player.AbstractClientPlayer b, CorpseEntity e, float pt, PoseStack ps, MultiBufferSource buf, int light) {
-        ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-e.getYRot())); b.tickCount = e.tickCount; b.setId(e.getId()); EntityRenderer<? super net.minecraft.client.player.AbstractClientPlayer> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, pt, ps, buf, light); ps.popPose();
+    private static void fall(net.minecraft.client.player.AbstractClientPlayer b, CorpseEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-yaw)); b.tickCount = e.tickCount; b.setId(e.getId()); EntityRenderer<? super net.minecraft.client.player.AbstractClientPlayer> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, pt, ps, buf, light); ps.popPose();
     }
     private final Map<CorpseEntity, DummyPlayer> players = new WeakHashMap<>();
     private boolean player(CorpseEntity e, UUID id, float pt, PoseStack ps, MultiBufferSource buf, int light) {
         if (id == null || e.isSkeleton()) return false; DummyPlayer b = players.computeIfAbsent(e, k -> new DummyPlayer((ClientLevel) e.level(), new GameProfile(id, e.getCorpseName()), e.getEquipment(), e.getCorpseModel()));
-        if (!NpcBody.humanAny(b)) return false; fall(b, e, pt, ps, buf, light); return true;
+        if (!NpcBody.humanAny(b)) return false; fall(b, e, e.getYRot(), pt, ps, buf, light); return true;
     }
 
     static final class Body extends DummyPlayer {
-        private final ResourceLocation tex; private final boolean slim;
+        private final ResourceLocation tex; final boolean slim; final String skin;
         Body(CorpseEntity e, UUID id) {
             super((ClientLevel) e.level(), new GameProfile(id, "npc"), e.getEquipment(), (byte) 127);
-            slim = (id.getMostSignificantBits() & 1) == 1; int h = (int) id.getLeastSignificantBits(); String s = "novice"; for (String q : NpcSkins.list()) if (q.hashCode() == h) s = q; tex = NpcSkins.texture(s);
+            slim = (id.getMostSignificantBits() & 1) == 1; int h = (int) id.getLeastSignificantBits(); String s = "novice"; for (String q : NpcSkins.list()) if (q.hashCode() == h) s = q; skin = s; tex = NpcSkins.texture(s);
         }
         @Override public ResourceLocation getSkinTextureLocation() { return tex; }
         @Override public boolean isSkinLoaded() { return true; }

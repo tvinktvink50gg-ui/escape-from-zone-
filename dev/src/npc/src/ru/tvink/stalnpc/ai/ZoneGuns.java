@@ -33,7 +33,13 @@ public final class ZoneGuns {
     public static boolean fix(ItemStack s) {
         CompoundTag t = s.getTag(); if (t == null || !t.contains("GunId")) return false; String id = t.getString("GunId"); if (id.isEmpty() || known(id)) return false;
         String n = id.substring(id.indexOf(':') + 1), z = MAP.getOrDefault(n, n); if (!known("zone:" + z)) z = switch (WeaponProfile.classify(n)) { case SNIPER -> "svd"; case SHOTGUN -> "mossberg"; case PISTOL -> "beretta"; case SMG -> "vityaz"; case LMG -> "rpk"; default -> "ak74m"; };
-        if (!known("zone:" + z)) return false; t.putString("GunId", "zone:" + z); for (String k : t.getAllKeys().toArray(new String[0])) if (k.startsWith("Attachment")) t.remove(k); return true;
+        z = "zone:" + z;
+        if (!known(z)) {                                                              // пака «Оружие Зоны» в этой сборке нет — ближайшая стандартная
+            z = "tacz:" + n; if (!known(z)) { z = null; for (var m : MAP.entrySet()) if (m.getValue().equals(n) && known("tacz:" + m.getKey())) { z = "tacz:" + m.getKey(); break; } }
+            if (z == null) z = "tacz:" + switch (WeaponProfile.classify(n)) { case SNIPER -> "ai_awp"; case SHOTGUN -> "m870"; case PISTOL -> "glock_17"; case SMG -> "hk_mp5a5"; case LMG -> "rpk"; default -> "ak47"; };
+            if (!known(z)) return false;
+        }
+        t.putString("GunId", z); for (String k : t.getAllKeys().toArray(new String[0])) if (k.startsWith("Attachment")) t.remove(k); return true;
     }
     static void check(NpcEntity n) { ItemStack s = n.getItemBySlot(EquipmentSlot.MAINHAND); if (!s.isEmpty() && fix(s)) n.setItemSlot(EquipmentSlot.MAINHAND, s.copy()); ItemStack o = n.getItemBySlot(EquipmentSlot.OFFHAND); if (!o.isEmpty()) fix(o); }
 }
