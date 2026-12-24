@@ -105,13 +105,13 @@ class Obj:
             for m, t in reversed(s.M): v = v @ m.T + t
             p['v'] = v
         return s
-    def cut(s, k, mat, tool, sm=35):
+    def cut(s, k, mat, tool, sm=35, use_self=False):
         """вычесть тело: k — номер детали с конца (−1 — последняя), tool(o) — рисует инструмент"""
         t = Obj('t'); tool(t); p = s.p[k]; a = _me(p['v'], p['f'], 'a'); v, f, n = [], [], 0
         for q in t.p: v.append(q['v']); f += [[i + n for i in z] for z in q['f']]; n += len(q['v'])
         v = np.concatenate(v)
         for m, tt in reversed(s.M): v = v @ m.T + tt
-        b = _me(v, f, 'b'); a.data.materials.append(_mt('ma')); b.data.materials.append(_mt('mb')); md = a.modifiers.new('x', 'BOOLEAN'); md.object = b; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'; 
+        b = _me(v, f, 'b'); a.data.materials.append(_mt('ma')); b.data.materials.append(_mt('mb')); md = a.modifiers.new('x', 'BOOLEAN'); md.object = b; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'; md.use_self = use_self
         try: md.material_mode = 'TRANSFER'
         except Exception: pass
         d = bpy.context.evaluated_depsgraph_get(); e = a.evaluated_get(d).to_mesh(); vv = A([q.co[:] for q in e.vertices]); ma = [[list(q.vertices) for q in e.polygons if (e.materials[q.material_index].name if len(e.materials) > q.material_index and e.materials[q.material_index] else 'ma') == w] for w in ('ma', 'mb')]

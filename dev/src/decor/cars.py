@@ -150,7 +150,7 @@ def bukhanka(name, c='8d9487', med=False, wreck=False):
     S = lambda y, k, zt, zb=.52, w_=w: ring([(0, y, zb), (w_ - .04, y, zb), (w_, y, zb + .08), (w_, y, 1.28), (w_ - .02, y, 1.34), (w_ - .07 - k, y, zt - .22), (w_ - .2 - k, y, zt - .06), (w_ - .42 - k, y, zt), (0, y, zt + .03)])
     o.loft('body', [S(-2.12, .1, 1.72, .62, .8), S(-2.08, .06, 1.84, .56, .88), S(-1.92, .02, 2.0, .52, .94), S(-1.5, 0, 2.07), S(1.7, 0, 2.07), S(2.02, .02, 2.03), S(2.12, .06, 1.95, .56, .92)], sm=42)
     def tool(t):
-        t.loft('inner', [S(y, .05, 2.0, .6, .9) for y in (-1.98, 2.02)]); wn = lambda a, b, z0=1.36, z1=1.78: t.box('rubber', (0, (a + b) / 2, (z0 + z1) / 2), (2.4, b - a, z1 - z0), bev=.0)
+        t.loft('inner', [S(y, .05, 2.0, .6, .9) for y in (-1.86, 2.02)]); wn = lambda a, b, z0=1.36, z1=1.78: t.box('rubber', (0, (a + b) / 2, (z0 + z1) / 2), (2.4, b - a, z1 - z0), bev=.0)
         t.prism('rubber', [(-1.68, 1.36), (-.98, 1.36), (-.98, 1.78), (-1.52, 1.78)], 0, -1.2, 1.2); [wn(*q) for q in ((-.75, -.1), (.1, .85), (1.05, 1.8))]
         for s in (-1, 1): t.prism('rubber', [(s * .04, 1.32), (s * .74, 1.32), (s * .7, 1.76), (s * .04, 1.76)], 1, -2.5, -1.8); t.prism('rubber', [(s * .08, 1.38), (s * .62, 1.38), (s * .6, 1.76), (s * .08, 1.76)], 1, 1.8, 2.5)
         arches(t, ax, .45, .42, .6)
@@ -283,7 +283,7 @@ def paz(name='paz672', c='b9a24a', wreck=True):
     o = Obj(name, 1024, 'Автобус ПАЗ-672', mats=dict(body=paint(c, .6, .8, .75), low=paint('a8a594', .6, .8, .8), tire=tire((.98, -2.0, .46), .46, .26), rim=paint('8b8a80', .6, .7, .7))); w = 1.2; ax = (-2.0, 1.6)
     S = lambda y, k, zt, zb=.5: ring([(0, y, zb), (w - .06 - k, y, zb), (w - k, y, zb + .08), (w - k, y, 1.5), (w - .02 - k, y, 1.6), (w - .06 - k, y, zt - .35), (w - .2 - k, y, zt - .1), (w - .5 - k, y, zt), (0, y, zt + .04)]); o.loft('body', [S(-3.5, .2, 2.35, .7), S(-3.42, .1, 2.6, .55), S(-3.15, .03, 2.8), S(-2.7, 0, 2.86), S(2.6, 0, 2.86), S(3.15, .03, 2.78), S(3.45, .12, 2.6, .55), S(3.52, .22, 2.35, .7)], sm=45); W = [(-2.75 + i * .82, -2.75 + i * .82 + .68) for i in range(7)]
     def tool(t):
-        t.loft('inner', [S(y, .06, 2.78, .85) for y in (-3.2, 3.2)]); [t.box('rubber', (0, (a + b) / 2, 1.98), (3, b - a, .56)) for a, b in W if True]
+        t.loft('inner', [S(y, .06, 2.78, .85) for y in (-2.98, 3.2)]); [t.box('rubber', (0, (a + b) / 2, 1.98), (3, b - a, .56)) for a, b in W if True]
         for s in (-1, 1): t.box('rubber', (s * .5, -3.3, 1.95), (.88, .7, .62)); t.box('rubber', (s * .48, 3.3, 2.0), (.8, .7, .5))
         t.box('inner', (1.2, 2.7, 1.45), (.5, .7, 1.75)) if False else None; t.box('rubber', (1.2, -2.78 + .0, 1.35), (.3, .6, 1.5)) if False else None; arches(t, ax, .56, .5, .7, 1.5)
     o.cut(-1, 'inner', tool)
