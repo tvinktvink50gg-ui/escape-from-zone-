@@ -16,7 +16,7 @@ import ru.tvink.staldecor.*;
 public final class DecorClient {
     private DecorClient() {} private static int yaw, oy; private static boolean fine;
     public static void init() {
-        FMLJavaModLoadingContext.get().getModEventBus().addListener((ModelEvent.ModifyBakingResult e) -> { DecorModel.clear(); e.getModels().replaceAll((k, m) -> k instanceof ModelResourceLocation r && r.getNamespace().equals(StalDecor.ID) && r.getPath().equals("decor") && !r.getVariant().equals("inventory") ? new DecorModel(m) : m); });
+        FMLJavaModLoadingContext.get().getModEventBus().addListener((ModelEvent.ModifyBakingResult e) -> { DecorModel.clear(); RoadModel.wrap(e.getModels()); e.getModels().replaceAll((k, m) -> k instanceof ModelResourceLocation r && r.getNamespace().equals(StalDecor.ID) && r.getPath().equals("decor") && !r.getVariant().equals("inventory") ? new DecorModel(m) : m); });
         MinecraftForge.EVENT_BUS.addListener(DecorClient::wheel); MinecraftForge.EVENT_BUS.addListener(DecorClient::outline); MinecraftForge.EVENT_BUS.addListener(DecorClient::ghost); FineClient.init();
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> { var p = Minecraft.getInstance().player; if (e.phase == net.minecraftforge.event.TickEvent.Phase.END && p != null && held() != null && p.isShiftKeyDown() != fine) { fine = p.isShiftKeyDown(); send(); } });
     }

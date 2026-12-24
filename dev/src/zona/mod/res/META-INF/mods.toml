@@ -3,13 +3,13 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalmaps"
-version="1.0.1"
+version="1.1.0"
 displayName="Карты Зоны"
 description='''Локации для рейдов: НИИ «Горизонт», В/ч 12-07, «Красный молот», Луговое (одна карта, X 9216…10239, Z 0…1023) и пионерлагерь «Чайка» (X 11264…11775, Z 0…511). Сам кладёт карты в мир и записывает локации. Команды: /maps go, /maps reset, /maps old.'''
 [[dependencies.stalmaps]]
 modId="staldecor"
 mandatory=true
-versionRange="[1.3,)"
+versionRange="[1.4,)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.stalmaps]]

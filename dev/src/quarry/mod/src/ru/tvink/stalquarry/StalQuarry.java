@@ -31,7 +31,7 @@ public final class StalQuarry {
     private static InputStream res(String n) { return StalQuarry.class.getResourceAsStream("/quarry/" + n); }
     private static Path root(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize(); }
     /** версия карты: другая в мире — старая уходит в stalquarry_backup, на её место новая */
-    private static final String VER = "4"; private static boolean fresh;
+    private static final String VER = "5"; private static boolean fresh;
     private static void map(MinecraftServer s) {
         fresh = false; Path root = root(s), f = root.resolve("stalquarry.properties"); Properties p = new Properties(); try { if (Files.exists(f)) try (var in = Files.newInputStream(f)) { p.load(in); } boolean had = !p.isEmpty(), redo = had && ("yes".equals(p.getProperty("redo")) || !VER.equals(p.getProperty("map"))); int n = 0; Path back = null;
             if (redo) { int k = 1; do back = root.resolve("stalquarry_backup").resolve("v" + p.getProperty("map", "0") + (k > 1 ? "_" + k : "")); while (Files.exists(back) && k++ < 999); }

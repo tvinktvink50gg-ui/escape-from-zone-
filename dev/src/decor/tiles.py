@@ -22,12 +22,6 @@ T = {}
 def tile(ru, snd='stone', kind='cube', var=1, rot=False, tex=None): 
     def w(f): T[f.__name__] = (f, ru, snd, kind, var, rot); return f
     return w
-@tile('Асфальт', var=3, rot=True)
-def asphalt(v): g = pn(96, 1, 40 + v); k = base('56554f', 20 + v, .12, 3, .2); k = mix(k, col('8a877d'), ss(.8, .86, g) * .7); return mix(k, col('2e2c28'), ss(.12, .06, g) * .6) * (1 - cracks(60 + v, 1 + v)[..., None] * (.55 if v else .0))
-@tile('Асфальт разбитый', var=3, rot=True)
-def asphalt_broken(v): k = asphalt(v); m = ss(.5, .56, pn(3, 4, 70 + v)); return mix(k * (1 - cracks(80 + v, 5)[..., None] * .7), base('6b5f4a', 90 + v, .3, 8, .3), m)
-@tile('Грунтовая дорога', 'gravel', var=3, rot=True)
-def dirt_road(v): g = pn(40, 2, 100 + v); return mix(base('6d5b42', 101 + v, .25, 4, .2), col('9b8d72'), ss(.62, .72, g) * .7)
 @tile('Профнастил синий', 'metal')
 def corr_blue(v, c='3f5c74', rs=.62): r = .5 + .5 * np.cos(X / N * 2 * np.pi * 8); sh = .72 + .4 * ss(.1, .9, r) - .2 * ss(.35, .5, r) * ss(.65, .5, r); k = base(c, 110, .14) * sh[..., None]; st = pn(24, 2, 111, sy=2); return mix(k, col('6b4024') * (.7 + pn(32, 2, 112) * .7)[..., None] * sh[..., None], ss(rs, rs + .14, st * .6 + pn(4, 3, 113) * .4))
 @tile('Профнастил серый', 'metal')
@@ -66,22 +60,17 @@ def sand_brown(v): return base('a58a5e', 240 + v, .14, 4, .16)
 def lignite(v): k = base('2e2925', 250 + v, .35, 8, .3); return mix(k, col('55504a'), ss(.7, .8, pn(24, 3, 254 + v)) * .6)
 @tile('Известняк', var=3, rot=True)
 def limestone(v): k = base('a39c88', 260 + v, .16, 5, .1); k = mix(k, k * .7, ss(.55, .7, pn(4, 4, 264 + v))); return k * (1 - cracks(268 + v, 3)[..., None] * .45)
-@tile('Щебень', 'gravel', var=3, rot=True)
-def crushed(v): r = np.random.default_rng(270 + v); p = r.uniform(0, N, (260, 2)); d = np.full((N, N), 1e9, np.float32); s = np.full((N, N), 1e9, np.float32); q = np.zeros((N, N)); 
 @tile('Решётчатый настил', 'metal', 'grate')
 def grate(v): a = ((X % 16 < 4) | (Y % 32 < 5)).astype(np.float32); k = base('6f6a60', 280, .15); k = mix(k, col('6b4024'), ss(.55, .75, pn(6, 3, 281)) * .8); return np.dstack([k, a])
 @tile('Перила', 'metal', 'rail')
 def railing(v): k = base('a5832f', 290, .12); return mix(k, col('5a3320'), ss(.6, .7, pn(8, 4, 291)))
 @tile('Шпалы и рельсы', 'metal', 'track')
 def rails(v): k = base('6a665c', 295, .2); return mix(k, col('6b4024'), ss(.45, .7, pn(6, 3, 296)))
-def _crushed(v):
-    r = np.random.default_rng(270 + v); p = r.uniform(0, N, (300, 2)); t = r.random(300); best = np.full((N, N), 1e9, np.float32); sec = best.copy(); idx = np.zeros((N, N), int)
-    for i, (a, b) in enumerate(p): dx = np.abs(X - a); dx = np.minimum(dx, N - dx); dy = np.abs(Y - b); dy = np.minimum(dy, N - dy); d = np.hypot(dx, dy); n = d < best; sec = np.where(n, best, np.minimum(sec, d)); idx[n] = i; best = np.minimum(best, d)
-    return (col('8b867a') * (.72 + t[idx] * .4)[..., None]) * (.5 + .5 * ss(.3, 3, sec - best))[..., None] * (.9 + pn(64, 1, 3) * .2)[..., None]
-T['crushed'] = (_crushed,) + T['crushed'][1:]
 if __name__ == '__main__':
     for d in ('textures/block/t', 'models/block', 'models/item', 'blockstates'): os.makedirs(f'{GEN}/{d}', exist_ok=True)
-    out = []; W = lambda p, o: json.dump(o, open(f'{GEN}/{p}.json', 'w'))
+    import roadtex; roadtex.make(); out = []; W = lambda p, o: json.dump(o, open(f'{GEN}/{p}.json', 'w'))
+    ORD = ['asphalt', 'asphalt_city', 'asphalt_broken', 'asphalt_holes', 'asphalt_moss', 'asphalt_leaves', 'asphalt_dirt', 'asphalt_oil', 'asphalt_plates', 'dirt_road', 'crushed']; RD = [(n, roadtex.K[n][2]) for n in ORD]; assert len(ORD) == len(roadtex.K)
+    for n, ru in RD: out.append(dict(id=n, ru=ru, snd='gravel' if n in ('dirt_road', 'crushed') else 'stone', kind='road')); W(f'models/block/{n}', {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'staldecor:block/t/{n}'}}); W(f'blockstates/{n}', {'variants': {'': {'model': f'staldecor:block/{n}'}}}); W(f'models/item/{n}', {'parent': f'staldecor:block/{n}'})
     for n, (f, ru, snd, kind, var, rot) in T.items():
         for v in range(var): im = np.clip(f(v), 0, 1); im = im if im.shape[2] == 4 else im; cv2.imwrite(f'{GEN}/textures/block/t/{n}{v or ""}.png', (im[..., [2, 1, 0] + ([3] if im.shape[2] == 4 else [])] * 255 + .5).astype(np.uint8))
         t = f'staldecor:block/t/{n}'; out.append(dict(id=n, ru=ru, snd=snd, kind=kind))
@@ -98,11 +87,8 @@ if __name__ == '__main__':
             wd = {'w': 'minecraft:block/dark_oak_log', 't': t, 'g': 'staldecor:block/t/crushed', 'particle': t}; e = lambda a, b, x, uv=None: {'from': a, 'to': b, 'faces': {k: dict(texture=x, uv=[0, 0, 16, max(1, b[1] - a[1])] if k not in ('up', 'down') else [0, 0, 16, max(2, b[2] - a[2])] if x == '#w' else [0, 0, 16, 16]) for k in ('north', 'south', 'east', 'west', 'up')}}
             W(f'models/block/{n}', {'parent': 'minecraft:block/block', 'textures': wd, 'elements': [e([0, 0, 0], [16, 2, 16], '#g'), e([0, 2, 2], [16, 4, 6], '#w'), e([0, 2, 10], [16, 4, 14], '#w')]}); W(f'models/block/{n}_l', {'parent': 'minecraft:block/block', 'textures': wd, 'elements': [e([0, 0, 0], [16, 2, 16], '#g'), e([0, 2, 2], [16, 4, 6], '#w'), e([0, 2, 10], [16, 4, 14], '#w'), e([7, 4, 0], [9.5, 7, 16], '#t')]}); W(f'blockstates/{n}', {'variants': {f'axis={a},rail={r}': dict(model=f'staldecor:block/{n}' + ('_l' if r == 'true' else ''), **({'y': 90} if a == 'x' else {})) for a in 'xz' for r in ('true', 'false')}})
         W(f'models/item/{n}', {'parent': f'staldecor:block/{n}'})
-    for n, ru in (('asphalt', 'Асфальт'), ('asphalt_broken', 'Асфальт разбитый'), ('dirt_road', 'Грунтовая дорога'), ('crushed', 'Щебень')):      # слои 1/8 блока — плавный уклон дорог
-        out.append(dict(id=n + '_layer', ru=ru + ', слой', snd=T[n][2], kind='layer')); vs = {}
-        for k in range(1, 9):
-            L = []
-            for v in range(3): tx = f'staldecor:block/t/{n}{v or ""}'; hh = k * 2; sd = {f: dict(uv=[0, 16 - hh, 16, 16], texture='#t', cullface=f) for f in ('north', 'south', 'west', 'east')}; W(f'models/block/{n}_layer{k}_{v}', {'ambientocclusion': False, 'textures': {'t': tx, 'particle': tx}, 'elements': [{'from': [0, 0, 0], 'to': [16, hh, 16], 'shade': False, 'faces': {'up': dict(uv=[0, 0, 16, 16], texture='#t'), 'down': dict(uv=[0, 0, 16, 16], texture='#t', cullface='down'), **sd}}]}); L += [dict(model=f'staldecor:block/{n}_layer{k}_{v}', **({'y': y} if y else {})) for y in (0, 90, 180, 270)]
-            vs[f'layers={k}'] = L
-        W(f'blockstates/{n}_layer', {'variants': vs}); W(f'models/item/{n}_layer', {'parent': f'staldecor:block/{n}_layer2_0'})
-    json.dump(out, open(f'{GEN}/tiles.json', 'w'), ensure_ascii=False); ims = [cv2.resize(cv2.imread(f'{GEN}/textures/block/t/{n}.png'), (160, 160), interpolation=cv2.INTER_NEAREST) for n in T]; ims += [ims[0] * 0] * (-len(ims) % 9); cv2.imwrite('/tmp/tiles.jpg', np.concatenate([np.concatenate(ims[i:i + 9], 1) for i in range(0, len(ims), 9)]))
+    for n, ru in RD:      # слои 1/8 блока — плавный уклон дорог; рисунок на всю дорогу кладёт RoadModel
+        out.append(dict(id=n + '_layer', ru=ru + ', слой', snd='gravel' if n in ('dirt_road', 'crushed') else 'stone', kind='layer')); tx = f'staldecor:block/t/{n}'
+        for k in range(1, 9): hh = k * 2; W(f'models/block/{n}_layer{k}', {'ambientocclusion': False, 'textures': {'t': tx, 'particle': tx}, 'elements': [{'from': [0, 0, 0], 'to': [16, hh, 16], 'shade': False, 'faces': {'up': dict(uv=[0, 0, 16, 16], texture='#t'), 'down': dict(uv=[0, 0, 16, 16], texture='#t', cullface='down'), **{f: dict(uv=[0, 16 - hh, 16, 16], texture='#t', cullface=f) for f in ('north', 'south', 'west', 'east')}}}]})
+        W(f'blockstates/{n}_layer', {'variants': {f'layers={k}': {'model': f'staldecor:block/{n}_layer{k}'} for k in range(1, 9)}}); W(f'models/item/{n}_layer', {'parent': f'staldecor:block/{n}_layer2'})
+    json.dump(out, open(f'{GEN}/tiles.json', 'w'), ensure_ascii=False); ims = [cv2.resize(cv2.imread(f'{GEN}/textures/block/t/{n}.png'), (160, 160), interpolation=cv2.INTER_NEAREST) for n in ORD + list(T)]; ims += [ims[0] * 0] * (-len(ims) % 9); cv2.imwrite('/tmp/tiles.jpg', np.concatenate([np.concatenate(ims[i:i + 9], 1) for i in range(0, len(ims), 9)]))

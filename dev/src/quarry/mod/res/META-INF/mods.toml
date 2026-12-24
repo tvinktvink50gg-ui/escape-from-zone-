@@ -3,13 +3,13 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalquarry"
-version="1.3.0"
+version="1.4.0"
 displayName="Карьер Глинище"
 description='''Локация для рейдов: карьер с роторным экскаватором, промплощадка, деревня, посёлок «Горняк» на горе и бункер. Сама кладёт карту в мир (X 6144…7167, Z 0…1279) и записывает локацию.'''
 [[dependencies.stalquarry]]
 modId="staldecor"
 mandatory=true
-versionRange="[1.2,)"
+versionRange="[1.4,)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.stalquarry]]

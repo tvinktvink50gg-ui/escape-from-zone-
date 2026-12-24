@@ -409,7 +409,7 @@ def run(parts, raid_, wet=None):
     for x, y, z in (json.load(open(WD + '/bad.json')) if os.path.exists(WD + '/bad.json') else []):      # ящик, к которому не подойти (нашёл walk.py), — убрать
         if R.states[q.get(x, y, z)][0].startswith('stalloot:'): q.set(x, y, z, 0); q.be.get((x >> 4, z >> 4), {}).pop((x, y, z), None)
     if os.path.exists(WD + '/bad_loot.json'): bl = {tuple(e) for e in json.load(open(WD + '/bad_loot.json'))}; s.loot[:] = [e for e in s.loot if (int(e[0]), int(e[1]), int(e[2])) not in bl]
-    os.makedirs(OUT_, exist_ok=True); np.save(WD + '/A.npy', q.A); pickle.dump((R.states, q.be, s.loot, I['hi']), open(WD + '/S.pkl', 'wb')); topview(q, '/tmp/top.png')
+    import asph; asph.lay(q, I['hi']); os.makedirs(OUT_, exist_ok=True); np.save(WD + '/A.npy', q.A); pickle.dump((R.states, q.be, s.loot, I['hi']), open(WD + '/S.pkl', 'wb')); topview(q, '/tmp/top.png')
     raid_(); entities(); wet = wet if wet is not None else np.zeros((NZ, N), bool); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if wet[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')
 if __name__ == '__main__':
     run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
