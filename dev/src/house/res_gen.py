@@ -37,16 +37,20 @@ def panel_block(id, out, inn, name, kind='wall', frame='frame'):
         model(f'{id}', tx, [box([0, 0, 0], [16, 16, 3], '#out', '#in', '#out', True)])
     else:                                                     # окно: проём 3..13 × 3..14, рама, переплёт, стекло/доски
         tx.update({'f': T(frame), 'g': T('glass_broken' if kind in ('broken', 'boarded') else 'glass'), 'b': T('boards')})
-        E = [box([0, 0, 0], [3, 16, 3], '#out', '#in', '#out', True), box([13, 0, 0], [16, 16, 3], '#out', '#in', '#out', True),
-             box([3, 0, 0], [13, 3, 3], '#out', '#in', '#out', True), box([3, 14, 0], [13, 16, 3], '#out', '#in', '#out', True)]
-        fr = lambda a, b: box(a, b, '#f', '#f', '#f')
-        E += [fr([3, 3, 0.5], [4, 14, 2.5]), fr([12, 3, 0.5], [13, 14, 2.5]), fr([4, 3, 0.5], [12, 4, 2.5]), fr([4, 13, 0.5], [12, 14, 2.5])]
-        E.append(box([2, 2.4, -1.2], [14, 3, 0.2], '#f', '#f', '#f'))                                  # отлив
+        E = [box([0, 0, 0], [2, 16, 3], '#out', '#in', '#out', True), box([14, 0, 0], [16, 16, 3], '#out', '#in', '#out', True),
+             box([2, 0, 0], [14, 1, 3], '#out', '#in', '#out', True), box([2, 15, 0], [14, 16, 3], '#out', '#in', '#out', True)]
+        def fr(a, b, t='#f'):
+            """деталь рамы: развёртка не выходит за картинку, даже если деталь выступает из клетки"""
+            c = lambda v: max(0, min(16, v)); w = [c(q) for q in a], [c(q) for q in b]; (x0, y0, z0), (x1, y1, z1) = w; z0, z1 = min(z0, 15), max(z1, min(z0, 15) + .5)
+            return el(a, b, {'north': face(t, [16 - x1, 16 - y1, 16 - x0, 16 - y0]), 'south': face(t, [x0, 16 - y1, x1, 16 - y0]), 'east': face(t, [z0, 16 - y1, z1, 16 - y0]), 'west': face(t, [z0, 16 - y1, z1, 16 - y0]), 'up': face(t, [x0, z0, x1, z1]), 'down': face(t, [x0, z0, x1, z1])})
+        E += [fr([2, 1, .5], [3, 15, 2.5]), fr([13, 1, .5], [14, 15, 2.5]), fr([3, 1, .5], [13, 2, 2.5]), fr([3, 14, .5], [13, 15, 2.5])]
+        E += [fr([.1, .6, -.6], [2.2, 15.4, 0]), fr([13.8, .6, -.6], [15.9, 15.4, 0]), fr([-.3, 15, -1.0], [16.3, 16.6, 0]), fr([-.7, 16.6, -1.5], [16.7, 17.2, 0]), fr([-.2, -.2, -1.5], [16.2, .7, 0])]                       # наличники, карниз, отлив
+        E.append(fr([1.4, .3, 3], [14.6, 1, 4.6]))                                                         # подоконник
         if kind != 'empty':
-            E += [fr([7.5, 4, 1], [8.5, 13, 2]), fr([4, 9.5, 1], [12, 10.5, 2])]
-            E.append(el([4, 4, 1.5], [12, 13, 1.5], {'north': face('#g', [4, 3, 12, 12]), 'south': face('#g', [4, 3, 12, 12])}))
+            E += [fr([7.6, 2, 1], [8.4, 14, 2]), fr([3, 10, 1], [13, 10.8, 2])]
+            E.append(el([3, 2, 1.5], [13, 14, 1.5], {'north': face('#g', [3, 2, 13, 14]), 'south': face('#g', [3, 2, 13, 14])}))
         if kind == 'boarded':
-            for y in (4.5, 8.2, 11.6): E.append(box([1.5, y, -1.0], [14.5, y + 2.2, 0], '#b', '#b', '#b'))
+            for y in (3.4, 7.6, 11.6): E.append(fr([.6, y, -1.5], [15.4, y + 2.3, -.65], '#b'))
         model(id, tx, E, 'minecraft:translucent' if kind == 'glass' else 'minecraft:cutout')
     # угол: вторая стенка у западной стороны
     model(f'{id}_corner', tx, [el([0, 0, 3], [3, 16, 16], {'west': face('#out', [3, 0, 16, 16], 'west'), 'east': face('#in', [3, 0, 16, 16]),
@@ -98,6 +102,8 @@ for mat, nm in (('slate', 'шифер'), ('tin', 'жесть'), ('red', 'кра�
                        {'origin': [8, 0, 16], 'axis': 'x', 'angle': 45})])
     W(f'blockstates/{rid}.json', {'variants': {f'facing={f}': {'model': f'{NS}:block/{rid}', **({'y': y} if y else {})} for f, y in ROT.items()}})
     item(rid, rid); lang[f'block.{NS}.{rid}'] = f'Конёк: {nm}'
+# ---- пологая крыша, козырёк, труба
+import roof; print('граней крыши и трубы', roof.write(A, W, lang, T))
 # ---- потолок, половицы, мусор
 W('blockstates/ceiling.json', {'variants': {'': {'model': f'{NS}:block/{CEIL}'}}}); item('ceiling', CEIL); lang[f'block.{NS}.ceiling'] = 'Потолок (побелка)'
 W('models/block/boards.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': T('floor')}})

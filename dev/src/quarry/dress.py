@@ -3,8 +3,54 @@
 import math
 from qw import *
 S16 = dict(north=0, east=4, south=8, west=12); OPP = dict(north='south', south='north', east='west', west='east'); LEFT = dict(north='west', west='south', south='east', east='north')
-FLAT = {f'stalprops:{i}' for i in ('papers', 'cans', 'bottles', 'leaves_pile', 'shells', 'candles', 'glass_floor', 'cardboard', 'boards_torn', 'boards_window', 'cable_floor', 'bricks_scatter', 'rubble_small', 'remains', 'remains_sitting', 'body_tarp')}
+FLAT = {f'stalprops:{i}' for i in ('papers', 'cans', 'bottles', 'leaves_pile', 'shells', 'candles', 'glass_floor', 'cardboard', 'boards_torn', 'boards_window', 'cable_floor', 'bricks_scatter', 'rubble_small', 'remains', 'remains_sitting', 'body_tarp', 'free', 'shelf_tools', 'shelf_folders', 'shelf_service', 'shelf_meds', 'shelf_empty', 'key_board', 'notice_board', 'jars', 'pots', 'books', 'lamp_kerosene', 'mattress', 'clothes', 'boots_pair', 'rug_runner', 'toys', 'chair_over', 'scarecrow', 'mailbox', 'curtain', 'clock_wall', 'photos_wall', 'calendar_wall', 'mirror_wall', 'poster_1', 'poster_2', 'poster_3', 'broom', 'tools_lean', 'ladder_lean', 'shelf_jars', 'shelf_books', 'shelf_dishes', 'radiator', 'sign_village', 'clothesline')}
+PB = {l.split('|')[0]: ([tuple(map(float, b.split(','))) for b in l.split('|')[6].split(';')], int(l.split('|')[8])) for l in open(os.path.dirname(os.path.abspath(__file__)) + '/../props/res/props.txt', encoding='utf8') if l.count('|') >= 8}
+WORK = dict(office=('phone', 'journal', 'desk_lamp', 'folders_stack', 'abacus', 'typewriter', 'glass_holder', 'ashtray', 'folders_stack', 'lunch'), bench=('vise', 'tools_set', 'tools_set', 'helmet_work', 'lunch', 'soldering', 'ashtray', 'drawings'), tea=('tea_set', 'dinner_set', 'samovar', 'glass_holder', 'tea_set', 'ashtray'), cook=('pots', 'dinner_set', 'tea_set', 'jars'), lab=('microscope', 'flasks', 'journal', 'oscilloscope', 'folders_stack', 'desk_lamp', 'flasks'), command=('phone', 'radio_set', 'journal', 'drawings', 'glass_holder', 'ashtray', 'desk_lamp', 'phone'), map=('drawings', 'journal', 'ashtray', 'glass_holder', 'phone'), shop=('abacus', 'journal', 'jars', 'glass_holder'))      # что лежит на рабочем месте
+TWORK = dict(workbench='bench', desk_crt='office', table_metal='office', table_kitchen='tea', kitchen='cook', map_table='map', stove='cook')
 class Dress:
+    work = None
+    # ---- столы: рабочие вещи точно на столешнице (stalprops:free)
+    _sf = {}
+    def surface(s, i):
+        """свободное место столешницы в точках: маска [z, x], начало; занято тем, что уже стоит на столе"""
+        if i not in s._sf:
+            import cv2; T = s.TOPS[i] * 16; b = open(f'{DRES}/assets/staldecor/mesh/{i}.dm', 'rb').read()[8:]; P = np.frombuffer(b, dtype=[('p', '>f4', 3), ('n', 'V8')])['p'].astype(float).reshape(-1, 3, 3) * 1.12 * 16; o = np.floor(P[..., [0, 2]].min((0, 1))).astype(int) - 1; C = {}; sz = np.ceil(P[..., [0, 2]].max((0, 1))).astype(int) - o + 2; ok, no = np.zeros((sz[1], sz[0]), np.uint8), np.zeros((sz[1], sz[0]), np.uint8)
+            for t in P:                                                              # высота столешницы — по самой модели
+                if np.ptp(t[:, 1]) < .5 and abs(t[:, 1].mean() - T) < 1.6: e, f = t[1] - t[0], t[2] - t[0]; k = round(t[:, 1].mean(), 1); C[k] = C.get(k, 0) + abs(e[0] * f[2] - e[2] * f[0])
+            T = max(k for k in C if C[k] > max(C.values()) * .4)
+            for t in P:
+                q = np.round(t[:, [0, 2]] - o).astype(np.int32)
+                if t[:, 1].max() > T + .6 and t[:, 1].min() < T + 9: cv2.fillConvexPoly(no, q, 1); cv2.polylines(no, [q], True, 1)
+                elif abs(t[:, 1].mean() - T) < .35 and np.ptp(t[:, 1]) < .5: cv2.fillConvexPoly(ok, q, 1)
+            s._sf[i] = (ok & ~cv2.dilate(no, np.ones((3, 3), np.uint8)) & 1, o, T)
+        return s._sf[i]
+    def desks(s, zones=()):
+        """на каждый стол — от одной до четырёх вещей по назначению комнаты; добыча остаётся видна"""
+        cells = {}; n = 0; sam = []
+        for i, X_, Y_, Z_, yaw, work in s.tables:
+            work = work or next((w for (a, b, c, e), w in zones if a <= X_ <= c + 1 and b <= Z_ <= e + 1), None) or TWORK[i]; M, o, T = s.surface(i); M = M.copy(); an = math.radians(yaw); c, k = math.cos(an), math.sin(an)
+            if i == 'workbench': work = 'bench'
+            for lx, ly, lz, *_ in s.loot:                                            # не на добычу
+                dx, dz = (lx - X_) * 16, (lz - Z_) * 16
+                if abs(ly - Y_) < 2 and abs(dx) + abs(dz) < 40: u, v = dx * c - dz * k - o[0], dx * k + dz * c - o[1]; M[max(0, int(v) - 3):int(v) + 4, max(0, int(u) - 3):int(u) + 4] = 0
+            if s.r.random() < .1: continue
+            if i == 'workbench':                                                     # над верстаком — щит с инструментом
+                sd = {0: 'north', 90: 'west', 180: 'south', 270: 'east'}.get(yaw % 360); f_ = (math.floor(X_), int(Y_) + 1, math.floor(Z_))
+                if sd and s.q.get(*f_) == 0: s.stick('shelf_tools', *f_, sd)
+            left = s.r.choice((3, 3, 4, 4)); had = set(); area = lambda p: max(b[3] for b in PB[p][0]) - min(b[0] for b in PB[p][0])
+            for p in sorted(s.r.sample(WORK[work], len(WORK[work])), key=lambda p: area(p) < 6):       # сперва крупное, пепельницы и стаканы — на остаток
+                if left <= 0 or p in had or area(p) < 6 and s.r.random() < .5: continue
+                if p == 'samovar' and any(abs(X_ - e) + abs(Z_ - f) < 24 and abs(Y_ - h) < 3 for e, h, f in sam): continue      # самовар один на комнату
+                bx, kinds = PB[p]; x0, z0, x1, z1 = min(b[0] for b in bx) - 8, min(b[2] for b in bx) - 8, max(b[3] for b in bx) - 8, max(b[5] for b in bx) - 8; x0, z0, x1, z1 = [math.floor(v * .86) if v < 0 else math.ceil(v * .86) for v in (x0, z0, x1, z1)]; w, h = x1 - x0, z1 - z0
+                if w >= M.shape[1] or h >= M.shape[0]: continue
+                I_ = np.pad(M.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0))); F_ = np.argwhere(I_[h:, w:] - I_[:-h, w:] - I_[h:, :-w] + I_[:-h, :-w] == w * h)
+                if not len(F_): continue
+                b_, a_ = F_[s.r.randrange(len(F_))]; M[b_:b_ + h, a_:a_ + w] = 0; u, v = a_ + o[0] - x0, b_ + o[1] - z0; wx, wy, wz = round(X_ * 16 + u * c + v * k), round(Y_ * 16 + T + .25), round(Z_ * 16 - u * k + v * c)
+                fr = [(x, y, z) for y in (wy >> 4, (wy >> 4) + 1) for x in (wx >> 4, (wx >> 4) - 1, (wx >> 4) + 1) for z in (wz >> 4, (wz >> 4) - 1, (wz >> 4) + 1) if s.q.get(x, y, z) == 0 or (x, y, z) in cells]
+                if not fr: continue
+                q = min(fr, key=lambda e: (e not in cells) * .4 + abs(e[0] + .5 - wx / 16) + abs(e[2] + .5 - wz / 16) + abs(e[1] - wy / 16) * .3); cells.setdefault(q, []).append({'i': p, 'p': nbt2.IntArr([s.r.randrange(kinds), round(yaw / 2.5 + s.r.uniform(-6, 6)) % 144, wx - q[0] * 16, wy - q[1] * 16, wz - q[2] * 16])}); n += 1; left -= 1; had.add(p); p == 'samovar' and sam.append((X_, Y_, Z_))
+        for (x, y, z), l in cells.items(): s.q.set(x, y, z, 'stalprops:free'); s.q.bent(x, y, z, 'stalprops:free', l=L(10, l))
+        print('на столах вещей', n, 'столов', len(s.tables))
     # ---- проходимость
     def soft(s, v): n = R.states[v][0]; return v == 0 or n in FLAT or n.startswith(('stalprops:decal', 'stalunder:lamp', 'minecraft:light', 'stalflora', 'stalhouse:debris'))
     def openings(s, rm, y):
@@ -25,7 +71,7 @@ class Dress:
         return all(p in seen for p in st) and all(p in seen for p in need) and len(fr) - len(seen) <= max(lost, len(fr) // 30)
     def trial(s, rm, y, f, need=None):
         """поставить и проверить, что комната осталась проходимой; иначе убрать"""
-        q = s.q; M = 12; x0, z0, x1, z1 = rm; k = (slice(y - 1, y + 7), slice(max(0, z0 - M), z1 + M + 1), slice(max(0, x0 - M), x1 + M + 1)); a = q.A[k].copy(); s.jr, q.jb, n0 = [], [], len(q.log); ok = f()
+        q = s.q; M = 12; x0, z0, x1, z1 = rm; k = (slice(y - 1, y + 7), slice(max(0, z0 - M), z1 + M + 1), slice(max(0, x0 - M), x1 + M + 1)); a = q.A[k].copy(); s.jr, q.jb, n0 = [], [], len(q.log); nt = len(s.tables); ok = f()
         if ok:
             nd = [(a_, c) for a_, b, c in s.needs if b == y and x0 <= a_ <= x1 and z0 <= c <= z1] + ([need] if need else []); ok = s.walkok(rm, y, s.op, nd)
             if not ok:
@@ -34,7 +80,7 @@ class Dress:
                     e = q.be[(X_ >> 4, Z_ >> 4)]
                     if old is None: e.pop((X_, Y_, Z_), None)
                     else: e[(X_, Y_, Z_)] = old
-        if not ok: del q.log[n0:]
+        if not ok: del q.log[n0:], s.tables[nt:]
         s.jr = q.jb = None; return ok
     def cellbox(s, b, rm, y, side, c):
         """ящик добычи спиной к стене side, c — клетка вдоль неё"""
@@ -111,15 +157,42 @@ class Dress:
                 for _ in range(k):
                     x, z = s.r.randint(x0, x1), s.r.randint(z0, z1)
                     if s.q.get(x, y, z) == 0 and s.q.get(x, y - 1, z) not in (0,) and R.states[s.q.get(x, y - 1, z)][0] != 'staldecor:decor': s.prop(i, x, y, z); break
+    def onwall(s, rm, y, items, up=1, tries=30, solid=False):
+        """на стены: полки, часы, фото — на уровне глаз (up = 1), батареи и веники — у пола (up = 0)"""
+        x0, z0, x1, z1 = rm; c = [(x, z, k) for k in DIRS for x, z in ([(x, z0 if k == 'north' else z1) for x in range(x0, x1 + 1)] if k in ('north', 'south') else [(x0 if k == 'west' else x1, z) for z in range(z0, z1 + 1)])]; s.r.shuffle(c); n = 0
+        for i in items:
+            for j, (x, z, k) in enumerate(c[:tries]):
+                v = R.states[s.q.get(x + VEC[k][0], y + up, z + VEC[k][1])][0]
+                if s.q.get(x, y + up, z) != 0 or s.q.get(x, y + up - 1, z) == 0 and up == 0 or any(w in v for w in ('window', 'glass', 'door', 'air', 'light', ':decor', 'stalloot', 'stalprops')) or up and i.startswith('shelf') and any(a == x and b == z for a, b, _ in s.op): continue
+                if s.stick(i, x, y + up, z, k): c.pop(j); n += 1; break
+        return n
+    def curtains(s, rm, y, p=.6):
+        x0, z0, x1, z1 = rm
+        for k in DIRS:
+            for x, z in ([(x, z0 if k == 'north' else z1) for x in range(x0, x1 + 1)] if k in ('north', 'south') else [(x0 if k == 'west' else x1, z) for z in range(z0, z1 + 1)]):
+                if 'window_' in R.states[s.q.get(x + VEC[k][0], y + 1, z + VEC[k][1])][0] and s.q.get(x, y + 1, z) == 0 and s.r.random() < p: s.stick('curtain', x, y + 1, z, k)
+    def pick(s, *a): return s.r.choice(a)
+    def center(s, i, rm, y, ro=None, n=8):
+        """мелочь ближе к середине комнаты, где она не мешает ходить; возвращает клетку"""
+        x0, z0, x1, z1 = rm; c = sorted(((x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1) if s.q.get(x, y, z) == 0 and s.q.get(x, y - 1, z) != 0), key=lambda p: abs(p[0] - (x0 + x1) / 2) + abs(p[1] - (z0 + z1) / 2))
+        for x, z in c[:n]:
+            if s.trial(rm, y, lambda: s.prop(i, x, y, z, s.r.randrange(16) if ro is None else ro)): return x, z
     # ---- комнаты
     def sides(s, rm, y):
         """(сторона двери, напротив, левая, правая); без двери — по длинной стене"""
         x0, z0, x1, z1 = rm; s.op = s.openings(rm, y); c = {}; [c.__setitem__(d, c.get(d, 0) + 1) for _, _, d in s.op]; d = max(c, key=c.get) if c else ('south' if x1 - x0 < z1 - z0 else 'west'); return d, OPP[d], LEFT[d], OPP[LEFT[d]]
     def flat(s, i, rm, y, X_, Z_, yaw=0): return s.at(i, X_, y, Z_, yaw, True)          # ковёр: последним, проходу не мешает
     def dress(s, kind, rm, y):
+        s.work = dict(cab='office', boss='office', ctrl='command', med='lab', eat='tea', post='command', store='bench', sleep='tea', camp='tea').get(kind); s.dress_(kind, rm, y); s.work = None
+    def dress_(s, kind, rm, y):
         x0, z0, x1, z1 = rm; d, far, l, r = s.sides(rm, y); cx, cz = (x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2; W = (x1 - x0 if d in ('north', 'south') else z1 - z0) + 1; big = W >= 8; rv = d in ('south', 'east'); S = lambda sd, it, near=True, **k: s.seq(rm, y, sd, it, rev=(near == rv), **k)       # near — от двери вглубь
         dv = VEC[far]; ax = 90 if d in ('north', 'south') else 0
-        if kind == 'cab':                                                         # кабинет: стол у окна, картотека рядом, шкаф у двери
+        v = s.r.randrange(3)
+        if kind == 'cab' and v:                                                   # ещё два вида кабинетов: чертёжная и бухгалтерия
+            if v == 1: S(l, ['table_metal*office+chair', 'table_metal*office+chair', 'box:cabinet'], False); S(r, ['rack_boxes*office', 'box:cabinet', 'wardrobe']); s.onwall(rm, y, ['shelf_folders', 'notice_board', 'calendar_wall', s.pick('poster_1', 'poster_2')])
+            else: S(l, ['desk_crt*office+chair', 'box:cabinet', 'box:cabinet', 'box:cabinet'], False); S(r, ['desk_crt+chair', 'wardrobe', 'chair'], False); s.onwall(rm, y, ['clock_wall', 'calendar_wall', 'shelf_folders', s.pick('key_board', 'shelf_books')])
+            s.litter(rm, y, [('papers', 3), ('books', 1)])
+        elif kind == 'cab':                                                         # кабинет: стол у окна, картотека рядом, шкаф у двери
             S(l, ['desk_crt*office+chair', 'box:cabinet', 'box:cabinet'], False); S(r, ['wardrobe', 'chair', 'chair', 'box:pc_case' if s.r.random() < .5 else 'chair']); big and S(r, ['desk_crt*office+chair', 'box:cabinet'], False); s.litter(rm, y, [('papers', 3)])
         elif kind == 'boss':                                                      # начальник: стол лицом к двери, сейф за спиной, диван для гостей
             k = (z1 - z0 if d in ('north', 'south') else x1 - x0) / 2 - 1.6; X_, Z_ = cx + dv[0] * k, cz + dv[1] * k; yw = YAW[far]; s.put_in('desk_crt', rm, y, X_, Z_, yw, 'office', 80); s.put_in('armchair_office', rm, y, X_ + dv[0] * .95, Z_ + dv[1] * .95, YAW[d]); S(far, ['box:safe'], True); S(l, ['wall_unit|wardrobe', 'box:cabinet']); S(r, ['sofa|armchair', 'radio' if big else 'chair']); s.flat('carpet', rm, y, cx - dv[0] * 1.2, cz - dv[1] * 1.2, ax); s.litter(rm, y, [('papers', 2)])
@@ -132,32 +205,46 @@ class Dress:
         elif kind == 'ctrl':                                                      # диспетчерская: пульты под окном, стойки связи у стены
             S(far, ['console+arm'] * (5 if big else 2), mid=True); S(l, ['rack19', 'rack19', 'rack19', 'box:pc_case']); S(r, ['radio', 'switchgear', 'box:pc_case'])
         elif kind == 'store':                                                     # кладовая: стеллажи, инструмент
-            S(l, ['rack_parts*tools', 'rack_boxes', 'rack_parts', 'rack_boxes']); S(r, ['box:toolbox', 'rack_boxes*garage', 'box:toolbox', 'crate']); big and S(far, ['pallet_crates', 'crate'], mid=True)
+            S(l, ['rack_parts*tools', 'rack_boxes', 'rack_parts', 'rack_boxes']); S(r, ['box:toolbox', 'rack_boxes*garage', 'box:toolbox', 'crate']); big and S(far, ['pallet_crates', 'crate'], mid=True); s.onwall(rm, y, ['shelf_tools', s.pick('key_board', 'shelf_empty')])
         elif kind == 'sleep': S(l, ['cot', 'cot', 'cot', 'cot']); S(r, ['lockers3', 'box:locker', 'box:duffel', 'table_kitchen+stool*home'])
         elif kind == 'wc': S(l, ['toilet', .3, 'toilet', .3, 'toilet', .3, 'toilet']); S(r, ['sink', .1, 'sink', .1, 'sink'])
         elif kind == 'camp':                                                      # пустая комната, где ночевал бродяга
             S(l, ['cot_bare', 'box:duffel'], False); X_, Z_ = (x0 + x1) // 2, (z0 + z1) // 2; s.prop('candles', X_, y, Z_); s.prop('cans', X_ + 1, y, Z_); s.prop('bottles', X_, y, Z_ + 1); s.lootp(X_ + 1, y, Z_ - 1, 'food', 70); s.litter(rm, y, [('cardboard', 1), ('papers', 1)])
-        elif kind == 'post': S(l, ['table_metal*pockets+stool']); S(r, ['box:locker'])
+        if kind in ('cab', 'boss', 'lock', 'eat', 'med', 'ctrl', 'sleep'):
+            x_, z_ = {'north': (None, z0), 'south': (None, z1), 'west': (x0, None), 'east': (x1, None)}[far]
+            for t in (range(x0 + 1, x1, 4) if x_ is None else range(z0 + 1, z1, 4)): a, b = (t, z_) if x_ is None else (x_, t); s.q.get(a, y, b) == 0 and 'glass' in R.states[s.q.get(a + VEC[far][0], y + 1, b + VEC[far][1])][0] and s.stick('radiator', a, y, b, far)
+            s.onwall(rm, y, {'cab': ['shelf_folders', 'notice_board'], 'eat': ['poster_3', 'clock_wall', 'shelf_dishes', 'shelf_service'], 'lock': ['poster_1', 'mirror_wall'], 'med': ['shelf_meds', 'shelf_meds', 'calendar_wall'], 'boss': ['clock_wall', 'shelf_folders', 'shelf_books'], 'ctrl': ['clock_wall', 'notice_board', 'key_board'], 'sleep': ['photos_wall', 'mirror_wall']}.get(kind, []) if s.r.random() < .8 else [])
+        if kind == 'post': S(l, ['table_metal*pockets+stool']); S(r, ['box:locker']); s.onwall(rm, y, ['key_board', 'notice_board', 'clock_wall'])
     # ---- жильё: комната деревенского дома; full — сколько осталось обстановки
-    def home(s, k, rm, y, full=1., rug=True):
+    def home(s, k, rm, y, full=1., rug=True): s.work = dict(кабинет='office', магазин='shop').get(k, 'tea'); s.home_(k, rm, y, full, rug); s.work = None
+    def home_(s, k, rm, y, full=1., rug=True):
         x0, z0, x1, z1 = rm; s.op = s.openings(rm, y); c = {}; [c.__setitem__(d, c.get(d, 0) + 1) for _, _, d in s.op]; W, H_ = x1 - x0 + 1, z1 - z0 + 1; cx, cz = (x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2
         def flush(d):  # стена вплотную (не вдвинутая) — к ней ящики
             v = [s.q.get(*p) for p in ([(x, y, z0 - 1 if d == 'north' else z1 + 1) for x in range(x0, x1 + 1)] if d in ('north', 'south') else [(x0 - 1 if d == 'west' else x1 + 1, y, z) for z in range(z0, z1 + 1)])]; return sum(dict(R.states[a][1]).get('facing') != d for a in v) > len(v) / 2
         o = sorted(DIRS, key=lambda d: (c.get(d, 0) * 3, -(W if d in ('north', 'south') else H_))); fl = sorted(DIRS, key=lambda d: (not flush(d), c.get(d, 0))); keep = lambda it: [i for i in it if not isinstance(i, str) or i[:4] == 'box:' or s.r.random() < full]; S = lambda d, it, **kw: s.seq(rm, y, d, keep(it), **kw); B = lambda b, d=None: next((1 for e in ([d] if d else fl) for v in (range(x0, x1 + 1) if e in ('north', 'south') else range(z0, z1 + 1)) if s.cellbox(b, rm, y, e, v)), 0); a, b_, c_ = o[0], o[1], o[2]; long_ = 0 if W >= H_ else 90
-        if k == 'кухня': B('fridge', None); S(a, ['stove_gas', 'kitchen', 'sink'], rev=s.r.random() < .5); s.r.random() < full and s.table('table_kitchen', rm, y, cx + .3, cz + .2, long_, 3, 'food'); s.litter(rm, y, [('cans', 1), ('bottles', s.r.randint(0, 1))])
-        elif k == 'горница': S(a, ['wall_unit|wardrobe', 'tv'], mid=True); B('cabinet'); S(b_, ['sofa', 'armchair'], mid=True) and s.r.random() < full and s.wall('carpet_wall', rm, y + 1.05, b_, (cx if b_ in ('north', 'south') else cz), .055, False); S(c_, ['chair']); rug and s.r.random() < full and s.flat('carpet', rm, y, cx, cz, long_); s.lootp(int(cx), y, int(cz), 'home', 45)
-        elif k == 'спальня': S(a, ['bed', 'wardrobe', 'bed']) ; B('duffel'); S(b_, ['chair', 'wardrobe']); s.r.random() < full and s.flat('carpet', rm, y, cx, cz, long_)
-        elif k == 'детская': S(a, ['cot', 'wardrobe', 'cot']); B('duffel'); S(b_, ['chair'])
-        elif k in ('сени', 'коридор'): k == 'сени' and B('coat_rack'); S(a, ['bench', 'wardrobe', 'barrel_blue'] if k == 'сени' else ['wardrobe']); s.litter(rm, y, [('leaves_pile', 1)])
-        elif k == 'кабинет': S(a, ['desk_crt*office+chair', 'wardrobe']); B('safe'); s.litter(rm, y, [('papers', 2)])
+        P = lambda *it, n=1: s.litter(rm, y, [(i, 1) for i in s.r.sample(it, min(n, len(it))) if s.r.random() < .35 + full * .6]); w = lambda *it, n=2: s.onwall(rm, y, s.r.sample(it, min(n, len(it)))); v = s.r.randrange(3)
+        if k == 'кухня':
+            B('fridge', None); S(a, [['stove_gas', 'kitchen', 'sink'], ['kitchen', 'stove_gas', 'washer'], ['sink', 'kitchen']][v], rev=s.r.random() < .5)
+            if s.r.random() < full: s.table('table_kitchen', rm, y, cx + .3, cz + .2, long_, 3, 'food') if v == 0 else (lambda t: t and [s.put_in('stool', rm, y, t[0] + .5 + p, t[1] + .5 + q, 0) for p, q in ((-.3, 1.15), (.4, -1.15))])(s.center('table_laid', rm, y, 0 if long_ == 0 else 4))
+            else: s.center('table_over', rm, y)
+            P('pots', 'jars', 'crate_bottles', 'basket', 'potato_sacks', 'bucket_lying', 'chair_over', n=3); w('shelf_dishes', 'shelf_jars', 'shelf_service', 'shelf_empty', 'clock_wall', 'calendar_wall', n=4)
+        elif k == 'горница':
+            S(a, [['wall_unit|wardrobe', 'tv'], ['tv', 'sofa'], ['wardrobe', 'sofa|armchair', 'radio']][v], mid=True); B('cabinet'); S(b_, [['sofa', 'armchair'], ['wall_unit|wardrobe', 'armchair'], ['armchair', 'chair']][v], mid=True) and s.r.random() < full * .7 and s.wall('carpet_wall', rm, y + 1.05, b_, (cx if b_ in ('north', 'south') else cz), .055, False); S(c_, ['chair'])
+            rug and s.r.random() < full and s.flat('carpet', rm, y, cx, cz, long_); s.lootp(int(cx), y, int(cz), 'home', 45); w('photos_wall', 'clock_wall', 'shelf_books', 'calendar_wall', 'mirror_wall', 'shelf_service', 'shelf_empty', n=4); P('books', 'toys', 'clothes', 'chair_over', 'lamp_kerosene', n=2)
+        elif k == 'спальня': S(a, [['bed', 'wardrobe', 'bed'], ['wardrobe', 'bed'], ['cot', 'wardrobe', 'cot']][v]); B('duffel'); S(b_, ['chair', 'wardrobe']); v == 1 and s.center('mattress', rm, y, 0 if long_ == 0 else 4); v != 1 and s.r.random() < full and s.flat('carpet', rm, y, cx, cz, long_); w('photos_wall', 'mirror_wall', 'shelf_books', 'calendar_wall'); P('clothes', 'suitcase', 'boots_pair', 'books', 'lamp_kerosene', n=2)
+        elif k == 'детская': S(a, [['cot', 'wardrobe', 'cot'], ['bed', 'wardrobe'], ['cot', 'cot']][v]); B('duffel'); S(b_, ['chair']); P('toys', 'stroller', 'books', 'clothes', n=3); w('photos_wall', 'shelf_books', n=1)
+        elif k in ('сени', 'коридор'):
+            k == 'сени' and B('coat_rack'); S(a, [['bench', 'wardrobe', 'barrel_blue'], ['wardrobe', 'bench'], ['barrel_blue', 'crate', 'bench']][v] if k == 'сени' else ['wardrobe']); s.litter(rm, y, [('leaves_pile', 1)]); k == 'сени' and (P('boots_pair', 'bucket', 'basket', 'potato_sacks', 'crate_bottles', n=2), s.onwall(rm, y, [s.pick('broom', 'tools_lean')], 0), w('mirror_wall', 'shelf_jars', 'shelf_empty', 'key_board', n=2))
+        elif k == 'кабинет': S(a, ['desk_crt*office+chair', 'wardrobe']); B('safe'); s.litter(rm, y, [('papers', 2), ('books', 1)]); w('shelf_books', 'shelf_folders', 'clock_wall', 'calendar_wall', n=3)
         elif k == 'магазин': S(a, ['food_shelf*food', 'food_shelf', 'food_shelf*food', 'food_shelf']); S(b_, ['food_shelf', 'food_shelf*food']); B('fridge', b_) or B('fridge'); s.put_in('table_metal', rm, y, cx, cz, long_, 'food'); s.litter(rm, y, [('cans', 3), ('cardboard', 2)])
         elif k == 'подсобка': S(a, ['rack_boxes*food', 'rack_boxes', 'rack_boxes']); B('duffel'); S(b_, ['crate', 'pallet_crates']); s.litter(rm, y, [('cardboard', 2)])
-        elif k == 'хлев': S(a, ['haystack', 'woodpile', 'barrel_rust']); B('toolbox'); S(b_, ['haystack', 'crate'])
-        elif k == 'кладовка': S(a, ['rack_boxes*food', 'jerrycans']); B('toolbox')
-        elif k == 'предбанник': S(a, ['bench', 'washer']); B('coat_rack')
+        elif k == 'хлев': S(a, ['haystack', 'woodpile', 'barrel_rust']); B('toolbox'); S(b_, ['haystack', 'crate']); P('tub', 'potato_sacks', 'bucket', n=2); s.onwall(rm, y, ['tools_lean'], 0)
+        elif k == 'кладовка': S(a, ['rack_boxes*food', 'jerrycans']); B('toolbox'); P('jars', 'potato_sacks', 'crate_bottles', 'basket', n=2); w('shelf_jars', 'shelf_jars', 'shelf_empty', n=3)
+        elif k == 'предбанник': S(a, ['bench', 'washer']); B('coat_rack'); P('tub', 'boots_pair', n=1); s.onwall(rm, y, ['broom'], 0)
         elif k == 'парилка': S(a, ['burzhuika', 'bench']); S(b_, ['bench', 'barrel_blue'])
         elif k == 'веранда': s.r.random() < full and s.table('table_kitchen', rm, y, cx, cz, long_, 2, 'food'); S(b_, ['chair', 'bench'])
-        elif k == 'терраса': S(a, ['bench'])
-WALLP = {'remains_sitting', 'boards_window', 'boards_door', 'barricade', 'boards_torn', 'decal_leak', 'decal_crack', 'decal_moss', 'decal_bullets', 'decal_soot', 'decal_blood', 'decal_claws', 'decal_text_out', 'decal_text_help', 'decal_text_dead', 'decal_text_in'}; THIN_ = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')
+        elif k == 'терраса': S(a, ['bench']); P('basket', 'boots_pair', 'chair_over', n=1)
+        k in ('кухня', 'горница', 'спальня', 'детская', 'кабинет', 'веранда') and s.curtains(rm, y)
+WALLP = {'shelf_tools', 'shelf_folders', 'shelf_service', 'shelf_meds', 'shelf_empty', 'key_board', 'notice_board', 'shelf_jars', 'shelf_books', 'shelf_dishes', 'clock_wall', 'photos_wall', 'calendar_wall', 'mirror_wall', 'curtain', 'radiator', 'mailbox', 'tools_lean', 'ladder_lean', 'broom', 'poster_1', 'poster_2', 'poster_3', 'remains_sitting', 'boards_window', 'boards_door', 'barricade', 'boards_torn', 'decal_leak', 'decal_crack', 'decal_moss', 'decal_bullets', 'decal_soot', 'decal_blood', 'decal_claws', 'decal_text_out', 'decal_text_help', 'decal_text_dead', 'decal_text_in'}; THIN_ = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')
 def ext_(i): import site_; return site_.ext(i)
 def rotbox_(i, a): import site_; return site_.rotbox(i, a)

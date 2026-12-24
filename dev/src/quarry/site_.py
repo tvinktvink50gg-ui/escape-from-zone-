@@ -11,11 +11,11 @@ def ext(i):
 def rotbox(i, yaw):
     x0, x1, z0, z1, h = ext(i); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); P = [(x * c + z * s, -x * s + z * c) for x in (x0, x1) for z in (z0, z1)]; return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P)
 THIN = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')                  # стены хат: 3/16 у края клетки
-from dress import Dress
+from dress import Dress, TWORK
 class Site(Dress):
     ox = oz = 0
     def __init__(s, q, I):
-        s.q, s.I = q, I; s.r = random.Random(77); s.OC = np.zeros((N + 2 * PAD, N + 2 * PAD), bool); s.HI = np.pad(I['hi'], PAD, mode='edge'); s.loot = []; s.stat = {}; s.jr = None; s.shift(0, 0)
+        s.q, s.I = q, I; s.r = random.Random(77); s.OC = np.zeros((N + 2 * PAD, N + 2 * PAD), bool); s.HI = np.pad(I['hi'], PAD, mode='edge'); s.loot = []; s.tables = []; s.stat = {}; s.jr = None; s.shift(0, 0)
     def shift(s, dx, dz):
         """участок целиком сдвинут: дальше все координаты — его собственные"""
         s.ox, s.oz = dx, dz; s.q.shift(dx, dz); k = (slice(PAD + dz, PAD + dz + N), slice(PAD + dx, PAD + dx + N)); s.occ = s.OC[k]; s.I['hi'] = s.HI[k]; s.keep = set(); s.gates = []; s.needs = []
@@ -32,6 +32,7 @@ class Site(Dress):
         if ok:
             for a in range(int(bb[0]) >> 4, (int(bb[3]) >> 4) + 1):
                 for c in range(int(bb[2]) >> 4, (int(bb[5]) >> 4) + 1): s.bbs.setdefault((a, c), []).append(bb); s.jr is not None and s.jr.append((a, c))
+        if ok and i in TWORK: s.tables.append((i, X_ + s.ox, Y_, Z_ + s.oz, yaw, s.work))
         if ok and mark: s.mark(int(bb[0] - s.ox), int(bb[2] - s.oz), int(bb[3] - s.ox), int(bb[5] - s.oz))
         return ok
     bbs = {}; fail = []

@@ -55,6 +55,8 @@ public class StalHouse {
         reg("roof_slate", () -> new Roof(wall())); reg("roof_tin", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
         reg("roof_red", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
         reg("ridge_slate", () -> new Ridge(wall())); reg("ridge_tin", () -> new Ridge(wall())); reg("ridge_red", () -> new Ridge(wall()));
+        for (String m : new String[]{"slate", "tin", "red"}) reg("roof_" + m + "_low", () -> new Slope(m.equals("slate") ? wall() : BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
+        reg("chimney", () -> new Chimney(wall()));
         reg("ceiling", () -> new Thin(wood(), Block.box(0, 14, 0, 16, 16, 16)));
         reg("boards", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F, 3F).sound(SoundType.WOOD)));
         reg("debris_plaster", () -> new Thin(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.GRAVEL).noOcclusion().noCollission(), Block.box(0, 0, 0, 16, 1, 16)));
@@ -117,6 +119,37 @@ public class StalHouse {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection()); }
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return rot(s.getValue(FACING), 0, 0, 13, 16, 2, 16); }
+    }
+
+    /** ряд пологой крыши: свес, нижняя и верхняя половина клетки, они же с коньком, козырёк над дверью */
+    public enum Row implements net.minecraft.util.StringRepresentable { EAVE, LOW, HIGH, RIDGE_LOW, RIDGE_HIGH, CANOPY; final boolean up() { return this == HIGH || this == RIDGE_HIGH; } @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+    /** скат 27° (1:2): высокая сторона — facing; два блока ската на блок высоты; end — край крыши: 1 слева, 2 справа, 3 с обеих сторон; pipe — сквозь клетку идёт труба. Ряд и края подбираются сами по соседям */
+    public static class Slope extends HorizontalDirectionalBlock {
+        static final net.minecraft.world.level.block.state.properties.EnumProperty<Row> ROW = net.minecraft.world.level.block.state.properties.EnumProperty.create("row", Row.class); static final IntegerProperty EDGE = IntegerProperty.create("end", 0, 3); static final BooleanProperty PIPE = BooleanProperty.create("pipe");
+        public Slope(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ROW, Row.EAVE).setValue(EDGE, 0).setValue(PIPE, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, ROW, EDGE, PIPE); }
+        private boolean is(BlockGetter l, BlockPos p, Direction d) { BlockState s = l.getBlockState(p); return s.getBlock() instanceof Slope && s.getValue(FACING) == d; }
+        private BlockState fit(BlockState s, BlockGetter l, BlockPos p) {
+            Direction d = s.getValue(FACING); BlockPos lo = p.relative(d.getOpposite()); boolean a = is(l, lo, d) && !l.getBlockState(lo).getValue(ROW).up(), b = is(l, lo.below(), d) && l.getBlockState(lo.below()).getValue(ROW).up(), top = is(l, p.relative(d), d.getOpposite()); BlockState back = l.getBlockState(p.relative(d));
+            Row r = a ? top ? Row.RIDGE_HIGH : Row.HIGH : b ? top ? Row.RIDGE_LOW : Row.LOW : back.getBlock() instanceof Panel && l.getBlockState(p.below()).isAir() ? Row.CANOPY : Row.EAVE;
+            int e = (is(l, p.relative(d.getCounterClockWise()), d) ? 0 : 1) + (is(l, p.relative(d.getClockWise()), d) ? 0 : 2); return s.setValue(ROW, r).setValue(EDGE, e);
+        }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return fit(defaultBlockState().setValue(FACING, c.getHorizontalDirection()), c.getLevel(), c.getClickedPos()); }
+        @Override public BlockState updateShape(BlockState s, Direction d, BlockState n, net.minecraft.world.level.LevelAccessor l, BlockPos p, BlockPos q) { return n.getBlock() instanceof Slope ? fit(s, l, p) : s; }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            Direction d = s.getValue(FACING); VoxelShape v = Shapes.empty(); int y = s.getValue(ROW).up() ? 8 : 0;
+            for (int k = 0; k < 4; k++) v = Shapes.or(v, rot(d, 0, Math.max(0, y + 2 * k - 1), 12 - 4 * k, 16, y + 2 * k + 2, 16 - 4 * k)); return s.getValue(PIPE) ? Shapes.or(v, Chimney.BODY) : v;
+        }
+    }
+    /** печная труба 40×40 см; верх и потолочная разделка */
+    public static class Chimney extends Block {
+        static final BooleanProperty TOP = BooleanProperty.create("top"); static final VoxelShape BODY = Block.box(4.4, 0, 4.4, 11.6, 16, 11.6);
+        public Chimney(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(TOP, true).setValue(CEIL, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(TOP, CEIL); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(TOP, !goes(c.getLevel().getBlockState(c.getClickedPos().above()))); }
+        private static boolean goes(BlockState s) { return s.getBlock() instanceof Chimney || s.getBlock() instanceof Slope; }
+        @Override public BlockState updateShape(BlockState s, Direction d, BlockState n, net.minecraft.world.level.LevelAccessor l, BlockPos p, BlockPos q) { return d == Direction.UP ? s.setValue(TOP, !goes(n) && n.isAir()) : s; }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(CEIL) ? Shapes.or(BODY, Block.box(0, 14, 0, 16, 16, 16)) : BODY; }
     }
 
     public static class Thin extends Block {

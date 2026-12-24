@@ -1,7 +1,7 @@
 """Проверка проходов по готовой карте: можно ли дойти пешком (без прыжков через вещи) от точки до точки."""
 import numpy as np, pickle, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../map18")
 from collections import deque
-FLAT = 'papers cans bottles leaves_pile shells candles glass_floor cardboard boards_torn boards_window cable_floor bricks_scatter rubble_small'.split()
+FLAT = 'free shelf_tools shelf_folders shelf_service shelf_meds shelf_empty key_board notice_board jars pots books lamp_kerosene mattress clothes boots_pair rug_runner toys chair_over scarecrow mailbox curtain clock_wall photos_wall calendar_wall mirror_wall poster_1 poster_2 poster_3 broom tools_lean ladder_lean shelf_jars shelf_books shelf_dishes radiator sign_village clothesline remains remains_sitting body_tarp papers cans bottles leaves_pile shells candles glass_floor cardboard boards_torn boards_window cable_floor bricks_scatter rubble_small'.split()
 A = np.load('/home/claude/w/quarry/A.npy'); st, be, loot, hi = pickle.load(open('/home/claude/w/quarry/S.pkl', 'rb'))
 def kind(n, p):
     if n in ('minecraft:air', 'minecraft:light', 'minecraft:chain') or n.startswith('stalflora') or n.startswith('stalunder:lamp') or n in ('stalunder:cable',) or 'door' in n or n == 'stalloot:gate' or n == 'staldecor:rails' or n.startswith(('stalprops:decal', 'stalhouse:debris')) or n[10:] in FLAT: return 0

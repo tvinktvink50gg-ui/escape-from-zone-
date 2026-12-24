@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalhouse"
+version="1.1.0"
+displayName="Дома Зоны"
+description="Тонкие стены со штукатуркой и обоями, окна, шиферная и жестяная крыша 45°, конёк, потолок, половицы, мусор — для деревень в стиле Сталкера."
+[[dependencies.stalhouse]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"

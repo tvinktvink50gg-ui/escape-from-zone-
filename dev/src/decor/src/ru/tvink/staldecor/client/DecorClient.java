@@ -17,11 +17,11 @@ public final class DecorClient {
     private DecorClient() {} private static int yaw, oy; private static boolean fine;
     public static void init() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener((ModelEvent.ModifyBakingResult e) -> { DecorModel.clear(); e.getModels().replaceAll((k, m) -> k instanceof ModelResourceLocation r && r.getNamespace().equals(StalDecor.ID) && r.getPath().equals("decor") && !r.getVariant().equals("inventory") ? new DecorModel(m) : m); });
-        MinecraftForge.EVENT_BUS.addListener(DecorClient::wheel); MinecraftForge.EVENT_BUS.addListener(DecorClient::outline); MinecraftForge.EVENT_BUS.addListener(DecorClient::ghost);
+        MinecraftForge.EVENT_BUS.addListener(DecorClient::wheel); MinecraftForge.EVENT_BUS.addListener(DecorClient::outline); MinecraftForge.EVENT_BUS.addListener(DecorClient::ghost); FineClient.init();
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> { var p = Minecraft.getInstance().player; if (e.phase == net.minecraftforge.event.TickEvent.Phase.END && p != null && held() != null && p.isShiftKeyDown() != fine) { fine = p.isShiftKeyDown(); send(); } });
     }
     private static void send() { StalDecor.NET.sendToServer(new StalDecor.Turn(yaw, oy, fine)); }
-    private static DecorItem held() { var p = Minecraft.getInstance().player; return p != null && p.getAbilities().instabuild && p.getMainHandItem().getItem() instanceof DecorItem d ? d : null; }
+    private static DecorItem held() { var p = Minecraft.getInstance().player; return p != null && p.getAbilities().instabuild && p.getMainHandItem().getItem() instanceof DecorItem d && !FineClient.on(d) ? d : null; }
     private static void wheel(InputEvent.MouseScrollingEvent e) { if (held() == null || Minecraft.getInstance().screen != null) return; int d = e.getScrollDelta() > 0 ? 1 : -1; if (Screen.hasShiftDown()) yaw = Math.floorMod(yaw + d * (Screen.hasAltDown() ? 1 : 3), 72); else if (Screen.hasControlDown()) oy = Math.max(-15, Math.min(15, oy + d)); else return; send(); e.setCanceled(true); }
     private static void outline(RenderHighlightEvent.Block e) {
         var mc = Minecraft.getInstance(); if (mc.level == null || !(mc.level.getBlockEntity(e.getTarget().getBlockPos()) instanceof DecorBE d)) return; e.setCanceled(true); if (mc.player == null || !mc.player.getAbilities().instabuild || StalDecor.ALL.get(d.key.id()) == null) return; Vec3 c = e.getCamera().getPosition(); LevelRenderer.renderLineBox(e.getPoseStack(), e.getMultiBufferSource().getBuffer(RenderType.lines()), d.bounds().inflate(.01).move(-c.x, -c.y, -c.z), .85f, .65f, .25f, .7f);

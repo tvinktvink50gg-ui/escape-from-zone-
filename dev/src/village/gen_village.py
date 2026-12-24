@@ -246,6 +246,21 @@ def gable_roof(g, x0, z0, L, W, axis, y0, mat, gable=True, skip=None):
         else: g.set(x0 + W // 2, top + 1, z0 + u, SH + 'ridge_' + mat, facing='east')
     return top
 
+def low_roof(g, x0, z0, L, W, axis, y0, mat, join=False):
+    """двускатная крыша 27° (как в жизни): два блока ската на блок высоты, свес 40 см сидит в самих моделях, лишних клеток снаружи нет.
+    y0 — верх стен; join — начало (u = 0) врезается в скат другой крыши. Возвращает клетку конька."""
+    W -= W % 2; rf = SH + 'roof_' + mat + '_low'; n = W // 2; ax = axis == 'x'; free = lambda *p: g.get(*p) in (None, 'minecraft:air')
+    for k in range(n):
+        row = ('ridge_high' if k % 2 else 'ridge_low') if k == n - 1 else 'eave' if k == 0 else 'high' if k % 2 else 'low'; y = y0 + 1 + k // 2
+        for u in range(-1 if join and k >= 2 else 0, L):
+            for side in (0, 1):
+                v = k if side == 0 else W - 1 - k; x, z = (x0 + u, z0 + v) if ax else (x0 + v, z0 + u); f = ('south' if side == 0 else 'north') if ax else ('east' if side == 0 else 'west'); a, b = u == 0 and not join, u == L - 1
+                first = (2 if side == 0 else 1) if ax else (1 if side == 0 else 2); end = (first if a else 0) + ((3 - first) if b else 0)
+                if free(x, y, z): g.set(x, y, z, rf, facing=f, row=row, end=end, pipe='false')
+                for yy in range(y0 + 1, y):                                       # фронтон под скатом
+                    if (a or b) and free(x, yy, z): g.set(x, yy, z, SH + 'part_boards', facing=(('west' if a else 'east') if ax else ('north' if a else 'south')), corner='false', ceil='false')
+    return y0 + 1 + (n - 1) // 2
+
 LOOKS = {   # внешний вид: стены, рамы, крыша, двери
     'white':    dict(outer=['white'] * 6 + ['peel'], frame='_blue', roof='slate', door='spruce_door'),
     'yellow':   dict(outer=['yellow'] * 6 + ['peel'], frame='', roof='tin', door='dark_oak_door'),
@@ -431,11 +446,11 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
             yy = fl * H + H
             if base(floors[fl][(x, z)]) not in ('хлев',) and (x, z) not in terr and g.get(x, yy, z) in (None, 'minecraft:air'): g.set(x, yy, z, SH + 'ceiling')
     # крыши
-    tops = [gable_roof(g, x0, z0, L, W, ax, TOP, LK['roof']) for (x0, z0, L, W, ax) in vols]
+    tops = [low_roof(g, x0, z0, L, W, ax, TOP, LK['roof'], i > 0) for i, (x0, z0, L, W, ax) in enumerate(vols)]
     for (x0, z0, L, W, ax) in vols:                                          # чердак: воздух
         for x in range(x0, x0 + (L if ax == 'x' else W)):
             for z in range(z0, z0 + (W if ax == 'x' else L)):
-                for y in range(TOP + 1, TOP + W // 2 + 1): g.air(x, y, z)
+                for y in range(TOP + 1, TOP + W // 4 + 2): g.air(x, y, z)
     # лестница: 3 ступени на восток, проём в перекрытии, перила наверху
     if P['stairs']:
         sx, sz = P['stairs']
@@ -452,9 +467,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
             for z in (W_ // 2 - 1, W_ // 2):
                 g.set(x, TOP + 2, z, SH + 'window_glass' + LK['frame'], facing=f, corner='false', ceil='false')
         Lx = vols[0][2]
-        g.set(Lx - 3, TOP + 1, W_ // 2, 'sbm:krovat', facing='west'); g.set(Lx - 2, TOP + 1, W_ // 2 - 1, 'sbm:shkaf', facing='west')
-        g.set(4, TOP + 1, W_ // 2, 'chest', facing='south'); g.set(5, TOP + 1, W_ // 2 - 1, 'zcraft_decorations:woodcarate_1', facing='south')
-        g.set(Lx // 2, TOP + 1, W_ // 2, 'sbm:kovernapolny_5', facing='north')
+        P['loft'] = (1, W_ // 2 - 2, Lx - 2, W_ // 2 + 1, TOP + 1)                                  # где на чердаке можно ходить
     # печь на кухне (и каменка в бане): белёная, плита, труба сквозь крышу
     def stove(nm, mat):
         kit = sorted(c for c in F if base(rooms[c]) == nm)
@@ -466,8 +479,10 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
             for b_ in (0, 1):
                 for y in (1, 2): g.set(px + a_, y, pz + b_, mat)
         g.set(px, 1, pz, 'furnace', facing='north', lit='false')
-        for y in range(H, max(tops) + 3): g.set(px + 1, y, pz + 1, 'bricks')
-        g.set(px + 1, max(tops) + 3, pz + 1, 'brick_slab', type='bottom')
+        cx, cz = px + 1, pz + 1; ys = [y for y in range(TOP + 1, max(tops) + 1) if (g.get(cx, y, cz) or '').startswith(SH + 'roof')]; yr = ys[0] if ys else TOP + 1; last = max(yr + 1, max(tops) + 1)      # труба 40×40 см, на полметра выше конька
+        for y in range(H, last + 1):
+            if y == yr and ys: n_, p_ = g.b[(cx, y, cz)]; g.b[(cx, y, cz)] = (n_, tuple(sorted({**dict(p_), 'pipe': 'true'}.items()))); continue
+            g.set(cx, y, cz, SH + 'chimney', top=str(y == last).lower(), ceil=str(y % H == 0 and y <= TOP).lower())
     if kind == 'banya': stove('парилка', 'cobblestone')
     elif kind not in ('shop', 'office'): stove('кухня', 'calcite')
     # мебель по комнатам: у стен, лицом в комнату
@@ -520,11 +535,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
     # крыльцо с навесом над первой дверью
     if P['canopy'] and doors[0][2] == 'north':
         dx = doors[0][0]
-        for (px_, pz_) in ((dx - 1, -2), (dx + 1, -2)):
-            for y in (1, 2): g.set(px_, y, pz_, 'spruce_fence')
-        for x in range(dx - 1, dx + 2):
-            for z in (-2, -1): g.set(x, 0, z, 'spruce_planks')
-        gable_roof(g, dx - 1, -3, 3, 4, 'z', 2, LK['roof'], gable=False)
+        g.set(dx, 0, -1, SH + 'boards'); g.set(dx, 3, -1, SH + 'roof_' + LK['roof'] + '_low', facing='south', row='canopy', end=3, pipe='false')      # козырёк 1,4×1,3 м на подкосах
     # разруха: мусор, обвал потолка и крыши
     for fl in range(NF):
         for (x, z) in F:
@@ -542,7 +553,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
                     nm_ = g.get(x, y, z) or ''
                     if (nm_.startswith(SH + 'roof') or nm_.startswith(SH + 'ridge')) and d < 0.8 + ruin * 2.2: g.b[(x, y, z)] = ('minecraft:air', ())
                 if g.get(x, 1, z) in (None, 'minecraft:air'): g.set(x, 1, z, SH + 'debris_plaster')
-    return g
+    g.plan = P; return g
 
 # ------------------------------------------------------------------ МНОГОЭТАЖКИ из панелей SBM
 PANELS = {   # (низ/середина этажа: левый, средний, правый), (верхний ряд этажа со швом: левый, средний, правый)
@@ -681,30 +692,16 @@ def panelka(seed, color='blue', floors=5, L=24, D=12, entrances=(7, 16), win='sb
     return g
 
 # ------------------------------------------------------------------ ХОЗПОСТРОЙКИ
-def shed(seed, w=6, d=5):
-    """сарай: дощатый, односкатная крыша, широкий проём, внутри дрова, сено, бочка"""
-    r = random.Random(seed); g = G()
-    g.fill(0, 0, 0, w - 1, 0, d - 1, 'coarse_dirt')
-    for y in (1, 2, 3):
+def shed(seed, w=5, d=4, roof='slate'):
+    """сарай: тёс, двускатная крыша, широкий проём; внутри пусто — обставляет генератор карты"""
+    g = G(); g.fill(0, 0, 0, w - 1, 0, d - 1, 'coarse_dirt')
+    for y in (1, 2):
         for x in range(w):
-            for z in (0, d - 1): g.set(x, y, z, 'spruce_planks')
-        for z in range(d):
-            for x in (0, w - 1): g.set(x, y, z, 'spruce_planks')
-    for x in range(w): g.set(x, 4, d - 1, 'spruce_planks')
-    for x in (0, w - 1): g.set(x, 4, d - 2, 'spruce_planks')
-    for z in range(-1, d + 1):
-        for x in range(-1, w + 1):
-            yy = 4 if z < d // 2 else 5
-            g.set(x, yy, z, 'spruce_slab', type='top' if yy == 4 else 'bottom')
-    for x in (2, 3):
-        for y in (1, 2): g.set(x, y, 0, 'air')
-    g.set(1, 1, d - 2, 'hay_block', axis='y'); g.set(1, 2, d - 2, 'hay_block', axis='x')
-    for z in range(1, d - 1): g.set(w - 2, 1, z, 'oak_log', axis='x'); g.set(w - 2, 2, z, 'oak_log', axis='x') if z % 2 else None
-    g.set(1, 1, 1, 'tarkovdayz:barrel', facing='east')
-    for x in range(1, w - 1):
-        for z in range(1, d - 1):
-            for y in (1, 2, 3): g.air(x, y, z)
-    return g
+            for z in range(d):
+                ex = [f for f, (a, b) in OUT_DIR.items() if not (0 <= x + a < w and 0 <= z + b < d)]
+                if not ex or z == 0 and x in (1, 2): g.air(x, y, z); continue
+                f, cor = (ex[0], False) if len(ex) == 1 else (ex[0], True) if CCW[ex[0]] in ex else (ex[1], True); g.set(x, y, z, SH + 'part_boards', facing=f, corner=str(cor).lower(), ceil='false')
+    low_roof(g, 0, 0, w, d, 'x', 2, roof); return g
 
 def outhouse():
     g = G()

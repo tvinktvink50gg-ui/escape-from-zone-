@@ -141,6 +141,12 @@ def plants():
     gp=[(150,150,150),(172,172,172),(196,196,196)]
     def g(p,*a,**k): c,al=field(*a,**k); out(p,np.repeat(c.mean(2,keepdims=True),3,2),al,k=1,thr=.42)
     g(MC+'grass.png',512,512,281,56,.35,.88,0,(6,11),.25,pal=gp,dark=.5); c,a=field(512,1024,283,48,.5,.96,0,(7,12),.18,pal=gp,dark=.4); c=np.repeat(c.mean(2,keepdims=True),3,2); out(MC+'tall_grass_top.png',c[:512],a[:512],k=1,thr=.42); out(MC+'tall_grass_bottom.png',c[512:],a[512:],k=1,thr=.42)
+def foliage():
+    """листва деревьев stalflora: одна яркость и приглушённая зелень у всех пород (исходники — в DECO/fl)"""
+    src=os.environ.get("DECO","/home/claude/deco/x")+'/fl/assets/stalflora/textures/block/'; os.makedirs(FL,exist_ok=True)
+    for n,t in dict(birch=(61,69,42),bush=(60,66,41),linden=(56,66,43),pine=(51,63,42),spruce=(47,58,44)).items():
+        i=cv2.imread(src+n+'_leaves.png',-1).astype(np.float32); a=i[...,3]>100; c=i[...,2::-1]; L=c@np.array([.299,.587,.114],np.float32); m=L[a].mean(); t=np.array(t,np.float32); br=c[...,0]>c[...,1]*1.02      # br — веточки
+        k=np.clip(L/m,.25,2.2)**.62; o=t*k[...,None]*(1+.20*(c/np.maximum(L,1)[...,None]-c[a].mean(0)/m)); o=np.where(br[...,None],c*.8,o); i[...,2::-1]=np.clip(o,0,255); cv2.imwrite(FL+n+'_leaves.png',i.astype(np.uint8))
 def leaves():
     def leaf(c,x,y,a,L,w,cc,kind):
         c.save(); c.translate(x,y); c.rotate(a)
@@ -203,7 +209,7 @@ def models():
         for ang in(45,-45): el.append({"from":[-3.5,-3,8],"to":[19.5,19,8],"shade":False,"rotation":{"origin":[8,8,8],"axis":"y","angle":ang},"faces":{"north":F(),"south":F()}})
         for ang in(22.5,-22.5): el.append({"from":[-3,8,-3],"to":[19,8,19],"shade":False,"rotation":{"origin":[8,8,8],"axis":"x","angle":ang},"faces":{"up":F(),"down":F()}})
         json.dump({"parent":"block/block","render_type":"minecraft:cutout_mipped","textures":{"all":f"minecraft:block/{n}_leaves","particle":f"minecraft:block/{n}_leaves"},"elements":el},open(d+n+'_leaves.json','w'))
-W=sys.argv[1:] or ['doors','glass','ends','shut','bars','plants','leaves','map','models']
+W=sys.argv[1:] or ['doors','glass','ends','shut','bars','plants','leaves','foliage','map','models']
 if 'doors' in W:
     door('spruce',(96,74,52),'boards',11); door('oak',(120,98,70),'glass',12,(118,122,108)); door('dark_oak',(84,60,44),'panel',13,(86,50,38)); door('birch',(150,132,100),'panel',14,(168,164,150)); door('iron',(98,102,100),'steel',15)
 if 'glass' in W: glassy()
@@ -214,6 +220,7 @@ if 'shut' in W:
 if 'bars' in W: ironbars()
 if 'plants' in W: plants()
 if 'leaves' in W: leaves()
+if 'foliage' in W: foliage()
 if 'map' in W: grassmap()
 if 'ground' in W or len(sys.argv)<2: ground()
 if 'models' in W: models()

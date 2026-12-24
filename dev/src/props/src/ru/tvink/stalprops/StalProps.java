@@ -33,8 +33,23 @@ public class StalProps {
     static final BooleanProperty WATER = BlockStateProperties.WATERLOGGED;
     static {
         try (BufferedReader b = new BufferedReader(new InputStreamReader(StalProps.class.getResourceAsStream("/props.txt"), StandardCharsets.UTF_8))) {
-            String l; while ((l = b.readLine()) != null) { String[] a = l.split("\\|"); if (a.length < 7) continue; String id = a[0]; var r = BLOCKS.<Block>register(id, () -> a.length > 7 && a[7].equals("1") ? new WallProp(a) : new Prop(a)); ALL.add(ITEMS.register(id, () -> new BlockItem(r.get(), new Item.Properties()))); }
+            String l; while ((l = b.readLine()) != null) { String[] a = l.split("\\|"); if (a.length < 7) continue; String id = a[0]; var r = BLOCKS.<Block>register(id, () -> a.length > 7 && a[7].equals("1") ? new WallProp(a) : new Prop(a)); ALL.add(ITEMS.register(id, () -> new PropItem((Prop) r.get()))); }
         } catch (IOException e) { throw new RuntimeException("stalprops: props.txt", e); }
+    }
+    static final Map<String, Prop> PROPS = new HashMap<>();
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, "stalprops");
+    static final RegistryObject<Block> FREE = BLOCKS.register("free", () -> new Free(BlockBehaviour.Properties.of().strength(.8F, 4F).noOcclusion().dynamicShape().sound(SoundType.WOOD).isValidSpawn((a, b, c, d) -> false).isRedstoneConductor((a, b, c) -> false).isSuffocating((a, b, c) -> false).isViewBlocking((a, b, c) -> false)));
+    @SuppressWarnings("ConstantConditions") static final RegistryObject<net.minecraft.world.level.block.entity.BlockEntityType<Free.BE>> FREE_BE = BES.register("free", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(Free.BE::new, FREE.get()).build(null));
+    /** мелочь в руке: по сетке — обычный блок, точно — в клетку Free */
+    public static final class PropItem extends BlockItem implements ru.tvink.staldecor.Fine {
+        final Prop prop; private static final String[] GRID = {"sandbag_", "barrier", "jersey", "curb", "rug_runner", "barbed_coil", "coupler", "fbs_block", "dragon_tooth"}; private static final Set<String> SITS = Set.of("remains_sitting", "tools_lean", "ladder_lean", "broom", "boards_door", "barricade", "radiator");
+        PropItem(Prop p) { super(p, new Item.Properties()); prop = p; }
+        @Override public float[] box(ItemStack s) { float[] b = {99, 99, 99, -99, -99, -99}; for (double[] q : prop.boxes) for (int i = 0; i < 3; i++) { int o = i == 1 ? 0 : 8; b[i] = (float) Math.min(b[i], q[i] - o); b[i + 3] = (float) Math.max(b[i + 3], q[i + 3] - o); } if (prop instanceof WallProp) b[2] = -8; return b; }
+        @Override public boolean hangs() { return prop instanceof WallProp && !SITS.contains(prop.id); }
+        @Override public boolean grid() { for (String g : GRID) if (prop.id.startsWith(g)) return true; return false; }
+        @Override public int kinds() { return prop.kinds; }
+        @Override public boolean put(net.minecraft.server.level.ServerLevel l, net.minecraft.server.level.ServerPlayer p, ItemStack s, int x, int y, int z, int yaw, int kind) { return Free.put(l, prop.id, x, y, z, yaw, kind); }
+        @Override public void appendHoverText(ItemStack s, Level l, List<Component> t, TooltipFlag f) { ru.tvink.staldecor.Mover.hint(t); }
     }
     static final RegistryObject<Item> BRUSH = ITEMS.register("scatter_brush", () -> new Brush(new Item.Properties().stacksTo(1)));
     static final RegistryObject<CreativeModeTab> TAB = TABS.register("props", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.stalprops")).icon(() -> new ItemStack(ALL.get(0).get())).displayItems((p, o) -> { o.accept(BRUSH.get()); for (RegistryObject<Item> i : ALL) o.accept(i.get()); }).build());
@@ -42,7 +57,11 @@ public class StalProps {
     static final RegistryObject<CreativeModeTab> BEST = TABS.register("best", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.stalprops.best")).icon(() -> new ItemStack(ALL.get(Math.min(40, ALL.size() - 1)).get())).displayItems((p, o) -> {
         try (BufferedReader b = new BufferedReader(new InputStreamReader(StalProps.class.getResourceAsStream("/best.txt"), StandardCharsets.UTF_8))) { String l; while ((l = b.readLine()) != null) { if (l.isBlank() || l.charAt(0) == '#') continue; Item i = ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(l.trim())); if (i != null && i != Items.AIR) o.accept(i); } } catch (IOException e) { }
     }).build());
-    public StalProps() { var bus = FMLJavaModLoadingContext.get().getModEventBus(); BLOCKS.register(bus); ITEMS.register(bus); TABS.register(bus); }
+    public StalProps() { var bus = FMLJavaModLoadingContext.get().getModEventBus(); BLOCKS.register(bus); BES.register(bus); ru.tvink.staldecor.Fine.GRABS.add(Free::take); net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> FreeModel::init); net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(StalProps::hit); ITEMS.register(bus); TABS.register(bus); }
+    /** в творческом ЛКМ убирает из клетки только ту мелочь, в которую целишься */
+    private static void hit(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) {
+        if (!e.getEntity().getAbilities().instabuild || e.getAction() != net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START || !(e.getLevel().getBlockEntity(e.getPos()) instanceof Free.BE b) || b.list.size() < 2) return; e.setCanceled(true); if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel l)) return; var p = e.getEntity(); Vec3 a = p.getEyePosition(), z = a.add(p.getLookAngle().scale(7)); var h = b.all().clip(a, z, e.getPos()); Free.One o = h == null ? null : b.near(h.getLocation()); if (o != null) Free.remove(l, e.getPos(), o);
+    }
     static SoundType snd(String s) { return switch (s) { case "sand" -> SoundType.SAND; case "wood" -> SoundType.WOOD; case "metal" -> SoundType.METAL; case "wool" -> SoundType.WOOL; case "glass" -> SoundType.GLASS; case "gravel" -> SoundType.GRAVEL; case "grass" -> SoundType.GRASS; default -> SoundType.STONE; }; }
     /** Кисть мусора: ПКМ по земле — раскидать вещи в круге, Shift+ПКМ — сменить набор */
     public static class Brush extends Item {
@@ -81,10 +100,10 @@ public class StalProps {
         @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return nocol ? Shapes.empty() : getShape(s, l, p, c); }
     }
     public static class Prop extends Block implements SimpleWaterloggedBlock {
-        final boolean axis, nocol, hurt; final VoxelShape[] shape = new VoxelShape[16];
+        final boolean axis, nocol, hurt; final String id; final int kinds; final List<double[]> boxes = new ArrayList<>(); final VoxelShape[] shape = new VoxelShape[16];
         Prop(String[] a) {
-            super(props(a)); axis = a[2].equals("axis"); nocol = a[4].equals("1"); hurt = a[5].equals("1"); registerDefaultState(stateDefinition.any().setValue(ROT, 0).setValue(WATER, false));
-            List<double[]> bx = new ArrayList<>(); for (String s : a[6].split(";")) bx.add(Arrays.stream(s.split(",")).mapToDouble(Double::parseDouble).toArray());
+            super(props(a)); axis = a[2].equals("axis"); nocol = a[4].equals("1"); hurt = a[5].equals("1"); id = a[0]; kinds = a.length > 8 ? Integer.parseInt(a[8]) : 1; PROPS.put(id, this); registerDefaultState(stateDefinition.any().setValue(ROT, 0).setValue(WATER, false));
+            List<double[]> bx = boxes; for (String s : a[6].split(";")) bx.add(Arrays.stream(s.split(",")).mapToDouble(Double::parseDouble).toArray());
             for (int r = 0; r < 16; r++) { VoxelShape v = Shapes.empty(); for (double[] b : bx) v = Shapes.or(v, turn(b, r)); shape[r] = v; }
         }
         static Properties props(String[] a) { Properties p = Properties.of().strength(Float.parseFloat(a[3]), 4F).sound(snd(a[1])).noOcclusion().pushReaction(PushReaction.DESTROY); return a[4].equals("1") ? p.noCollission() : p; }

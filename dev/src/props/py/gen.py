@@ -492,8 +492,349 @@ def _(s):
     m+=chunk((2.6,1.5,2.2),s,'brick').tr(None,(16,.7,2.6)); m+=chunk((2.2,1.6,2.6),s+1,'concrete').tr(None,(4,.8,13.6)); return m
 for id_,nm,mt,w_ in (('decal_blood','Засохшая кровь на стене','decal_blood',1),('decal_blood_floor','Засохшая лужа крови','decal_blood_pool',0),('decal_blood_drag','Кровавый след (волокли)','decal_blood_drag',0),('decal_claws','Следы когтей на стене','decal_claws',1),('decal_text_out','Надпись «Не открывать!»','decal_text_out',1),('decal_text_help','Надпись «Есть живые»','decal_text_help',1),('decal_text_dead','Надпись «Живых нет»','decal_text_dead',1),('decal_text_in','Надпись «Они внутри»','decal_text_in',1)):
     prop(id_,nm,((0,0,0,16,16,.6),) if w_ else ((0,0,0,16,.6,16),),1,'grass','axis' if w_ or 'drag' in id_ else 'free',rt='translucent',hard=.2,nocol=True,decal=True)(decal(mt,w_))
+# ============ быт и двор: размеры настоящие, 1 м = 17,9 точки
+def bx(m,sx,sy,sz,mat,x,y,z,ry=0,rx=0,rz=0,bev=.15,seed=0): m+=box(sx,sy,sz,mat,bev,seed+int(abs(x*7+y*13+z*29))).tr(euler(rx,ry,rz),(x,y,z)); return m
+def card(m,P,mat,uv=((0,1),(1,1),(1,0),(0,0)),two=False): m.add(P,uv,mat); two and m.add(P[::-1],uv[::-1],mat); return m
+def pot(mat,r_=2.6,h=3.2,lid=True):
+    m=fixn(lathe([(0,0),(r_*.94,0),(r_,.3),(r_,h),(r_+.25,h+.1),(r_-.05,h+.15)]+([(r_-.2,h+.35),(.5,h+.8),(.5,h+1.15),(.02,h+1.3)] if lid else [(r_-.25,h),(r_-.25,.5),(.02,.5)]),14,mat)); [m.__iadd__(tube([(sg*(r_-.1),h*.72,-.7),(sg*(r_+.75),h*.8,-.5),(sg*(r_+.75),h*.8,.5),(sg*(r_-.1),h*.72,.7)],.18,mat,5)) for sg in(-1,1)]; return m
+def kettle(mat): m=fixn(lathe([(0,0),(2.5,0),(2.7,.4),(2.3,2.2),(1.2,3.0),(.5,3.2),(.45,3.6),(.02,3.7)],14,mat)); m+=tube([(2.2,1.2,0),(3.6,2.2,0),(4.1,3.3,0)],[.5,.34,.26],mat,7); m+=tube([(-1.6,2.8,0),(-1.2,5.0,0),(1.2,5.0,0),(1.6,2.8,0)],.18,mat,5); return m
+def plate(r_=2.1,mat='enamel'): return fixn(lathe([(0,.12),(r_*.6,.12),(r_,.45),(r_,.55),(r_*.62,.24),(.02,.22)],14,mat))
+def mug(mat='enamel'): m=fixn(lathe([(0,0),(.85,0),(.9,1.7),(.78,1.7),(.74,.3),(.02,.3)],10,mat)); m+=tube([(.85,1.4,0),(1.45,1.2,0),(1.4,.6,0),(.85,.4,0)],.11,mat,4); return m
+def jar(k,h=4.2,r_=1.45): m=lathe([(0,.05),(r_*.95,.05),(r_,.5),(r_,h*.74),(r_*.72,h*.88),(r_*.72,h*.93)],12,['jar_green','jar_red','jar_dark'][k%3]); m+=lathe([(r_*.78,h*.93),(r_*.78,h),(.02,h+.05)],12,'tin_can'); return fixn(m)
+def heap(mat,s,R_=6,H=3.2,sq=1.7): return mound(R_,H,mat,s,14,.55,sq)
+def legs4(m,w,d,h,mat='wood',th=1.1): [bx(m,th,h,th,mat,8+a*(w/2-th),h/2,8+b*(d/2-th)) for a in(-1,1) for b in(-1,1)]; return m
+def chair_(s,miss=False):
+    m=Mesh(); r=rn(s)
+    for i,(a,b) in enumerate(((-1,1),(1,1),(-1,-1),(1,-1))):
+        if miss and i==0: continue
+        h=16.2 if b<0 else 7.6; bx(m,.95,h,.95,'wood_dark',a*3.1,h/2,b*3.0)
+    bx(m,7.4,.7,7.2,'wood_dark',0,8,0); [bx(m,6.2,1.5,.5,'wood_dark',0,y,-3.0) for y in(12,15.2)]; [bx(m,.5,.6,6,'wood_dark',a*3.1,4,0) for a in(-1,1)]; return m
+@prop('table_laid','Стол накрытый, брошенный обед',((0,0,2,16,13.6,14),),3,'wood',hard=1.5)
+def _(s):
+    m=Mesh(); r=rn(s); legs4(m,17,12,12.6); bx(m,17.6,.8,12.6,'wood',8,12.9,8); c=['cloth_white','cloth_blue','cloth_red'][s%3]; Y=13.38
+    card(m,[(-.9,Y,14.5),(16.9,Y,14.5),(16.9,Y,1.5),(-.9,Y,1.5)],c); L=3.2
+    for a,b in(((-.95,14.5),(16.95,14.5)),((16.95,14.5),(16.95,1.5)),((16.95,1.5),(-.95,1.5)),((-.95,1.5),(-.95,14.5))): card(m,[(a[0],Y-L+r.uniform(-.8,.8),a[1]),(b[0],Y-L+r.uniform(-.8,.8),b[1]),(b[0],Y,b[1]),(a[0],Y,a[1])],c,((0,.2),(1,.2),(1,0),(0,0)),True)
+    for i in range(2+s%2): put(m,plate(),3.6+i*4.6,Y,10.2-(i%2)*5); put(m,mug(['enamel','tin_can'][i%2]),5.8+i*4,Y,6.2+(i%2)*3.4,r.uniform(0,360))
+    put(m,pot('enamel' if s%2 else 'iron',2.2,2.6),13,Y,8.2); bt=fixn(lathe([(0,0),(.85,0),(.9,.3),(.9,3.0),(.34,4.0),(.34,5.0),(.02,5.05)],10,'glass_green')); put(m,bt,8.2,Y+(.9 if s%3==1 else 0),4.0,30,0,90 if s%3==1 else 0); bx(m,2.4,1.2,1.5,'cardboard',10.4,Y+.6,11.6,24,bev=.5); return m
+@prop('table_over','Опрокинутый стол',((1,0,1,15,12,15),),2,'wood')
+def _(s): m=Mesh(); legs4(m,17,12,12.6); bx(m,17.6,.8,12.6,'wood',8,12.9,8); m.f=m.f if s%2 else m.f; m.tr(None,(-8,-13.3,-8)).tr(euler([-90,-128][s%2],0,0)); lo,hi=m.bounds(); m.tr(None,(8,-lo[1],8-(lo[2]+hi[2])/2)); r=rn(s); put(m,plate(),2,0,14.5,0,0,8); scatter(m,r,6,cchunk(.4,1.1,('enamel',)),7); return m
+@prop('chair_over','Сломанный стул',((2,0,2,14,7,14),),3,'wood',nocol=True)
+def _(s): m=chair_(s,s%3!=0); m.tr(euler([90,90,-78][s%3],[0,40,10][s%3],[0,0,14][s%3])); lo,hi=m.bounds(); m.tr(None,(8,-lo[1],8-(lo[2]+hi[2])/2)); s%3 and bx(m,.95,7.4,.95,'wood_dark',13.4,.5,4,30,0,90); return m
+@prop('suitcase','Чемодан',((2,0,3,14,9,13),),3,'wool')
+def _(s):
+    m=Mesh(); r=rn(s); k=s%3
+    if k<2:
+        o=Mesh(); bx(o,12.5,8.6,3.6,'leather',0,4.3,0,bev=.5); [bx(o,.5,8.8,3.8,'cardboard',a*3.6,4.3,0) for a in(-1,1)]; [bx(o,.9,.8,.4,'tin_can',a*2.6,7.6,1.9) for a in(-1,1)]; o+=tube([(-1.5,8.6,0),(-1.2,9.6,0),(1.2,9.6,0),(1.5,8.6,0)],.25,'leather',5); m+=o.tr(euler(0,r.uniform(-14,14),0),(8,0,8)) if k==0 else o.tr(euler(-90,0,0)).tr(euler(0,20,0),(8,1.9,12))
+    else:
+        bx(m,12.5,2.4,8.6,'leather',8,1.2,8,bev=.4); bx(m,12.5,8.2,1.6,'leather',8,5.6,3.0,0,-14,bev=.4); put(m,heap('cloth_white',s,5,1.7),7,2.2,8.4); put(m,heap('cloth_red',s+3,3.2,1.5),10,2.4,9); put(m,heap('cloth_blue',s+5,3.4,.8),14.5,0,14.6); bx(m,2.4,.3,3.2,'photo',3.6,3.2,10.4,30)
+    return m
+@prop('basket','Корзина',((3,0,3,13,8,13),),2,'wood')
+def _(s):
+    m=fixn(lathe([(0,.1),(3.8,.1),(4.6,1.4),(5.1,5.0),(5.5,5.3),(4.8,5.3),(4.3,1.4),(.02,1.0)],16,'straw')).tr(None,(8,0,8)); m+=tube([(2.8,5.1,8),(4,9.4,8),(8,11.2,8),(12,9.4,8),(13.2,5.1,8)],.45,'straw',6); r=rn(s)
+    for i in range(13): a=r.uniform(0,6.28); d=3.6*r.random()**.5; m+=chunk((2.0,1.6,1.7),s*50+i,['bark','cloth_red'][s%2],16).tr(euler(0,r.uniform(0,360),0),(8+math.cos(a)*d,3.7+r.uniform(0,1.2),8+math.sin(a)*d))
+    return m
+@prop('jars','Банки с соленьями',((2,0,2,14,5,14),),4,'glass',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); pts=[]
+    while len(pts)<6:
+        q=r.uniform(3,13,2)
+        if all(np.hypot(*(q-p))>3.3 for p in pts): pts.append(q)
+    for i,(x,z) in enumerate(pts): h=r.choice([3.0,4.2,5.4]); o=jar(int(r.integers(3)),h,1.1+h*.09); m+=(o.tr(euler(90,r.uniform(0,360),0),(x,1.55,z)) if i==5 else o.tr(None,(x,0,z)))
+    return m
+@prop('pots','Кастрюли и чайник',((2,0,2,14,6,14),),3,'metal',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); k=s%3; put(m,pot(['enamel','iron','tin_can'][k],3.2,4.2,k!=2),5.2,0,6); put(m,kettle(['iron','enamel','enamel'][k]),11.4,0,9.6,r.uniform(0,360)); put(m,mug(),5.2,0,12.4); o=fixn(lathe([(0,0),(2.6,0),(3.0,.8),(2.8,.8),(2.5,.25),(.02,.25)],14,'iron')); o+=tube([(2.8,.6,0),(7,1.1,0)],.3,'iron',5); put(m,o,10.6,0,3.6,200+r.uniform(-20,20)); return m
+@prop('books','Книги и журналы',((2,0,2,14,4,14),),3,'wool',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); y=0
+    for i in range(5+s%3): h=r.uniform(.45,1.0); c=['cloth_red','cloth_blue','leather','paint_green','cardboard'][int(r.integers(5))]; a=r.uniform(-24,24); o=Mesh(); bx(o,4.6,h,6.4,c,0,h/2,0,bev=.08); bx(o,4.3,h*.72,6.2,'paper' if 0 else 'cloth_white',.28,h/2,0,bev=.02); m+=o.tr(euler(0,a,0),(5.6+r.normal(0,.3),y,6.4)); y+=h
+    for x,z,a in((11.8,9,40),(9.8,13,-20)): o=Mesh(); [o.__iadd__(box(4.4,.5,6.2,'cloth_white',.1,2).tr(euler(0,0,sg*9),(sg*2.2,.5,0))) for sg in(-1,1)]; bx(o,9.0,.14,6.5,['cloth_red','cloth_blue'][s%2],0,.1,0); m+=o.tr(euler(0,a+r.uniform(-20,20),0),(x,0,z))
+    return m
+@prop('lamp_kerosene','Керосиновая лампа',((5,0,5,11,8,11),),2,'metal',nocol=True)
+def _(s): m=fixn(lathe([(0,0),(2.0,0),(2.1,.4),(1.9,1.8),(1.1,2.3),(1.1,2.8)],14,['tin_can','paint_green'][s%2])); m+=fixn(lathe([(1.0,2.8),(1.75,4.0),(1.6,5.4),(.9,6.4),(.7,6.4)],12,'glass_brown')); m+=fixn(lathe([(1.0,6.3),(1.0,7.0),(.02,7.5)],12,'tin_can')); [m.__iadd__(tube([(a*1.7,1.8,0),(a*2.2,4,0),(a*1.1,6.9,0)],.13,'tin_can',4)) for a in(-1,1)]; m+=tube([(-1.8,5,0),(-1.6,8.6,0),(1.6,8.6,0),(1.8,5,0)],.09,'tin_can',4); return m.tr(None,(8,0,8))
+@prop('mattress','Матрас на полу',((0,0,1,16,2.6,15),),3,'wool',nocol=True)
+def _(s):
+    r=rn(s); n=15; X=np.linspace(-9,24.6,n); Z=np.linspace(1,15,8); P=np.zeros((n,8,3)); P[...,0]=X[:,None]; P[...,2]=Z[None]; e=np.minimum(np.minimum(X-X[0],X[-1]-X)[:,None],np.minimum(Z-Z[0],Z[-1]-Z)[None]); P[...,1]=np.where(e<.1,.05,2.2+.35*np.sin(X*.5)[:,None]*np.cos(Z*.7)[None]+r.normal(0,.08,(n,8))); U=np.zeros((n,8,2)); U[...,0]=np.linspace(0,1,8)[None]; U[...,1]=np.linspace(0,1,n)[:,None]; m=Mesh(); m.grid(P,U,'mattress',False,True)
+    bx(m,6.2,1.9,10.5,'cloth_white',20.6,3.0,8,r.uniform(-14,14),bev=.8); k=s%3
+    if k: o=heap(['cloth_blue','burlap_olive'][k-1],s,8.6,1.7,3.0); m+=o.tr(np.diag([1.1,1,.82]),(2.5 if k==1 else 6,1.7,8.6))
+    return m
+@prop('clothes','Ворох одежды',((2,0,2,14,3,14),),3,'wool',nocol=True)
+def _(s): m=Mesh(); r=rn(s); C=['cloth_blue','cloth_red','cloth_white','burlap_olive','burlap_gray']; [put(m,heap(C[(s+i)%5],s*9+i,r.uniform(3.2,5.4),r.uniform(1.2,2.8),2.2),8+r.normal(0,2.3),-.1,8+r.normal(0,2.3)) for i in range(4)]; return m
+@prop('boots_pair','Обувь у порога',((3,0,4,13,6,12),),3,'wool',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); c=['rubber','burlap_gray','leather'][s%3]; h=[6.2,5.6,2.4][s%3]
+    for x,a in((5.6,-6),(10.4,14)): o=Mesh(); bx(o,1.9,1.5,4.8,c,0,.75,.9,bev=.5); o+=lathe([(1.05,.8),(1.0,h*.6),(1.25,h),(1.05,h),(.02,h-1)],10,c).tr(None,(0,0,-.6)); m+=o.tr(euler(0,a+r.uniform(-8,8),0),(x,0,8)) if not (x>8 and s%3==0) else o.tr(euler(90,70,0),(11,1.1,9))
+    return fixn(m) if 0 else m
+@prop('rug_runner','Половик (кладётся дорожкой)',((0,0,2,16,.4,14),),1,'wool','axis',hard=.3,nocol=True)
+def _(s): m=Mesh(); n=8; P=np.zeros((n+1,3,3)); X=np.linspace(0,16,n+1); P[...,0]=X[:,None]; P[...,2]=np.array([2.4,8,13.6])[None]; P[...,1]=(.16+.12*np.sin(X*2*np.pi/16*2))[:,None]; U=np.zeros((n+1,3,2)); U[...,1]=(X/16)[:,None]; U[...,0]=np.array([0,.5,1])[None]; m.grid(P,U,'rug',False,True); return m
+@prop('wheelbarrow','Тачка',((1,0,3,15,11,13),),2,'metal')
+def _(s):
+    m=Mesh(); T=[(-7,9.6,-4.6),(5.2,9.6,-4.6),(5.2,9.6,4.6),(-7,9.6,4.6)]; B=[(-4.6,5,-3),(2.6,5,-3),(2.6,5,3),(-4.6,5,3)]; c=['zinc','paint_green'][s%2]
+    for i in range(4): a,b=i,(i+1)%4; card(m,[B[a],B[b],T[b],T[a]],c,two=True)
+    card(m,B[::-1],c,two=True); [m.__iadd__(tube([(9.2,2.7,a*.7),(3,4.8,a*2.6),(-6,5.6,a*3.4),(-13.4,8.0,a*4.2)],.42,'rust',6)) for a in(-1,1)]; [m.__iadd__(tube([(-5.6,5.6,a*3.2),(-7.4,.3,a*3.6)],.4,'rust',5)) for a in(-1,1)]; w=lathe([(2.7,-.7),(2.7,.7),(1.9,.55),(1.9,-.55),(2.7,-.7)],16,'rubber',smooth=False); fixn(w); m+=w.tr(R('x',90),(9.2,2.7,0)); m+=tube([(9.2,2.7,-1),(9.2,2.7,1)],1.0,'rust',8,True); s%2 and put(m,heap('sand',s,4.2,1.8),-1,5.6,0); return m.tr(R('y',0),(9.4,0,8))
+@prop('tub','Корыто',((0,0,3,16,5.6,13),),2,'metal')
+def _(s):
+    m=Mesh(); a=np.arange(18)/18*2*np.pi; pr=[(6.4,.1,3.4),(7.6,1.2,4.0),(8.6,5.2,4.9),(9.2,5.5,5.4),(8.3,5.2,4.6),(7.2,1.3,3.7),(.1,1.0,.1)]; G=np.zeros((18,len(pr),3))
+    for j,(rx,y,rz) in enumerate(pr): q=np.sign(np.cos(a))*np.abs(np.cos(a))**.6,np.sign(np.sin(a))*np.abs(np.sin(a))**.6; G[:,j]=np.stack([q[0]*rx,np.full(18,y),q[1]*rz],1)
+    UV=np.zeros((19,len(pr),2)); UV[...,0]=np.linspace(0,1,19)[:,None]; UV[...,1]=np.linspace(0,1,len(pr))[None]; m.grid(G,UV,'zinc',True,True); [m.__iadd__(tube([(b*8.6,4.4,-1.4),(b*10,4.0,-1),(b*10,4.0,1),(b*8.6,4.4,1.4)],.24,'zinc',5)) for b in(-1,1)]; s%2 and put(m,heap('cloth_white',s,5.6,2.4),0,1.4,0); return m.tr(None,(8,0,8))
+@prop('scarecrow','Пугало',((3,0,5,13,16,11),),2,'wood','free',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); bx(m,1.1,31,1.1,'wood_dark',8,15.5,8); bx(m,20,1.0,1.0,'wood_dark',8,23.2,8.6,0,0,r.uniform(-4,4)); c=['burlap_gray','burlap_olive'][s%2]
+    m+=lathe([(3.4,10.5),(3.0,16),(2.6,21),(3.2,23.6),(1.0,24.6)],10,c,noise=lambda G:G+np.random.default_rng(s).normal(0,.22,G.shape)).tr(np.diag([1.1,1,.66]),(8,0,8.4)); m+=lathe([(3.2,10.5),(2.8,16),(2.4,21)],10,c).tr(np.diag([1.08,1,.62]),(8,0,8.4)) if 0 else Mesh()
+    for a in(-1,1): m+=tube([(8+a*2,23.2,8.6),(8+a*6,22.6,8.6),(8+a*9,21.4,8.7)],[1.7,1.4,1.5],c,8); [m.__iadd__(tube([(8+a*9,21.2,8.7),(8+a*(10.2+r.uniform(0,1.4)),19.6+r.uniform(-1.4,1.2),8.7+r.uniform(-1,1))],.12,'straw',3)) for _ in range(6)]
+    m+=lathe([(.02,-2.3),(1.6,-1.9),(2.2,0),(1.7,1.8),(.02,2.2)],12,'burlap').tr(None,(8,27.4,8.4)); m+=lathe([(4.2,.0),(4.1,.35),(2.2,.6),(1.9,2.7),(.02,3.0)],14,'straw').tr(euler(8,0,-9),(8,28.4,8.4)); [bx(m,.7,.7,.3,'char',8+a*.85,27.8,10.6) for a in(-1,1)]; return fixn(m) if 0 else m
+@prop('beehive','Улей',((2,0,2,14,16,14),),3,'wood')
+def _(s):
+    m=Mesh(); c=['paint_blue','paint_yellow','enamel'][s%3]; legs4(m,10,9,3.2); bx(m,10.4,5.4,9.6,c,8,5.9,8,bev=.2); bx(m,10.4,4.6,9.6,c,8,10.9,8,bev=.2); bx(m,10.8,.4,10,'wood',8,8.6,8); bx(m,12.4,.9,11.6,'zinc',8,13.8,8,0,4); bx(m,4.2,.5,.3,'char',8,3.9,12.9); bx(m,6.4,.4,2.4,'wood',8,3.3,13.6,0,10); bx(m,2.6,2.2,1.8,'brick',9.4,15.2,7,20); return m
+def cross(m,x,z,h,mat='wood_dark',t=0): o=Mesh(); bx(o,1.8,h,1.5,mat,0,h/2,0); bx(o,13.5,1.7,1.3,mat,0,h*.72,.1); bx(o,6.6,1.4,1.3,mat,0,h*.88,.1); bx(o,7.4,1.4,1.2,mat,0,h*.44,.1,0,0,-22); m+=o.tr(euler(t*.4,0,t),(x,0,z)); return m
+@prop('grave','Могила с крестом',((2,0,1,14,4,16),),3,'gravel','axis')
+def _(s):
+    m=Mesh(); r=rn(s); k=s%3; m+=mound(8,3.2,['sand','aggregate','bark'][k],s,16,.5,2.4).tr(np.diag([.62,1,1.35]),(8,-.1,10.5)); cross(m,8,.6,[35,31,36][k],['wood_dark','wood','wood_dark'][k],[0,11,-5][k])
+    if k==0: bx(m,4.4,3.0,.3,'photo',8,12.4,1.4) if 0 else bx(m,3.6,2.8,.25,'enamel',8,17.6,1.6)
+    if k==1: put(m,fixn(lathe([(0,0),(.8,0),(.9,2.2),(.7,2.2),(.6,.3),(.02,.3)],8,'glass_brown')),11,2.0,6)
+    if k==2: put(m,fixn(lathe([(3.4,.0),(3.4,.4),(1.9,.6),(1.8,1.9),(.02,2.1)],12,'burlap_olive')),8,34.6,.7,0,-6,8)
+    return m
+@prop('chop_block','Колода с топором',((3,0,3,13,8,13),),2,'wood')
+def _(s):
+    m=lathe([(5.0,0),(4.6,1.2),(4.4,7.4),(.02,7.4)],14,None,['bark','bark','endgrain']).tr(None,(8,0,8)); r=rn(s); o=Mesh(); bx(o,1.0,10.5,.9,'wood',0,5.2,0); bx(o,4.2,2.2,.7,'iron',1.2,.7,0); m+=o.tr(euler(0,0,-38 if s%2 else 34)).tr(euler(0,30,0),(8,7.8,8))
+    for i in range(7): a=r.uniform(0,6.28); m+=box(r.uniform(2,5),.8,1.1,'wood',.15,s*9+i).tr(euler(0,r.uniform(0,360),r.uniform(-8,8)),(8+math.cos(a)*7,.45,8+math.sin(a)*7))
+    return m
+@prop('tyre_bed','Клумба из покрышки',((1,0,1,15,4.6,15),),2,'wool')
+def _(s): m=P['tyre']['f'](s); m+=mound(4.8,3.6,'sand',s,12,.3,2.4).tr(None,(8,0,8)); m+=plane(15,15,'leaves',3.4).tr(None,(8,0,8)); r=rn(s); [m.__iadd__(tube([(8+r.normal(0,1.6),2.6,8+r.normal(0,1.6)),(8+r.normal(0,2.4),6+r.uniform(0,4),8+r.normal(0,2.4))],.14,'straw',3)) for _ in range(14)]; return m
+def shelf(m,ys,w=15): [bx(m,w,.6,4.2,'wood_dark',8,y,2.2) for y in ys]; [bx(m,.7,max(ys)-min(ys)+3.4,4.0,'wood_dark',8+a*(w/2-.4),(max(ys)+min(ys))/2+1.0,2.1) for a in(-1,1)]; return m
+@prop('shelf_jars','Полка с банками',((0,2,0,16,14,4.6),),3,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); shelf(m,(3,9.4))
+    for y in(3.3,9.7):
+        x=1.9
+        while x<14.4: h=r.choice([2.8,3.8,4.8]); (put(m,jar(int(r.integers(3)),h,1.0+h*.08),x,y,2.4+r.normal(0,.2)) if r.random()<.78 else None); x+=2.9
+    return m
+@prop('shelf_books','Полка с книгами',((0,2,0,16,14,4.6),),2,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); shelf(m,(3,9.4))
+    for y,(a,b) in((3.3,(1.2,10.4 if s%2 else 14.8)),(9.7,(1.2,14.8 if s%2 else 8.6))): o=Mesh(); h=4.6; card(o,[(a,y,3.9),(b,y,3.9),(b,y+h,3.9),(a,y+h,3.9)],'books',((0,1),((b-a)/16,1),((b-a)/16,.2),(0,.2))); card(o,[(a,y+h,3.9),(b,y+h,3.9),(b,y+h,.4),(a,y+h,.4)],'cloth_white'); card(o,[(b,y,3.9),(b,y,.4),(b,y+h,.4),(b,y+h,3.9)],'cloth_red'); card(o,[(a,y,.4),(a,y,3.9),(a,y+h,3.9),(a,y+h,.4)],'cloth_blue'); m+=o
+    put(m,mug(),13.2 if s%2 else 12,3.3 if s%2 else 9.7,2.4); return m
+@prop('shelf_dishes','Полка с посудой',((0,2,0,16,14,4.6),),2,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); shelf(m,(3,9.4)); [m.__iadd__(plate(1.9).tr(euler(78,0,0),(2.8+i*3.4,5.2,1.5))) for i in range(4) if r.random()<.85]; [put(m,mug(['enamel','tin_can'][i%2]),2.4+i*2.6,9.7,2.4,r.uniform(0,360)) for i in range(3)]; put(m,pot(['enamel','iron'][s%2],1.8,2.4),12.4,9.7,2.3); return m
+@prop('clock_wall','Часы-ходики',((4,1,0,12,15,3),),1,'wood','axis',nocol=True)
+def _(s):
+    m=Mesh(); bx(m,6.4,6.6,2.0,'wood_dark',8,11,1.1); bx(m,7.4,.8,2.4,'wood_dark',8,14.5,1.2); card(m,[(5.2,8.2,2.15),(10.8,8.2,2.15),(10.8,13.8,2.15),(5.2,13.8,2.15)],'clock'); m+=tube([(6.6,8,1.2),(6.6,2.2,1.2)],.08,'brass',4); m+=tube([(9.4,8,1.2),(9.4,4.6,1.2)],.08,'brass',4); [m.__iadd__(lathe([(.02,0),(.6,.2),(.6,2.0),(.02,2.3)],8,'brass').tr(None,(x,y,1.2))) for x,y in((6.6,.6),(9.4,3.0))]; m+=tube([(8,8,.8),(8,4.0,.8)],.1,'brass',4); m+=lathe([(.02,0),(1.1,.1),(1.1,.35),(.02,.45)],10,'brass').tr(euler(90,0,0),(8,3.8,.6)); return m
+def frame_(m,x,y,w,h,uv,rz=0,mat='photo',fr='wood_dark'): o=Mesh(); [bx(o,w+1,.5,.5,fr,0,a*h/2,.35) for a in(-1,1)]; [bx(o,.5,h+1,.5,fr,a*w/2,0,.35) for a in(-1,1)]; u0,v0,u1,v1=uv; card(o,[(-w/2,-h/2,.28),(w/2,-h/2,.28),(w/2,h/2,.28),(-w/2,h/2,.28)],mat,((u0,v1),(u1,v1),(u1,v0),(u0,v0))); m+=o.tr(R('z',rz),(x,y,0)); return m
+@prop('photos_wall','Семейные фотографии',((1,3,0,15,14,1),),2,'wood','axis',nocol=True)
+def _(s): m=Mesh(); Q=[(0,0,.5,.5),(.5,0,1,.5),(0,.5,.5,1),(.5,.5,1,1)]; [frame_(m,x,y,w,h,Q[(i+s)%4],a) for i,(x,y,w,h,a) in enumerate(((4.4,9.6,4.6,5.6,0),(10.8,11,4.2,4.2,-3),(10.6,5.4,3.6,4.2,17 if s%2 else 0)))]; return m
+@prop('calendar_wall','Отрывной календарь',((5,4,0,11,13,1),),1,'wool','axis',nocol=True)
+def _(s): m=Mesh(); bx(m,6.4,8.4,.3,'cardboard',8,8.6,.2); bx(m,5.0,6.2,.7,'cloth_white',8,7.8,.6,bev=.05); card(m,[(5.6,4.8,.98),(10.4,4.8,.98),(10.4,10.8,.98),(5.6,10.8,.98)],'calendar'); return m
+@prop('mirror_wall','Разбитое зеркало',((3,1,0,13,15,1),),1,'glass','axis',nocol=True)
+def _(s): m=Mesh(); frame_(m,8,8,8,12,(0,0,.6,1),0,'glass_floor_m' if 0 else 'tin_can'); [m.__iadd__(tube([(8.6,9,.4),(8.6+math.cos(a)*5*k,9+math.sin(a)*5.4*k,.4)],.07,'char',3)) for a,k in((.3,.7),(1.4,1),(2.4,.9),(3.6,.9),(4.6,1),(5.5,.7))]; bx(m,3.0,3.6,.2,'wood_dark',9.6,4.4,.36,0,0,30); return m
+@prop('curtain','Занавеска на окно',((0,0,0,16,16,2),),3,'wool','axis',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); m+=tube([(-1.5,18.4,1.2),(17.5,18.4,1.2)],.3,'wood_dark',6,True)
+    for a,b in(((-1,6.6),(9.6,17)),((-1,8.6),),((8.6,17),(1.0,5.2)))[s%3]:
+        n=18; X=np.linspace(a,b,n+1); P=np.zeros((n+1,3,3)); Y=[18.4,9.2,-.6]
+        for j in range(3): P[:,j,0]=X+(0 if j==0 else .3*np.sin(j)); P[:,j,1]=Y[j]; P[:,j,2]=1.2+(.55+.25*j)*np.sin(np.linspace(0,(b-a)*1.5,n+1)+s)
+        U=np.zeros((n+1,3,2)); U[...,0]=np.linspace(0,(b-a)/16,n+1)[:,None]; U[...,1]=np.array([.02,.5,.99])[None]; m.grid(P,U,'curtain',False,False); m.grid(P,U,'curtain',False,True)
+    return m
+@prop('radiator','Батарея чугунная',((0,1,0,16,12,3.4),),1,'metal','axis')
+def _(s): m=Mesh(); [bx(m,1.55,9.4,2.5,'enamel',1.6+i*1.83,6.4,1.7,bev=.55,seed=i) for i in range(8)]; m+=tube([(-.2,2.6,1.7),(16.2,2.6,1.7)],.55,'enamel',7); m+=tube([(-.2,10.4,1.7),(15,10.4,1.7)],.5,'enamel',7); [bx(m,.5,.8,1.8,'iron',x,1.2,.9) for x in(3,13)]; return m
+@prop('mailbox','Почтовый ящик',((4,3,0,12,13,3),),2,'metal','axis',nocol=True)
+def _(s): m=Mesh(); c=['paint_blue','paint_green'][s%2]; bx(m,6.6,7.6,2.4,c,8,7.6,1.3); bx(m,7.2,.6,3.0,c,8,11.6,1.6,0,14); bx(m,4.4,.4,.2,'char',8,9.6,2.55); [bx(m,.5,.5,.2,'char',6.4+i*1.6,5.6,2.55) for i in range(3)]; s%2 or bx(m,3.6,.2,2.6,'cloth_white',8.4,10.2,2.9,10,-34); return m
+@prop('tools_lean','Лопата, грабли и вилы у стены',((1,0,0,15,16,5),),2,'wood','axis',nocol=True)
+def _(s):
+    m=Mesh()
+    def one(x,k,a):
+        o=Mesh(); m_='wood' ; o+=tube([(0,.0,0),(0,24,0)],.42,m_,7,True)
+        if k==0: bx(o,3.6,4.6,.35,'iron',0,-2.2,0,bev=.1); bx(o,2.6,.8,.7,'wood',0,24,0)
+        elif k==1: bx(o,6.4,.6,.6,'iron',0,.2,0); [bx(o,.32,.3,1.9,'iron',-2.8+i*.94,-.2,1.0) for i in range(7)]
+        else: [o.__iadd__(tube([(q*.3,.4,0),(q*1.1,-1.4,.1),(q*1.1,-4.8,.5)],.16,'iron',4)) for q in(-1.2,-.4,.4,1.2)]
+        o.tr(None,(0,{0:4.6,1:.6,2:4.8}[k],0)); m.__iadd__(o.tr(euler(-9.5,0,a),(x,.1,5.0)))
+    one(3.6,0,3); one(8,1 if s%2 else 2,-2); one(12.4,2 if s%2 else 0,-5); return m
+@prop('bicycle','Ржавый велосипед',((0,0,4,16,14,12),),2,'metal','axis')
+def _(s):
+    m=Mesh(); c=['paint_green','paint_blue'][s%2]; W=[(-1.4,6.1),(18.4,6.1)]
+    for x,y in W:
+        t=np.linspace(0,2*np.pi,25); m+=tube([(x+5.7*math.cos(a),y+5.7*math.sin(a),0) for a in t],.36,'rubber',6); [m.__iadd__(tube([(x,y,0),(x+5.5*math.cos(a),y+5.5*math.sin(a),0)],.06,'rust',3)) for a in np.linspace(0,2*np.pi,10,endpoint=False)]; m+=tube([(x,y,-.7),(x,y,.7)],.5,'rust',7,True)
+    F=dict(b=(7.4,5.2,0),st=(5.0,14.0,0),h=(14.6,14.6,0),h2=(15.2,12.2,0)); tb=lambda a,b,r_=.36,c_=c: m.__iadd__(tube([a,b],r_,c_,7,True))
+    tb(F['b'],F['st']); tb(F['b'],F['h2']); tb((5.2,13.2,0),F['h']); tb((-1.4,6.1,0),F['b'],.26); tb((-1.4,6.1,0),F['st'],.24); tb(F['h'],F['h2'],.45); tb(F['h2'],(18.4,6.1,0),.3); tb(F['h'],(14.0,17.0,0),.28,'rust'); m+=tube([(12.4,17.4,-5),(14.0,17.2,-2),(14.0,17.2,2),(12.4,17.4,5)],.3,'rust',6); bx(m,4.4,1.1,2.4,'leather',4.4,15.2,0,0,0,4,bev=.5); m+=lathe([(1.7,-.15),(1.7,.15),(.02,.15)],14,'rust').tr(R('x',90),(7.4,5.2,.8)); tb((7.4,5.2,1.1),(9.6,2.8,1.4),.2,'rust'); bx(m,1.4,.4,1.6,'rubber',9.6,2.7,2.2)
+    return m.tr(R('x',9 if s%2 else 0)).tr(R('y',0),(0,.15,7.2))
+@prop('ladder_lean','Лестница приставная',((1,0,0,15,16,6),),1,'wood','axis',nocol=True)
+def _(s): m=Mesh(); [bx(m,.95,40,.95,'wood',a*3.6,20,0) for a in(-1,1)]; [bx(m,7.4,.8,.7,'wood',0,3+i*4.9,0,0,0,(5 if i==3 else 0)) for i in range(8) if i!=5]; return m.tr(euler(-10,0,0),(8,.1,7.4))
+@prop('outhouse','Уборная во дворе',((0,0,0,16,32,16),),2,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); W_=17.2
+    for sd in range(4):
+        o=Mesh()
+        for i in range(7):
+            x=-W_/2+W_/14+i*W_/7; h=33.5-(0 if sd in(0,) else 0)
+            if sd==2 and 1<=i<=5: continue
+            bx(o,W_/7-.12,h,.8,'wood' if r.random()<.7 else 'wood_dark',x,h/2,W_/2-.4,0,0,r.normal(0,.2),bev=.08,seed=i+sd*9)
+        m+=o.tr(R('y',[180,90,0,270][sd]))
+    d=Mesh()                                                                         # дверь приоткрыта
+    for i in range(4): bx(d,2.9,30,.7,'wood_dark',1.5+i*3.02,16,0,bev=.08,seed=i+40)
+    [bx(d,11.4,2.0,.6,'wood',6,y,.6) for y in(6,25)]; bx(d,2.2,2.2,.3,'char',6,27.6,.42,0,0,45); bx(d,.5,1.8,.8,'iron',10.8,16,.8); m+=d.tr(euler(0,-34 if s%2 else -9,0),(-6.0,.4,W_/2-.4)); bx(m,15.4,2.0,.8,'wood',0,32.6,W_/2-.4)
+    bx(m,14.6,7.6,6.6,'wood',0,3.8,-4.6); m+=lathe([(2.0,0),(.02,0)],12,'char').tr(None,(0,7.7,-4.4)); n=9; X=np.linspace(-10.4,10.4,2*n+1); G=np.zeros((2*n+1,2,3))
+    for j,(z,y) in enumerate(((-11.2,33.2),(11.6,37.4))): G[:,j]=np.stack([X,y+.4*np.cos(np.arange(2*n+1)*np.pi),np.full(2*n+1,z)],1)
+    U=np.zeros((2*n+1,2,2)); U[...,0]=np.linspace(0,1,2*n+1)[:,None]; U[:,1,1]=1; m.grid(G,U,['zinc','rust'][s%2],False,True); m.grid(G-[0,.3,0],U,'rust',False,False); return m.tr(None,(8,0,8))
+@prop('broom','Веник и совок',((4,0,0,12,14,4),),1,'wood','axis',nocol=True)
+def _(s): m=Mesh(); o=tube([(0,6,0),(0,17,0)],.4,'wood',6,True); o+=lathe([(.02,6.8),(.7,6.6),(1.1,5.4),(2.6,.2),(.02,.2)],10,'straw').tr(np.diag([1,1,.5])); m+=o.tr(euler(-8,0,8),(6,0,3)); bx(m,4,.3,4,'zinc',12,.6,3.4,20,8); return m
+for i_,(id_,nm) in enumerate((('poster_1','Плакат «Техника безопасности»'),('poster_2','Плакат «Уходя, гаси свет»'),('poster_3','Плакат «Хлеб — всему голова»'))):
+    prop(id_,nm,((2,1,0,14,15.4,.6),),1,'wool','axis',hard=.2,nocol=True)(lambda s,t=id_: card(Mesh(),[(2.4,1.6,.14),(13.8,1.2,.2),(13.6,15.6,.14),(2.2,15.4,.12)],t))
+@prop('crate_bottles','Ящик со стеклотарой',((1,0,2,15,7,14),),2,'wood')
+def _(s):
+    m=Mesh(); r=rn(s); [bx(m,13.4,1.7,.5,'wood',8,y,8+a*4.9) for a in(-1,1) for y in(1.2,3.4)]; [bx(m,.5,1.7,10,'wood',8+a*6.6,y,8) for a in(-1,1) for y in(1.2,3.4)]; bx(m,13.2,.4,9.8,'wood_dark',8,.3,8); b_=lambda c: fixn(lathe([(0,.4),(1.05,.4),(1.1,.8),(1.1,3.8),(.42,5.0),(.42,6.2),(.02,6.2)],9,c))
+    [put(m,b_(['glass_green','glass_brown'][int(r.integers(2))]),3.4+i*3.06,.2,4.9+j*3.1) for i in range(4) for j in range(3) if r.random()<.75]; return m
+@prop('stroller','Детская коляска',((1,0,3,15,13,13),),2,'metal')
+def _(s):
+    m=Mesh(); c=['cloth_blue','cloth_red'][s%2]; n=12; t=np.linspace(np.pi,2*np.pi,n); G=np.zeros((n,2,3))
+    for j,z in enumerate((-4,4)): G[:,j]=np.stack([6.6*np.cos(t),10.6+5.2*np.sin(t),np.full(n,z)],1)
+    U=np.zeros((n,2,2)); U[...,0]=np.linspace(0,1,n)[:,None]; U[:,1,1]=.5; m.grid(G,U,c,False,True); m.grid(G,U,c,False,False)
+    for z,fl in((-4,0),(4,1)): 
+        for a,b in zip(range(n-1),range(1,n)): q=[(0,10.6,z),tuple(G[a,0,:2])+(z,),tuple(G[b,0,:2])+(z,)]; m.add(q,[(.5,.3),(.4,.6),(.6,.6)],c); m.add(q[::-1],[(.5,.3),(.4,.6),(.6,.6)],c)
+    t=np.linspace(np.pi*.5,np.pi,7); H=np.zeros((7,2,3))
+    for j,z in enumerate((-4.2,4.2)): H[:,j]=np.stack([6.8*np.cos(t),10.6+6.4*np.sin(t),np.full(7,z)],1)
+    U=np.zeros((7,2,2)); U[...,0]=np.linspace(0,.6,7)[:,None]; U[:,1,1]=.5; m.grid(H,U,c,False,True); m.grid(H,U,c,False,False); [m.__iadd__(tube([tuple(p) for p in H[:,j]],.22,'tin_can',4)) for j in(0,1)]
+    for x in(-5,5):
+        for z in(-4.6,4.6): a=np.linspace(0,2*np.pi,15); m+=tube([(x+2.5*math.cos(q),2.7+2.5*math.sin(q),z) for q in a],.24,'rubber',5); [m.__iadd__(tube([(x,2.7,z),(x+2.4*math.cos(q),2.7+2.4*math.sin(q),z)],.07,'tin_can',3)) for q in np.linspace(0,6.28,6,endpoint=False)]
+        m+=tube([(x,2.7,-4.6),(x,2.7,4.6)],.2,'rust',5)
+    [m.__iadd__(tube([(-5,2.7,z),(0,5.6,z),(5,2.7,z)],.2,'rust',5)) for z in(-3.6,3.6)]; [m.__iadd__(tube([(5.6,8.4,z),(9.4,15.6,z)],.24,'tin_can',5)) for z in(-3.8,3.8)]; m+=tube([(9.4,15.6,-3.8),(9.4,15.6,3.8)],.34,'tin_can',6); m+=heap('cloth_white',s,3.6,1.4).tr(None,(1,8,0)); return m.tr(None,(7.4,.1,8))
+@prop('toys','Детские игрушки',((3,0,3,13,4,13),),2,'wood',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); m+=lathe([(.02+2.1*math.cos(a),2.1+2.1*math.sin(a)) for a in np.linspace(-1.57,1.57,9)],16,None,['cloth_red']*3+['cloth_white']*2+['cloth_blue']*3).tr(R('z',24),(5.6,.2,5.4)); [bx(m,1.7,1.7,1.7,['paint_yellow','paint_blue','paint_red','paint_green'][i%4],10.4+r.normal(0,1.6),.85,6.4+r.normal(0,1.8),r.uniform(0,90)) for i in range(5)]
+    o=Mesh(); bx(o,2.0,2.6,1.2,'cloth_red',0,1.5,0,bev=.4); o+=lathe([(.02,-1.1),(.9,-.6),(1.1,.2),(.7,.9),(.02,1.1)],10,'wax').tr(None,(0,3.9,0)); [o.__iadd__(tube([(a*.9,2.4,0),(a*2.0,1.4,.4)],.32,'wax',5,True)) for a in(-1,1)]; [o.__iadd__(tube([(a*.5,.4,0),(a*.7,-1.8,.3)],.36,'wax',5,True)) for a in(-1,1)]; m+=o.tr(euler(-84,0,0)).tr(euler(0,40+s*30,0),(6.4,.8,11.6)); return m
+@prop('potato_sacks','Мешки с картошкой',((1,0,2,15,11,14),),2,'sand')
+def _(s):
+    m=Mesh(); r=rn(s)
+    for i,(x,z) in enumerate(((4.6,6),(11.4,7),(7.6,11.4))[:2+s%2]): m+=lathe([(.02,0),(3.4,.1),(3.9,2.4),(3.5,7.2),(2.1,9.2),(1.0,9.9),(1.9,11.2),(.02,10.6)],12,['burlap','burlap_gray','burlap'][i],noise=lambda G: G+np.random.default_rng(s+i).normal(0,.16,G.shape)).tr(euler(r.uniform(-6,6),r.uniform(0,360),r.uniform(-6,6)),(x,0,z))
+    [m.__iadd__(chunk((1.7,1.3,1.4),s*7+i,'bark',14).tr(None,(8+r.normal(0,3.4),.6,14.2+r.normal(0,1)))) for i in range(6)]; return m
+@prop('sign_village','Знак «Глинище»',((0,0,6,16,16,10),),1,'metal','axis',nocol=True)
+def _(s):
+    m=Mesh(); [bx(m,1.2,36,1.2,'concrete',x,18,8) for x in(-3,19)]; bx(m,27,9.4,.5,'tin_can',8,30,8.9); card(m,[(-5.3,25.4,9.22),(21.3,25.4,9.22),(21.3,34.6,9.22),(-5.3,34.6,9.22)],'sign_village',((0,.74),(1,.74),(1,.26),(0,.26))); return m
+@prop('clothesline','Бельё на верёвке',((0,0,7,16,16,9),),2,'wool','axis',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); [bx(m,1.2,30,1.2,'wood_dark',x,15,8) for x in(-14.6,30.6)]; t=np.linspace(0,1,13); m+=tube([(-14.6+45.2*k,29.4-2.6*math.sin(k*math.pi),8) for k in t],.12,'straw',4)
+    for x,w,h,c in((-8,9,13,'cloth_white'),(3,6.4,9,['cloth_blue','cloth_red'][s%2]),(12.6,10,14,'cloth_white'),(24,5,8,'burlap_olive')):
+        n=8; X=np.linspace(x-w/2,x+w/2,n); P=np.zeros((n,3,3)); y=29.3-2.6*math.sin((x+14.6)/45.2*math.pi)
+        for j in range(3): P[:,j,0]=X+.5*j*r.normal(0,.3); P[:,j,1]=y-h*j/2+(r.uniform(-1.6,.6,n) if j==2 else 0); P[:,j,2]=8+.5*j*np.sin(np.linspace(0,5,n)+x)
+        U=np.zeros((n,3,2)); U[...,0]=np.linspace(0,min(1,w/16),n)[:,None]; U[...,1]=np.array([0,.4,.8])[None]; m.grid(P,U,c,False,False); m.grid(P,U,c,False,True)
+    return m
+# ============ рабочие места и сервизы: ставятся на столы (точная установка), размеры настоящие
+def hang(m,k,x,y,z,rz=0):
+    """инструмент на щите"""
+    o=Mesh()
+    if k==0: bx(o,.7,6.4,.6,'wood',0,-2.6,0); bx(o,3.2,1.2,1.1,'iron',0,.8,0)                                   # молоток
+    elif k==1: bx(o,6.6,1.6,.16,'tin_can',-1.6,0,0,0,0,5,bev=.02); bx(o,2.0,2.6,.7,'wood',2.6,.2,0,bev=.3)      # ножовка
+    elif k==2: bx(o,.9,5.2,.35,'iron',0,0,0); o+=lathe([(1.0,-.18),(1.0,.18),(.5,.18),(.5,-.18),(1.0,-.18)],8,'iron',smooth=False).tr(R('x',90),(0,3.0,0)); bx(o,1.7,1.2,.4,'iron',0,-3.0,0)   # ключ
+    elif k==3: [o.__iadd__(tube([(a*.3,1.2,0),(a*.9,-2.4,0)],.3,'paint_red',5,True)) for a in(-1,1)]; bx(o,.9,1.8,.45,'iron',0,2.0,0)                   # клещи
+    else: o+=tube([(0,-.6,0),(0,2.6,0)],.16,'iron',5,True); o+=tube([(0,-3.0,0),(0,-.6,0)],.45,['paint_yellow','paint_red'][int(x)%2],7,True)             # отвёртка
+    m+=o.tr(R('z',rz),(x,y,z)); return m
+@prop('shelf_tools','Щит с инструментом',((0,1,0,16,15,2),),3,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); bx(m,15.4,12.6,.6,['wood_dark','paint_green','wood'][s%3],8,8.4,.4); Q=[(2.4,12.2),(6.0,11.6),(10.8,12.4),(14,12),(2.8,5.6),(6.4,5.0),(9.4,5.6),(13.0,5.2)]; K=[0,2,1,4,3,2,4,0]; r.shuffle(K)
+    for (x,y),k in zip(Q,K):
+        if r.random()<.82: hang(m,int(k),x if k!=1 else max(4.4,min(11.6,x)),y,1.1,r.normal(0,3))
+        else: bx(m,.25,.25,.9,'iron',x,y+1.6,1.0)
+    return m
+@prop('shelf_folders','Полка с папками',((0,2,0,16,14,4.8),),3,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); shelf(m,(3,9.4)); C=['cardboard','paint_blue','leather','paint_green','cloth_red']
+    for y in(3.3,9.7):
+        x=1.2; e=r.uniform(9,14.8)
+        while x<e: t=r.uniform(.8,1.5); a=0 if r.random()<.86 else -16; h=r.uniform(4.3,5.2); bx(m,t,h,3.5,C[int(r.integers(5))],x+t/2,y+h/2,2.3,0,0,a,bev=.08); a or bx(m,t*.6,1.2,.06,'cloth_white',x+t/2,y+h*.62,4.08,bev=.01); x+=t+(.9 if a else .07)
+    return m
+@prop('shelf_service','Полка с сервизом',((0,2,0,16,14,4.8),),2,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); c=['china_blue','china'][s%2]; shelf(m,(3,9.4)); [m.__iadd__(plate(2.0,c).tr(euler(80,0,0),(3.0+i*3.3,5.3,1.3))) for i in range(4)]; put(m,teapot(c),12.4,9.7,2.4,200); [put(m,cup(c),2.2+i*2.5,9.7,2.5,r.uniform(0,360)) for i in range(3) if r.random()<.9]; [put(m,cup(c),3.2+i*3.3,3.3,3.4,r.uniform(0,360)) for i in range(3) if r.random()<.6]; return m
+@prop('shelf_meds','Полка с лекарствами',((0,2,0,16,14,4.6),),2,'wood','axis')
+def _(s):
+    m=Mesh(); r=rn(s); shelf(m,(3,9.4))
+    for y in(3.3,9.7):
+        x=1.8
+        while x<14.4:
+            if r.random()<.62: h=r.uniform(1.8,3.6); q=r.uniform(.55,.95); m+=fixn(lathe([(0,0),(q,0),(q,h*.72),(q*.5,h*.84),(q*.5,h),(.02,h)],9,['glass_brown','china','glass_green'][int(r.integers(3))])).tr(None,(x,y,2.4+r.normal(0,.5))); x+=q*2+.35
+            else: b_=r.uniform(1.4,2.6); bx(m,b_,r.uniform(1.0,2.2),1.8,['cloth_white','cardboard','paint_red'][int(r.integers(3))],x+b_/2-.6,y+.8,2.4,bev=.04); x+=b_+.3
+    return m
+@prop('shelf_empty','Полка пустая, перекошенная',((0,2,0,16,12,4.4),),2,'wood','axis')
+def _(s): m=Mesh(); r=rn(s); bx(m,15,.6,4.2,'wood_dark',8,8 if s%2 else 7,2.2,0,0,-9 if s%2 else 0); [bx(m,.6,3.0,3.4,'iron',x,6.2,1.8,bev=.05) for x in(2.4,13.6)]; put(m,jar(2,3.4),3.4,8.9 if s%2 else 7.3,2.4); s%2==0 and bx(m,3.4,.6,2.6,'leather',10,7.7,2.4,14,bev=.06); return m
+@prop('key_board','Ключница',((3,4,0,13,13,1.4),),1,'wood','axis',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); bx(m,10,8.4,.5,'wood_dark',8,8.4,.3); bx(m,9.4,1.2,.1,'cloth_white',8,11.6,.6,bev=.02)
+    for i in range(5):
+        for j in range(2):
+            x,y=4.4+i*1.8,10.0-j*3.2; bx(m,.2,.2,.7,'iron',x,y,.8,bev=.02)
+            if r.random()<.6: o=lathe([(.42,-.05),(.42,.05),(.26,.05),(.26,-.05),(.42,-.05)],8,'brass',smooth=False).tr(R('x',90),(x,y-.5,.8)); m+=o; bx(m,.16,1.3,.1,'brass',x,y-1.5,.8,0,0,r.normal(0,8),bev=.01); bx(m,.9,1.2,.1,['paint_red','cloth_white'][int(r.integers(2))],x+.3,y-2.0,.95,0,0,r.normal(0,14),bev=.01)
+    return m
+@prop('notice_board','Доска объявлений',((0,2,0,16,15,1),),1,'wood','axis',nocol=True)
+def _(s): m=Mesh(); frame_(m,8,8.6,15,11.4,(0,0,1,.76),0,'notice'); return m
+def cup(mat='china'): m=fixn(lathe([(0,.35),(.7,.35),(.75,.5),(1.05,1.7),(.95,1.7),(.6,.6),(.02,.6)],11,mat)); m+=tube([(1.0,1.45,0),(1.5,1.3,0),(1.35,.75,0),(.85,.7,0)],.1,mat,4); m+=fixn(lathe([(0,0),(1.0,0),(1.6,.32),(1.6,.4),(.9,.16),(.02,.16)],12,mat)); return m
+def teapot(mat='china'): m=fixn(lathe([(0,0),(1.3,0),(2.1,.9),(2.2,1.9),(1.5,2.9),(.9,3.1),(.9,3.3),(.35,3.5),(.35,3.9),(.02,4.0)],14,mat)); m+=tube([(1.9,1.2,0),(3.0,1.9,0),(3.5,3.0,0)],[.45,.3,.24],mat,7); m+=tube([(-1.8,2.5,0),(-3.2,2.5,0),(-3.2,1.1,0),(-2.0,.9,0)],.2,mat,5); return m
+@prop('tea_set','Чайный сервиз',((3,0,3,13,4.4,13),),3,'glass',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); c=['china_blue','china','china_blue'][s%3]; m+=fixn(lathe([(0,.1),(5.2,.1),(5.7,.6),(5.7,.75),(5.1,.3),(.02,.3)],20,'tin_can')).tr(None,(8,0,8)); put(m,teapot(c),7.4,.3,6.6,r.uniform(0,360)); [put(m,cup(c),8+3.7*math.cos(a),.3,8.6+3.3*math.sin(a),r.uniform(0,360)) for a in(.1,1.2,2.4,3.4)[:3+s%2]]; put(m,fixn(lathe([(0,0),(.9,0),(1.3,1.0),(1.1,1.9),(.4,2.1),(.02,2.4)],10,c)),10.6,.3,5.6); return m
+@prop('dinner_set','Столовый сервиз',((3,0,3,13,5,13),),2,'glass',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); c=['china','china_blue'][s%2]
+    for i in range(6): m+=plate(2.3,c).tr(euler(r.normal(0,1.2),r.uniform(0,360),0),(5.4+r.normal(0,.12),i*.42,6))
+    [m.__iadd__(plate(1.7,c).tr(None,(11,i*.4,5.6))) for i in range(4)]; o=fixn(lathe([(0,0),(1.6,0),(2.9,1.4),(3.0,2.6),(2.7,2.6),(2.4,1.5),(.02,.6)],16,c)); put(m,o,9.6,0,10.6); [m.__iadd__(tube([(x,.16,9.0),(x+.3,.2,12.6)],.14,'tin_can',4)) for x in(3.4,4.2,5.0,5.8)]; return m
+@prop('samovar','Самовар',((5,0,5,11,9,11),),1,'metal',nocol=True)
+def _(s): m=fixn(lathe([(0,0),(1.9,0),(1.9,.5),(1.1,1.0),(1.2,1.5),(2.5,2.6),(2.8,5.0),(2.6,6.0),(1.2,6.4),(1.2,7.6),(1.7,7.8),(1.7,8.0),(.02,8.0)],16,'brass')); [m.__iadd__(tube([(a*2.7,4.6,0),(a*3.5,5.0,0),(a*3.5,3.6,0),(a*2.6,3.4,0)],.2,'wood_dark',5)) for a in(-1,1)]; m+=tube([(0,2.6,2.4),(0,2.5,3.8),(0,1.9,3.9)],.24,'brass',6); bx(m,.2,.9,.5,'brass',0,3.0,3.3,bev=.03); put(m,teapot('china_blue').tr(None,(0,0,0)),0,8.0,0,40); m.tr(np.eye(3)*.86); return m.tr(None,(8,0,8))
+@prop('phone','Телефон',((5,0,5,11,3,11),),3,'wool',nocol=True)
+def _(s):
+    m=Mesh(); c=['plastic_black','paint_red','paint_green'][s%3]; bx(m,3.6,1.1,3.4,c,8,.6,8,bev=.3); bx(m,3.0,1.0,2.0,c,8,1.4,7.5,0,14,bev=.3); m+=lathe([(1.25,0),(1.25,.16),(.02,.16)],14,c).tr(euler(24,0,0),(8,1.55,8.7)); card(m,[(7.0,1.42,9.55),(9.0,1.42,9.55),(9.0,2.25,7.75),(7.0,2.25,7.75)],'dial'); o=tube([(-1.9,0,0),(1.9,0,0)],.32,'plastic_black',7,True); [o.__iadd__(lathe([(.62,-.5),(.68,.1),(.4,.35),(.02,.35)],9,'plastic_black').tr(None,(a*1.9,-.1,0))) for a in(-1,1)]
+    m+=o.tr(euler(0,0,0),(8,2.3,6.7)) if s%2==0 else o.tr(euler(170,38,0),(11.6,.6,9.6)); m+=tube([(6.2,.6,7),(4.8,.2,8.4),(5.6,.2,10),(8 if s%2==0 else 10.4,.2,10.6)],.12,'plastic_black',4); return m
+@prop('typewriter','Печатная машинка',((3,0,3,13,5,13),),2,'metal',nocol=True)
+def _(s):
+    m=Mesh(); c=['paint_gray','paint_green'][s%2]; bx(m,6.2,1.6,6.0,c,8,.9,8,bev=.4); bx(m,6.0,1.5,2.8,c,8,2.2,6.2,bev=.4); m+=tube([(3.6,3.3,5.4),(12.4,3.3,5.4)],.55,'rubber',9,True); [m.__iadd__(lathe([(.6,-.2),(.6,.2),(.02,.2)],8,'plastic_black').tr(R('z',90),(x,3.3,5.4))) for x in(3.4,12.6)]
+    for j in range(4):
+        for i in range(9): m+=lathe([(.24,0),(.24,.16),(.02,.16)],6,'plastic_black').tr(None,(5.5+i*.62+(j%2)*.3,1.75+.22*(3-j),8.5+j*.72))
+    card(m,[(5.8,3.4,5.2),(10.2,3.4,5.2),(10.4,8.0,4.0),(5.9,8.0,4.0)],'journal',((0,.9),(.48,.9),(.48,.1),(0,.1)),True); return m
+@prop('desk_lamp','Настольная лампа',((5,0,5,11,8,11),),2,'metal',nocol=True)
+def _(s): c=['paint_green','plastic_black'][s%2]; m=fixn(lathe([(0,0),(1.9,0),(1.9,.35),(1.5,.6),(.02,.7)],14,c)); m+=tube([(0,.5,-.8),(0,4.0,-1.7),(0,6.6,-.6),(0,7.0,.8)],.2,'tin_can',6); m+=fixn(lathe([(.5,1.5),(.9,1.3),(2.0,0),(1.85,0),(.8,1.1),(.02,1.2)],14,c)).tr(euler(24,0,0),(0,5.6,1.2)); m+=lathe([(.02,-.7),(.55,-.4),(.5,.3),(.02,.6)],9,'china').tr(None,(0,5.9,1.3)); return m.tr(None,(8,0,8))
+@prop('folders_stack','Стопка папок и бумаг',((4,0,4,12,4,12),),3,'wool',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); y=0; C=['cardboard','paint_blue','leather','cloth_red','paint_green']
+    for i in range(4+s%3): h=r.uniform(.35,.95); a=r.uniform(-14,14); o=Mesh(); bx(o,4.0,h,5.6,C[int(r.integers(5))],0,h/2,0,bev=.05); bx(o,3.8,h*.6,5.4,'cloth_white',.22,h/2,.05,bev=.01); m+=o.tr(euler(0,a,0),(8,y,8)); y+=h
+    card(m,[(9.4,.08,12.4),(13.0,.08,11.0),(11.2,.08,6.2),(7.6,.08,7.6)],'journal',((0,1),(.48,1),(.48,0),(0,0))); return m
+@prop('abacus','Счёты',((3,0,5,13,2,11),),1,'wood',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); [bx(m,8.6,.8,.5,'wood_dark',8,.5,8+a*2.4) for a in(-1,1)]; [bx(m,.5,.8,5.3,'wood_dark',8+a*4.2,.5,8) for a in(-1,1)]
+    for j in range(7):
+        z=6.1+j*.64; m+=tube([(3.9,.6,z),(12.1,.6,z)],.06,'tin_can',3); k=int(r.integers(0,9)); [m.__iadd__(lathe([(.12,-.2),(.3,0),(.12,.2)],5,'wood' if i not in(4,5) else 'plastic_black').tr(R('z',90),((4.2+i*.44) if i<k else (11.8-(9-i)*.44),.6,z))) for i in range(10)]
+    return m
+@prop('journal','Журнал смены',((4,0,5,12,1,11),),2,'wool',nocol=True)
+def _(s): m=Mesh(); bx(m,8.4,.2,5.8,['cloth_red','leather'][s%2],8,.1,8,bev=.02); n=8; X=np.linspace(-4,4,2*n+1); P=np.zeros((2*n+1,2,3)); P[...,0]=X[:,None]+8; P[...,1]=(.22+.42*np.abs(np.sin(X/4*np.pi*.92))**.8)[:,None]; P[...,2]=np.array([5.3,10.7])[None]; U=np.zeros((2*n+1,2,2)); U[...,0]=np.linspace(0,1,2*n+1)[:,None]; U[:,1,1]=1; m.grid(P,U,'journal',False,True); m+=tube([(9.4,.75,6.6),(11.8,.7,9.2)],.13,['paint_blue','plastic_black'][s%2],5,True); return m
+@prop('glass_holder','Стакан в подстаканнике',((6,0,6,10,3,10),),2,'glass',nocol=True)
+def _(s): m=fixn(lathe([(0,0),(.95,0),(1.0,.2),(.85,.4),(.9,1.6),(.8,1.6),(.75,.4),(.02,.4)],12,'brass' if s%2 else 'tin_can')); m+=tube([(.9,1.4,0),(1.5,1.3,0),(1.4,.6,0),(.9,.5,0)],.11,'brass' if s%2 else 'tin_can',4); m+=fixn(lathe([(.74,.4),(.78,2.3),(.7,2.3),(.68,1.7),(.02,1.7)],12,'glass_brown')); m+=tube([(.2,.6,0),(-.6,3.0,.2)],.08,'tin_can',4); return m.tr(None,(8,0,8))
+@prop('ashtray','Пепельница с окурками',((6,0,6,10,1,10),),2,'glass',nocol=True)
+def _(s): m=fixn(lathe([(0,0),(1.1,0),(1.6,.7),(1.4,.7),(1.0,.25),(.02,.25)],12,['glass_green','china'][s%2])); r=rn(s); [m.__iadd__(tube([(r.normal(0,.5),.4,r.normal(0,.5)),(r.normal(0,1.2),.75,r.normal(0,1.2))],.13,'china' if i%2 else 'cardboard',4,True)) for i in range(6)]; m+=lathe([(.9,0),(.02,.35)],8,'ash').tr(None,(0,.2,0)) if 0 else Mesh(); return m.tr(None,(8,0,8))
+@prop('microscope','Микроскоп',((5,0,5,11,7,11),),1,'metal',nocol=True)
+def _(s): m=Mesh(); bx(m,3.0,.6,4.2,'plastic_black',0,.3,0,bev=.2); bx(m,.9,4.6,1.1,'plastic_black',0,2.9,-1.5,0,-8,bev=.3); bx(m,2.8,.3,2.8,'iron',0,2.0,.5,bev=.05); o=lathe([(.45,-1.6),(.6,-1.0),(.6,1.8),(.45,2.0),(.45,3.0),(.02,3.0)],10,'tin_can'); m+=fixn(o).tr(euler(-22,0,0),(0,4.6,-.2)); m+=lathe([(.7,-.25),(.7,.25),(.02,.25)],10,'brass').tr(R('z',90),(1.0,2.6,-1.5)); m+=lathe([(.6,-.1),(.6,.1),(.02,.1)],10,'glass_floor' if 0 else 'tin_can').tr(euler(50,0,0),(0,.9,1.0)); return m.tr(None,(8,0,8))
+@prop('flasks','Колбы и пробирки',((4,0,4,12,5,12),),3,'glass',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); K=['jar_green','glass_brown','jar_red','glass_green']; m+=fixn(lathe([(0,0),(1.7,0),(1.9,.3),(.55,2.6),(.5,3.6),(.65,3.7),(.02,3.7)],12,K[s%4])).tr(None,(5.8,0,6.4)); m+=fixn(lathe([(0,0),(.9,.1),(1.4,.9),(1.2,1.9),(.45,2.5),(.4,3.8),(.02,3.8)],12,K[(s+1)%4])).tr(None,(9.4,0,6)); bx(m,5.4,.3,1.4,'wood',8.4,.2,10); bx(m,5.4,.3,1.4,'wood',8.4,1.7,10); [bx(m,.3,1.9,1.4,'wood',x,1,10) for x in(5.8,11)]
+    [m.__iadd__(fixn(lathe([(.02,.3),(.25,.4),(.26,3.0),(.02,3.0)],7,K[int(r.integers(4))])).tr(None,(6.6+i*.9,0,10))) for i in range(5) if r.random()<.8]; card(m,[(10.6,.06,9.4),(13,.06,9),(12.6,.06,5.6),(10.4,.06,6)],'journal',((0,1),(.48,1),(.48,0),(0,0))); return m
+@prop('vise','Тиски',((4,0,4,12,4.4,12),),1,'metal',nocol=True)
+def _(s): m=Mesh(); bx(m,3.2,.5,3.4,'iron',8,.25,7.4,bev=.1); bx(m,2.2,2.6,2.6,'paint_blue',8,1.7,7,bev=.3); bx(m,3.8,1.6,.9,'iron',8,3.2,8.2,bev=.1); bx(m,3.8,1.6,.9,'iron',8,3.2,9.8,bev=.1); bx(m,1.4,1.2,4.6,'paint_blue',8,2.0,9.6,bev=.2); m+=tube([(8,2.0,11.8),(8,2.0,13.2)],.4,'tin_can',7,True); m+=tube([(6.0,2.4,13),(10,1.6,13)],.16,'tin_can',5,True); return m
+@prop('tools_set','Инструмент на верстаке',((3,0,3,13,2,13),),4,'metal',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s)
+    for i,k in enumerate(r.permutation(5)[:4]): o=Mesh(); hang(o,int(k),0,0,0); m+=o.tr(R('x',90)).tr(euler(0,r.uniform(-40,40)+(90 if i%2 else 0),0),(4.6+(i%2)*6.4,.6,4.8+(i//2)*6))
+    for i in range(7): m+=lathe([(.4,0),(.4,.3),(.02,.3)],6,['iron','brass'][i%2],smooth=False).tr(None,(8+r.normal(0,2.6),0,8+r.normal(0,2.6)))
+    return m
+@prop('soldering','Паяльник и плата',((3,0,4,13,3,12),),2,'metal',nocol=True)
+def _(s):
+    m=Mesh(); r=rn(s); bx(m,5.6,.25,4.2,'paint_green',7,.3,7.4,12,bev=.03); [bx(m,r.uniform(.4,1.3),r.uniform(.3,1.0),r.uniform(.4,1.1),['plastic_black','brass','paint_red','tin_can'][int(r.integers(4))],7+r.uniform(-2.2,2.2),.8,7.4+r.uniform(-1.6,1.6),12,bev=.05) for _ in range(11)]; bx(m,1.6,.4,1.8,'iron',11.6,.2,10); m+=tube([(11.8,1.2,10.6),(11.4,1.5,7.6)],.13,'tin_can',5,True); m+=tube([(11.4,1.5,7.6),(11.0,1.9,4.6)],.42,'wood',7,True); m+=tube([(11,1.9,4.6),(10,.3,3.4),(7,.2,3.0),(3.4,.2,4)],.12,'plastic_black',4); m+=lathe([(.8,0),(.8,.6),(.02,.6)],10,'tin_can').tr(None,(4.6,0,11)); return m
+@prop('oscilloscope','Осциллограф',((3,0,2,13,7,14),),2,'metal',nocol=True)
+def _(s): m=Mesh(); bx(m,6.4,6.4,8.4,['paint_gray','paint_green'][s%2],8,3.5,8,bev=.25); card(m,[(5.3,3.6,12.26),(8.7,3.6,12.26),(8.7,6.3,12.26),(5.3,6.3,12.26)],'scope'); [m.__iadd__(lathe([(.42,0),(.36,.45),(.02,.45)],9,'plastic_black').tr(R('x',90),(9.4+(i%2)*1.2,5.8-(i//2)*1.3,12.2))) for i in range(6)]; [m.__iadd__(lathe([(.28,0),(.28,.4),(.02,.4)],8,'brass').tr(R('x',90),(5.8+i*1.1,1.7,12.2))) for i in range(3)]; m+=tube([(6.9,1.7,12.6),(7.4,.6,14),(10,.2,14.4),(13,.2,12.6)],.12,'rubber',4); m+=tube([(5.4,6.9,7),(5.4,7.7,7),(10.6,7.7,7),(10.6,6.9,7)],.2,'plastic_black',5); return m
+@prop('radio_set','Рация полевая',((3,0,4,13,8,12),),2,'metal',nocol=True)
+def _(s): m=Mesh(); c=['paint_green','paint_gray'][s%2]; bx(m,7.6,5.4,4.6,c,8,2.9,7.4,bev=.25); card(m,[(4.8,3.4,9.74),(7.4,3.4,9.74),(7.4,5.0,9.74),(4.8,5.0,9.74)],'dial',((.1,.3),(.9,.3),(.9,.7),(.1,.7))); [m.__iadd__(lathe([(.55,0),(.48,.5),(.02,.5)],10,'plastic_black').tr(R('x',90),(8.6+i*1.6,4.2,9.7))) for i in range(2)]; [bx(m,.3,1.2-.1*i,.1,'char',5.2+i*.6,1.7,9.74,bev=.01) for i in range(5)]; m+=tube([(11.2,5.4,6),(11.3,15.6,5.6)],.12,'tin_can',4); o=tube([(-1.6,0,0),(1.6,0,0)],.34,'plastic_black',7,True); [bx(o,1.1,.9,1.1,'plastic_black',a*1.7,-.3,0,bev=.3) for a in(-1,1)]; m+=o.tr(euler(0,24,0),(8,1.0,12.0)); m+=tube([(9.6,1,12.4),(11.4,.2,12.6),(12.2,.6,10.4),(11.6,1.4,9.4)],.12,'plastic_black',4); return m
+@prop('helmet_work','Каска и рукавицы',((4,0,4,12,4,12),),3,'wool',nocol=True)
+def _(s): m=fixn(lathe([(2.9,0),(2.3,.15),(2.25,1.2),(1.7,2.2),(.8,2.7),(.02,2.8)],16,['paint_yellow','paint_red','china'][s%3])).tr(np.diag([.92,1,1.1]),(7.4,0,7)); bx(m,2.0,.25,1.8,['paint_yellow','paint_red','china'][s%3],7.4,.2,10.2,bev=.08); [bx(m,1.7,.6,3.2,'burlap_gray',11+i*.5,.35+i*.5,9.6,30+i*40,bev=.25) for i in range(2)]; return m
+@prop('lunch','Обед рабочего: термос, хлеб, газета',((4,0,4,12,5,12),),2,'metal',nocol=True)
+def _(s): m=Mesh(); r=rn(s); card(m,[(4.2,.06,11.8),(11.6,.06,12.2),(12,.06,5.4),(4.6,.06,5)],'paper'); card(m,[(4.2,.05,11.8),(11.6,.05,12.2),(12,.05,5.4),(4.6,.05,5)],'cloth_white'); m+=fixn(lathe([(0,0),(1.0,0),(1.05,.3),(1.05,3.6),(.7,4.0),(.75,4.1),(.75,5.0),(.02,5.0)],12,['paint_red','paint_blue'][s%2])).tr(None,(5.8,0,6.4)); bx(m,3.0,1.5,2.0,'cardboard',9,.8,9.6,26,bev=.6); bx(m,2.0,.5,1.9,'cardboard',6.4,.3,10.2,-12,bev=.2); m+=fixn(lathe([(0,0),(1.1,0),(1.1,.8),(1.0,.85),(.02,.85)],12,'tin_can')).tr(None,(10.2,0,6.6)); put(m,mug(),7.8,0,7.8,r.uniform(0,360)); return m
+@prop('drawings','Чертежи',((2,0,3,14,2,13),),2,'wool',nocol=True)
+def _(s): m=Mesh(); r=rn(s); card(m,[(2,.08,13),(13.6,.08,12.4),(13.2,.08,4),(1.6,.08,4.6)],'drawing'); card(m,[(4.4,.16,12),(13.8,.16,13.2),(14.6,.16,7),(5.2,.16,5.8)],'drawing',((1,0),(1,1),(0,1),(0,0))) if s%2 else None; [m.__iadd__(tube([(2.4,.6+i*.1,3+i*1.1),(13.4,.6+i*.1,2.2+i*1.2)],.55,'cloth_white' if i else 'drawing',9,True)) for i in range(2)]; bx(m,7,.12,.8,'wood',8,.24,8.4,-14,bev=.02); m+=tube([(9.6,.3,10.4),(12.0,.3,10.9)],.13,'paint_red',5,True); return m
 # ------------------------------------------------------------------
-WALL={'remains_sitting','boards_window','boards_door','barricade','boards_torn','decal_leak','decal_crack','decal_moss','decal_bullets','decal_soot','decal_blood','decal_claws','decal_text_out','decal_text_help','decal_text_dead','decal_text_in'}   # у тонкой стены (stalhouse) — вдвинуть на 13/16
+WALL={'shelf_tools','shelf_folders','shelf_service','shelf_meds','shelf_empty','key_board','notice_board','shelf_jars','shelf_books','shelf_dishes','clock_wall','photos_wall','calendar_wall','mirror_wall','curtain','radiator','mailbox','tools_lean','ladder_lean','broom','poster_1','poster_2','poster_3','remains_sitting','boards_window','boards_door','barricade','boards_torn','decal_leak','decal_crack','decal_moss','decal_bullets','decal_soot','decal_blood','decal_claws','decal_text_out','decal_text_help','decal_text_dead','decal_text_in'}   # у тонкой стены (stalhouse) — вдвинуть на 13/16
 def main(only=None):
     import time; T0=time.time(); mats=sorted(f[:-4] for f in os.listdir(RES+'textures/block')); open(RES+'models/obj/m.mtl','w').write(''.join(f'newmtl {m}\nmap_Kd stalprops:block/{m}\n' for m in mats)); tot=0; reg=[]
     lang={'itemGroup.stalprops':'Зона: 3D-мелочи','itemGroup.stalprops.best':'Зона: отборный декор','item.stalprops.scatter_brush':'Кисть мусора'}; json.dump({'parent':'minecraft:item/handheld','textures':{'layer0':'stalprops:item/scatter_brush'}},open(RES+'models/item/scatter_brush.json','w'))
@@ -517,7 +858,8 @@ def main(only=None):
         if id_ in WALL: vs={k+f',inset={b}':([{**e,"model":e["model"][:-1]+'4'} for e in l] if b=='true' and int(k[4:])%4==0 else l) for k,l in vs.items() for b in('false','true')}
         json.dump({"variants":vs},open(RES+f'blockstates/{id_}.json','w')); json.dump({"parent":f"stalprops:block/{id_}_0_0"},open(RES+f'models/item/{id_}.json','w')); print(id_,q,end='; ',flush=True); tot+=sum(q)
     json.dump(lang,open(RES+'lang/ru_ru.json','w'),ensure_ascii=False,indent=1); json.dump(lang,open(RES+'lang/en_us.json','w'),ensure_ascii=False,indent=1)
+    json.dump({'variants':{'':{'model':'stalprops:block/free'}}},open(RES+'blockstates/free.json','w')); json.dump({'textures':{'particle':'stalprops:block/wood'}},open(RES+'models/block/free.json','w'))
     with open(PR+'/res/props.txt','w') as f:
-        for p in reg: f.write('|'.join([p['id'],p['snd'],p['mode'],str(p['hard']),'1' if p.get('nocol') else '0','1' if p.get('hurt') else '0',';'.join(','.join(f'{x:g}' for x in b) for b in p['boxes']),'1' if p['id'] in WALL else '0'])+'\n')
+        for p in reg: f.write('|'.join([p['id'],p['snd'],p['mode'],str(p['hard']),'1' if p.get('nocol') else '0','1' if p.get('hurt') else '0',';'.join(','.join(f'{x:g}' for x in b) for b in p['boxes']),'1' if p['id'] in WALL else '0',str(p['n'])])+'\n')
     print('\n',len(P),'предметов, граней',tot,'%.0fс'%(time.time()-T0))
 main(sys.argv[1:])

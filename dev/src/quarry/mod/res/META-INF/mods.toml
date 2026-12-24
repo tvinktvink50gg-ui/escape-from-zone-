@@ -3,13 +3,13 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalquarry"
-version="1.1.0"
+version="1.2.0"
 displayName="Карьер Глинище"
 description='''Локация для рейдов: карьер с роторным экскаватором, промплощадка, деревня и бункер. Сама кладёт карту в мир (X 6144…7167, Z 0…1023) и записывает локацию.'''
 [[dependencies.stalquarry]]
 modId="staldecor"
 mandatory=true
-versionRange="[1,)"
+versionRange="[1.1,)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.stalquarry]]
@@ -21,6 +21,12 @@ side="BOTH"
 [[dependencies.stalquarry]]
 modId="stalprops"
 mandatory=true
-versionRange="[1,)"
+versionRange="[1.1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.stalquarry]]
+modId="stalhouse"
+mandatory=true
+versionRange="[1.1,)"
 ordering="AFTER"
 side="BOTH"
