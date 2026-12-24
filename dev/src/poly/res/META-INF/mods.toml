@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalpoly"
+version="1.0.0"
+displayName="Полигон Зоны"
+authors="tvink"
+description='''Площадка для проверки всего: оружие, броня, враги, двери, аномалии. Клавиша F7 или /poly.'''
+[[dependencies.stalpoly]]
+modId="stalinv"
+mandatory=true
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.stalpoly]]
+modId="stalraid"
+mandatory=true
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.stalpoly]]
+modId="tacz"
+mandatory=true
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"
