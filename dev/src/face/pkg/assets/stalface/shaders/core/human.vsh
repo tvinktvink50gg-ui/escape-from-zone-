@@ -6,6 +6,9 @@ uniform sampler2D Sampler1; uniform sampler2D Sampler2;
 uniform mat4 ModelViewMat; uniform mat4 ProjMat; uniform mat3 IViewRotMat; uniform int FogShape;
 // Joint: начало кости, место сгиба; Bend: рука — локоть, ширина, скрутка предплечья, скрутка плеча; нога — колено, ширина, стопа, носок; торс — где поясница. Кость 6 — таз
 uniform mat4 Pose; uniform mat3 NormalPose; uniform vec4 Bones[96]; uniform vec4 Joint[6]; uniform vec4 Bend[6]; uniform vec4 Deltas; uniform vec4 Spot; uniform vec4 Mode;
+// своё тело от первого лица. Near: растяжение у глаз и расстояния, где оно сходит на нет (угол зрения рук и мира разный); Cut: где кончается плечо тела, правое и левое; Tail: рука перед камерой рисуется дальше этого места
+uniform vec4 Near; uniform vec4 Cut; uniform vec4 Tail;
+out float vCut;
 out float vertexDistance; out vec4 lightMapColor; out vec4 overlayColor; out vec2 texCoord0; out vec3 vNormal; out vec3 vPos;
 const float U = 0.0625;
 
@@ -33,7 +36,8 @@ void main() {
         }
         vec4 h = vec4(p, 1.0); P += w * vec3(dot(r0, h), dot(r1, h), dot(r2, h)); N += w * vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
     }
-    vec4 v = Pose * vec4(P, 1.0); gl_Position = ProjMat * ModelViewMat * v; vPos = v.xyz; vNormal = NormalPose * N;
+    vCut = 1.0; if (Mode.x > 0.5) vCut = dot(Position, Tail.xyz) - Tail.w; else if (b0 == 2) vCut = Cut.x - src.y; else if (b0 == 3) vCut = Cut.y - src.y;
+    vec4 v = Pose * vec4(P, 1.0); if (Near.x != 1.0) v.xy *= mix(Near.x, Near.w, ss(Near.y, Near.z, length(v.xyz))); gl_Position = ProjMat * ModelViewMat * v; vPos = v.xyz; vNormal = NormalPose * N;
     vertexDistance = fog_distance(ModelViewMat, IViewRotMat * v.xyz, FogShape);
     lightMapColor = texelFetch(Sampler2, ivec2(Spot.xy) / 16, 0); overlayColor = texelFetch(Sampler1, ivec2(Spot.zw), 0); texCoord0 = UV0;
 }

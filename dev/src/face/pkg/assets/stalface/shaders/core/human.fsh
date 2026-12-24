@@ -2,9 +2,10 @@
 #moj_import <fog.glsl>
 uniform sampler2D Sampler0; uniform sampler2D Sampler3; uniform vec4 ColorModulator; uniform float FogStart; uniform float FogEnd; uniform vec4 FogColor;
 uniform vec3 Light0_Direction; uniform vec3 Light1_Direction; uniform vec4 Tint; uniform vec4 Detail; // Detail: рельеф, повторов на картинку, блеск, 0 кожа / 1 ткань
-in float vertexDistance; in vec4 lightMapColor; in vec4 overlayColor; in vec2 texCoord0; in vec3 vNormal; in vec3 vPos;
+in float vertexDistance; in vec4 lightMapColor; in vec4 overlayColor; in vec2 texCoord0; in vec3 vNormal; in vec3 vPos; in float vCut;
 out vec4 fragColor;
 void main() {
+    if (vCut < 0.0) discard;
     vec4 color = texture(Sampler0, texCoord0); if (color.a < 0.1) discard;
     vec3 N = normalize(vNormal), V = -normalize(vPos); float gloss = Detail.z;
     if (Detail.x > 0.0) { // поры и нити: высота из повторяющейся картинки качает нормаль

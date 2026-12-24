@@ -47,6 +47,7 @@ public final class NpcPose {
     // ---- выход: 0 голова, 1 тело, 2 правая рука, 3 левая, 4 правая нога, 5 левая ----
     public final float[][] bone = new float[6][6];      // x y z xRot yRot zRot
     public final float[] bend = new float[Man.EXT];     // сгиб локтя (вперёд) / колена (назад), рад; дальше — таз, стопы и кисти человека (Man)
+    public boolean own;                                 // своё тело от первого лица: спокойная стойка, грудь прямо под глазами
     public float prone;                                 // лёжа 0…1 (человек)
     public Matrix4f lay;                                // если рисовальщик сам кладёт модель набок — чем это отменить (точки модели)
     public String gunId;                                // ид пушки пака — по нему хват (Holds)

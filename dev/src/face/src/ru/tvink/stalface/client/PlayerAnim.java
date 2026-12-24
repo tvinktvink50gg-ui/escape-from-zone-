@@ -36,7 +36,8 @@ public final class PlayerAnim {
         var it = e.getMainHandItem(); boolean gun = TaczLink.gun(it), land = !e.isInWater() && e.getPose() != Pose.FALL_FLYING && e.getPose() != Pose.SLEEPING, prone = !land && (e.getPose() != Pose.STANDING && e.getPose() != Pose.CROUCHING || m.swimAmount > .01f);
         // лёжа на земле: игра сама укладывает модель, поза считается в обычном мире и переносится обратно
         p.prone = land ? Mth.clamp(m.swimAmount, 0, 1) : 0; p.lay = p.prone > .001f ? lay(m.swimAmount, e.isVisuallySwimming(), .9375f * Faces.size(e)) : null; if (p.prone > .001f) p.air = false;
-        p.gun = gun; p.item = !gun && !it.isEmpty(); if (gun) { var k = TaczLink.kind(it); p.pistol = k.pistol(); p.longGun = k.heavy(); p.support = k.support(); p.gunId = TaczLink.id(it); }
+        p.own = FirstPerson.now; if (p.own) gun = false;   // руки с оружием рисует stalarms, телу стойка стрелка не нужна
+        p.gun = gun; p.item = !gun && !it.isEmpty() && !p.own; if (gun) { var k = TaczLink.kind(it); p.pistol = k.pistol(); p.longGun = k.heavy(); p.support = k.support(); p.gunId = TaczLink.id(it); }
         double dx = e.getX() - e.xo, dz = e.getZ() - e.zo; p.speed = e.isPassenger() ? 0 : (float) Math.min(.5, Math.sqrt(dx * dx + dz * dz)); float partial = age - e.tickCount, by = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
         if (p.speed > .01f) p.moveYaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - by) * Mth.DEG_TO_RAD;
         boolean sprint = e.isSprinting() && p.speed > .12f;
@@ -44,7 +45,7 @@ public final class PlayerAnim {
         p.crouch = e.isCrouching(); p.headYaw = Mth.clamp(Mth.wrapDegrees(headYaw), -80, 80) * Mth.DEG_TO_RAD; p.headPitch = Mth.clamp(headPitch, -80, 80) * Mth.DEG_TO_RAD; p.air = p.prone < .001f && !e.onGround() && !e.isInWater() && !e.isPassenger() && !(e instanceof Player q && q.getAbilities().flying); p.vy = (float) (e.getY() - e.yo); p.attack = gun ? 0 : e.getAttackAnim(partial);
         if (e.hurtTime > hurt) p.hit(); hurt = e.hurtTime;
         // позы других модов (КПК, ключи, лук, щит) — руки как у них, остальное наше
-        boolean own = !gun && (other(m.rightArmPose) || other(m.leftArmPose) || e.isUsingItem()); float[][] arms = own || prone ? new float[][]{rot(m.rightArm), rot(m.leftArm)} : null;
+        boolean own = !gun && !p.own && (other(m.rightArmPose) || other(m.leftArmPose) || e.isUsingItem()); float[][] arms = own || prone ? new float[][]{rot(m.rightArm), rot(m.leftArm)} : null;
         p.update(dt);
         if (Faces.corpse(e) || e.deathTime > 0) { dead(m, e); return; }
         legacy = prone; if (prone) {

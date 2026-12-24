@@ -121,6 +121,7 @@ final class Man {
         float yaw = rad(mix(5.5f, mix(11, 14, sprint), runW) * g1 * walk * (1 - .62f * p.wGun) + (stY + 8 * p.wReady + 10 * aim) * p.wGun * (p.pistol ? .25f : 1) * mix(1, .8f, walk) + throwY + 9 * p.hurt * ((p.seed & 1) == 0 ? 1 : -1) + 4 * p.wReload) + p.hy * mix(.34f, 1, aim) * (1 - .3f * walk) + dirY * .10f * walk * (1 - aim);
         float roll = rad(p.lean * -17 - mix(1.4f, 2.2f, runW) * mid * walk - 1.3f * shift * stance * (1 - aim) + 9 * p.bank * walk * (.35f + .65f * runW) + p.limp * walk * 4 * g1 + 4 * ge(3) * sin(p.gT * 7) * .5f);
         pitch = mix(pitch, (p.gun ? 62 : 66) + 1.2f * sin(idle) + 6 * cw + 10 * p.wReload, p.prone); yaw = mix(yaw, p.hy * .45f * aim - rad(7) * sin(TAU * cph) * cw, p.prone); roll = mix(roll, rad(4) * cos(TAU * cph) * cw, p.prone);
+        if (p.own) { pitch = 1.5f + cl((pitch - 1.5f) * .22f, -2, 4); yaw = hipYaw * .25f; roll *= .25f; }
         Vector3f lum = pelvis.transformPosition(v(0, LUM, 0)); chest.identity().translate(lum).rotateY(yaw).rotateZ(roll).rotateX(rad(pitch) + cl(p.hp, -.6f, .6f) * .30f * aim * (1 - p.prone)).translate(0, -LUM, 0); chest.getUnnormalizedRotation(cq);
         // ================================================================== голова
         Vector3f neck = chest.transformPosition(v(0, 0, 0)); float weld = aim * rifle * (1 - p.wBlind);

@@ -10,14 +10,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.tvink.stalarms.HeldItem;
 import ru.tvink.stalarms.ItemMotion;
 
 /** Обычные предметы в руке (аптечка, фонарь, болт…): то же движение, что у пушки */
 @Mixin(value = ItemInHandRenderer.class, remap = false)
 public abstract class HandItemMixin {
-    @Inject(method = "m_109371_", at = @At("HEAD"), remap = false)
+    @Inject(method = "m_109371_", at = @At("HEAD"), remap = false, cancellable = true)
     private void stalarms$in(AbstractClientPlayer pl, float pt, float pitch, InteractionHand hand, float swing, ItemStack st, float equip, PoseStack ps, MultiBufferSource buf, int light, CallbackInfo ci) {
         ps.pushPose(); ItemMotion.apply(ps, st, hand);
+        if (HeldItem.draw(pl, pt, hand, swing, st, equip, ps, buf, light)) { ps.popPose(); ci.cancel(); }
     }
     @Inject(method = "m_109371_", at = @At("RETURN"), remap = false)
     private void stalarms$out(AbstractClientPlayer pl, float pt, float pitch, InteractionHand hand, float swing, ItemStack st, float equip, PoseStack ps, MultiBufferSource buf, int light, CallbackInfo ci) {

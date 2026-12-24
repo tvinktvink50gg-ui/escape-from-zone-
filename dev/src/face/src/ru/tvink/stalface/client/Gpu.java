@@ -28,7 +28,7 @@ import java.nio.FloatBuffer;
  */
 public final class Gpu {
     private Gpu() {}
-    private static ShaderInstance shader; private static int[] loc; private static final String[] NAMES = {"Pose", "NormalPose", "Bones", "Joint", "Bend", "Deltas", "Spot", "Mode", "Tint", "Detail"};
+    private static ShaderInstance shader; private static int[] loc; private static final String[] NAMES = {"Pose", "NormalPose", "Bones", "Joint", "Bend", "Deltas", "Spot", "Mode", "Tint", "Detail", "Near", "Cut", "Tail"};
     private static final VertexFormat FORMAT = new VertexFormat(com.google.common.collect.ImmutableMap.<String, VertexFormatElement>builder().put("Position", DefaultVertexFormat.ELEMENT_POSITION).put("UV0", DefaultVertexFormat.ELEMENT_UV0).put("Normal", DefaultVertexFormat.ELEMENT_NORMAL)
             .put("Bone", new VertexFormatElement(0, VertexFormatElement.Type.UBYTE, VertexFormatElement.Usage.GENERIC, 4)).put("Weight", new VertexFormatElement(0, VertexFormatElement.Type.UBYTE, VertexFormatElement.Usage.GENERIC, 4)).put("Delta", new VertexFormatElement(0, VertexFormatElement.Type.FLOAT, VertexFormatElement.Usage.GENERIC, 3)).build());
     private static final ResourceLocation DETAIL = new ResourceLocation("stalface", "human/detail"); private static boolean detail;
@@ -72,6 +72,8 @@ public final class Gpu {
     static final float[] joint = new float[24], bend = new float[24];
     public static float d0, d1, d2; static float mask; /** кости тела с суставами (Body.bones) */ static boolean man;
     private static ShaderInstance on;
+    /** своё тело: у глаз — угол зрения рук (H/W), у ступней — угол зрения мира; cut — где обрезано плечо тела; tail — с какого места рисовать руку перед камерой */
+    static float near = 1, cutR = 9, cutL = 9; static final float NEAR0 = .75f, NEAR1 = 1.55f, FAR = .35f; static final org.joml.Vector4f tail = new org.joml.Vector4f(0, 0, 0, -1); static int cull;
 
     /** плечи снаряжения на коробочном теле */
     public static void arms(float x) { joint[8] = -x / 16; joint[12] = x / 16; }
@@ -81,7 +83,7 @@ public final class Gpu {
         s.apply(); BONES.clear(); for (int i = 0; i < n; i++) { Matrix4f m = bones[i]; BONES.put(m.m00()).put(m.m10()).put(m.m20()).put(m.m30()).put(m.m01()).put(m.m11()).put(m.m21()).put(m.m31()).put(m.m02()).put(m.m12()).put(m.m22()).put(m.m32()); } BONES.flip();
         GL20.glUniformMatrix4fv(loc[0], false, p.pose().get(M4)); GL20.glUniformMatrix3fv(loc[1], false, p.normal().get(M3)); GL20.glUniform4fv(loc[2], BONES);
         if (!skin) { SIX.clear(); SIX.put(joint).flip(); GL20.glUniform4fv(loc[3], SIX); SIX.clear(); SIX.put(bend).flip(); GL20.glUniform4fv(loc[4], SIX); }
-        GL20.glUniform4f(loc[5], d0, d1, d2, 0); GL20.glUniform4f(loc[6], light & 0xFFFF, light >> 16 & 0xFFFF, overlay & 0xFFFF, overlay >> 16 & 0xFFFF); GL20.glUniform4f(loc[7], skin ? 1 : 0, mask, man && !skin ? 1 : 0, 0); s.clear();
+        GL20.glUniform4f(loc[5], d0, d1, d2, 0); GL20.glUniform4f(loc[6], light & 0xFFFF, light >> 16 & 0xFFFF, overlay & 0xFFFF, overlay >> 16 & 0xFFFF); GL20.glUniform4f(loc[7], skin ? 1 : 0, mask, man && !skin ? 1 : 0, 0); GL20.glUniform4f(loc[10], near, near == 1 ? 9 : NEAR0, near == 1 ? 10 : NEAR1, near == 1 ? 1 : 1 + (near - 1) * FAR); GL20.glUniform4f(loc[11], cutR, cutL, 0, 0); GL20.glUniform4f(loc[12], tail.x, tail.y, tail.z, tail.w); s.clear();
     }
     /** нарисовать сетку: картинка, оттенок, мелкий рельеф (сила, повторы), блеск, ткань ли */
     public static void draw(Mesh m, ResourceLocation tex, boolean soft, float r, float g, float b, float bump, float tile, float gloss, boolean cloth) {
@@ -91,7 +93,7 @@ public final class Gpu {
         if (s.MODEL_VIEW_MATRIX != null) s.MODEL_VIEW_MATRIX.set(RenderSystem.getModelViewMatrix()); if (s.PROJECTION_MATRIX != null) s.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix()); if (s.INVERSE_VIEW_ROTATION_MATRIX != null) s.INVERSE_VIEW_ROTATION_MATRIX.set(RenderSystem.getInverseViewRotationMatrix()); if (s.COLOR_MODULATOR != null) s.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
         if (s.FOG_START != null) s.FOG_START.set(RenderSystem.getShaderFogStart()); if (s.FOG_END != null) s.FOG_END.set(RenderSystem.getShaderFogEnd()); if (s.FOG_COLOR != null) s.FOG_COLOR.set(RenderSystem.getShaderFogColor()); if (s.FOG_SHAPE != null) s.FOG_SHAPE.set(RenderSystem.getShaderFogShape().getIndex());
         RenderSystem.setupShaderLights(s); s.apply(); GL20.glUniform4f(loc[8], r, g, b, 1); GL20.glUniform4f(loc[9], bump * power, tile, gloss, cloth ? 1 : 0);
-        GlStateManager._glBindVertexArray(m.vao); GL11.glDrawElements(GL11.GL_TRIANGLES, m.count, m.type, 0L); GlStateManager._glBindVertexArray(0); BufferUploader.invalidate(); s.clear(); rt.clearRenderState();
+        if (cull != 0) { RenderSystem.enableCull(); GL11.glFrontFace(cull > 0 ? GL11.GL_CCW : GL11.GL_CW); } GlStateManager._glBindVertexArray(m.vao); GL11.glDrawElements(GL11.GL_TRIANGLES, m.count, m.type, 0L); GlStateManager._glBindVertexArray(0); if (cull != 0) { GL11.glFrontFace(GL11.GL_CCW); RenderSystem.disableCull(); } BufferUploader.invalidate(); s.clear(); rt.clearRenderState();
     }
     static float power = 1;
 }
