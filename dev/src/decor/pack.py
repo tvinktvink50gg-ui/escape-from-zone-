@@ -1,6 +1,6 @@
 """Собрать ресурсы мода staldecor: каталог, сетки, картинки (JPEG под именем .png — игра читает), значки."""
 import os, sys, json, shutil, struct, subprocess; from bk import *
-from bk import _tri; import cars, props, big; from rescale import SCALE, scale
+from bk import _tri; import cars, props, big, town; from rescale import SCALE, scale
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res/assets/staldecor'); GEN = os.environ.get('DRES', '/home/claude/w/decor/res/assets/staldecor')
 CARN = dict(zil131='ЗИЛ-131', zil131_tent='ЗИЛ-131 с тентом', zil131_kung='ЗИЛ-131 с кунгом', zil131_wreck='ЗИЛ-131, разобранный', vaz_red='ВАЗ-2101, красная', vaz_blue='ВАЗ-2101, синяя, без колёс', vaz_beige='ВАЗ-2101 с багажником', vaz_burnt='ВАЗ-2101, сгоревшая', volga_black='ГАЗ-24 «Волга», чёрная', volga_white='ГАЗ-24 «Волга», белая, разбитая', volga_militia='ГАЗ-24 «Волга», милиция', mosk_green='Москвич-412, зелёный', mosk_orange='Москвич-412, оранжевый, разбитый', vaz_wagon='ВАЗ-2102, универсал', uaz469='УАЗ-469', uaz469_wreck='УАЗ-469, разобранный', bukhanka='УАЗ-452 «Буханка»', bukhanka_med='УАЗ-452, скорая помощь', bukhanka_wreck='УАЗ-452, разобранная', t72='Танк Т-72', t72_wreck='Танк Т-72, подбитый', btr80='БТР-80', btr80_wreck='БТР-80, подбитый', belaz='БелАЗ с породой', mtz80='Трактор МТЗ-80', mtz80_wreck='Трактор МТЗ-80, ржавый', dozer='Бульдозер Т-130', paz672='Автобус ПАЗ-672')
 def load(n):
@@ -10,10 +10,10 @@ def icon(n, size=96, ss_=2):
     for i in np.nonzero(ar < -1e-4)[0]: _tri(I, Z, xy[i], z[i], U[i], sh[i], T, T.shape[0], ar[i])
     m = (Z < 1e8).astype(np.float32); C = I.astype(np.float32) * m[..., None]; C = cv2.resize(C, (size, size), interpolation=cv2.INTER_AREA); m = cv2.resize(m, (size, size), interpolation=cv2.INTER_AREA); C = np.where(m[..., None] > 0, C / np.maximum(m, 1e-3)[..., None], 0); cv2.imwrite(f'{GEN}/textures/item/{n}.png', np.dstack([np.clip(C[..., ::-1], 0, 255), m * 255]).astype(np.uint8))
 if __name__ == '__main__':
-    only = set(sys.argv[1:]); [os.makedirs(f'{GEN}/{d}', exist_ok=True) for d in ('mesh', 'textures/block', 'textures/item', 'models/item')]; cat = []
+    only = set(sys.argv[1:]); [os.makedirs(f'{GEN}/{d}', exist_ok=True) for d in ('mesh', 'textures/block', 'textures/item', 'models/item')]; cat = []; old = {e['id']: e for e in json.load(open(f'{GEN}/decor.json'))} if os.path.exists(f'{GEN}/decor.json') else {}
     L = [(k, CARN.get(k, k), 'Техника', 0, False) for k in cars.CARS] + [(k, {'excavator': 'Роторный экскаватор', 'gallery': 'Галерея транспортёра, секция', 'trestle': 'Опора эстакады, секция', 'gondola': 'Полувагон'}[k], 'Техника' if k in ('excavator', 'gondola') else 'Промзона', 0, False) for k in big.BIG] + [(k, d['ru'], d['cat'], d['light'], d['soft']) for k, d in props.D.items()]
     for n, ru, c, li, soft in L:
-        if not os.path.exists(f'{OUT}/{n}.dm'): print('нет', n); continue
+        if not os.path.exists(f'{OUT}/{n}.dm') or only and n not in only and n in old: (cat.append(old[n]) if n in old else print('нет', n)); continue      # не пересобираем — берём готовое
         if not os.path.exists(f'{OUT}/{n}.jpg'): cv2.imwrite(f'{OUT}/{n}.jpg', cv2.imread(f'{OUT}/{n}.png'))
         e = dict(id=n, ru=ru, cat=c); e.update(k=SCALE[n]) if n in SCALE else 0; e.update(light=li) if li else 0; e.update(soft=True) if soft else 0; cat.append(e); dst = f'{GEN}/mesh/{n}.dm'
         if only and n not in only and os.path.exists(dst): continue

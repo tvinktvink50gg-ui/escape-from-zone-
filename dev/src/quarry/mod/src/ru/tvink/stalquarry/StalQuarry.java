@@ -23,7 +23,7 @@ import java.util.Properties;
 /** Кладёт карту карьера в основной мир до его открытия и записывает локацию рейда. */
 @Mod("stalquarry")
 public final class StalQuarry {
-    private static final Logger LOG = LoggerFactory.getLogger("StalQuarry"); private static final String[] R = {"r.12.0.mca", "r.12.1.mca", "r.13.0.mca", "r.13.1.mca"}; private static JsonObject J;
+    private static final Logger LOG = LoggerFactory.getLogger("StalQuarry"); private static final String[] R = {"r.12.0.mca", "r.12.1.mca", "r.13.0.mca", "r.13.1.mca", "r.12.2.mca", "r.13.2.mca"}; private static JsonObject J;
     public StalQuarry() {
         try (var r = new InputStreamReader(res("raid.json"), StandardCharsets.UTF_8)) { J = JsonParser.parseReader(r).getAsJsonObject(); } catch (IOException e) { throw new RuntimeException(e); }
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ServerAboutToStartEvent e) -> map(e.getServer())); MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent e) -> loc(e.getServer())); MinecraftForge.EVENT_BUS.addListener(StalQuarry::commands);
@@ -31,7 +31,7 @@ public final class StalQuarry {
     private static InputStream res(String n) { return StalQuarry.class.getResourceAsStream("/quarry/" + n); }
     private static Path root(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize(); }
     /** версия карты: другая в мире — старая уходит в stalquarry_backup, на её место новая */
-    private static final String VER = "3"; private static boolean fresh;
+    private static final String VER = "4"; private static boolean fresh;
     private static void map(MinecraftServer s) {
         fresh = false; Path root = root(s), f = root.resolve("stalquarry.properties"); Properties p = new Properties(); try { if (Files.exists(f)) try (var in = Files.newInputStream(f)) { p.load(in); } boolean had = !p.isEmpty(), redo = had && ("yes".equals(p.getProperty("redo")) || !VER.equals(p.getProperty("map"))); int n = 0; Path back = null;
             if (redo) { int k = 1; do back = root.resolve("stalquarry_backup").resolve("v" + p.getProperty("map", "0") + (k > 1 ? "_" + k : "")); while (Files.exists(back) && k++ < 999); }

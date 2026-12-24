@@ -137,6 +137,9 @@ class Dress:
     def prop(s, i, x, y, z, rot=None, force=False, **kw):
         """мелочь stalprops в клетку"""
         if s.q.get(x, y, z) != 0 and not force: return False
+        b = s.q.get(x, y - 1, z)
+        if b in site_LAY():                                                       # на уклоне дороги — точно по полотну
+            ro = s.r.randrange(16) if rot is None else rot % 16; s.q.set(x, y, z, 'stalprops:free'); s.q.bent(x, y, z, 'stalprops:free', l=L(10, [{'i': i, 'p': nbt2.IntArr([s.r.randrange(PB[i][1]), -9 * ro % 144, 8, -2 * (8 - site_LAY()[b]), 8])}])); return True
         if i in WALLP: kw.setdefault('inset', False)
         s.q.set(x, y, z, 'stalprops:' + i, rot=s.r.randrange(16) if rot is None else rot % 16, waterlogged=False, **kw); return True
     def stick(s, i, x, y, z, side):
@@ -207,6 +210,16 @@ class Dress:
         elif kind == 'store':                                                     # кладовая: стеллажи, инструмент
             S(l, ['rack_parts*tools', 'rack_boxes', 'rack_parts', 'rack_boxes']); S(r, ['box:toolbox', 'rack_boxes*garage', 'box:toolbox', 'crate']); big and S(far, ['pallet_crates', 'crate'], mid=True); s.onwall(rm, y, ['shelf_tools', s.pick('key_board', 'shelf_empty')])
         elif kind == 'sleep': S(l, ['cot', 'cot', 'cot', 'cot']); S(r, ['lockers3', 'box:locker', 'box:duffel', 'table_kitchen+stool*home'])
+        elif kind == 'class':                                                     # класс: доска на стене, парты рядами лицом к ней
+            bd = max((l, r), key=lambda k: s.backed((x0 + x1) // 2 if k in ('north', 'south') else (x0 if k == 'west' else x1), y, (z0 + z1) // 2 if k in ('west', 'east') else (z0 if k == 'north' else z1), k)); vb = VEC[bd]; ns = bd in ('north', 'south'); D_ = (z1 - z0 if ns else x1 - x0) + 1; W2 = (x1 - x0 if ns else z1 - z0) + 1; s.wall('blackboard', rm, y + .95, bd, cx if ns else cz, .02, False)
+            for a in range(int((D_ - 2.4) / 1.6)):
+                for b in range(max(1, int((W2 - .6) / 2.1))):
+                    if s.r.random() < .14: continue
+                    t = D_ / 2 - 2.5 - a * 1.6; u = (b - (max(1, int((W2 - .6) / 2.1)) - 1) / 2) * 2.1; s.put_in('school_desk', rm, y, cx + vb[0] * t + (u if ns else 0), cz + vb[1] * t + (0 if ns else u), YAW[bd], 'home' if s.r.random() < .12 else None, 50)
+            S(OPP[bd], ['box:cabinet', 'wardrobe'], False); s.onwall(rm, y, ['shelf_books', 'poster_2', 'clock_wall']); s.litter(rm, y, [('papers', 3), ('books', 1), ('toys', 1)])
+        elif kind == 'cell':                                                      # камера: нары, решётка у двери
+            S(far, ['bunk', 'toilet'], False); S(l, ['cot_bare']); s.body(rm, y, ('remains',)); s.onwall(rm, y, ['decal_text_help', 'decal_claws', 'decal_blood']); s.litter(rm, y, [('decal_blood_floor', 1), ('bottles', 1)])
+        elif kind == 'arms': S(l, ['gun_rack', 'box:gun_crate', 'gun_rack']); S(r, ['ammo_boxes', 'box:gun_crate', 'ammo_boxes']); S(far, ['table_metal*ammo+stool'], mid=True); s.litter(rm, y, [('shells', 2), ('papers', 1)]); s.onwall(rm, y, ['key_board', 'poster_1'])
         elif kind == 'wc': S(l, ['toilet', .3, 'toilet', .3, 'toilet', .3, 'toilet']); S(r, ['sink', .1, 'sink', .1, 'sink'])
         elif kind == 'camp':                                                      # пустая комната, где ночевал бродяга
             S(l, ['cot_bare', 'box:duffel'], False); X_, Z_ = (x0 + x1) // 2, (z0 + z1) // 2; s.prop('candles', X_, y, Z_); s.prop('cans', X_ + 1, y, Z_); s.prop('bottles', X_, y, Z_ + 1); s.lootp(X_ + 1, y, Z_ - 1, 'food', 70); s.litter(rm, y, [('cardboard', 1), ('papers', 1)])
@@ -235,6 +248,7 @@ class Dress:
         elif k == 'детская': S(a, [['cot', 'wardrobe', 'cot'], ['bed', 'wardrobe'], ['cot', 'cot']][v]); B('duffel'); S(b_, ['chair']); P('toys', 'stroller', 'books', 'clothes', n=3); w('photos_wall', 'shelf_books', n=1)
         elif k in ('сени', 'коридор'):
             k == 'сени' and B('coat_rack'); S(a, [['bench', 'wardrobe', 'barrel_blue'], ['wardrobe', 'bench'], ['barrel_blue', 'crate', 'bench']][v] if k == 'сени' else ['wardrobe']); s.litter(rm, y, [('leaves_pile', 1)]); k == 'сени' and (P('boots_pair', 'bucket', 'basket', 'potato_sacks', 'crate_bottles', n=2), s.onwall(rm, y, [s.pick('broom', 'tools_lean')], 0), w('mirror_wall', 'shelf_jars', 'shelf_empty', 'key_board', n=2))
+        elif k == 'ванная': S(a, ['bathtub', 'sink'] if v else ['sink', 'toilet']); S(b_, ['toilet' if v else 'washer']); w('mirror_wall', n=1); P('tub', 'bucket_lying', 'broom', n=1)
         elif k == 'кабинет': S(a, ['desk_crt*office+chair', 'wardrobe']); B('safe'); s.litter(rm, y, [('papers', 2), ('books', 1)]); w('shelf_books', 'shelf_folders', 'clock_wall', 'calendar_wall', n=3)
         elif k == 'магазин': S(a, ['food_shelf*food', 'food_shelf', 'food_shelf*food', 'food_shelf']); S(b_, ['food_shelf', 'food_shelf*food']); B('fridge', b_) or B('fridge'); s.put_in('table_metal', rm, y, cx, cz, long_, 'food'); s.litter(rm, y, [('cans', 3), ('cardboard', 2)])
         elif k == 'подсобка': S(a, ['rack_boxes*food', 'rack_boxes', 'rack_boxes']); B('duffel'); S(b_, ['crate', 'pallet_crates']); s.litter(rm, y, [('cardboard', 2)])
@@ -246,5 +260,6 @@ class Dress:
         elif k == 'терраса': S(a, ['bench']); P('basket', 'boots_pair', 'chair_over', n=1)
         k in ('кухня', 'горница', 'спальня', 'детская', 'кабинет', 'веранда') and s.curtains(rm, y)
 WALLP = {'shelf_tools', 'shelf_folders', 'shelf_service', 'shelf_meds', 'shelf_empty', 'key_board', 'notice_board', 'shelf_jars', 'shelf_books', 'shelf_dishes', 'clock_wall', 'photos_wall', 'calendar_wall', 'mirror_wall', 'curtain', 'radiator', 'mailbox', 'tools_lean', 'ladder_lean', 'broom', 'poster_1', 'poster_2', 'poster_3', 'remains_sitting', 'boards_window', 'boards_door', 'barricade', 'boards_torn', 'decal_leak', 'decal_crack', 'decal_moss', 'decal_bullets', 'decal_soot', 'decal_blood', 'decal_claws', 'decal_text_out', 'decal_text_help', 'decal_text_dead', 'decal_text_in'}; THIN_ = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')
+def site_LAY(): import terr; return terr.LAY
 def ext_(i): import site_; return site_.ext(i)
 def rotbox_(i, a): import site_; return site_.rotbox(i, a)

@@ -1,10 +1,12 @@
 """Карьер «Глинище»: python3 gen.py <папка мода> → data/…/region, entities, raid.json, карта."""
+import os, sys
+if __name__ == '__main__' and os.environ.get('PYTHONHASHSEED') != '0': os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)      # одинаковая карта при каждом запуске
 from site_ import *
 sys.path[:0] = [D + '/../village']
 OUT_ = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/w/quarry/out'
 q = Q(3); I = make(q); s = Site(q, I); r = s.r; G0 = 100
-def dec(i, x, z, yaw=0, y=None, dy=0, m=True, strict=True): Y_ = (s.y(x, z) + 1 if y is None else y) + dy; return s.at(i, x, Y_, z, yaw, strict, m, y is None)
-def yard(x0, z0, x1, z1, blk, y=G0): q.fill(x0, y, z0, x1, y, z1, blk); s.mark(x0, z0, x1, z1, 0)
+def dec(i, x, z, yaw=0, y=None, dy=0, m=True, strict=True): Y_ = (s.y(x, z) + 1 - s.drop(x, z) if y is None else y) + dy; return s.at(i, x, Y_, z, yaw, strict, m, y is None)
+def yard(x0, z0, x1, z1, blk, y=G0): s.level(x0, z0, x1, z1, y); q.fill(x0, y, z0, x1, y, z1, blk); s.mark(x0, z0, x1, z1, 0)
 def fence(pts, gaps=(), miss=.05, i='fence_po2', w=2.5 * S_):
     for (xa, za), (xb, zb) in zip(pts, pts[1:]):
         L_ = math.hypot(xb - xa, zb - za); n = int(L_ / w); ux, uz = (xb - xa) / L_, (zb - za) / L_; yaw = 0 if abs(ux) > .5 else 90
@@ -17,7 +19,7 @@ AS = [T('asphalt')] * 5 + [T('asphalt_broken')] * 2
 # ================================================================ промплощадка
 def industry():
     x0, z0, x1, z1 = IND; yard(x0 + 3, z0 + 3, x1 - 3, z1 - 3, [T('dirt_road')] * 3 + ['coarse_dirt'] * 2 + [T('crushed')]); [yard(*b, AS) for b in ((252, 206, 264, 420), (180, 352, 332, 362), (180, 294, 332, 304), (180, 254, 332, 262), (272, 352, 332, 414), (184, 398, 252, 416))]
-    fence([(x0, z1), (x0, z0), (x1, z0), (x1, z1), (x0, z1)], gaps=((250, z1 - 3, 266, z1 + 3), (x1 - 3, 291, x1 + 3, 307)))
+    fence([(x0, z1), (x0, z0), (x1, z0), (x1, z1), (x0, z1)], gaps=((250, z1 - 3, 266, z1 + 3), (x1 - 3, 291, x1 + 3, 307), (249, z0 - 3, 267, z0 + 3)))
     # АБК
     s.office(186, 372, 236, 394, G0, 3, 'brick_white', 'АБК', ['cab', 'lock', 'boss', 'eat', 'cab', 'med', 'store', 'cab', 'wc', 'ctrl', 'lock', 'camp', 'cab'], 's')
     # гараж БелАЗов
@@ -75,11 +77,13 @@ def plant():
 # ================================================================ станция и поезда
 def rails():
     for zc in (181, 189):
-        for x in range(0, 640 if zc == 181 else 560):
-            if zc == 189 and x < 210: continue
+        for x in range(N):                                                          # обе колеи — от края до края карты
             for dz in (-1, 0, 1):
-                y = 100; q.fill(x, y + 1, zc + dz, x, y + 6, zc + dz, 0) if q.get(x, y + 2, zc + dz) not in q.soft and x < 170 else None; q.set(x, y + 1, zc + dz, T('rails', axis='x', rail=dz != 0))
-    s.mark(0, 176, 640, 193, 0)
+                y = 100; q.fill(x, y + 1, zc + dz, x, y + 6, zc + dz, 0) if q.get(x, y + 2, zc + dz) not in q.soft and not 200 < x < 640 else None; q.set(x, y + 1, zc + dz, T('rails', axis='x', rail=dz != 0))
+    s.mark(0, 176, N - 2, 193, 0)
+    for z in range(176, 194):                                                       # переезд: настил между рельсами вровень с ними
+        for x in range(254, 263): v = R.states[q.get(x, 101, z)]; (q.set(x, 101, z, 'staldecor:asphalt_layer', layers=2) if v[0] == 'minecraft:air' and any(R.states[q.get(x, 101, z + e)][0] == 'staldecor:rails' for e in (-1, 1)) else None)
+    [dec(i, x, z, a) for i, x, z, a in (('sign_chevron', 266, 174, 180), ('sign_chevron', 250, 196, 0), ('lamp_post', 268, 194, 200), ('vaz_beige', 259, 196, 12))]; [s.prop(i, x, s.y(x, z) + 1, z, ro) for i, x, z, ro in [('barrier' if k < 4 else 'barrier_end', 254 + k, 174, 0) for k in range(5)]]
     for x0, z, n in ((366, 181, 5), (490, 189, 4), (560, 181, 3), (218, 189, 3)):                                                       # составы: шаг 18, между вагонами клетка со сцепкой
         for k in range(n):
             q.put('gondola', x0 + 18 * k, 102, z, 90, (0, -9, 0), False)
@@ -96,8 +100,9 @@ def pit():
     x, z = 566, 345; [dec(i, x + a, z + b, c) for i, a, b, c in (('container_open', 0, 0, 90), ('container', 0, 5, 90), ('table_metal', -6.5, 0, 90), ('stool', -7.4, -.6, 90), ('stool', -7.4, .7, 90), ('floodlight', -9, 5, 60), ('generator', 1, 9, 0), ('jerrycans', 3.4, 9.6, 0), ('barrel_red', 4.6, 9, 0), ('barrel_red', 5.2, 9.8, 0))]; s.lootp(x - 6.5, s.y(x - 6, z) + 1.87, z, 'food', 80, True); s.lootp(x - 2, s.y(x, z) + 1, z, 'garage', 70); s.lootp(x + 3, s.y(x, z) + 1, z + 7, 'tools', 70)
     [s.lootp(a, s.y(a, b) + 1, b, c, 50) for a, b, c in ((478, 340, 'tools'), (505, 362, 'garage'), (424, 345, 'home'))]
 # ================================================================ деревня
+m_gv = {'__name__': 'gv', '__file__': D + '/../village/gen_village.py'}; exec(compile(open(D + '/../village/gen_village.py').read().replace("os.path.expanduser('~/w/map18')", repr(D + '/../map18')), 'gv', 'exec'), m_gv)
 def village():
-    import re; src = open(D + '/../village/gen_village.py').read().replace("os.path.expanduser('~/w/map18')", repr(D + '/../map18')); m = {'__name__': 'gv', '__file__': D + '/../village/gen_village.py'}; exec(compile(src, 'gv', 'exec'), m); hata, plan, _rot, _rotp = m['hata'], m['plan'], m['_rot'], m['_rotp']; looks = list(m['LOOKS'])
+    m = m_gv; hata, plan, _rot, _rotp = m['hata'], m['plan'], m['_rot'], m['_rotp']; looks = list(m['LOOKS'])
     def house(kind, look, ruin, fx, fz, rot, seed, story):
         """fx, fz — середина фасада на линии улицы. story — что здесь случилось:
         left — уехали в спешке; nailed — хозяева заколотили и ушли; siege — заперлись внутри, но беда была уже в доме; ruin — разруха; camp — потом ночевали сталкеры"""
@@ -174,6 +179,7 @@ def village():
             i_ = out(a, b, f, -1)
             if 'broken' in st(a, yy, b)[0] and q.get(i_[0], yy - 1, i_[1]) == 0 and r.random() < .7: s.prop('glass_floor', i_[0], yy - 1, i_[1])
         return x0, z0, w, d, y
+    m_gv['HOUSE'] = house
     def plot(kind, look, ruin, fx, fz, rot, seed, story, pw=22, pd=27):
         x0, z0, w, d, y = house(kind, look, ruin, fx, fz, rot, seed, story); bx, bz = {0: (0, 1), 1: (-1, 0), 2: (0, -1), 3: (1, 0)}[rot]; sx, sz = -bz, bx; put = lambda i, b, a, yaw=0: dec(i, fx + bx * b + sx * a + .5, fz + bz * b + sz * a + .5, (yaw + {0: 180, 1: 90, 2: 0, 3: 270}[rot]) % 360)
         FR = dict(south=0, west=4, north=8, east=12); back = {(0, 1): 'south', (0, -1): 'north', (1, 0): 'east', (-1, 0): 'west'}[(bx, bz)]; hs = FR[OPP_[back]]; cell = lambda b, a: (fx + bx * b + sx * a, fz + bz * b + sz * a)
@@ -345,38 +351,45 @@ def fields():
     [P_('beehive', 520 + a * 3, 606 + b * 4, 0) for a in range(4) for b in range(2)]; [P_(i, x, z) for i, x, z in (('scarecrow', 536, 612), ('bucket', 527, 604), ('chair_over', 530, 612), ('crate_broken', 518, 612))]; loot(531, 610, 'food')
     # одинокие машины и следы бегства вдоль дорог
     D_([('mosk_green', 520, 545, 100), ('vaz_red', 536, 557, 60), ('vaz_blue', 641, 508, 40), ('bukhanka_wreck', 660, 560, 160), ('uaz469_wreck', 720, 520, 20), ('sign_radiation', 690, 500, 0), ('volga_black', 648, 535, 200)]); [P_('papers', 522, 548), P_('trash_bags', 538, 560), P_('decal_blood_floor', 646, 510), P_('remains', 645, 511, 6), P_('remains', 577, 548, 3), P_('body_tarp', 598, 546, 8), P_('body_tarp', 600, 548, 9), P_('remains', 486, 609, 2), P_('body_tarp', 672, 625, 0), P_('body_tarp', 672, 627, 1), P_('body_tarp', 672, 629, 15)]; [loot(*e) for e in ((538, 558, 'pockets'), (643, 510, 'pockets'), (662, 564, 'med', 50))]
+# ================================================================ дорога в гору и посёлок — town.py
+import town as T_
+def hill(): T_.hill(globals())
+def town(): T_.town(globals())
+def forest(): T_.forest(globals())
 # ================================================================ лес, трава
 def green():
     OF = {}
     for l in open(D + '/../map18/off.txt'): n, v = l.strip().split(':'); a = [int(t) for t in v.strip(',').split(',')]; OF[n] = [a[i:i + 3] for i in range(0, len(a), 3)]
-    pit, dump, hi, rd = I['d'] > -5, I['dump'], I['hi'], I['road']; grass = {R.id('grass_block', snowy='false'), R.id('coarse_dirt'), R.id('podzol', snowy='false')}; ed = np.minimum(np.minimum(X - P0, P1 - X), np.minimum(Z - PZ0, PZ1 - Z)); f = (n4 * .6 + n2 * .4 > .5) | (ed < 18); f &= ~pit & ~dump; bl = ni.binary_dilation(s.occ, iterations=3) | (rd < 4) | pit; full = np.zeros((N, N), bool); nt = 0
+    pit, dump, hi, rd = I['d'] > -5, I['dump'], I['hi'], I['road']; grass = {R.id('grass_block', snowy='false'), R.id('coarse_dirt'), R.id('podzol', snowy='false')}; ed = np.minimum(np.minimum(X - P0, P1 - X), np.minimum(Z - PZ0, PZ1 - Z)); f = (n4 * .6 + n2 * .4 > .5) | (ed < 18); f |= (Z > 662) & (rect(196, 640, 424, 1004) > 6 + (n2 - .5) * 30); f &= rect(*TOWN) > 5; f &= ~pit & ~dump; bl = ni.binary_dilation(s.occ, iterations=3) | (rd < 4) | pit; full = np.zeros((NZ, N), bool); nt = 0
     def tree(x, z, t):
         C_ = OF[t]; y = int(hi[z, x]) + 1
         for a, b, c in C_:
             xx, yy, zz = x + a, y + b, z + c
-            if not (0 <= xx < N and 0 <= zz < N) or full[zz, xx] or s.occ[zz, xx] or q.A[yy, zz, xx]: return 0
+            if not (0 <= xx < N and 0 <= zz < NZ) or full[zz, xx] or s.occ[zz, xx] or q.A[yy, zz, xx]: return 0
         for i, (a, b, c) in enumerate(C_): q.A[y + b, z + c, x + a] = R.id('stalflora:tree_' + t, cell=i, rot=0); full[z + c, x + a] = True
         full[max(0, z - 1):z + 2, max(0, x - 1):x + 2] = True; return 1
-    for gz in range(2, N - 6, 4):
+    for x, z, t in T_.PLANT: nt += tree(x, z, t)
+    for gz in range(2, NZ - 6, 4):
         for gx in range(2, N - 6, 4):
             x, z = gx + r.randint(0, 3), gz + r.randint(0, 3); far = ed[z, x] < -60
             if bl[z, x] or dump[z, x] and r.random() > .03: continue
             if r.random() > (.5 if far else .66 if f[z, x] else .022): continue
             u, k = r.random(), n1[z, x]; t = r.choice(['dead_1', 'dead_2', 'dead_3']) if u < .06 else r.choice(['bush_1', 'bush_2', 'bush_3']) if u < .2 else r.choice(['log_1', 'log_2', 'stump_1', 'stump_2']) if u < .245 else r.choice(['spruce_1', 'spruce_2', 'pine_1', 'pine_2']) if k > .52 else r.choice(['birch_1', 'birch_2', 'birch_3', 'pine_1']); nt += tree(x, z, t)
-    u = np.random.default_rng(8).random((N, N)); zz, xx = np.indices((N, N)); top = q.A[hi, zz, xx]; ab = q.A[np.minimum(hi + 1, H - 1), zz, xx]; ok = np.isin(top, list(grass)) & (ab == 0) & (hi < H - 3); m = ok & f & (u < .3) & (top == R.id('grass_block', snowy='false')); q.A[hi[m], zz[m], xx[m]] = R.id('podzol', snowy='false'); dn = .42 + .35 * n2; GR = lambda k, **p: R.id('stalflora:' + k, **p)
-    ok &= ~(ni.binary_dilation(s.occ, iterations=2) & (np.random.default_rng(9).random((N, N)) < .62))                              # у вещей трава реже — их видно
+    u = np.random.default_rng(8).random((NZ, N)); zz, xx = np.indices((NZ, N)); top = q.A[hi, zz, xx]; ab = q.A[np.minimum(hi + 1, H - 1), zz, xx]; ok = np.isin(top, list(grass)) & (ab == 0) & (hi < H - 3); m = ok & f & (u < .3) & (top == R.id('grass_block', snowy='false')); q.A[hi[m], zz[m], xx[m]] = R.id('podzol', snowy='false'); dn = .42 + .35 * n2; GR = lambda k, **p: R.id('stalflora:' + k, **p)
+    ok &= ~(ni.binary_dilation(s.occ, iterations=2) & (np.random.default_rng(9).random((NZ, N)) < .62))                              # у вещей трава реже — их видно
     for lo, hi_, b in ((0, .5, GR('zone_grass')), (.5, .7, GR('dry_grass')), (.7, .78, GR('weeds'))): m = ok & (u >= dn * lo) & (u < dn * hi_); q.A[hi[m] + 1, zz[m], xx[m]] = b
     nr = ni.binary_dilation(s.occ, iterations=4) | (abs(X - 306) < 9) & (Z > 470); m = ok & ~f & ~nr & (u >= dn * .78) & (u < dn * .92) & (q.A[np.minimum(hi + 2, H - 1), zz, xx] == 0); q.A[hi[m] + 1, zz[m], xx[m]] = GR('zone_tall_grass', half='lower'); q.A[hi[m] + 2, zz[m], xx[m]] = GR('zone_tall_grass', half='upper'); m = ok & f & (u > .86); q.A[hi[m] + 1, zz[m], xx[m]] = GR('fern'); print('деревьев', nt)
 # ================================================================ рейд и россыпь
 def raid():
     Y = lambda x, z: s.y(x, z) + 1; W_ = lambda x, y, z: [x + WX, int(y), z + WZ]
-    sp = [('Западная дорога', 200, 454, -90), ('Железная дорога', 176, 185, -90), ('Южная окраина', 306, 640, 180), ('Восточный лес', 722, 505, 90), ('Северный борт', 440, 206, 0), ('За отвалами', 722, 290, 60), ('Поле у деревни', 440, 636, 180), ('Сенокос', 610, 636, 180)]
-    ex = [('Блокпост на западе', 169, 456, 'open', 0), ('Тупик станции', 610, 185, 'open', 0), ('Южная дорога', 306, 646, 'open', 0), ('Кордон карантина', 676, 645, 'chance', 45), ('Проводник за отвалами', 726, 176, 'pay', 6000), ('Вентшахта в лесу', 728, 420, 'chance', 35)]
+    sp = [('Западная дорога', 200, 454, -90), ('Железная дорога', 176, 185, -90), ('Южный въезд в посёлок', 300, 1010, 180), ('Лес у посёлка', 440, 880, 90), ('Восточный лес', 722, 505, 90), ('Северный борт', 440, 206, 0), ('За отвалами', 722, 290, 60), ('Поле у деревни', 440, 636, 180), ('Сенокос', 610, 636, 180)]
+    ex = [('Блокпост на западе', 169, 456, 'open', 0), ('Пути на восток', 730, 185, 'open', 0), ('Южный выезд из посёлка', 299, 1007, 'open', 0), ('Эвакопункт', 352, 990, 'chance', 45), ('Западная дорога из посёлка', 170, 908, 'chance', 50), ('Дорога на восток', 730, 500, 'chance', 50), ('Кордон карантина', 676, 645, 'chance', 45), ('Проводник за отвалами', 726, 176, 'pay', 6000), ('Вентшахта в лесу', 728, 420, 'chance', 35)]
     fo = [('npc:scav', 211, 398, 3, 90), ('npc:raider', 302, 358, 3, 70), ('npc:scav', 215, 326, 3, 80), ('npc:scav', 300, 292, 2, 70), ('npc:sniper', 416, 226, 1, 65), ('npc:raider', 402, 240, 3, 75), ('npc:scav', 358, 215, 2, 70), ('npc:raider', 556, 352, 3, 80), ('npc:sniper', 430, 262, 1, 40), ('npc:scav', 306, 500, 3, 75), ('npc:scav', 366, 574, 2, 70), ('npc:raider', 218, 592, 2, 55), ('npc:raider', 682, 628, 3, 85), ('npc:raider', 670, 460, 4, 90), ('npc:raider', 574, 362, 2, 80), ('npc:scav', 485, 520, 3, 75), ('npc:scav', 480, 607, 2, 60), ('blind_dog', 560, 580, 4, 80), ('flesh', 420, 600, 2, 60), ('boar', 600, 600, 3, 65), ('snork', 536, 385, 3, 70), ('snork', 650, 260, 2, 55), ('bloodsucker', 700, 560, 1, 45), ('wolf', 480, 240, 1, 40), ('blind_dog', 250, 520, 4, 60), ('chimera', 700, 300, 1, 25)]
     fb = [(k, x - 130, z - 93, n, c) for k, x, z, n, c in (('npc:raider', 755, 454, 2, 85), ('npc:raider', 748, 442, 3, 85), ('npc:boss', 755, 447, 1, 60), ('npc:raider', 820, 454, 2, 80), ('npc:scav', 772, 471, 2, 50), ('npc:raider', 800, 470, 2, 75), ('controller', 837, 446, 1, 35), ('snork', 832, 475, 2, 40))]
+    fo += T_.FOES; [fo.append((k, a + w // 2, b + d // 2, n, c)) for (a, b, w, d, fl, _), k, n, c in zip(T_.FLATS, ('npc:sniper', 'bloodsucker', 'snork', 'npc:sniper'), (1, 1, 2, 1), (65, 45, 50, 55))]
     dx, dz = SH['vil']; fh = [('snork' if k % 2 else 'bloodsucker', (e[3][1][0] + e[3][1][2]) // 2 + dx, (e[3][1][1] + e[3][1][3]) // 2 + dz, 1, 45) for k, e in enumerate(SIEGE)]                                       # кое-где оно ещё в доме
     fo += fh[1::2]
-    J = dict(id='quarry', name='Карьер «Глинище»', desc='Угольный разрез с роторным экскаватором, промплощадка, вымершая деревня и бункер под холмом. В бункер два входа: гермоворота на холме и гермодверь прямо из карьера.', diff=4, minutes=45, join=10, area=[P0 + WX, PZ0 + WZ, P1 + WX, PZ1 + WZ], spawns=[dict(name=n, p=W_(x, Y(x, z), z), yaw=a) for n, x, z, a in sp], exits=[dict(name=n, p=W_(x, Y(x, z), z), type=t, param=pr) for n, x, z, t, pr in ex], foes=[dict(what=k, p=W_(x, Y(x, z), z), n=n, ch=c) for k, x, z, n, c in fo] + [dict(what=k, p=W_(x, BY + 1, z), n=n, ch=c) for k, x, z, n, c in fb], tp=W_(300, Y(300, 452), 452)); json.dump(J, open(OUT_ + '/raid.json', 'w'), ensure_ascii=False, indent=1)
+    J = dict(id='quarry', name='Карьер «Глинище»', desc='Угольный разрез с роторным экскаватором, промплощадка, вымершая деревня, бункер под холмом и посёлок «Горняк» на горе. В бункер два входа: гермоворота на холме и гермодверь прямо из карьера.', diff=4, minutes=55, join=10, area=[P0 + WX, PZ0 + WZ, P1 + WX, PZ1 + WZ], spawns=[dict(name=n, p=W_(x, Y(x, z), z), yaw=a) for n, x, z, a in sp], exits=[dict(name=n, p=W_(x, Y(x, z), z), type=t, param=pr) for n, x, z, t, pr in ex], foes=[dict(what=k, p=W_(x, Y(x, z), z), n=n, ch=c) for k, x, z, n, c in fo] + [dict(what=k, p=W_(x, BY + 1, z), n=n, ch=c) for k, x, z, n, c in fb], tp=W_(300, Y(300, 452), 452)); json.dump(J, open(OUT_ + '/raid.json', 'w'), ensure_ascii=False, indent=1)
 def entities():
     by = {}
     for x, y, z, cat, ch in s.loot: by.setdefault((int(x) >> 4, int(z) >> 4), []).append({'id': 'stalloot:loose', 'Pos': L(6, [float(x + WX), float(y), float(z + WZ)]), 'Motion': L(6, [0., 0., 0.]), 'Rotation': L(5, [('F', float(r.uniform(0, 360))), ('F', 0.)]), 'UUID': nbt2.IntArr([r.randint(-2 ** 31, 2 ** 31 - 1) for _ in range(4)]), 'cat': cat, 'chance': ch})
@@ -385,8 +398,10 @@ def entities():
     [g.save() for g in regs.values()]; print('россыпь:', len(s.loot))
 if __name__ == '__main__':
     import time; t = time.time()
-    for f, k in ((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (lambda: s.desks(ZONES), 0), (green, 0)): s.shift(*(SH[k] if k else (0, 0))); f(); print(f.__name__, round(time.time() - t), 'с', flush=True)
+    for f, k in ((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)): s.shift(*(SH[k] if k else (0, 0))); f(); print(f.__name__, round(time.time() - t), 'с', flush=True)
     s.shift(0, 0); print('вымершие дома (пролом, комната):', [(a + SH['vil'][0], b, c + SH['vil'][1], e[0], [v + SH['vil'][k % 2] for k, v in enumerate(e[1])]) for a, b, c, e in SIEGE]); print('не нашлось места:', s.fail and {k: sum(e[0] == k for e in s.fail) for k in ('belaz', 'zil131', 'dozer', 't72')})
     print('не встало:', len(q.log), q.log[:12]); print('вещей', sum(s.stat.values()), 'нет места', [k for k, v in s.stat.items() if not v]); print('клеток вещей', sum(len(v) for v in q.be.values()))
+    for x, y, z in (json.load(open('/home/claude/w/quarry/bad.json')) if os.path.exists('/home/claude/w/quarry/bad.json') else []):      # ящик, к которому не подойти (нашёл walk.py), — убрать
+        if R.states[q.get(x, y, z)][0].startswith('stalloot:'): q.set(x, y, z, 0); q.be.get((x >> 4, z >> 4), {}).pop((x, y, z), None)
     np.save('/home/claude/w/quarry/A.npy', q.A); import pickle; pickle.dump((R.states, q.be, s.loot, I['hi']), open('/home/claude/w/quarry/S.pkl', 'wb')); topview(q, '/tmp/top.png')
     raid(); entities(); lake = ni.binary_dilation(I['lake'], iterations=10); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if lake[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')

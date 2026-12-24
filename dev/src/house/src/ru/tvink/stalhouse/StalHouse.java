@@ -137,7 +137,7 @@ public class StalHouse {
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return fit(defaultBlockState().setValue(FACING, c.getHorizontalDirection()), c.getLevel(), c.getClickedPos()); }
         @Override public BlockState updateShape(BlockState s, Direction d, BlockState n, net.minecraft.world.level.LevelAccessor l, BlockPos p, BlockPos q) { return n.getBlock() instanceof Slope ? fit(s, l, p) : s; }
         @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
-            Direction d = s.getValue(FACING); VoxelShape v = Shapes.empty(); int y = s.getValue(ROW).up() ? 8 : 0;
+            Direction d = s.getValue(FACING); VoxelShape v = Shapes.empty(); int y = s.getValue(ROW).up() ? 8 : s.getValue(ROW) == Row.CANOPY ? 5 : 0;
             for (int k = 0; k < 4; k++) v = Shapes.or(v, rot(d, 0, Math.max(0, y + 2 * k - 1), 12 - 4 * k, 16, y + 2 * k + 2, 16 - 4 * k)); return s.getValue(PIPE) ? Shapes.or(v, Chimney.BODY) : v;
         }
     }

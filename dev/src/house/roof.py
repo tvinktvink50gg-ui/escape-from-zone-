@@ -45,12 +45,16 @@ def parts(mat):
     # свес с концами стропил
     m = Mesh(); slab(m, 0, 16, -7, 0, 1, mat, lap=.55); [plank(m, x - .8, x + .8, -6, 0, -2.0, -.1) for x in (4., 12.)]; plank(m, 0, 16, -7, -6, -1.4, -.1); out['eave'] = m
     for s, (a, b, w0, w1) in dict(l=(-5., 0., -5.7, -4.7), r=(16., 21., 20.7, 21.7)).items(): m = Mesh(); slab(m, a, b, -7, 0, 1, mat, lap=.55); plank(m, w0, w1, -7.4, 0, -2.2, .7); plank(m, min(a, b), max(a, b), -7, -6, -1.4, -.1); out[f'verge_{s}_eave'] = m
+    # козырёк над дверью: тот же скат, приподнят на 28 см — не задевает голову, но ещё под свесом крыши
+    m = Mesh(); m += out['low_0']; m += out['eave']; out['canopy'] = m.tr(None, (0, CAN, 0))
+    for s in 'lr': m = Mesh(); m += out[f'verge_{s}_low']; m += out[f'verge_{s}_eave']; out[f'canopy_{s}'] = m.tr(None, (0, CAN, 0))
     return out
+CAN = 5.
 RID = dict(slate='slate', tin='tin', tin_red='tin_red')
 def struts():
     m = Mesh()
     for x in (1.2, 14.8): m += box(1.3, 9.5, 1.3, 'boards', .1, 1).tr(None, (x, -4.6, .9)); m += box(1.2, 13.5, 1.2, 'boards', .1, 2).tr(euler(52, 0, 0), (x, -3.6, 5.6)); m += box(1.2, 1.2, 14, 'boards', .1, 3).tr(R('x', 26.6), (x, 2.9, 9.0))
-    return m
+    return m.tr(None, (0, CAN, 0))
 def pipe(top=False, h=16.):
     m = Mesh(); w = 7.2; a = (16 - w) / 2
     def sh(m, a, b, y0, y1):
@@ -79,7 +83,7 @@ def write(A, W, lang, T):
         if disp: j['display'] = disp; j['gui_light'] = 'side'
         W(f'models/block/{id}.json', j); return q
     DSP = {'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [.55] * 3}, 'fixed': {'rotation': [0, 180, 0], 'scale': [.5] * 3}, 'ground': {'translation': [0, 2, 0], 'scale': [.3] * 3}, 'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [.36] * 3}, 'firstperson_righthand': {'rotation': [0, 45, 0], 'scale': [.38] * 3}}
-    ROT = {'north': 0, 'east': 90, 'south': 180, 'west': 270}; LO, HI = 'eave|low|ridge_low|canopy', 'high|ridge_high'
+    ROT = {'north': 0, 'east': 90, 'south': 180, 'west': 270}; LO, HI = 'eave|low|ridge_low', 'high|ridge_high'
     n += mdl('chimney', pipe(), 'brick_red', DSP) + mdl('chimney_top', pipe(True), 'brick_red') + mdl('canopy_struts', struts(), 'boards')
     W('blockstates/chimney.json', {'multipart': [{'when': {'top': 'false'}, 'apply': {'model': f'{NS}:block/chimney'}}, {'when': {'top': 'true'}, 'apply': {'model': f'{NS}:block/chimney_top'}}, {'when': {'ceil': 'true'}, 'apply': {'model': f'{NS}:block/ceil_part'}}]}); W('models/item/chimney.json', {'parent': f'{NS}:block/chimney'}); lang[f'block.{NS}.chimney'] = 'Труба печная, кирпич'
     for mat, tx, nm in (('slate', 'slate', 'шифер'), ('tin', 'tin', 'жесть'), ('red', 'tin_red', 'красная жесть')):
@@ -88,8 +92,8 @@ def write(A, W, lang, T):
             r = {'y': y} if y else {}; add = lambda k, **c: mp.append({'when': {'facing': f, **c}, 'apply': {'model': f'{NS}:block/{id}_{k}', **r}})
             for h, rows in (('low', LO), ('high', HI)):
                 mp.append({'when': {'facing': f, 'row': rows}, 'apply': [{'model': f'{NS}:block/{id}_{h}_{v}', 'weight': w, **r} for v, w in ((0, 14), (1, 1), (2, 2))]})
-                for s, e in (('l', '1|3'), ('r', '2|3')): add(f'verge_{s}_{h}', row=rows, end=e); add(f'gable_{s}_{h}', row=rows.replace('|canopy', ''), end=e); add(f'verge_{s}_ridge_{h}', row='ridge_' + h, end=e)
+                for s, e in (('l', '1|3'), ('r', '2|3')): add(f'verge_{s}_{h}', row=rows, end=e); add(f'gable_{s}_{h}', row=rows, end=e); add(f'verge_{s}_ridge_{h}', row='ridge_' + h, end=e)
                 add(f'ridge_{h}', row='ridge_' + h)
-            add('eave', row='eave|canopy'); [add(f'verge_{s}_eave', row='eave|canopy', end=e) for s, e in (('l', '1|3'), ('r', '2|3'))]; mp.append({'when': {'facing': f, 'row': 'canopy'}, 'apply': {'model': f'{NS}:block/canopy_struts', **r}})
+            add('eave', row='eave'); [add(f'verge_{s}_eave', row='eave', end=e) for s, e in (('l', '1|3'), ('r', '2|3'))]; add('canopy', row='canopy'); [add(f'canopy_{s}', row='canopy', end=e) for s, e in (('l', '1|3'), ('r', '2|3'))]; mp.append({'when': {'facing': f, 'row': 'canopy'}, 'apply': {'model': f'{NS}:block/canopy_struts', **r}})
         mp.append({'when': {'pipe': 'true'}, 'apply': {'model': f'{NS}:block/chimney'}}); W(f'blockstates/{id}.json', {'multipart': mp}); W(f'models/item/{id}.json', {'parent': f'{NS}:block/{id}_low_0'}); lang[f'block.{NS}.{id}'] = f'Крыша пологая: {nm}'
     return n

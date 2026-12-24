@@ -15,18 +15,22 @@ from dress import Dress, TWORK
 class Site(Dress):
     ox = oz = 0
     def __init__(s, q, I):
-        s.q, s.I = q, I; s.r = random.Random(77); s.OC = np.zeros((N + 2 * PAD, N + 2 * PAD), bool); s.HI = np.pad(I['hi'], PAD, mode='edge'); s.loot = []; s.tables = []; s.stat = {}; s.jr = None; s.shift(0, 0)
+        s.q, s.I = q, I; s.r = random.Random(77); s.OC = np.zeros((NZ + 2 * PAD, N + 2 * PAD), bool); s.HI = np.pad(I['hi'], PAD, mode='edge'); s.DR = np.pad(I['drop'], PAD, mode='edge'); s.loot = []; s.tables = []; s.stat = {}; s.jr = None; s.shift(0, 0)
     def shift(s, dx, dz):
         """участок целиком сдвинут: дальше все координаты — его собственные"""
-        s.ox, s.oz = dx, dz; s.q.shift(dx, dz); k = (slice(PAD + dz, PAD + dz + N), slice(PAD + dx, PAD + dx + N)); s.occ = s.OC[k]; s.I['hi'] = s.HI[k]; s.keep = set(); s.gates = []; s.needs = []
+        s.ox, s.oz = dx, dz; s.q.shift(dx, dz); k = (slice(PAD + dz, PAD + dz + NZ), slice(PAD + dx, PAD + dx + N)); s.occ = s.OC[k]; s.I['hi'] = s.HI[k]; s.dr = s.DR[k]; s.keep = set(); s.gates = []; s.needs = []
     def y(s, x, z): return int(s.I['hi'][int(z), int(x)])
+    def drop(s, x, z): return float(s.dr[int(z), int(x)])                    # насколько полотно дороги ниже верха своей клетки
+    def level(s, x0, z0, x1, z1, y):
+        """ровная площадка на высоте y: слои дорог сверху убрать"""
+        a = s.q.A[y + 1, z0:z1 + 1, x0:x1 + 1]; a[np.isin(a, list(LAY))] = 0; s.dr[z0:z1 + 1, x0:x1 + 1] = 0
     def mark(s, x0, z0, x1, z1, m=1): s.occ[max(0, z0 - m):z1 + 1 + m, max(0, x0 - m):x1 + 1 + m] = True
     # ---- вещи в точных координатах
     def at(s, i, X_, Y_, Z_, yaw=0, strict=True, mark=False, ground=False, base=None, thin=False):
         """strict — не в стену и не в другую вещь (по габаритам); ground — низ может чуть уйти в неровную землю"""
-        x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); x, z = base or (x, z); o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0] + s.ox, Y_, Z_ + b[2] + s.oz, X_ + b[1] + s.ox, Y_ + ext(i)[4], Z_ + b[3] + s.oz); ok = True
+        x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); x, z = base or (x, z); y += s.q.get(x, y, z) in LAY; o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0] + s.ox, Y_, Z_ + b[2] + s.oz, X_ + b[1] + s.ox, Y_ + ext(i)[4], Z_ + b[3] + s.oz); ok = True
         if strict:
-            C = s.q.form(i, yaw, o); bad = [c for c in C if s.q.get(x + c[0], y + c[1], z + c[2]) not in s.q.soft]; nm = [R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] for c in bad]; hard = [c for c, n in zip(bad, nm) if n != 'staldecor:decor' and not (thin and n.startswith(THIN))]; bad = [c for c, n in zip(bad, nm) if not (thin and n.startswith(THIN))]; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
+            C = s.q.form(i, yaw, o); bad = [c for c in C if (lambda v: v not in s.q.soft and v not in LAY)(s.q.get(x + c[0], y + c[1], z + c[2]))]; nm = [R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] for c in bad]; hard = [c for c, n in zip(bad, nm) if n != 'staldecor:decor' and not (thin and n.startswith(THIN))]; bad = [c for c, n in zip(bad, nm) if not (thin and n.startswith(THIN))]; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
         if strict and not ok: s.fail.append((i, round(X_, 1), Y_, round(Z_, 1), 'стена' if hard else 'вещь'))
         ok = ok and s.q.put(i, x, y, z, yaw, o); s.stat[i] = s.stat.get(i, 0) + bool(ok)
         if ok:
@@ -65,7 +69,7 @@ class Site(Dress):
     def guard(s, x, y, z, k=1):
         for a in range(-k, k + 1):
             for b in range(-k, k + 1): s.keep.add((x + a, y, z + b))
-    def lootp(s, x, y, z, cat, ch=60, exact=False): s.loot.append((x + s.ox + (0 if exact else .5), y + .02, z + s.oz + (0 if exact else .5), cat, ch))
+    def lootp(s, x, y, z, cat, ch=60, exact=False): y -= s.drop(x, z) if s.q.get(math.floor(x), math.floor(y) - 1, math.floor(z)) in LAY else 0; s.loot.append((x + s.ox + (0 if exact else .5), y + .02, z + s.oz + (0 if exact else .5), cat, ch))
     def box(s, i, x, y, z, f, cat=''): 
         if s.q.get(x, y, z) in s.q.soft: s.q.set(x, y, z, 'stalloot:' + i, facing=f); s.q.bent(x, y, z, 'stalloot:box', cat=cat)
     def lamp(s, x, y, z, f, k='lamp'): 
@@ -82,7 +86,7 @@ class Site(Dress):
         for (px, py, pz, pf) in panels: s.q.set(px, py, pz, 'stalloot:gate_panel', facing=pf); s.q.bent(px, py, pz, 'stalloot:gate_panel', gate=nbt2.IntArr([x - px, y - py, z - pz]))
     # ---- плоская площадка под постройку
     def pad(s, x0, z0, x1, z1, y, top, clear=30):
-        s.q.fill(x0, y + 1, z0, x1, min(H - 1, y + clear), z1, 0); s.q.fill(x0, y - 4, z0, x1, y - 1, z1, 'dirt'); s.q.fill(x0, y, z0, x1, y, z1, top); s.mark(x0, z0, x1, z1); s.I['hi'][z0:z1 + 1, x0:x1 + 1] = y
+        s.q.fill(x0, y + 1, z0, x1, min(H - 1, y + clear), z1, 0); s.q.fill(x0, y - 4, z0, x1, y - 1, z1, 'dirt'); s.q.fill(x0, y, z0, x1, y, z1, top); s.mark(x0, z0, x1, z1); s.I['hi'][z0:z1 + 1, x0:x1 + 1] = y; s.dr[z0:z1 + 1, x0:x1 + 1] = 0
     # ================================================================ корпуса
     def windows(s, x0, z0, x1, z1, y0, y1, step=4, wid=2, br=.3, sides='nsew', blk='gray_stained_glass_pane'):
         q = s.q
@@ -119,7 +123,7 @@ class Site(Dress):
         """контора: коридор вдоль x, комнаты по сторонам, лестница в торце; вход посередине стороны door"""
         q, r = s.q, s.r; s.pad(x0 - 1, z0 - 1, x1 + 1, z1 + 1, y, T('concrete_dirty'), floors * fh + 8); cz0, cz1 = (z0 + z1) // 2 - 1, (z0 + z1) // 2 + 1; st = x1 - 9; k = 0; late = []
         for f in range(floors):
-            b = y + f * fh; q.fill(x0, b, z0, x1, b, z1, T('floor_concrete')); q.shell(x0, b + 1, z0, x1, b + fh, z1, T(wall)); q.shell(x0, b + fh, z0, x1, b + fh, z1, T('panel')); q.fill(x0 + 1, b, cz0, x1 - 1, b, cz1, T('tile_floor')); inn = [T('wall_green')] if f % 2 == 0 else [T('wall_blue')]
+            b = y + f * fh; q.fill(x0, b, z0, x1, b, z1, T('floor_concrete')); q.shell(x0, b + 1, z0, x1, b + fh, z1, T(wall)); q.shell(x0, b + fh, z0, x1, b + fh, z1, T('panel')); f == 0 and q.fill(x0 + 1, b, cz0, x1 - 1, b, cz1, T('tile_floor')); inn = [T('wall_green')] if f % 2 == 0 else [T('wall_blue')]
             for zz in (cz0 - 1, cz1 + 1): q.fill(x0 + 1, b + 1, zz, x1 - 1, b + 2, zz, inn); q.fill(x0 + 1, b + 3, zz, x1 - 1, b + fh - 1, zz, T('wall_white'))
             s.windows(x0, z0, x1, z1, b + 2, b + 3, 6, 3, br, 'ns'); [q.fill(xx, b + 2, cz0, xx, b + 3, cz1, 'gray_stained_glass_pane', north=True, south=True) for xx in (x0, x1)]; q.fill(x1, b + 2, z0 + 3, x1, b + 3, z0 + 5, 'gray_stained_glass_pane', north=True, south=True)
             for sd, (za, zb) in enumerate(((z0 + 1, cz0 - 2), (cz1 + 2, z1 - 1))):
