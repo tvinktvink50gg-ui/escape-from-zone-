@@ -21,6 +21,10 @@ MAT = dict(
     bake=M((32, 48, 82), big=.3, mid=.25, gr=.04, ec=(60, 84, 124), es=.5, dust=.1),
     box=M((62, 74, 70), big=.24, mid=.22, gr=.04, ec=(104, 108, 108), es=.8, et=.40, dust=.18),   # крашеный короб
     check=M((40, 39, 40), big=.16, mid=.14, gr=.08, ec=(84, 84, 87), es=.45, et=.48, dust=.25),   # щёчки с насечкой ромбом
+    bakeo=M((26, 55, 117), big=.26, mid=.22, gr=.04, st=.16, ec=(70, 104, 158), es=.42, et=.5, dust=.14, det=.35),   # рыжий бакелит: разводы вдоль магазина
+    plum=M((30, 32, 58), big=.22, mid=.2, gr=.05, st=.08, ec=(62, 66, 98), es=.45, et=.48, dust=.14, det=.35),       # сливовый пластик
+    wood=M(None, big=.16, mid=.10, gr=.05, ec=None, es=.55, et=.46, dust=.10, det=.45),                              # дерево: цвет — от старой картинки, волокна вдоль ствола
+    old=M(None, big=.10, mid=.08, gr=.03, ec=None, es=.45, et=.5, dust=.08, det=0),                                  # старая картинка хороша (камуфляж, дерево): только тени и рёбра
     keep=None)
 
 
@@ -71,12 +75,37 @@ def rules(g, bone, c, L, X):
     if g == 'tt33': r[:] = 'steel'; r[(L < 30)] = 'poly'; r[bone == 'mag_standard'] = 'dark'
     if g == 'sr25': r[:] = 'dark'; r[L > 58] = 'alu'; r[(gre > 6) & (L > 45)] = 'olive'; r[bone == 'mag_standard'] = 'dark'
     if g == 'bizon': r[:] = {'mag_standard': 'poly', 'grip': 'poly', 'handguard_default': 'poly'}.get(bone, 'steel')
+    # вторая волна (0.66)
+    AK = {'mag_standard': 'poly', 'grip': 'poly', 'stock_default': 'poly', 'bolt': 'alu'}
+    if g == 'rpk': r[:] = {**AK, 'mag_standard': 'bakeo', 'grip': 'plum', 'stock_default': 'steel'}.get(bone, 'steel'); r[(red > 24) & (bone == 'lower')] = 'wood'
+    if g == 'ak74m': r[:] = {**AK, 'mag_standard': 'bakeo'}.get(bone, 'steel'); r[(L > 50) & (bone == 'lower') & (X[:, 2] < -4) & (X[:, 2] > -17)] = 'poly'
+    if g == 'aks74u': r[:] = {**AK, 'mag_standard': 'bake', 'grip': 'plum', 'stock_default': 'steel'}.get(bone, 'steel'); r[(red > 16) & (bone == 'lower')] = 'wood'
+    if g == 'akm': r[:] = {**AK, 'mag_standard': 'dark', 'grip': 'plum', 'stock_default': 'old'}.get(bone, 'steel'); r[(red > 26) & (bone == 'lower')] = 'old'
+    if g == 'an94': r[:] = {**AK, 'mag_standard': 'bake'}.get(bone, 'dark'); r[(bone == 'lower') & (X[:, 2] < -5) & (X[:, 2] > -17)] = 'poly'
+    if g == 'rpk16': r[:] = AK.get(bone, 'steel')
+    if g == 'saiga': r[:] = AK.get(bone, 'steel')
+    if g == 'rpd': r[:] = {'mag_standard': 'box', 'stock_default': 'wood', 'grip': 'wood', 'bolt': 'alu'}.get(bone, 'steel'); r[(red > 24) & (bone == 'lower')] = 'wood'; r[(red < 14) & (bone == 'stock_default')] = 'steel'
+    if g == 'pkp': r[:] = {'mag_standard': 'box', 'stock_default': 'wood', 'grip': 'plum', 'bolt': 'alu'}.get(bone, 'steel'); r[(red < 10) & (bone == 'stock_default')] = 'steel'
+    if g == 'svd': r[:] = {'mag_standard': 'dark', 'stock_default': 'wood', 'bolt': 'alu'}.get(bone, 'steel'); r[(red > 14) & (bone == 'lower')] = 'wood'; r[(red < 8) & (bone == 'stock_default')] = 'steel'
+    if g == 'mg42': r[:] = {'mag_standard': 'box', 'stock_default': 'old', 'grip': 'old', 'bolt': 'alu'}.get(bone, 'steel')
+    if g == 'ppsh': r[:] = {'mag_standard': 'dark', 'bolt': 'alu'}.get(bone, 'steel'); r[red > 22] = 'old'
+    if g == 'm4a1': r[:] = {**AK, 'mag_standard': 'alu', 'bolt': 'dark'}.get(bone, 'dark'); r[(bone == 'lower') & (X[:, 2] < -7.5) & (X[:, 2] > -17.5) & (X[:, 1] < 8.6)] = 'poly'
+    if g == 'hk416': r[:] = {**AK, 'mag_standard': 'alu', 'bolt': 'dark'}.get(bone, 'dark')
+    if g == 'scarh': r[:] = {**AK, 'mag_standard': 'dark', 'stock_default': 'old', 'bolt': 'dark'}.get(bone, 'old'); r[(L < 27)] = 'dark' if bone == 'lower' else 'rubber' if bone == 'stock_default' else r[:1][0]
+    if g == 'scarl': r[:] = {'mag_standard': 'tan', 'grip': 'tan', 'stock_default': 'tan', 'bolt': 'dark'}.get(bone, 'tanmet'); r[(L < 52)] = 'dark' if bone == 'lower' else 'rubber'
+    if g == 'groza': r[:] = {'mag_standard': 'dark', 'grip': 'plum', 'stock_default': 'rubber', 'bolt': 'alu'}.get(bone, 'steel'); r[(red > 40) & (bone == 'lower')] = 'bakeo'
+    if g == 'l96a1': r[:] = {'mag_standard': 'dark', 'stock_default': 'rubber', 'bolt': 'alu'}.get(bone, 'steel'); r[((gre > 7) | (gre > 3) & (L > 34)) & (L > 30) & (bone == 'lower')] = 'olive'
+    if g == 'spas': r[:] = {'grip': 'poly', 'bolt': 'poly', 'mag_standard': 'keep', 'shell_port': 'keep'}.get(bone, 'steel'); r[(red > 24)] = 'keep'
+    if g == 'r870': r[:] = {'stock_default': 'poly', 'bolt': 'poly', 'mag_standard': 'keep', 'shell_port': 'keep'}.get(bone, 'steel')
     if bone == 'bullet': r[:] = 'keep'
     return r
 
 
+SECOND = set('rpk ak74m aks74u akm an94 rpk16 saiga rpd pkp svd mg42 ppsh m4a1 hk416 scarh scarl groza l96a1 spas r870'.split())      # вторая волна
+MARKS = {'hk416', 'm4a1', 'scarh', 'l96a1', 'spas', 'saiga', 'rpk16'}                                 # у остальных пёстрые точки старой картинки не нужны
+DETK = dict(rpk=0, rpk16=.4, rpd=.35, an94=.5, svd=.3, scarl=.35, akm=.6, mg42=.55, groza=.7)           # сколько брать от рисунка старой картинки
 SMALL = {'beretta', 'usp', 'tt33'}
-WHOLE = {'g28', 'lr300', 'g36', 'usas', 'sv98', 'mossberg', 'sr25', 'tt33'}                # каждая деталь одного материала
+WHOLE = {'g28', 'lr300', 'g36', 'usas', 'sv98', 'mossberg', 'sr25', 'tt33', 'rpk', 'ak74m', 'aks74u', 'an94', 'rpk16', 'saiga', 'pkp', 'svd', 'm4a1', 'hk416', 'groza', 'spas', 'r870', 'mg42', 'ppsh'}                # каждая деталь одного материала
 
 
 def run(pack, g, S=None):
@@ -165,6 +194,18 @@ def openness(V, Nn, U0, own, n):
 def grid(tx, v, W, H): a = np.zeros((H * W,) + v.shape[1:], np.float32); a[tx] = v; return a.reshape((H, W) + v.shape[1:])
 
 
+METAL = {'steel', 'dark', 'alu', 'bright', 'tanmet', 'box'}
+
+
+def scratches(X, n1, n2):
+    """редкие тонкие царапины в разные стороны: полосы в объёме, от каждой виден короткий кусок"""
+    z = np.zeros(len(X), np.float32)
+    for k, (a, b, fr, w) in enumerate((((.2, .8, .55), (.1, -.55, .8), 5.0, .030), ((.3, -.6, .74), (0, .78, .62), 4.0, .024), ((.15, .97, .18), (0, -.18, .98), 7.0, .034), ((.2, .35, .92), (0, .93, -.36), 3.2, .020))):
+        u = (X @ np.float32(a)) * fr + n1 * 1.3 + k * 3.7; c = np.floor(u); h = np.modf(np.abs(np.sin(c * 127.1 + k * 311.7) * 43758.5453))[0]; al = (X @ np.float32(b)) * (.22 + .3 * h) + h * 31; seg = np.modf(np.abs(al))[0]
+        z = np.maximum(z, np.clip(1 - np.abs(u - c - .5) / w, 0, 1) * (h < .42) * np.clip(1 - np.abs(seg - .12) / .11, 0, 1) * (.34 + .5 * h))
+    return z * np.clip(n2 * 1.6 - .2, .15, 1)
+
+
 def paint(g, R, tx, old, W, H, names):
     h, w = old.shape[:2]; m = len(tx); ou = R[:, 7:9]; mx, my = (ou[:, 0] % 1.0) * w - .5, (ou[:, 1] % 1.0) * h - .5
     def samp(im): return np.concatenate([cv2.remap(im, mx[i:i + 30000, None].astype(np.float32), my[i:i + 30000, None].astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0] for i in range(0, m, 30000)])
@@ -180,20 +221,31 @@ def paint(g, R, tx, old, W, H, names):
         if not len(s): continue
         if g in WHOLE: ob[s] = np.median(ob[s[::max(1, len(s) // 4000)]], 0)
         r = rules(g, bn, ob[s], ob[s] @ K, R[s, 1:4])
-        sat = o[s].max(1) - o[s].min(1); r[((sat > 95) & ~((g == 'mp7') & (o[s, 0] > o[s, 2] + 20))) | ((ob[s] @ K < 70) & (L[s] > 165))] = 'keep'            # метки прицела, красный «огонь», белые надписи
+        if g not in SECOND or g in MARKS:
+            sat = o[s].max(1) - o[s].min(1); r[((sat > 95) & ~((g == 'mp7') & (o[s, 0] > o[s, 2] + 20))) | ((ob[s] @ K < 70) & (L[s] > 165))] = 'keep'            # метки прицела, красный «огонь», белые надписи
         for mt in set(r.tolist()):
             j = s[r == mt]
             if mt == 'keep': res[j] = o[j] * (np.clip(ao1[j], .3, 1) ** .8)[:, None]; continue
-            q = MAT[mt]; f = (1 + q['big'] * (n1[j] - .5) * 2) * (1 + q['mid'] * (n2[j] - .5) * 2) * (1 + q['gr'] * (n3[j] - .5) * 2.4) * (1 + q['st'] * (st[j] - .5) * 2.2)
+            q = dict(MAT[mt]); q['det'] *= DETK.get(g, 1.0); base = q['c']
+            if g in SECOND and mt in METAL: q['big'] *= .5; q['mid'] *= .6; q['gr'] += .045; q['st'] *= 1.25; base = tuple(v * 1.14 for v in base)                    # меньше облаков, больше зерна и штрихов — чётче
+            if base is None:
+                if mt == 'old': base = o[j]
+                else:
+                    base = np.median(ob[j], 0); base = base * np.clip(62 / max(base @ K, 1), .7, 1.5); y_ = R[j, 2] * 1.7 + R[j, 1] * 1.1 + (n1[j] - .5) * 5 + (st[j] - .5) * 1.3; ring = np.abs((y_ * 1.35) % 1 * 2 - 1) ** 1.6; fine = np.abs((y_ * 7.3 + st[j] * 4) % 1 * 2 - 1)
+                    base = base[None] * (1 + .34 * (ring - .45) + .12 * (fine - .5) + .42 * (st[j] - .5))[:, None] * (1 + np.float32([-.10, -.02, .05])[None] * (ring - .4)[:, None])
+                q['ec'] = np.clip(np.median(base.reshape(-1, 3), 0) * 1.55 + 14, 0, 190)
+            else: base = np.float32(base)[None]
+            f = (1 + q['big'] * (n1[j] - .5) * 2) * (1 + q['mid'] * (n2[j] - .5) * 2) * (1 + q['gr'] * (n3[j] - .5) * 2.4) * (1 + q['st'] * (st[j] - .5) * 2.2)
             if mt == 'check':                                                                                                                                         # насечка: пирамидки, у края щёчки гладко
                 a_, b_ = (R[j, 2] + R[j, 3] * 1.0) * 4.6, (R[j, 2] - R[j, 3] * 1.0) * 4.6; t = np.minimum(np.abs(a_ % 1 - .5), np.abs(b_ % 1 - .5)) * 2; fl = np.clip((np.abs(R[j, 4]) - .8) * 8, 0, 1) * np.clip((ao1[j] - .8) * 8, 0, 1) * np.clip((.06 - ed[j]) * 40, 0, 1); f = f * (1 - fl + fl * (.55 + .75 * np.clip((1 - t) * 1.0, 0, 1)))
             sh = (.30 + .70 * np.clip(ao1[j], 0, 1) ** 1.15) * (.62 + .38 * np.clip(ao2[j] * 1.25, 0, 1)); sh = 1 - q['ao'] * (1 - sh); lit = 1.0 + .10 * ny[j]                    # сверху чуть светлее, снизу темнее
-            c = np.float32(q['c'])[None] * (f * sh * lit * d[j] ** q['det'])[:, None]
+            c = base * (f * sh * lit * d[j] ** q['det'])[:, None]
             c = c * (1 + np.float32([-.02, 0, .03])[None] * ((n1[j] - .5) * 2)[:, None])                                                                                     # тёплые/холодные пятна
             k = np.clip((1 - ao1[j]) * 2.0 - .25, 0, 1) * .5 + np.clip((n1[j] * .6 + n2[j] * .5 - .62) * 3, 0, 1) * np.clip(.4 + .6 * ny[j], 0, 1); k = np.clip(k, 0, 1) * q['dust']; c = c * (1 - k[:, None]) + np.float32([50, 60, 68]) * k[:, None]
-            e = np.clip((ed[j] - .10) * 5.5, 0, 1) * np.clip((n2[j] * .75 + n3[j] * .25 - q['et'] + .06) * 6, 0, 1) * q['es']; e2 = np.clip((ed[j] - .06) * 4, 0, 1) * .22; c = c * (1 + e2)[:, None]; c = c * (1 - e[:, None]) + np.float32(q['ec']) * e[:, None]
+            ed_ = ed[j] * (1.4 if g in SECOND and mt in METAL else 1.0); e = np.clip((ed_ - .10) * 5.5, 0, 1) * np.clip((n2[j] * .75 + n3[j] * .25 - q['et'] + .06) * 6, 0, 1) * q['es']; e2 = np.clip((ed_ - .06) * 4, 0, 1) * (.38 if g in SECOND and mt in METAL else .22); c = c * (1 + e2)[:, None]; c = c * (1 - e[:, None]) + np.float32(q['ec']) * e[:, None]
             if q['st'] or mt in ('steel', 'alu', 'dark', 'tanmet', 'box'):                                                                                                    # мелкие царапины-сколы
                 z = np.clip((st[j] - .74) * 9, 0, 1) * np.clip((n2[j] - .55) * 6, 0, 1) * .35; c = c * (1 - z[:, None]) + np.float32(q['ec']) * z[:, None]
+            if g in SECOND and mt in METAL: z = scratches(R[j, 1:4], n1[j], n2[j]) * np.clip(ao1[j] * 1.6 - .8, 0, 1); c = c * (1 - z[:, None]) + np.float32(q['ec'])[None] * z[:, None]
             res[j] = c
     out = np.zeros((H * W, 3), np.float32); out[tx] = res; out = out.reshape(H, W, 3); mk8 = (mk > 0).astype(np.uint8)
     _, lab = cv2.distanceTransformWithLabels(1 - mk8, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(mk8); ix = np.zeros(lab.max() + 1, np.int64); ix[lab[ys, xs]] = ys * W + xs; out = out.reshape(-1, 3)[ix[lab]].reshape(H, W, 3)
