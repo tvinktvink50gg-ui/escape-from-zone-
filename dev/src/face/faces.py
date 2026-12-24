@@ -1,12 +1,12 @@
 """15 лиц Зоны: python3 faces.py [номер …] → pkg/assets/stalface/{heads/N.bin, textures/N.png} и /tmp/faces.jpg"""
 import sys; R='/home/claude/escape-from-zone-/dev/src/'; sys.path[:0]=[R+'guns/tools',R+'guns']
 from face import *; import packview as pv
-OUT=R+'face/pkg/assets/stalface/'
+OUT=R+'face/pkg/assets/stalface/'; TXO=R+'face/skins/assets/stalface/textures/'; os.makedirs(TXO,exist_ok=True)
 Y,O_='macrodetails/caucasian-male-young','macrodetails/caucasian-male-old'
 U='macrodetails/universal-male-'
 def lr(n,w): return {n.replace('*',s):w for s in 'lr'}
 def spec(i,age,shape,skin,beard=None,hair=None,scalp=True,brow='eyebrow009',eye='grey',bgr=(38,46,58),**k):
-    a=min(age/60,1.); body={Y:1-a,O_:a,U+'young-averagemuscle-averageweight':1}; body.update(shape); s=dict(seed=100+i,body=body,skin=skin,eye='eyes_'+eye,brow=brow,hair_bgr=bgr,iris=1.35,white=1.02,bags=.35+.3*a,light=.66,gain=1.13,sharp=1.4+.5*a); 
+    a=min(age/60,1.); body={Y:1-a,O_:a,U+'young-averagemuscle-averageweight':1}; body.update(shape); s=dict(seed=100+i,body=body,skin=skin,eye='eyes_'+eye,brow=brow,hair_bgr=bgr,iris=1.35,white=1.02,bags=.35+.3*a,light=.66,gain=1.13,sharp=1.4+.5*a,age=.12+.9*a); 
     if beard: s['beard']=dict(n=beard[0],len=beard[1],shade=beard[2],a=.95,vol=beard[3] if len(beard)>3 else 0)
     if scalp: s['scalp']=dict(n=26000,len=3.5,shade=.8) if scalp is True else scalp
     if hair: s['hair']=hair; s['hs']=.42 if hair=='short02' else .75
@@ -47,11 +47,12 @@ F=[
 def make(i,S):
     h=texels(geom(S)); im=paint(h,S); h.extra=[]; dv=getattr(h,'dV',None)
     if dv is not None: h.V=h.V+dv; h.N=normals(h.V,BF); texels(h)
-    im=shade(h,im,S); EY=eyes(h,im,S); im[H-154:H-146,0:6]=(14,14,22); hi,HR=hairs(h,S); export(h,S,im,EY,HR,hi,OUT+f'heads/{i}.bin',OUT+f'textures/{i}')
-    LC=light_cards(h,HR,S); TT=tri(h.F); X=np.hstack([h.V[TT[:,:,0].ravel()],h.uv[TT[:,:,1].ravel()],h.N[TT[:,:,0].ravel()]]).astype(np.float32); X=np.vstack([X,gap(h)]+[a for a,_ in EY]); X[:,5:]=[0,1,0]; at=np.vstack([np.dstack([cv2.imread(OUT+f'textures/{i}.jpg'),np.full((H,W),255,np.uint8)]),cv2.imread(OUT+f'textures/{i}_h.png',-1)]); X[:,4]*=1024/1536
-    for k,x in LC: x=x.copy(); x[:,4]=(x[:,4]*512+1024)/1536; X=np.vstack([X,x])
-    c=h.K['nose']*[0,1,0]+[0,.35,.4]; q=[pv.render(X.astype(np.float32),at,c+np.array(d)/np.linalg.norm(d)*12,c,13.5,300,360) for d in ((0,0,1),(.75,.05,.75))]; cv2.putText(q[0],str(i),(6,24),0,.7,(0,0,200),2); return np.hstack(q)
+    im=shade(h,im,S); EY=eyes(h,im,S); im[H-154*KX:H-146*KX,0:6*KX]=(14,14,22); hi,HR=hairs(h,S); export(h,S,im,EY,HR,hi,OUT+f'heads/{i}.bin',TXO+f'{i}')
+    LC=light_cards(h,HR,S); TT=tri(h.F); X=np.hstack([h.V[TT[:,:,0].ravel()],h.uv[TT[:,:,1].ravel()],h.N[TT[:,:,0].ravel()]]).astype(np.float32); X=np.vstack([X,gap(h)]+[a for a,_ in EY]); X[:,5:]=[0,1,0]; at=np.vstack([np.dstack([cv2.imread(TXO+f'{i}.jpg'),np.full((H,W),255,np.uint8)]),cv2.copyMakeBorder(cv2.imread(TXO+f'{i}_h.png',-1),0,0,0,W-1024,cv2.BORDER_CONSTANT)]); X[:,4]*=H/(H+512)
+    for k,x in LC: x=x.copy(); x[:,4]=(x[:,4]*512+H)/(H+512); x[:,3]*=1024/W; X=np.vstack([X,x])
+    c=h.K['nose']*[0,1,0]+[0,.25,.4]; sz=(640,760) if BIG else (300,360); q=[pv.render(X.astype(np.float32),at,c+np.array(d)/np.linalg.norm(d)*12,c,11.5 if BIG else 13.5,*sz) for d in ((0,0,1),(.75,.05,.75))]; cv2.putText(q[0],str(i),(6,24),0,.7,(0,0,200),2); return np.hstack(q)
+BIG=os.environ.get('BIG')
 if __name__=='__main__':
     ids=[int(a) for a in sys.argv[1:]] or range(15); q=[make(i,F[i]) for i in ids]
-    while len(q)%4: q.append(q[0]*0+255)
-    cv2.imwrite('/tmp/faces.jpg',np.vstack([np.hstack(q[k:k+4]) for k in range(0,len(q),4)]))
+    while len(q)%(2 if BIG else 4): q.append(q[0]*0+255)
+    cv2.imwrite('/tmp/faces.jpg',np.vstack([np.hstack(q[k:k+(2 if BIG else 4)]) for k in range(0,len(q),2 if BIG else 4)]))

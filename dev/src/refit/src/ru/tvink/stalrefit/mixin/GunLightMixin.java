@@ -12,6 +12,7 @@ public class GunLightMixin {
 
     @ModifyVariable(method = {"renderCutoutOnly", "renderTranslucentOnly"}, at = @At("HEAD"), argsOnly = true, ordinal = 0, remap = false, require = 0)
     private int stalrefit$light(int light) {
+        if (ru.tvink.stalrefit.GunGpu.on()) return light;                    // одна копия на любой свет — округлять незачем
         int block = stalrefit$step((light >> 4) & 15), sky = stalrefit$step((light >> 20) & 15);
         return block << 4 | sky << 20;
     }

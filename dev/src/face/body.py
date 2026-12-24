@@ -76,7 +76,19 @@ def tomc(X,W):
     for b,sg in ((4,-1),(5,1)):
         c=np.interp(y,[-8,-7,-3,0],[1.85,1.95,2.0,2.0]); o+=w[:,b:b+1]*np.stack([sg*1.98+(x-sg*1.02)*c,yl,-(z-.15)*c],1)
     return o,w
-AW,AH=1024,1536; BOX=dict(cloth=(0,0,1024,1024),shoe=(2,1026,436,508),hand=(442,1026,580,250),skin=(442,1280,580,254)); HUV=(.35,.775,.84,.985)
+AW,AH=1024,1536; BOX=dict(cloth=(0,0,1024,1024),shoe=(2,1026,1020,508),hand=(442,1026,580,250),skin=(442,1280,580,254)); HUV=(.35,.775,.84,.985)
+# общая кожа (arm.py → human/skin.jpg): кисть, предплечье, шея; левая сторона — зеркало правой
+SZ=2048; BH=(8,8,2032,1200); BF_=(8,1224,1240,816); BC=(1264,1224,776,816); HL,HH=np.array([.361408,.803171]),np.array([.554137,.988461]); AL,AH_=np.array([.009208,.111074]),np.array([.200787,.257439]); NL,NH=np.array([.255,.060]),np.array([.505,.322])
+CUFF=dict(half=((8,1407.8),(107.2,1731.1)),rubber=((8,1361.7),(332,1784.5))); GH,GC=(6,6,1012,600),(6,616,1012,400)
+def reg(uv,lo,hi,b): return (np.array(b[:2])+(uv-lo)/(hi-lo)*np.array(b[2:]))/SZ
+def skinuv(F,left=False,neck=False):
+    u=BT[F[:,:,1]].copy(); u[:,:,1]=1-u[:,:,1]
+    if neck: return reg(u,NL,NH,BC)
+    h=u[:,:,1].mean(1)>.79
+    if left: u[:,:,0]=np.where(h[:,None],1.12441,.76106)-u[:,:,0]
+    return np.where(h[:,None,None],reg(u,HL,HH,BH),reg(u,AL,AH_,BF_))
+def gloveuv(u,kind):
+    u=u*SZ; h=u[:,:,1].mean(1)<BH[1]+BH[3]+8; a=(u-BH[:2])/BH[2:]*GH[2:]+GH[:2]; lo,hi=map(np.array,CUFF['rubber' if kind=='rubber' else 'half']); q=(u-lo)/(hi-lo)*GC[2:]+GC[:2]; return np.where(h[:,None,None],a,q)/1024
 def region(k,uv): x,y,w,h=BOX[k]; return np.stack([(x+uv[...,0]*w)/AW,(y+uv[...,1]*h)/AH],-1)
 def recolor(T,Q,m,op,seed):
     """op: цвет '#…' / ('stripes',a,b,шаг) / ('camo',вид); складки остаются"""
@@ -84,6 +96,7 @@ def recolor(T,Q,m,op,seed):
     g=T.mean(1); med=np.median(g[m]); L_=np.clip(g/max(med,8),.25,2.2)[:,None]
     if isinstance(op,str): c=np.atleast_2d(HX(op))
     elif op[0]=='stripes': L_=L_**.25; c=np.where((np.sin(Q[:,1]*2*np.pi/op[3])>.0)[:,None],HX(op[1]),HX(op[2]))
+    elif op[0]=='plaid': k=np.where(Q[:,2]>0,1,-1); a=(np.sin(Q[:,1]*2*np.pi/op[4])>.1)*1.; b=(np.sin((np.abs(Q[:,0])*.8+Q[:,2]*.6)*2*np.pi/op[4])>.1)*1.; ln=((np.abs(np.sin(Q[:,1]*np.pi/op[4]+.9))<.09)|(np.abs(np.sin((np.abs(Q[:,0])*.8+Q[:,2]*.6)*np.pi/op[4]+.9))<.09))*1.; L_=L_**.35; m_=((a+b)/2)[:,None]; c=HX(op[1])*(1-m_)+HX(op[2])*m_; c=c*(1-.32*ln[:,None])+HX(op[3])*.32*ln[:,None]
     else: from build import camo; c=camo(Q*.16,op[1],seed)*.9
     return np.where(m[:,None],c*L_**.85,T)
 HX=lambda h:np.array([int(h[i:i+2],16) for i in (5,3,1)],np.float32)
@@ -100,11 +113,18 @@ def make(id,S,curl,thumb=.2,geo=False):
         av=(W@MB)[:,2:4].sum(1)>.5; k=~((av[F[:,:,0]]&(Xp[F[:,:,0]][:,:,1]<cut)).all(1)); F,c=F[k],c[k]; ed=av&(Xp[:,1]<cut); Xp[ed,1]=cut-.02*np.sin(Xp[ed,0]*9); z=np.where(av,ss(cut+.62,cut+.50,Xp[:,1])*.10,0); cx=np.where(X[:,0]>0,1,-1)*2.03; Xp[:,0]=cx+(Xp[:,0]-cx)*(1+z); Xp[:,2]=.22+(Xp[:,2]-.22)*(1+z)
     Q,w=tomc(Xp,W); parts.append(['cloth',Q,region('cloth',uvc),F,w,c,X])
     p=A+f'clothes/shoes01/shoes01.mhclo'; X,t,F=cloth(p,V); W=cweights(p,V); t=t.copy(); t[:,1]=1-t[:,1]; Q,w=tomc(lbs(X,W,G),W); parts.append(['shoe',Q,region('shoe',t),F,w,np.zeros(len(F),int),X])
-    # --- кожа: кисти, предплечья (если рукава короткие), грудь у ворота
-    Yp=lbs(V,W0,G); fw=W0[BF[:,:,0]].mean(1); cy=Yp[BF[:,:,0]].mean(1); arm=(fw@MB)[:,2:4].sum(1)>.5; hand=fw[:,HAND].sum(1)>.35; q=arm&(cy[:,1]<(cut+.45 if cut else S.get('arm',1.25))); neck=(~arm)&(cy[:,1]>4.6)&(cy[:,1]<6.9)&(cy[:,2]>.1)&(np.abs(cy[:,0])<1.1); uvb=BT.copy(); uvb[:,1]=1-uvb[:,1]; f=q|neck; F=BF[f]; hd=hand[f]; glove=S.get('glove'); Vn=normals(Yp,BF)
-    hu=uvb[F[:,:,1]].mean(1); hd&=(hu[:,0]>HUV[0])&(hu[:,0]<HUV[2])&(hu[:,1]>HUV[1])&(hu[:,1]<HUV[3]); gl=None
-    if glove: g=np.clip((W0[:,HAND].sum(1)-W0[:,FAR].sum(1)*(0 if S.get('full') else 1.6)),0,1); g=ss(.35,.65,g); Yp=Yp+Vn*(g*.035)[:,None]; gl=g
-    Q,w=tomc(Yp,W0); h=region('hand',(uvb-HUV[:2])/(np.array(HUV[2:])-HUV[:2])); sk=region('skin',uvb); U=np.vstack([h,sk]); F=F.copy(); F[:,:,1]+=np.where(hd,0,len(uvb))[:,None]; parts.append(['skin',Q,U,F,w,hd.astype(int),V])
+    # --- кожа (общая картинка): кисти, предплечья (если рукава короткие), шея у ворота; перчатки — отдельной оболочкой
+    Yp=lbs(V,W0,G); fw=W0[BF[:,:,0]].mean(1); cy=Yp[BF[:,:,0]].mean(1); sm=(fw@MB); arm=sm[:,2:4].sum(1)>.5; hand=fw[:,HAND].sum(1)>.35; q=arm&(cy[:,1]<(cut+.45 if cut else S.get('arm',1.25))); neck=(~arm)&(cy[:,1]>4.6)&(cy[:,1]<6.9)&(cy[:,2]>.1)&(np.abs(cy[:,0])<1.1)
+    CF=parts[0]; cz=lbs(X_,W_,G) if 0 else Xp; fr=CF[3][:,:,0]; mid=cz[fr].mean(1); from scipy.spatial import cKDTree; m=(mid[:,2]>-.2)&(mid[:,1]>3.8); t2=cKDTree(mid[m][:,:2]); d,ii=t2.query(cy[neck][:,:2],3); hid=(d[:,2]<.22)&(mid[m][ii][:,:,2].max(1)>cy[neck][:,2]-.22); neck[np.where(neck)[0][hid]]=False       # грудь под рубашкой не рисуем — иначе протыкает ткань
+    glove=S.get('glove'); kd=None if not glove else 'rubber' if S.get('rubber') else 'full' if S.get('full') else 'half'; Vn=normals(Yp,BF); lt=fw[:,[IX[n] for n in ORD if n.endswith('.L')]].sum(1)>.5; bare=q.copy(); gl=np.zeros(len(BF),bool)
+    if glove:
+        wy=J['wrist.L'][1]; up_=cy[:,1]-wy; far_=fw[:,FAR].sum(1)>.5; tip=fw[:,TIP].sum(1)>.5; hm=arm&(up_<(1.15 if kd=='rubber' else .34)); gl=hm if kd!='half' else hm&~(far_&~(sm[:,2:4].sum(1)<0))
+        thumb=np.array([n.startswith('finger1') for n in ORD]); th=fw[:,thumb].sum(1)>.5
+        if kd=='half': gl=hm&~np.where(th,tip,far_)
+        bare=q&~gl if not S.get('holes') else q
+    F=BF[bare|neck]; nk=neck[bare|neck]; U=np.where(nk[:,None,None],skinuv(F,neck=True),np.where(lt[bare|neck][:,None,None],skinuv(F,True),skinuv(F))); F=F.copy(); F[:,:,1]=np.arange(len(F)*4).reshape(-1,4); Q,w=tomc(Yp,W0); parts.append(['skin',Q,U.reshape(-1,2),F,w,np.zeros(len(F),int),V])
+    if glove:
+        F=BF[gl]; U=np.where(lt[gl][:,None,None],skinuv(F,True),skinuv(F)); U=gloveuv(U,kd); F=F.copy(); F[:,:,1]=np.arange(len(F)*4).reshape(-1,4); g=.016+(.05*ss(.35,1.1,Yp[:,1]-wy) if kd=='rubber' else .012*ss(0,.2,Yp[:,1]-wy)); Q,w=tomc(Yp+Vn*(g[:,None] if np.ndim(g) else g),W0); parts.append(['glove',Q,U.reshape(-1,2),F,w,np.zeros(len(F),int),V])
     if S.get('puff'):                                             # костюм химзащиты: толще и глаже, складки раздуты
         k,Q,U,F,w,c,X0=parts[0]; N=normals(Q,F); n_=len(Q); from scipy.sparse import coo_matrix; e=np.vstack([F[:,[a,b],0] for a,b in((0,1),(1,2),(2,3),(3,0))]); e=np.vstack([e,e[:,::-1]]); A_m=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n_,n_)).tocsr(); dg=np.maximum(np.asarray(A_m.sum(1)),1); q=Q.copy()
         for _ in range(8): q=q*.4+(A_m@q)/dg*.6
@@ -113,8 +133,10 @@ def make(id,S,curl,thumb=.2,geo=False):
     # --- картинка
     im=np.zeros((AH*AW,3),np.float32); mask=np.zeros(AH*AW,bool); Pt=np.zeros((AH*AW,3),np.float32); Nt=Pt.copy(); allT=[]; info=[]
     for k,Q,U,F,w,c,X0 in parts:
-        T=tri(F); cc_=np.r_[c,c]; N=normals(Q,F); allT.append(Q[T[:,:,0]].reshape(-1,9)); i,b=uvr(U[T[:,:,1]].reshape(-1,6),AW,AH); m=i>=0; ww=np.hstack([1-b[m].sum(1,keepdims=True),b[m]])[:,:,None]; j=i[m]; Pt[m]=(Q[T[j][:,:,0]]*ww).sum(1); nn=(N[T[j][:,:,0]]*ww).sum(1); Nt[m]=nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6); mask|=m; yy,xx=np.divmod(np.where(m)[0],AW); src=(X0[T[j][:,:,0]]*ww).sum(1); info.append((k,m,cc_[j],xx,yy,src,(gl[T[j][:,:,0]]*ww[:,:,0]).sum(1) if gl is not None and k=='skin' else None))
-    skin_t=tex('skin_middleage_caucasian_male.jpg').astype(np.float32); D=np.zeros(AH*AW,np.float32)
+        T=tri(F); cc_=np.r_[c,c]; N=normals(Q,F); allT.append(Q[T[:,:,0]].reshape(-1,9))
+        if k in('skin','glove'): continue
+        i,b=uvr(U[T[:,:,1]].reshape(-1,6),AW,AH); m=i>=0; ww=np.hstack([1-b[m].sum(1,keepdims=True),b[m]])[:,:,None]; j=i[m]; Pt[m]=(Q[T[j][:,:,0]]*ww).sum(1); nn=(N[T[j][:,:,0]]*ww).sum(1); Nt[m]=nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6); mask|=m; yy,xx=np.divmod(np.where(m)[0],AW); src=(X0[T[j][:,:,0]]*ww).sum(1); info.append((k,m,cc_[j],xx,yy,src,None))
+    D=np.zeros(AH*AW,np.float32)
     for k,m,c,xx,yy,src,g in info:
         q=Pt[m]
         if k=='cloth':
@@ -124,10 +146,6 @@ def make(id,S,curl,thumb=.2,geo=False):
             for z,op in enumerate(S['ops']): T=recolor(T,src,c==z,op,z+S['seed'])
         elif k=='shoe':
             t=tex('outfit_shoes01.jpg').astype(np.float32); x,y,w_,h_=BOX['shoe']; T=bil(t,(xx+.5-x)/w_,(yy+.5-y)/h_); sock=((xx-x)/w_>.82)&((yy-y)/h_<.28); L_=np.clip(T.mean(1)/np.where(sock,150,95),.3,1.8)[:,None]; T=HX(S.get('boot','#3a2f26'))*L_
-        else:
-            T=np.zeros((m.sum(),3),np.float32); x,y,w_,h_=BOX['hand']; h=c==1; u=np.stack([HUV[0]+(xx+.5-x)/w_*(HUV[2]-HUV[0]),HUV[1]+(yy+.5-y)/h_*(HUV[3]-HUV[1])],1); T[h]=bil(skin_t,u[h,0],u[h,1]); x,y,w_,h_=BOX['skin']; T[~h]=bil(skin_t,(xx[~h]+.5-x)/w_,(yy[~h]+.5-y)/h_); gr=T.mean(1,keepdims=True); T=(gr+(T-gr)*.82)*1.45; T*=1-.25*ss(.5,.75,vn(src,3.,7,4))[:,None]*np.array([.8,.7,.6]); D[m]=1
-            if g is not None:
-                hole=ss(.60,.66,vn(src,5.2,S['seed'],2)) if S.get('holes') else 0; gg=ss(.4,.6,g)*(1-hole); edge=np.clip(1-np.abs(g*(1-hole)-.5)*3.2,0,1); lea=HX(glove)*(.62+.7*vn(src,16,5,4))[:,None]*(1-.35*ss(.45,.2,cell(src,20,3)))[:,None]; T=T*(1-gg[:,None])+lea*gg[:,None]; T*=(1-.45*edge)[:,None]; D[m]=1-gg
         im[m]=T
     if S.get('band') or S.get('rubber') or S.get('pads'):
         for k,m,c,xx,yy,src,g in info:
@@ -146,7 +164,7 @@ def make(id,S,curl,thumb=.2,geo=False):
 def soupmc(parts):
     """→ [n*4: место, uv, нормаль], [n*4: вес×6], [n*4: кожа]"""
     Vs=[];Ws=[];K=[]
-    for k,Q,U,F,w,c,_ in parts: N=normals(Q,F); v=F[:,:,0].ravel(); Vs.append(np.hstack([Q[v],U[F[:,:,1].ravel()],N[v]])); Ws.append(w[v]); K.append(np.full(len(v),k=='skin'))
+    for k,Q,U,F,w,c,_ in parts: N=normals(Q,F); v=F[:,:,0].ravel(); Vs.append(np.hstack([Q[v],U[F[:,:,1].ravel()],N[v]])); Ws.append(w[v]); K.append(np.full(len(v),{'skin':1,'glove':2}.get(k,0)))
     return np.vstack(Vs).astype(np.float32),np.vstack(Ws).astype(np.float32),np.concatenate(K)
 S0_=dict
 OUTF=dict(
@@ -157,7 +175,7 @@ OUTF=dict(
  sweater=S0_(seed=5,cloth='casualsuit02',ops=['#43463c','#565040'],glove='#3b3327',holes=1,boot='#33291f'),
  brown=S0_(seed=6,cloth='casualsuit05',ops=['#564433','#4a5058','#484a3c','#484a3c'],boot='#3d2b1d'),
  camo=S0_(seed=7,cloth='casualsuit05',ops=[('camo','multi'),('camo','multi'),'#3f4234','#3f4234'],glove='#3a392c',boot='#2f2923'),
- plaid=S0_(seed=8,cloth='casualsuit03',ops=[None,'#4e5257'],cut=3.1,glove='#2b2725',boot='#3a2d22'),
+ plaid=S0_(seed=8,cloth='casualsuit03',ops=[('plaid','#5c3430','#262322','#857a68',.55),'#4e5257'],cut=3.1,glove='#2b2725',boot='#3a2d22'),
  navy=S0_(seed=9,cloth='casualsuit05',ops=['#2d3138','#2c2f35','#4c4f50','#4c4f50'],glove='#1f2023',boot='#222222'),
  telnik=S0_(seed=10,cloth='casualsuit04',ops=['#55583f',('stripes','#b4b7b5','#2b3853',.42)],arm=5.0,glove='#2e2b25',boot='#2d261f'))
 # костюмы группировок: та же форма, что у camo; geo — чья сетка
@@ -186,19 +204,21 @@ def lodw(R_,n,err):
     u,ix=np.unique(np.round(R_,4),axis=0,return_inverse=True); ix=ix.ravel().astype(np.uint32); u=np.ascontiguousarray(u,np.float32); P=np.ascontiguousarray(u[:,:3]); A_=np.ascontiguousarray(u[:,3:8]); w=np.array([9,9,.5,.5,.5],np.float32); d=np.zeros_like(ix); k=f(d.ctypes.data,ix.ctypes.data,len(ix),P.ctypes.data,len(P),12,A_.ctypes.data,20,w.ctypes.data,5,None,min(n*3,len(ix)),err,0,None); q=pair(d[:k].reshape(-1,3)); return u[q.ravel()]
 def export_body(id,P,im,P2):
     if P2 is None: cv2.imwrite(OUT+f'textures/body/{id}.jpg',im.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,86]); return
-    X,W,K=soupmc(P); gr=(soupmc(P2)[0][:,:3]-X[:,:3])*K[:,None]; R_=np.hstack([X,W,K[:,None],gr]).reshape(-1,4,18)[:,[0,1,2,0,2,3]].reshape(-1,18); ar=np.linalg.norm(np.cross(R_[1::3,:3]-R_[::3,:3],R_[2::3,:3]-R_[::3,:3]),axis=1)>1e-5; R_=R_.reshape(-1,3,18)[ar].reshape(-1,18); f=open(OUT+f'body/{id}.bin','wb'); f.write(struct.pack('>ii',0x53544232,3)); pr=[]
+    X,W,K=soupmc(P); gr=(soupmc(P2)[0][:,:3]-X[:,:3])*(K>0)[:,None]; R_=np.hstack([X,W,K[:,None],gr]).reshape(-1,4,18)[:,[0,1,2,0,2,3]].reshape(-1,18); ar=np.linalg.norm(np.cross(R_[1::3,:3]-R_[::3,:3],R_[2::3,:3]-R_[::3,:3]),axis=1)>1e-5; R_=R_.reshape(-1,3,18)[ar].reshape(-1,18); f=open(OUT+f'body/{id}.bin','wb'); f.write(struct.pack('>ii',0x53544234,3)); pr=[]
     for n,e in ((4200,.01),(1500,.04),(420,.3)):
-        q=np.vstack([lodw(R_[R_[:,14]<.5],int(n*.72),e),]+[np.zeros((0,18),np.float32)]); sk=lodw(R_[R_[:,14]>.5],int(n*.28),e*2); f.write(struct.pack('>ii',len(q),len(sk))); pr.append((len(q)//4,len(sk)//4))
-        for D in (q,sk):
+        q=lodw(R_[R_[:,14]<.5],int(n*.66),e); ns=(R_[:,14]==1).sum()//3; ng=(R_[:,14]==2).sum()//3; bud=(2600,int(n*.32),int(n*.30))[(4200,1500,420).index(n)]; z=[lodw(R_[R_[:,14]==k],int(bud*c_/max(ns+ng,1)),(.004,.02,.3)[(4200,1500,420).index(n)]) if c_ else np.zeros((0,18),np.float32) for k,c_ in ((1,ns),(2,ng))]; f.write(struct.pack('>iii',len(q),len(z[0]),len(z[1]))); pr.append((len(q)//4,len(z[0])//4,len(z[1])//4))
+        for D in [q]+z:
             w=D[:,8:14]; o=np.argsort(-w,1); b0,b1=o[:,0],o[:,1]; a,b=w[np.arange(len(w)),b0],w[np.arange(len(w)),b1]; s_=np.maximum(a+b,1e-6); V=D[:,:8].copy(); V[:,:3]/=16; f.write(np.hstack([V,b0[:,None],b1[:,None],(a/s_)[:,None],D[:,15:18]/16]).astype('>f4').tobytes())
     f.close(); cv2.imwrite(OUT+f'textures/body/{id}.jpg',im.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,89]); print(id,pr,os.path.getsize(OUT+f'body/{id}.bin')>>10,os.path.getsize(OUT+f'textures/body/{id}.jpg')>>10)
 if __name__=='__main__':
     sys.path.insert(0,R+'armor'); os.makedirs(OUT+'body',exist_ok=True); os.makedirs(OUT+'textures/body',exist_ok=True); ids=sys.argv[1:] or list(OUTF); rows=[]
+    sk=cv2.imread(OUT+'human/skin.jpg'); base=np.median(sk[300:1000,400:1500].reshape(-1,3),0)
     for id in ids:
-        P,im,_=make(id,OUTF[id],.35); export_body(id,P,im,None if 'geo' in OUTF[id] else make(id,OUTF[id],.92,.55,True)); X,W,K=soupmc(P); X=X.reshape(-1,4,8)[:,[0,1,2,0,2,3]].reshape(-1,8); X[:,[1,2,6,7]]*=-1; X[:,5:]=[0,1,0]; c=np.array([0,-12.3,0]); q=[pv.render(X.astype(np.float32),im.astype(np.uint8),c+np.array(e)*90/np.linalg.norm(e),c,17.5,300,440) for e in ((0,.05,1),(.8,.1,.7),(-.5,.1,-1))]; cv2.putText(q[0],id,(4,16),0,.5,(0,0,200),1); rows.append(np.hstack(q)); print(id,len(X)//3)
+        P,im,_=make(id,OUTF[id],.35); export_body(id,P,im,None if 'geo' in OUTF[id] else make(id,OUTF[id],.92,.55,True)); S=OUTF[id]; at=np.zeros((AH+1024+512,1024,3),np.uint8); at[:AH]=im; at[AH:AH+1024]=cv2.resize(sk,(1024,1024),interpolation=cv2.INTER_AREA); gk='rubber' if S.get('rubber') else 'full' if S.get('full') else 'half'; at[AH+1024:]=np.clip(cv2.resize(cv2.imread(OUT+f'human/glove_{gk}.jpg'),(1024,512))*(np.maximum(HX(S.get('glove','#888888')),44)/125),0,255); Hh=at.shape[0]
+        X,W,K=soupmc(P); X=X.copy(); X[:,4]=np.where(K==0,X[:,4]*AH,np.where(K==1,AH+X[:,4]*1024,AH+1024+X[:,4]*512))/Hh; X=X.reshape(-1,4,8)[:,[0,1,2,0,2,3]].reshape(-1,8); X[:,[1,2,6,7]]*=-1; X[:,5:]=[0,1,0]; c=np.array([0,-12.3,0]); q=[pv.render(X.astype(np.float32),at,c+np.array(e)*90/np.linalg.norm(e),c,17.5,300,440) for e in ((0,.05,1),(.8,.1,.7),(-.5,.1,-1))]; cv2.putText(q[0],id,(4,16),0,.5,(0,0,200),1); rows.append(np.hstack(q)); print(id,len(X)//3)
     if not sys.argv[1:]:                                          # оттенок кожи тела под каждое лицо
-        import glob; b=im[1030:1270,450:1010].reshape(-1,3); b=np.percentile(b[b.mean(1)>30],60,0); T=[]
-        for i in range(len(glob.glob(OUT+'heads/*.bin'))): t=cv2.imread(OUT+f'textures/{i}.jpg')[890:1000,420:960].reshape(-1,3); T.append([round(float(v),3) for v in np.clip(np.percentile(t[t.mean(1)>30],60,0)/b,.4,1.)[::-1]])
+        import glob; T=[]
+        for i in range(len(glob.glob(OUT+'heads/*.bin'))): t=cv2.imread(R+f'face/skins/assets/stalface/textures/{i}.jpg'); h_=t.shape[0]; t=t[int(.87*h_):int(.97*h_),int(.42*h_):int(.94*h_)].reshape(-1,3); T.append([round(float(v),3) for v in np.clip(np.median(t[t.mean(1)>30],0)/base,.4,1.25)[::-1]])
         json.dump(T,open(OUT+'tints.json','w')); print(T)
     while len(rows)%2: rows.append(rows[0]*0+255)
     cv2.imwrite('/tmp/bodies.jpg',np.vstack([np.hstack(rows[i:i+2]) for i in range(0,len(rows),2)])); cv2.imwrite('/tmp/btex.jpg',im)

@@ -22,7 +22,7 @@ import java.util.Map;
 /** Человек в одежде вместо коробки: одна сетка на всё тело, вершины тянутся за двумя костями сразу — плечи и бёдра без щелей. */
 public final class Body {
     /** на вершину 14 чисел: место, развёртка, нормаль, кости a и b, вес a, сдвиг в кулак */
-    private record Lod(float[] cloth, float[] skin) {}
+    private record Lod(float[] cloth, float[] skin, float[] glove, Gpu.Mesh[] gpu) {}
     private final Lod[] lod = new Lod[3]; private ResourceLocation tex;
     private static final Map<String, Body> ALL = new HashMap<>(); private static float[][] tints;
     private static final int ROW = 14;
@@ -38,24 +38,54 @@ public final class Body {
         if (ALL.containsKey(id)) return ALL.get(id);
         Body b = null; var rm = Minecraft.getInstance().getResourceManager();
         try (var in = new DataInputStream(new BufferedInputStream(rm.open(new ResourceLocation("stalface", "body/" + geo(id) + ".bin")), 1 << 16)); var im = rm.open(new ResourceLocation("stalface", "textures/body/" + id + ".jpg"))) {
-            if (in.readInt() != 0x53544232) throw new IllegalStateException("не тело"); b = new Body(); int n = in.readInt();
-            for (int l = 0; l < n; l++) { int c = in.readInt(), s = in.readInt(); float[] x = new float[c * ROW], y = new float[s * ROW]; for (int i = 0; i < x.length; i++) x[i] = in.readFloat(); for (int i = 0; i < y.length; i++) y[i] = in.readFloat(); b.lod[l] = new Lod(x, y); }
+            if (in.readInt() != 0x53544234) throw new IllegalStateException("не тело"); b = new Body(); int n = in.readInt();
+            for (int l = 0; l < n; l++) { float[][] p = {new float[in.readInt() * ROW], new float[in.readInt() * ROW], new float[in.readInt() * ROW]}; for (float[] x : p) for (int i = 0; i < x.length; i++) x[i] = in.readFloat(); b.lod[l] = new Lod(p[0], p[1], p[2], new Gpu.Mesh[3]); }
             b.tex = new ResourceLocation("stalface", "body/" + id); Minecraft.getInstance().getTextureManager().register(b.tex, new Soft(NativeImage.read(NativeImage.Format.RGBA, im)));
         } catch (Exception e) { StalFace.LOG.error("тело {}", id, e); b = null; }
         ALL.put(id, b); return b;
     }
-    static void clear() { ALL.clear(); tints = null; }
-    private static float[] tint(int face) {
+    static void clear() { for (Body b : ALL.values()) if (b != null) for (Lod l : b.lod) if (l != null) for (var m : l.gpu) if (m != null) m.free(); ALL.clear(); tints = null; Arm.clear(); }
+    static float[] tint(int face) {
         if (tints == null) try (var r = new InputStreamReader(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "tints.json")))) { var a = JsonParser.parseReader(r).getAsJsonArray(); tints = new float[a.size()][3]; for (int i = 0; i < tints.length; i++) for (int c = 0; c < 3; c++) tints[i][c] = a.get(i).getAsJsonArray().get(c).getAsFloat(); } catch (Exception e) { tints = new float[0][]; }
         return face < tints.length ? tints[face] : new float[]{1, 1, 1};
     }
 
+    /** общая кожа и перчатки (arm.py) */
+    static final ResourceLocation SKIN = new ResourceLocation("stalface", "human/skin.jpg"); static final Map<String, ResourceLocation> SHARED = new HashMap<>();
+    static ResourceLocation shared(String name) {
+        return SHARED.computeIfAbsent(name, k -> { var r = new ResourceLocation("stalface", "shared/" + k.replace('.', '_')); try (var in = Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "human/" + k))) { Minecraft.getInstance().getTextureManager().register(r, new Soft(NativeImage.read(NativeImage.Format.RGBA, in))); } catch (Exception e) { StalFace.LOG.error("картинка {}", k, e); } return r; });
+    }
+    private static final PoseStack TMP = new PoseStack();
+    /** место кости без масштаба, относительно тела */
+    static Matrix4f local(ModelPart p) { float sx = p.xScale, sy = p.yScale, sz = p.zScale; p.xScale = p.yScale = p.zScale = 1; TMP.pushPose(); p.translateAndRotate(TMP); p.xScale = sx; p.yScale = sy; p.zScale = sz; Matrix4f m = new Matrix4f(TMP.last().pose()); TMP.popPose(); return m; }
+    /** кости и сгибы — в Gpu; own — сетка в координатах всего тела (не кости) */
+    public static void bones(ModelPart[] b, float[] be, boolean own, float band) {
+        for (int i = 0; i < 6; i++) {
+            Gpu.bones[i].set(local(b[i])); boolean arm = i == 2 || i == 3; float q = be == null || i < 2 ? 0 : be[i]; for (int c = 0; c < 3; c++) Gpu.joint[i * 4 + c] = own ? REST[i][c] / 16 : 0; Gpu.joint[i * 4 + 3] = (arm ? ELBOW : KNEE) / 16; Gpu.bend[i * 4] = arm ? -q : q; Gpu.bend[i * 4 + 1] = band / 16;
+        }
+    }
+    /** от первого лица руки прячутся в плечо: 1 — правая, 2 — левая */
+    static int hide;
+
     /** bones — голова, торс, руки, ноги; bend — сгиб локтей и коленей (как у stalnpc) или null */
-    void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, ModelPart[] bones, float[] bend, float fistR, float fistL, int face) {
+    void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, ModelPart[] bones, float[] bend, float fistR, float fistL, int face, String wear) {
+        float[] t = tint(face); Lod d = lod[Math.min(l, 2)]; Arm.Fit f = Arm.fit(wear); float k = .93f;
+        if (Gpu.ready(buf)) {
+            float[][] src = {d.cloth, d.skin, d.glove}; for (int i = 0; i < 3; i++) if (d.gpu[i] == null && src[i].length > 0) d.gpu[i] = upload(src[i]);
+            bones(bones, bend, true, BAND); for (int i = 0; i < 2; i++) if ((hide >> i & 1) != 0) Gpu.bones[2 + i].scale(0);
+            Gpu.d0 = fistR; Gpu.d1 = fistL; Gpu.d2 = 0; Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 6);
+            Gpu.draw(d.gpu[0], tex, false, 1, 1, 1, l == 0 ? .8f : 0, 26, 0, true); Gpu.draw(d.gpu[1], shared("skin.jpg"), false, t[0] * k, t[1] * k, t[2] * k, l == 0 ? 1 : 0, 34, .035f, false);
+            if (d.gpu[2] != null) Gpu.draw(d.gpu[2], f.tex(), false, f.r(), f.g(), f.b(), l == 0 ? .8f : 0, 9, f.rubber() ? .05f : .012f, true); return;
+        }
         Matrix4f[] M = new Matrix4f[6]; Matrix3f[] N = new Matrix3f[6];
         for (int i = 0; i < 6; i++) { ModelPart p = bones[i]; float sx = p.xScale, sy = p.yScale, sz = p.zScale; p.xScale = p.yScale = p.zScale = 1; ps.pushPose(); p.translateAndRotate(ps); p.xScale = sx; p.yScale = sy; p.zScale = sz; M[i] = new Matrix4f(ps.last().pose()); N[i] = new Matrix3f(ps.last().normal()); ps.popPose(); }
-        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex)); float[] t = tint(face); Lod d = lod[Math.min(l, 2)];
-        put(vc, d.cloth, M, N, bend, 0, 0, light, ov, 255, 255, 255); put(vc, d.skin, M, N, bend, fistR, fistL, light, ov, c(t[0] * .90f), c(t[1] * .84f), c(t[2] * .82f));
+        put(buf.getBuffer(RenderType.entityCutoutNoCull(tex)), d.cloth, M, N, bend, 0, 0, light, ov, 255, 255, 255); put(buf.getBuffer(RenderType.entityCutoutNoCull(shared("skin.jpg"))), d.skin, M, N, bend, fistR, fistL, light, ov, c(t[0] * k), c(t[1] * k), c(t[2] * k));
+        if (d.glove.length > 0) put(buf.getBuffer(RenderType.entityCutoutNoCull(f.tex())), d.glove, M, N, bend, fistR, fistL, light, ov, c(f.r()), c(f.g()), c(f.b()));
+    }
+    private static Gpu.Mesh upload(float[] r) {
+        int n = r.length / ROW; float[] v = new float[n * 8], d = new float[n * 3]; byte[] b = new byte[n * 4], w = new byte[n * 4];
+        for (int i = 0; i < n; i++) { int o = i * ROW; System.arraycopy(r, o, v, i * 8, 8); b[i * 4] = (byte) r[o + 8]; b[i * 4 + 1] = (byte) r[o + 9]; int a = Math.round(r[o + 10] * 255); w[i * 4] = (byte) a; w[i * 4 + 1] = (byte) (255 - a); System.arraycopy(r, o + 11, d, i * 3, 3); }
+        return new Gpu.Mesh(v, b, w, d, Gpu.quads(n));
     }
     private static int c(float v) { return Math.max(0, Math.min(255, Math.round(v * 255))); }
     private static final float[] P = new float[6];

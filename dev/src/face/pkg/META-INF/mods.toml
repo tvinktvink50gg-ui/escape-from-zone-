@@ -19,3 +19,9 @@ displayTest="IGNORE_ALL_VERSION"
     versionRange="[1,)"
     ordering="AFTER"
     side="CLIENT"
+[[dependencies.stalface]]
+    modId="stalface_skins"
+    mandatory=true
+    versionRange="[1,)"
+    ordering="AFTER"
+    side="CLIENT"

@@ -20,6 +20,8 @@ public final class ArmsAnim {
     public static final class Pose {
         public final Vector3f w = new Vector3f(), h = new Vector3f(), pn = new Vector3f(), pole = new Vector3f();
         public float open, relaxed, grip;
+        /** насколько рука поднята из висячего положения */
+        public float up;
 
         Pose set(float[] w, float[] h, float[] pn, float[] pole, float open, float relaxed, float grip) {
             this.w.set(w[0], w[1], w[2]); this.h.set(h[0], h[1], h[2]).normalize(); this.pn.set(pn[0], pn[1], pn[2]).normalize();
@@ -45,6 +47,9 @@ public final class ArmsAnim {
 
     // ---- ключевые позы правой руки
     static final Pose IDLE = new Pose().set(v(0.215f, -0.285f, -0.40f), v(-0.28f, 0.28f, -1), v(-0.85f, -0.5f, 0), v(0.6f, -1, 0.3f), 0.1f, 0.9f, 0);
+    /** рука висит вдоль тела — ниже кадра */
+    static final Pose HANG = new Pose().set(v(0.25f, -0.66f, -0.06f), v(0, -1, -0.12f), v(-1, 0, 0), v(0.45f, -0.2f, 1), 0, 1, 0);
+    static boolean hang;
     static final Pose BACK = new Pose().set(v(0.12f, -0.13f, -0.33f), v(-0.3f, 0.7f, -0.6f), v(0.15f, 0.3f, -1), v(0.6f, -1, 0), 0.7f, 0.3f, 0);
     static final Pose SIDE = new Pose().set(v(0.12f, -0.13f, -0.34f), v(-0.3f, 0.7f, -0.6f), v(-1, 0.1f, -0.1f), v(0.6f, -1, 0), 1, 0, 0);
     static final Pose PALMS = new Pose().set(v(0.12f, -0.13f, -0.33f), v(-0.3f, 0.7f, -0.6f), v(-0.2f, -0.2f, 1), v(0.6f, -1, 0), 1, 0, 0);
@@ -80,13 +85,13 @@ public final class ArmsAnim {
 
     static final Pose tmp3 = new Pose();
     static void arm(Pose out, float time, float phase, float lag, float swing, boolean left) {
-        out.copy(dv("idle", IDLE));
+        out.copy(hang ? HANG : dv("idle", IDLE)); float up = 0;
         float pr = Motion.prone, run = Mth.clamp(Motion.sprint, 0, 1), s = Mth.sin(phase), c2 = Mth.cos(2 * phase);
         float br = Mth.sin(time * 1.6f + lag * 4);                           // дыхание
         out.w.y += 0.004f * br; out.w.z += 0.003f * br;
-        out.lerp(dv("crouch", CROUCH), Mth.clamp(Motion.crouch, 0, 1.1f) * (1 - pr));
+        if (!hang) out.lerp(dv("crouch", CROUCH), Mth.clamp(Motion.crouch, 0, 1.1f) * (1 - pr));
         // --- шаг: руки идут маятником навстречу друг другу
-        float mv = Motion.walk * (1 - run) * (1 - 0.45f * Motion.crouch);
+        float mv = hang ? 0 : Motion.walk * (1 - run) * (1 - 0.45f * Motion.crouch);
         out.w.z -= mv * 0.036f * s; out.w.y += mv * (0.020f * s - 0.006f * c2 - 0.006f); out.w.x -= mv * 0.006f * s; out.h.y += mv * 0.12f * s;
         // --- бег: кулаки, согнутые локти, работают попеременно; рывок вверх быстрее, чем уход вниз
         if (run > 0.001f) {
@@ -94,9 +99,9 @@ public final class ArmsAnim {
             tmp.copy(dv("mid", RUN_MID));                                      // дуга через три позы: вниз-назад → пояс → к груди
             if (q >= 0) tmp.lerp(dv("up", RUN_UP), q); else tmp.lerp(dv("down", RUN_DOWN), -q);
             tmp.w.y -= 0.010f * c2;
-            out.lerp(tmp, Motion.smooth(run) * (1 - 0.6f * Motion.air));
+            out.lerp(tmp, Motion.smooth(run) * (1 - 0.6f * Motion.air)); up = run;
         }
-        out.lerp(dv("air", AIR), Motion.air * 0.8f * (1 - pr));
+        out.lerp(dv("air", AIR), Motion.air * 0.8f * (1 - pr)); up = Math.max(up, Math.max(Motion.air, pr));
         out.w.y -= 0.10f * Motion.fall + 0.075f * Motion.land; out.w.y -= 0.006f * Mth.clamp(Motion.crouchV, -6, 6) * (1 - pr);
         // --- лечь / встать / ползком
         if (pr > 0) {
@@ -113,9 +118,9 @@ public final class ArmsAnim {
             float t = inspectT - lag;
             inspectPose(tmp2, Math.max(0, t), time);
             float env = smooth(t / 0.6f) * (1 - smooth((t - (INSPECT_LEN - 0.8f)) / 0.65f));
-            out.lerp(tmp2, env);
+            out.lerp(tmp2, env); up = Math.max(up, env);
         }
-        if (swing > 0) out.lerp(PUNCH, Mth.sin(swing * Mth.PI));             // удар
+        if (swing > 0) { out.lerp(PUNCH, Mth.sin(swing * Mth.PI)); up = 1; } out.up = up;             // удар
     }
 
     static void inspectPose(Pose o, float t, float time) {

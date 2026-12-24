@@ -1,0 +1,9 @@
+modLoader="lowcodefml"
+loaderVersion="[1,)"
+license="All rights reserved"
+[[mods]]
+modId="stalface_skins"
+version="1.0.0"
+displayName="Лица Зоны: картинки"
+description="Кожа и волосы лиц. По MakeHuman (CC0)."
+displayTest="IGNORE_ALL_VERSION"

@@ -1,0 +1,234 @@
+{
+"olive": {
+"sleeve": "jacket",
+"long": true,
+"glove": "holes",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"denim": {
+"sleeve": "denim",
+"long": false
+},
+"bandit": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"worker": {
+"sleeve": "worker",
+"long": false
+},
+"sweater": {
+"sleeve": "sweater",
+"long": true,
+"glove": "holes",
+"color": [
+0.472,
+0.408,
+0.352
+]
+},
+"brown": {
+"sleeve": "jacket",
+"long": true
+},
+"camo": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.464,
+0.456,
+0.352
+]
+},
+"plaid": {
+"sleeve": "plaid",
+"long": false,
+"glove": "half",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"navy": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"telnik": {
+"sleeve": "telnik",
+"long": false,
+"glove": "half",
+"color": [
+0.368,
+0.352,
+0.352
+]
+},
+"duty": {
+"sleeve": "jacket",
+"long": true,
+"glove": "full",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"black": {
+"sleeve": "jacket",
+"long": true,
+"glove": "full",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"snow": {
+"sleeve": "jacket",
+"long": true,
+"glove": "full",
+"color": [
+0.592,
+0.616,
+0.608
+]
+},
+"digital": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.408,
+0.424,
+0.352
+]
+},
+"guard": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"tan": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.592,
+0.512,
+0.4
+]
+},
+"green": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.376,
+0.4,
+0.352
+]
+},
+"birch": {
+"sleeve": "jacket",
+"long": true,
+"glove": "half",
+"color": [
+0.464,
+0.448,
+0.352
+]
+},
+"chem": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_orange": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_green": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_blue": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_grey": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_tan": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+},
+"chem_dark": {
+"sleeve": "chem",
+"long": true,
+"glove": "rubber",
+"color": [
+0.352,
+0.352,
+0.352
+]
+}
+}

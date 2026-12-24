@@ -54,7 +54,7 @@ public final class ArmsRender {
     static boolean failed;
 
     // ---------------------------------------------------------------- настройки
-    static boolean enabled = true, suitSleeve = true, body = true;      // body — рука персонажа (BodyArm), иначе перчатка с пальцами
+    static boolean enabled = true, suitSleeve = true, body = true, human = true;      // body — рука персонажа (BodyArm), иначе перчатка с пальцами
     static float handScale = 1f, armScale = 0.85f;
     /** движения (бег, присед, лёжа…): включены, сила покачивания камеры и оружия */
     static boolean motion = true, weaponMotion = false;
@@ -73,15 +73,17 @@ public final class ArmsRender {
         cfgCheck = now + 2000;                                  // раз в 2 с смотрим, не поменялся ли файл
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalarms.properties");
         try {
-            if (!Files.exists(f) || !Files.readString(f).contains("version=6")) {
+            if (!Files.exists(f) || !Files.readString(f).contains("version=7")) {
                 Properties o = new Properties();                                // старые значения игрока сохраняются
                 if (Files.exists(f)) try (Reader r = Files.newBufferedReader(f)) { o.load(r); }
                 Files.writeString(f, String.join("\n",
-                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=6",
+                        "# Руки Зоны (stalarms) — меняется на лету, перезапуск не нужен", "version=7",
                         "# включить руки от первого лица",
                         "enabled=" + o.getProperty("enabled", "true"),
                         "# вид: body — скруглённая рука персонажа, как от третьего лица; glove — рукав и перчатка с пальцами",
                         "style=" + o.getProperty("style", "body"),
+                        "# руки человека в одежде, как на теле (нужен stalface); false — прежние",
+                        "human=true",
                         "# движения пустых рук и предметов: бег, шаг, присед, лечь и встать, ползком, прыжок",
                         "motion=true",
                         "# то же для оружия (false — движения с оружием рисует TACZ, как раньше)",
@@ -108,6 +110,7 @@ public final class ArmsRender {
             enabled = Boolean.parseBoolean(p.getProperty("enabled", "true"));
             suitSleeve = Boolean.parseBoolean(p.getProperty("suitSleeve", "true"));
             body = !"glove".equals(p.getProperty("style", "body").trim());
+            human = Boolean.parseBoolean(p.getProperty("human", "true").trim());
             motion = Boolean.parseBoolean(p.getProperty("motion", "true").trim());
             weaponMotion = motion && Boolean.parseBoolean(p.getProperty("weaponMotion", "false").trim());
             cameraMotion = Math.max(0, Math.min(2, Float.parseFloat(p.getProperty("cameraMotion", "1"))));

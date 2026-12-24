@@ -52,8 +52,11 @@ public final class EmptyHands {
     public static void render(RenderHandEvent e) {
         ArmsRender.config();
         LocalPlayer pl = Minecraft.getInstance().player;
+        boolean man = Human.ready(e.getMultiBufferSource(), pl);
+        if (man && pl != null && !(pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty())) Human.up(ArmsRender.isGun(pl.getMainHandItem()) ? 3 : (pl.getMainHandItem().isEmpty() ? 0 : 1) | (pl.getOffhandItem().isEmpty() ? 0 : 2));
         if (!active(pl)) return;
-        if (ArmsRender.body ? !BodyArm.ready(pl) : !glove()) return;
+        ArmsAnim.hang = man;
+        if (man) ; else if (ArmsRender.body ? !BodyArm.ready(pl) : !glove()) return;
         e.setCanceled(true);
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
 
@@ -66,6 +69,10 @@ public final class EmptyHands {
         ps.mulPose(Axis.YP.rotationDegrees((pl.getViewYRot(pt) - yb) * 0.1f));
         ps.mulPose(Axis.ZP.rotationDegrees(-3 * Motion.turn - 2.2f * Motion.side * (1 - Mth.clamp(Motion.sprint, 0, 1)) - 4 * Motion.lean + 2.5f * Motion.sprint * Mth.sin(Motion.phase) + 3 * Motion.crawl * Mth.sin(Motion.crawlPhase)));
         int light = e.getPackedLight();
+        if (man) {                                                               // стоит и идёт — руки висят на своём теле; перед камерой они только в деле
+            int up = 0; if (R.up > .02f) { up |= 1; Human.free(ps, e.getMultiBufferSource(), light, pl, R, true); } if (L.up > .02f) { up |= 2; Human.free(ps, e.getMultiBufferSource(), light, pl, L, false); }
+            Human.up(up); ps.popPose(); return;
+        }
         if (ArmsRender.body) {
             BodyArm.free(ps, e.getMultiBufferSource(), light, pl, R, true);
             BodyArm.free(ps, e.getMultiBufferSource(), light, pl, L, false);

@@ -8,15 +8,15 @@ import java.util.Properties;
 
 /** config/stalface.properties */
 final class Conf {
-    static boolean body = true, on = true, playerOpen = true; static float size = 1.03f; static int npcOpen = 60, count = 1;
+    static boolean self = true, body = true, on = true, playerOpen = true; static float size = 1.03f; static int npcOpen = 60, count = 1;
     static String open = "loner_.*|bandit_.*|merc_[13]|skvoznyak";
     static boolean open(String s) { return s.replace("suit_", "").matches(open); }
     static {
         var f = FMLPaths.CONFIGDIR.get().resolve("stalface.properties"); Properties p = new Properties();
         try {
             if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
-            on = Boolean.parseBoolean(p.getProperty("enabled", "true")); body = Boolean.parseBoolean(p.getProperty("body", "true")); size = Math.max(.8f, Math.min(1.4f, Float.parseFloat(p.getProperty("size", "1.03")))); playerOpen = Boolean.parseBoolean(p.getProperty("playerMaskOff", "true")); npcOpen = Integer.parseInt(p.getProperty("npcMaskOffPercent", "60")); open = p.getProperty("suits", open);
-            if (!Files.exists(f)) Files.writeString(f, "# Лица Зоны\nenabled=true\n# человек в одежде вместо коробочного тела\nbody=true\n# рост: 1.03 — чуть выше обычного (около 2 блоков), 1.3 — около 2,5 (двери станут малы, верх головы пули не заденут)\nsize=1.03\n# мой персонаж без маски (только костюмы из списка suits)\nplayerMaskOff=true\n# сколько процентов НПС ходят без маски\nnpcMaskOffPercent=60\nsuits=" + open + "\n");
+            on = Boolean.parseBoolean(p.getProperty("enabled", "true")); body = Boolean.parseBoolean(p.getProperty("body", "true")); self = Boolean.parseBoolean(p.getProperty("firstPersonBody", "true")); Gpu.off |= !Boolean.parseBoolean(p.getProperty("gpu", "true")); Gpu.power = Float.parseFloat(p.getProperty("skinDetail", "1")); size = Math.max(.8f, Math.min(1.4f, Float.parseFloat(p.getProperty("size", "1.03")))); playerOpen = Boolean.parseBoolean(p.getProperty("playerMaskOff", "true")); npcOpen = Integer.parseInt(p.getProperty("npcMaskOffPercent", "60")); open = p.getProperty("suits", open);
+            if (!Files.exists(f)) Files.writeString(f, "# Лица Зоны\nenabled=true\n# человек в одежде вместо коробочного тела\nbody=true\n# своё тело, если посмотреть вниз от первого лица\nfirstPersonBody=true\n# людей и броню рисует видеокарта (false — процессор)\ngpu=true\n# сила мелкого рельефа кожи и ткани, 0 — выключен\nskinDetail=1\n# рост: 1.03 — чуть выше обычного (около 2 блоков), 1.3 — около 2,5 (двери станут малы, верх головы пули не заденут)\nsize=1.03\n# мой персонаж без маски (только костюмы из списка suits)\nplayerMaskOff=true\n# сколько процентов НПС ходят без маски\nnpcMaskOffPercent=60\nsuits=" + open + "\n");
         } catch (Exception e) { StalFace.LOG.warn("настройки лиц", e); }
         try { int n = 0; while (StalFace.class.getResource("/assets/stalface/heads/" + n + ".bin") != null) n++; count = Math.max(1, n); } catch (Exception ignored) {}
     }

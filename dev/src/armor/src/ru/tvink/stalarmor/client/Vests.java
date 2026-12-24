@@ -120,18 +120,21 @@ public final class Vests {
     private static final float HEAD = .68f, KNEE = 7.4f, ELBOW = 4.9f;
     /** bones — голова, торс, правая и левая руки, ноги; bend — сгиб локтей и коленей (рад) или null */
     public static void all(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) {
-        if (e != who || e.isInvisible()) return; boolean man = human(e); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
+        if (e != who || e.isInvisible()) return; boolean man = human(e), self = man && ON_GPU && OnGpu.self(); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
         String v = vest != null ? vest.v.id() : man && look != null ? look.vest() : null; VestItem vi = StalArmor.byId(v); if (vi != null) draw(ps, buf, light, ov, bones, bend, geo(vi.v.geo()), l, tex(v), -1, man, 1.7f);
         if (!man) return;                                                                                       // шлемы и маски сделаны под человеческую голову
         if (look != null) {
             if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
-            gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); gear(ps, buf, light, ov, bones, bend, look.own(), l, -1);
+            if (!self) { gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
         }
+        if (self) return;                                                                                       // от первого лица — ни шлема, ни маски, ни рюкзака
         boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
     }
     private static void gear(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, String id, int l, int tint) { String g = id == null ? null : StalArmor.SHAPE.get(id); if (g != null) draw(ps, buf, light, ov, bones, bend, geo("gear/" + g), l, tex("gear/" + id), tint, true, .4f); }
     private static void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh[] ms, int l, ResourceLocation t, int tint, boolean man, float band) {
-        if (ms.length == 0) return; Mesh g = ms[Math.min(ms.length - 1, l)]; VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t)); int r = 255, gr = 255, bl = 255; if (tint >= 0) { r = Math.min(255, (tint >> 16 & 255) * 5 / 4); gr = Math.min(255, (tint >> 8 & 255) * 5 / 4); bl = Math.min(255, (tint & 255) * 5 / 4); }
+        if (ms.length == 0) return; Mesh g = ms[Math.min(ms.length - 1, l)]; int r = 255, gr = 255, bl = 255; if (tint >= 0) { r = Math.min(255, (tint >> 16 & 255) * 5 / 4); gr = Math.min(255, (tint >> 8 & 255) * 5 / 4); bl = Math.min(255, (tint & 255) * 5 / 4); }
+        if (ON_GPU && OnGpu.draw(ps, buf, light, ov, bones, bend, g, t, r / 255f, gr / 255f, bl / 255f, man, band, l)) return;
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t));
         for (int p = 0; p < g.bone.length; p++) {
             int k = g.bone[p]; ModelPart b = bones[k]; ps.pushPose(); float sx = b.xScale, sy = b.yScale, sz = b.zScale; b.xScale = b.yScale = b.zScale = 1; b.translateAndRotate(ps); b.xScale = sx; b.yScale = sy; b.zScale = sz; if (k == 0 && man) { ps.translate(0, .006f, 0); ps.scale(HEAD, HEAD, HEAD); }
             Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal(); float[] a = g.v[p]; float be = bend == null || k < 2 ? 0 : bend[k]; boolean arm = k < 4; float j = arm ? ELBOW : KNEE;
@@ -143,6 +146,24 @@ public final class Vests {
                 vc.vertex(M, a[i], y, z).color(r, gr, bl, 255).uv(a[i + 6], a[i + 7]).overlayCoords(ov).uv2(light).normal(N, a[i + 3], ny, nz).endVertex();
             }
             ps.popPose();
+        }
+    }
+    private static final boolean ON_GPU = net.minecraftforge.fml.ModList.get().isLoaded("stalface");
+    /** через stalface: сетка лежит в видеопамяти, каждый кадр уходят только кости */
+    private static final class OnGpu {
+        private static final Map<Mesh, ru.tvink.stalface.client.Gpu.Mesh> ALL = new java.util.IdentityHashMap<>();
+        static boolean self() { return ru.tvink.stalface.client.FirstPerson.drawing(); }
+        static boolean draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh g, ResourceLocation t, float r, float gr, float b, boolean man, float band, int l) {
+            if (!ru.tvink.stalface.client.Gpu.ready(buf)) return false; var m = ALL.get(g); if (m == null) ALL.put(g, m = upload(g));
+            ru.tvink.stalface.client.Body.bones(bones, bend, false, band); if (man) ru.tvink.stalface.client.Gpu.bones[0].translate(0, .006f, 0).scale(HEAD);
+            ru.tvink.stalface.client.Gpu.d0 = ru.tvink.stalface.client.Gpu.d1 = ru.tvink.stalface.client.Gpu.d2 = 0; ru.tvink.stalface.client.Gpu.pose(ps.last(), light, ov, false, 6);
+            ru.tvink.stalface.client.Gpu.draw(m, t, false, r, gr, b, l == 0 ? .5f : 0, 16, .012f, true); return true;
+        }
+        private static ru.tvink.stalface.client.Gpu.Mesh upload(Mesh g) {
+            int n = 0; for (float[] a : g.v) n += a.length / 8; float[] v = new float[n * 8]; byte[] b = new byte[n * 4], w = new byte[n * 4]; int[] ix = new int[n / 4 * 6]; int o = 0, k = 0;
+            for (int p = 0; p < g.bone.length; p++) for (int i = 0; i < g.v[p].length; i += 8, o++) { float[] a = g.v[p]; int q = o * 8; v[q] = a[i]; v[q + 1] = a[i + 1]; v[q + 2] = a[i + 2]; v[q + 3] = a[i + 6]; v[q + 4] = a[i + 7]; v[q + 5] = a[i + 3]; v[q + 6] = a[i + 4]; v[q + 7] = a[i + 5]; b[o * 4] = (byte) g.bone[p]; w[o * 4] = (byte) 255; }
+            for (int i = 0; i < n / 4; i++) { int a = i * 4; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + 2; ix[k++] = a; ix[k++] = a + 2; ix[k++] = a + 3; }
+            return new ru.tvink.stalface.client.Gpu.Mesh(v, b, w, null, ix);
         }
     }
     private static double far(LivingEntity e) { return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()); }

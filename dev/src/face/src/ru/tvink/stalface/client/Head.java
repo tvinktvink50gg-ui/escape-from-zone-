@@ -19,7 +19,7 @@ import java.util.Map;
 
 /** Голова: три уровня детализации, части (0 кожа, 1–2 глаза, 3 ресницы, 4 волосы), смещения для закрытых век. */
 public final class Head {
-    record Part(int kind, float[] v, int[] bi, float[] bd) {}
+    record Part(int kind, float[] v, int[] bi, float[] bd, Gpu.Mesh[] gpu) {}
 
     final Part[][] lod = new Part[3][];
     final Vector3f[] eye = {new Vector3f(), new Vector3f()};
@@ -56,7 +56,7 @@ public final class Head {
                     for (int i = 4; i < v.length; i += 8) v[i] = kind >= 3 ? v[i] * 3 - 2 : v[i] * 1.5f;            // картинка кожи и картинка волос — отдельно
                     int[] bi = new int[in.readInt()]; float[] bd = new float[bi.length * 3];
                     for (int i = 0; i < bi.length; i++) { bi[i] = in.readInt(); for (int c = 0; c < 3; c++) bd[i * 3 + c] = in.readFloat(); }
-                    ps[p] = new Part(kind, v, bi, bd);
+                    ps[p] = new Part(kind, v, bi, bd, new Gpu.Mesh[1]);
                 }
             }
         } catch (Exception e) { StalFace.LOG.error("лицо {}", id, e); h = null; }
@@ -64,10 +64,24 @@ public final class Head {
         return h;
     }
     private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-    static void clear() { ALL.clear(); }
+    static void clear() { for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
 
+    private static Gpu.Mesh upload(Part p) {
+        int n = p.v.length / 8; float[] d = new float[n * 3]; for (int i = 0; i < p.bi.length; i++) System.arraycopy(p.bd, i * 3, d, p.bi[i] * 3, 3); byte[] b = new byte[n * 4], w = new byte[n * 4]; for (int i = 0; i < n; i++) { b[i * 4] = (byte) (p.kind == 1 || p.kind == 2 ? p.kind : 0); w[i * 4] = (byte) 255; }
+        return new Gpu.Mesh(p.v, b, w, d, Gpu.quads(n));
+    }
     /** blink 0…1; yaw/pitch — куда смотрят глаза, рад */
     void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float blink, float yaw, float pitch, int gear) {
+        if (Gpu.ready(buf)) {
+            Gpu.bones[0].identity(); for (int i = 0; i < 2; i++) Gpu.bones[1 + i].identity().translate(eye[i]).rotate(new Quaternionf().rotationYXZ(yaw, pitch, 0)).translate(-eye[i].x, -eye[i].y, -eye[i].z);
+            java.util.Arrays.fill(Gpu.joint, 0); java.util.Arrays.fill(Gpu.bend, 0); Gpu.d0 = Gpu.d1 = 0; Gpu.d2 = blink; float m = (gear & 4) != 0 ? 2 : (gear & 2) != 0 ? 1 : 0; Gpu.mask = m; Gpu.pose(ps.last(), light, ov, false, 3);
+            for (int pass = 0; pass < 2; pass++) for (Part p : lod[l]) {
+                boolean soft = p.kind >= 3; if (soft != (pass == 1) || (gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue; if (p.gpu[0] == null) p.gpu[0] = upload(p);
+                if (p.kind == 4 && m > 0) { Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 3); }
+                Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 ? 1 : 0, 42, p.kind == 0 ? .04f : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
+            }
+            Gpu.mask = 0; return;
+        }
         Vector3f q = new Vector3f(), n = new Vector3f();
         for (Part p : lod[l]) {
             if ((gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue;      // волосы — под шлемом, глаза — за стёклами

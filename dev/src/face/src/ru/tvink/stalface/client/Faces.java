@@ -62,19 +62,21 @@ public final class Faces {
         if (st.isEmpty()) return WEAR[h % WEAR.length]; String sw = suitWear(st); if (sw != null) return sw; if (m != Mode.OPEN) return null; String k = ForgeRegistries.ITEMS.getKey(st.getItem()).getPath(); int n = Character.isDigit(k.charAt(k.length() - 1)) ? k.charAt(k.length() - 1) - '1' : 0;
         String[] w = k.startsWith("bandit") ? new String[]{"bandit", "brown", "plaid", "bandit", "telnik", "worker"} : k.startsWith("merc") ? new String[]{"navy", "sweater", "navy", "camo"} : k.startsWith("loner") ? new String[]{"olive", "camo", "denim", "sweater", "brown", "olive", "plaid"} : new String[]{"camo"}; return w[n % w.length];
     }
+    /** одежда существа без оглядки на то, кто сейчас рисуется */
+    static String wearOf(LivingEntity e) { return wear(e); }
     static boolean human() { return cur != Mode.NONE && who != null && whoWear != null; }
     /** нарисовать тело: кости по порядку — голова, торс, правая и левая руки, ноги */
     public static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) { boolean g = TaczLink.gun(e.getMainHandItem()) && !corpse(e) && e.deathTime <= 0; return body(ps, buf, light, e, bones, bend, g ? 1 : e.getMainHandItem().isEmpty() || corpse(e) ? .25f : .85f, g ? 1 : .25f); }
     static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend, float fr, float fl) {
         String w = wear(e); Body b = w == null ? null : Body.of(w); if (b == null) return false; double d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.getX(), e.getY() + 1, e.getZ());
-        b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 30 ? 0 : d < 256 ? 1 : 2, bones, bend, fr, fl, id(e)); return true;
+        b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 30 ? 0 : d < 256 ? 1 : 2, bones, bend, fr, fl, id(e), w); return true;
     }
 
     public static void begin(Entity e) { cur = e instanceof LivingEntity l ? mode(l) : Mode.NONE; }
     public static void cancel() { cur = Mode.NONE; }
     public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, net.minecraft.client.model.PlayerModel<?> p) {
         Mode m = cur; cur = Mode.NONE; if (m == Mode.NONE) return;
-        body(ps, buf, light, e, new ModelPart[]{p.head, p.body, p.rightArm, p.leftArm, p.rightLeg, p.leftLeg}, PlayerAnim.bend(e)); draw(ps, buf, light, e, p.head);
+        body(ps, buf, light, e, new ModelPart[]{p.head, p.body, p.rightArm, p.leftArm, p.rightLeg, p.leftLeg}, PlayerAnim.bend(e)); if (!FirstPerson.now) draw(ps, buf, light, e, p.head);
     }
     private static ModelPart[] cut(ModelPart[] b) { ModelPart[] r = b.clone(); r[0] = ZERO; return r; }
     /** сетка .bin: голова скина рисуется отдельно (only = 0) или вместе с телом скина */
