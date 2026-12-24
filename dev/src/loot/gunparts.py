@@ -8,7 +8,7 @@ def tris(g):
     geo = json.load(open(A + f'geo_models/gun/{g}_geo.json'))['minecraft:geometry'][0]; out = []
     for b in geo['bones']:
         pm = b.get('poly_mesh'); n = b['name']
-        if not pm or n.endswith('_illuminated') or n.startswith(('lefthand', 'righthand')) or n == 'bullet': continue
+        if not pm or pv.extra(b) or n.endswith('_illuminated') or n.startswith(('lefthand', 'righthand')) or n == 'bullet': continue
         X = np.array(pm['positions'], float); N = np.array(pm['normals'], float); U = np.array(pm['uvs'], float)
         if not pm.get('normalized_uvs', True): U = U / [geo['description']['texture_width'], geo['description']['texture_height']]
         _, w = np.unique((X * 200).round().astype(int), axis=0, return_inverse=True); w = w.ravel(); par = np.arange(w.max() + 1)

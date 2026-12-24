@@ -39,6 +39,10 @@ public class RefitScreen extends Screen {
         AttachmentType.LASER, new String[]{"laser_pos"}, AttachmentType.GRIP, new String[]{"grip_pos"}, AttachmentType.STOCK, new String[]{"stock_pos", "stock_default"},
         AttachmentType.EXTENDED_MAG, new String[]{"mag_extended_pos", "magazine", "mag_standard"});
 
+    static final String[] SHELLS = {"shell_port", "mag_and_bullet"};
+    static final String[] RAIL = {"rail_pos", "stock_pos"};
+    static String name(ItemStack gun, AttachmentType t) { return Rail.slot(gun, t) ? "Планка" : NAME.get(t); }
+
     float yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0;
     boolean dragging, panning; double lastX, lastY;
     AttachmentType selected;
@@ -68,13 +72,16 @@ public class RefitScreen extends Screen {
             PoseStack ps = g.pose(); ps.pushPose();
             base(ps);
             MultiBufferSource.BufferSource buf = Minecraft.getInstance().renderBuffers().bufferSource();
-            RenderSystem.enableDepthTest(); RenderSystem.setShaderLights(new org.joml.Vector3f(0.5f, -0.8f, 0.6f).normalize(), new org.joml.Vector3f(-0.5f, -0.3f, 0.8f).normalize());   // свет спереди и сверху: модель отражена по y (Fix.scale); верх без света выглядел чёрной «тенью»
+            RenderSystem.enableDepthTest(); RenderSystem.setShaderLights(new org.joml.Vector3f(-0.45f, 0.8f, -0.6f).normalize(), new org.joml.Vector3f(0.5f, 0.35f, -0.8f).normalize());   // свет спереди и сверху; у пушек пака одна сторона граней — наружная (guns/tools/backs.py)
             RenderType rt = RenderType.entityCutout(disp.get().getModelTexture());
+            boolean tube = model.getNode("shell_port") != null;                       // ружья: патроны для перезарядки видны только в анимации, здесь они висели бы в воздухе
+            if (tube) for (String n : SHELLS) { BedrockPart p = model.getNode(n); if (p != null) p.xScale = p.yScale = p.zScale = 0; }
             model.render(ps, gun, ItemDisplayContext.FIXED, rt, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, buf);
             buf.endBatch();
+            if (tube) for (String n : SHELLS) { BedrockPart p = model.getNode(n); if (p != null) p.xScale = p.yScale = p.zScale = 1; }
             for (AttachmentType t : TYPES) {
                 if (!ig.allowAttachmentType(gun, t)) continue;
-                BedrockPart p = null; for (String n : BONE.get(t)) { p = model.getNode(n); if (p != null) break; }
+                BedrockPart p = null; for (String n : Rail.slot(gun, t) ? RAIL : BONE.get(t)) { p = model.getNode(n); if (p != null) break; }
                 if (p == null) continue;
                 float[] s = project(ps, p); if (s != null) marks.put(t, s);
             }
@@ -99,7 +106,7 @@ public class RefitScreen extends Screen {
             ItemStack at = ig.getAttachment(gun, t);
             if (!at.isEmpty()) { PoseStack ps2 = g.pose(); ps2.pushPose(); ps2.translate(r[0] + BOX / 2f - 16, r[1] + BOX / 2f - 16, 0); ps2.scale(2, 2, 1); g.renderItem(at, 0, 0); ps2.popPose(); }
             else g.drawCenteredString(font, "+", r[0] + BOX / 2, r[1] + BOX / 2 - 4, 0xFF70757A);
-            String nm = font.plainSubstrByWidth(NAME.get(t), BOX + 30);
+            String nm = font.plainSubstrByWidth(name(gun, t), BOX + 30);
             g.drawCenteredString(font, nm, r[0] + BOX / 2, r[1] + BOX + 3, frame);
         }
         if (marks.isEmpty()) g.drawCenteredString(font, "У этой пушки нет мест для обвеса", width / 2, 40, 0xFFB0B0B0);
@@ -108,7 +115,7 @@ public class RefitScreen extends Screen {
         if (selected != null && marks.containsKey(selected)) {
             int px = width - 170, py = 30, w = 160;
             g.fill(px - 4, py - 4, px + w + 4, height - 30, 0xC0000000);
-            g.drawString(font, NAME.get(selected), px, py, 0xFFFFD040, false); py += 14;
+            g.drawString(font, name(gun, selected), px, py, 0xFFFFD040, false); py += 14;
             ItemStack cur = ig.getAttachment(gun, selected);
             if (!cur.isEmpty()) { row(g, px, py, w, -1, ItemStack.EMPTY, "Снять: " + cur.getHoverName().getString(), mx, my); py += 22; }
             Inventory inv = Minecraft.getInstance().player.getInventory(); int found = 0;
@@ -117,7 +124,8 @@ public class RefitScreen extends Screen {
                 if (ia == null || ia.getType(st) != selected || !ig.allowAttachment(gun, st)) continue;
                 row(g, px, py, w, i, st, st.getHoverName().getString(), mx, my); py += 22; found++;
             }
-            if (found == 0) g.drawString(font, "В инвентаре нет подходящих", px, py + 4, 0xFF909090, false);
+            if (Rail.missing(gun, selected)) for (String l : new String[]{"Прицел ставится на планку.", "Сначала поставь её: «Планка»."}) { g.drawString(font, l, px, py + 4, 0xFFE0B060, false); py += 11; }
+            else if (found == 0) g.drawString(font, "В инвентаре нет подходящих", px, py + 4, 0xFF909090, false);
         }
         g.drawString(font, gun.getHoverName().getString(), 12, 12, 0xFFFFFFFF, false);
         g.drawString(font, "ЛКМ — вращать, колесо — приблизить, клик по рамке — обвес, R — сброс вида, Tab — стандартный экран", 12, height - 14, 0xFF9AA0A6, false);
@@ -196,6 +204,9 @@ public class RefitScreen extends Screen {
 
     void apply(int slot) {
         if (selected == null) return;
+        ItemStack gun = gun(); IGun ig = IGun.getIGunOrNull(gun);
+        if (slot < 0 && ig != null && Rail.slot(gun, selected) && !ig.getAttachment(gun, AttachmentType.SCOPE).isEmpty())      // планку снимают вместе с прицелом
+            NetworkHandler.CHANNEL.sendToServer(new ClientMessageUnloadAttachment(gunSlot(), AttachmentType.SCOPE));
         if (slot < 0) NetworkHandler.CHANNEL.sendToServer(new ClientMessageUnloadAttachment(gunSlot(), selected));
         else NetworkHandler.CHANNEL.sendToServer(new ClientMessageRefitGun(slot, gunSlot(), selected));
     }

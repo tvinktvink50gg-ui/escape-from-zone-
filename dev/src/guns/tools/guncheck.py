@@ -14,7 +14,7 @@ def bones_tris(pack, gid):
     out = {}
     for b in geo['bones']:
         pm = b.get('poly_mesh')
-        if not pm or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
+        if not pm or pv.extra(b) or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
         P = np.array(pm['positions'], float); U = np.array(pm['uvs'], float)
         Q = np.array([[q[i][0] for i in range(4)] for q in pm['polys']]); QU = np.array([[q[i][2] for i in range(4)] for q in pm['polys']])
         out[b['name']] = (P, U, Q, QU)

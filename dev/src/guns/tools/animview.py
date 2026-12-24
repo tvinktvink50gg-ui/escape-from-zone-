@@ -33,7 +33,7 @@ def load(pack, gid):
     polys = {}
     for b in geo['bones']:
         pm = b.get('poly_mesh')
-        if not pm or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
+        if not pm or pv.extra(b) or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
         P = np.array(pm['positions'], float); N = np.array(pm['normals'], float); U = np.array(pm['uvs'], float)
         T = []
         for q in pm['polys']:

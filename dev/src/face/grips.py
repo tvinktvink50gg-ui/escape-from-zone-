@@ -16,7 +16,7 @@ class Gun:
         s.parts={}; s.W0={}
         for b in geo['bones']:
             pm=b.get('poly_mesh'); n=b['name']
-            if not pm or n.endswith('_illuminated'): continue
+            if not pm or n.endswith('_illuminated') or n in ('mount','akm_rail'): continue
             P=np.array(pm['positions'],float); U=np.array(pm['uvs'],float); q=[x if len(x)==4 else x+[x[-1]] for x in pm['polys']]; q=np.array(q); gk={'bolt':'bolt','mag_standard':'mag','bullet':'mag','shell_port':'bolt','cover':'cover'}.get(n,'body')
             U=U if pm.get('normalized_uvs',True) else U/[geo['description']['texture_width'],geo['description']['texture_height']]; T=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); s.parts.setdefault(gk,[]).append((n,P[T[:,:,0]]*[-1,1,1]/K,U[T[:,:,2]]*[1,-1]+[0,1]))
         s.bone={k:v[0][0] for k,v in s.parts.items()}; s.sdf={k:SDF(np.concatenate([t for _,t,_ in v])) for k,v in s.parts.items()}

@@ -15,14 +15,14 @@ def main(pack):
         if not os.path.exists(f): print('нет в паке', i); continue
         geo = json.load(open(f))['minecraft:geometry'][0]; B = {b['name']: b for b in geo['bones']}; fk = hp.FK({n: {'pivot': b['pivot'], 'parent': b.get('parent')} for n, b in B.items()}); an = json.load(open(A + f'animations/{i}.animation.json'))['animations']['static_idle']['bones']; idle = {b: {k: (v if isinstance(v, list) else first(v)) for k, v in t.items()} for b, t in an.items()}
         h = np.array(B['thirdperson_hand']['pivot'], float); W = lambda b, q: Dm @ fk.world(b, q)
-        body = next(b['name'] for b in geo['bones'] if b.get('poly_mesh') and not b['name'].endswith('_illuminated') and b['name'] not in ('bolt', 'mag_standard', 'bullet', 'shell_port', 'cover')); rel = W(body, idle) @ np.linalg.inv(W(body, {})); rel[:3, 3] /= K; back = np.linalg.inv(rel)
+        body = next(b['name'] for b in geo['bones'] if b.get('poly_mesh') and not b['name'].endswith('_illuminated') and b['name'] not in ('mount', 'akm_rail', 'bolt', 'mag_standard', 'bullet', 'shell_port', 'cover')); rel = W(body, idle) @ np.linalg.inv(W(body, {})); rel[:3, 3] /= K; back = np.linalg.inv(rel)
         def anchor(side):
             M = W(side + 'hand_pos', idle) @ RZ; o = (M @ np.array([-6 if side == 'right' else 6, 12, 0, 1.]))[:3] / K; a = np.eye(4); a[:3, :3] = nrm(M[:3, :3].T).T; a[:3, 3] = o; return a
         o = pickle.load(open(p, 'rb')); Hr = back @ anchor('right') @ o['right'][0]; Hl = mir(back) @ mir(anchor('left')) @ o['left'][0]
         def loc(H, m): L = np.diag([-K * S, -K * S, K * S, 1.]); L[:3, 3] = [(h[0] if m else -h[0]) * S, h[1] * S, -h[2] * S]; return (L @ H)[:3]
         P = {}; cut = lambda q: (np.asarray(q, float) - h) * [S, -S, S]
         for b in geo['bones']:
-            if b.get('poly_mesh') and not any(k in b['name'] for k in ('illuminated', 'flash', 'shell', 'bullet')): P[b['name']] = cut(np.array(b['poly_mesh']['positions'])[np.unique([v[0] for q in b['poly_mesh']['polys'] for v in q])])
+            if b.get('poly_mesh') and not any(k in b['name'] for k in ('illuminated', 'flash', 'shell', 'bullet', 'mount', '_rail')): P[b['name']] = cut(np.array(b['poly_mesh']['positions'])[np.unique([v[0] for q in b['poly_mesh']['polys'] for v in q])])
         X = np.vstack([v for n, v in P.items() if n != 'mag_standard']); z1 = X[:, 2].max(); e = X[X[:, 2] > z1 - 1.0]; butt = (np.median(e[:, 1]), z1); mz = cut(B['muzzle_flash']['pivot'])[2] if 'muzzle_flash' in B else X[:, 2].min(); iv = cut(B['iron_view']['pivot'])
         m = P.get('mag_standard'); mag = (m.min(0) + m.max(0)) / 2 if m is not None else np.zeros(3); low = m[:, 1].max() if m is not None else 0; bo = P.get('bolt'); bolt = np.array([0, *((bo.min(0) + bo.max(0)) / 2)[1:]]) if bo is not None else np.array([0, iv[1] + 1, -2.]); 
         if bo is not None: bolt[0] = bo[:, 0][np.abs(bo[:, 0]).argmax()]

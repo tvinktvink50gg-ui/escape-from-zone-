@@ -33,8 +33,9 @@ int main(int c,char**v){FILE*f=fopen(v[1],"rb");int n;fread(&n,4,1,f);float*I=ma
  tb=malloc(n*24L);for(int i=0;i<n;i++){float*q=I+i*31;for(int d=0;d<3;d++){tb[i][d]=fminf(q[d],fminf(q[3+d],q[6+d]));tb[i][3+d]=fmaxf(q[d],fmaxf(q[3+d],q[6+d]));}} float*ce0=malloc(n*12L);memcpy(ce0,ce,n*12L);build(0,n);
  if(!W){float*o=malloc(n*4L); /* режим «видимость»: открытость каждой грани */
   #pragma omp parallel for schedule(dynamic,256)
-  for(int i=0;i<n;i++){V g=tr[i].n,up=fabsf(g.y)<.9f?(V){0,1,0}:(V){1,0,0},s=nrm(cr(up,g)),r=cr(g,s);int k=0,w;V p={ce0[3*i]+g.x*.01f,ce0[3*i+1]+g.y*.01f,ce0[3*i+2]+g.z*.01f};
-   for(int l=0;l<32;l++){float z=sqrtf(1-(l+.5f)/32),q2=sqrtf(1-z*z),an=l*2.399963f,x=cosf(an)*q2,y=sinf(an)*q2;V d={s.x*x+r.x*y+g.x*z,s.y*x+r.y*y+g.y*z,s.z*x+r.z*y+g.z*z};if(hit(p,d,60.f,&w)<0)k++;}o[i]=k/32.f;}
+  for(int i=0;i<n;i++){V g=tr[i].n,up=fabsf(g.y)<.9f?(V){0,1,0}:(V){1,0,0},s=nrm(cr(up,g)),r=cr(g,s);int w;float best=0;
+   for(int m=0;m<28;m++){int q=0,e=m;while(e>6-q){e-=7-q;q++;}float b0=(q+.33f)/7,b1=(e+.33f)/7;int k=0;V p={tr[i].a.x+tr[i].e1.x*b0+tr[i].e2.x*b1+g.x*.01f,tr[i].a.y+tr[i].e1.y*b0+tr[i].e2.y*b1+g.y*.01f,tr[i].a.z+tr[i].e1.z*b0+tr[i].e2.z*b1+g.z*.01f};   /* среднее по сетке точек: середина большой грани бывает под заклёпкой, край мелкой — видеть небо сквозь окно */
+    for(int l=0;l<32;l++){float z=sqrtf(1-(l+.5f)/32),q2=sqrtf(1-z*z),an=l*2.399963f,x=cosf(an)*q2,y=sinf(an)*q2;V d={s.x*x+r.x*y+g.x*z,s.y*x+r.y*y+g.y*z,s.z*x+r.z*y+g.z*z};if(hit(p,d,60.f,&w)<0)k++;}best+=k/32.f/28;}o[i]=best;}
   f=fopen(v[2],"wb");fwrite(o,4,n,f);fclose(f);return 0;}
  long A=(long)W*H;int*own=malloc(A*4);float*wt=malloc(A*8);for(long i=0;i<A;i++)own[i]=-1;
  for(int i=0;i<n;i++){float*u=I+i*31+18;float x0=u[0]*W,y0=u[1]*H,x1=u[2]*W,y1=u[3]*H,x2=u[4]*W,y2=u[5]*H;float D=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(fabsf(D)<1e-9f)continue;

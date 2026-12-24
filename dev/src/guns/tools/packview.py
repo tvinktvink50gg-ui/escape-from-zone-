@@ -6,6 +6,10 @@ import json, sys, os, subprocess, numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); RAST = '/tmp/rastz'
 if not os.path.exists(RAST) or os.path.getmtime(RAST) < os.path.getmtime(os.path.join(HERE, 'rast.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', RAST, os.path.join(HERE, 'rast.c'), '-lm'], check=True)
 
+def extra(b):
+    """съёмные детали (планка АКМ): без обвеса их не видно. RAIL=1 — показать"""
+    return (b['name'] == 'mount' or b.get('parent') == 'attachment_adapter') and not os.environ.get('RAIL')
+
 def load(pack, gid):
     A = os.path.join(pack, 'assets', 'zone')
     geo = json.load(open(os.path.join(A, 'geo_models', 'gun', f'{gid}_geo.json')))['minecraft:geometry'][0]
@@ -14,7 +18,7 @@ def load(pack, gid):
     for b in geo['bones']:
         if 'views' == b.get('parent') or b['name'] == 'camera': views[b['name']] = np.array(b['pivot'], float)
         pm = b.get('poly_mesh')
-        if not pm or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
+        if not pm or extra(b) or b['name'].endswith('_illuminated') or b['name'].startswith(('lefthand', 'righthand')): continue
         P = np.array(pm['positions'], float); N = np.array(pm['normals'], float); U = np.array(pm['uvs'], float)
         if not pm.get('normalized_uvs', True): U = U / [geo['description']['texture_width'], geo['description']['texture_height']]
         for q in pm['polys']:
