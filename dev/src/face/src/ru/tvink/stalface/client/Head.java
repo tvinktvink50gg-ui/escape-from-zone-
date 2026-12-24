@@ -42,7 +42,7 @@ public final class Head {
         if (own && System.currentTimeMillis() > next) { next = System.currentTimeMillis() + 1500; Head o = ALL.get(id); try { if (o != null && java.nio.file.Files.getLastModifiedTime(f).toMillis() != o.stamp) ALL.remove(id); } catch (Exception ignored) {} }
         if (ALL.containsKey(id)) return ALL.get(id);
         Head h = null;
-        try (var in = new DataInputStream(new BufferedInputStream(own ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "heads/" + id + ".bin")), 1 << 16))) {
+        try (var in = new DataInputStream(new BufferedInputStream(own ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", (Conf.cube ? "cube/" : "heads/") + id + ".bin")), 1 << 16))) {
             if (in.readInt() != 0x53544631) throw new IllegalStateException("не лицо");
             h = new Head(id);
             if (own) h.stamp = java.nio.file.Files.getLastModifiedTime(f).toMillis();
@@ -66,7 +66,8 @@ public final class Head {
     /** грудь относительно головы (то же пространство, что у вершин головы): низ шеи остаётся у ворота, когда голова поворачивается */
     static final Matrix4f chest = new Matrix4f();
     /** насколько точка шеи держится за грудь; сзади раньше, под подбородком позже */
-    private static float neck(float y, float z) { y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
+    private static float neck(float y, float z) { if (Conf.cube) return 0;   // у куба шеи нет
+        y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
     private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
     static void clear() { for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
 

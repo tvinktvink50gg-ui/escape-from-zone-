@@ -38,15 +38,17 @@ public final class Faces {
     static Mode mode(LivingEntity e) { return e == who ? whoMode : look(e); }
 
     // ------------------------------------------------------------ «Броня Зоны» (stalarmor): во что одет костюм и что на голове
-    private static java.lang.invoke.MethodHandle wearOf, headOf;
-    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
+    private static java.lang.invoke.MethodHandle wearOf, headOf, sealedOf;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); sealedOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("sealed", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
     private static String suitWear(net.minecraft.world.item.ItemStack s) { if (wearOf == null) return null; try { return (String) wearOf.invoke(s); } catch (Throwable t) { wearOf = null; return null; } }
+    private static boolean sealed(net.minecraft.world.item.ItemStack s) { if (sealedOf == null) return false; try { return (boolean) sealedOf.invoke(s); } catch (Throwable t) { sealedOf = null; return false; } }
     private static int headFlags(LivingEntity e) { if (headOf == null) return 0; try { return (int) headOf.invoke(e); } catch (Throwable t) { headOf = null; return 0; } }
 
     private static Mode look(LivingEntity e) {
         if (!Conf.on || e.isInvisible() || !(e instanceof Player) && !isNpc(e)) return Mode.NONE;
         var st = e.getItemBySlot(EquipmentSlot.CHEST); if (Conf.body && suitWear(st) != null) return Mode.OPEN; var k = ForgeRegistries.ITEMS.getKey(st.getItem());
         if (st.isEmpty() || k == null || !k.getNamespace().equals("stalmil")) return Mode.SKIN;
+        if (!Conf.body && sealedOf != null) return sealed(st) || e instanceof Player && !corpse(e) && !Conf.playerOpen ? Mode.NONE : Mode.OPEN;      // маски и шлемы — отдельные вещи («Броня Зоны»): встроенные остаются только у герметичных костюмов
         if (!Conf.open(k.getPath())) return Mode.NONE;
         return e instanceof Player && (e.getUUID().getMostSignificantBits() >>> 32) != 0x534E5043L ? (Conf.playerOpen ? Mode.OPEN : Mode.NONE) : (seed(e) >> 8) % 100 < Conf.npcOpen ? Mode.OPEN : Mode.NONE;
     }

@@ -76,7 +76,7 @@ public final class Gpu {
     static float near = 1, cutR = 9, cutL = 9; static final float NEAR0 = .75f, NEAR1 = 1.55f, FAR = .35f; static final org.joml.Vector4f tail = new org.joml.Vector4f(0, 0, 0, -1); static int cull;
 
     /** плечи снаряжения на коробочном теле */
-    public static void arms(float x) { joint[8] = -x / 16; joint[12] = x / 16; }
+    public static void arms(float x, float y) { joint[8] = -x / 16; joint[12] = x / 16; joint[9] = joint[13] = y / 16; }
     /** подготовить кости; skin — веса четырёх костей без сгибов (руки от первого лица) */
     public static void pose(PoseStack.Pose p, int light, int overlay, boolean skin, int n) {
         ShaderInstance s = shader; if (loc == null) { loc = new int[NAMES.length]; for (int i = 0; i < loc.length; i++) loc[i] = GL20.glGetUniformLocation(s.getId(), NAMES[i]); }

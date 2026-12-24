@@ -170,7 +170,7 @@ final class BodyArm {
         Arm a = Arm.of(p, right, EmptyHands.S);
         Matrix4f m = ps.last().pose();
         m.transformPosition(a.sh); m.transformPosition(a.wr); m.transformDirection(a.hand); m.transformDirection(a.x); m.transformDirection(a.pole);
-        draw(lk, a, buf, light, pl, right, p);
+        draw(lk, a, buf, light, pl, right, ArmsRender.fingers ? p : null);
     }
 
     static final Map<ResourceLocation, Hand.Fit[]> FIT = new HashMap<>();

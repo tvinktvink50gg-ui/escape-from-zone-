@@ -26,5 +26,7 @@ public final class Looks {
     public static Look of(LivingEntity e) { return of(e.getItemBySlot(EquipmentSlot.CHEST)); }
     /** для stalface (через отражение) */
     public static String wear(ItemStack s) { Look l = of(s); return l == null ? null : l.wear; }
+    /** шлем с маской встроены в костюм */
+    public static boolean sealed(ItemStack s) { Look l = of(s); return l != null && l.sealed(); }
     static boolean sealed(LivingEntity e) { Look l = of(e); return l != null && l.sealed(); }
 }

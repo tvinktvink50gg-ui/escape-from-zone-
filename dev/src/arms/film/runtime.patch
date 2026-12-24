@@ -1,0 +1,162 @@
+diff --git a/dev/src/arms/src/ru/tvink/stalarms/Grips.java b/dev/src/arms/src/ru/tvink/stalarms/Grips.java
+index 1bc8d89..927d133 100644
+--- a/dev/src/arms/src/ru/tvink/stalarms/Grips.java
++++ b/dev/src/arms/src/ru/tvink/stalarms/Grips.java
+@@ -7,7 +7,8 @@ import com.tacz.guns.api.item.IGun;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.item.ItemStack;
+-import org.joml.Matrix4f;
++import org.joml.Quaternionf;
++import org.joml.Vector3f;
+ 
+ import java.io.BufferedInputStream;
+ import java.io.DataInputStream;
+@@ -15,56 +16,49 @@ import java.util.HashMap;
+ import java.util.Map;
+ 
+ /**
+- * Хваты пушек (grips.py): как кисть лежит на рукояти и цевье относительно конца руки TACZ и как согнуты пальцы
+- * в каждом кадре каждой анимации — посчитано заранее по самой модели, до касания.
++ * Игра рук на каждой пушке (film/rest.py, perform.py): где кисть относительно конца руки TACZ и как согнуты пальцы — в покое и в каждом кадре
++ * каждой анимации. Хваты подобраны по самой модели до касания, с удобным запястьем; между хватами рука идёт плавно и раскрывает пальцы.
+  */
+ final class Grips {
+     private Grips() {}
+-    /** hand — кисть относительно конца руки (поворот и метры), idle — 20 углов пальцев в покое, shift — насколько хват сдвинут от места, где руку держит анимация */
+-    record Side(Matrix4f hand, float[] idle, float[] shift) {}
+-    /** f — [кадр][рука: 0 правая, 1 левая][20 углов], push — [кадр][рука][сдвиг кисти к ладони, м; 1 — рука не на своём месте] */
+-    record Anim(float fps, float[][][] f, float[][][] push) {}
+-    record Gun(Side right, Side left, Map<String, Anim> anims) {}
++    /** p — сдвиг (м), r — поворот, f — 20 углов пальцев */
++    static final class Key { final Vector3f p = new Vector3f(); final Quaternionf r = new Quaternionf(); final float[] f = new float[20];
++        Key set(Key o) { p.set(o.p); r.set(o.r); System.arraycopy(o.f, 0, f, 0, 20); return this; }
++        Key mix(Key a, Key b, float t) { p.set(a.p).lerp(b.p, t); r.set(a.r).slerp(b.r, t); for (int i = 0; i < 20; i++) f[i] = a.f[i] + (b.f[i] - a.f[i]) * t; return this; } }
++    /** k — [кадр][рука: 0 правая, 1 левая] */
++    record Anim(float fps, Key[][] k) {}
++    record Gun(Key[] rest, Map<String, Anim> anims) {}
+     private static Map<String, Gun> all;
+ 
++    private static Key key(DataInputStream in) throws java.io.IOException { Key k = new Key(); k.p.set(in.readShort() / 20000f, in.readShort() / 20000f, in.readShort() / 20000f); k.r.set(in.readShort() / 32767f, in.readShort() / 32767f, in.readShort() / 32767f, in.readShort() / 32767f).normalize(); for (int i = 0; i < 20; i++) k.f[i] = in.readByte() / 127f * 2.2f; return k; }
+     private static Map<String, Gun> load() {
+         if (all != null) return all; all = new HashMap<>();
+-        try (var in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarms", "grips.bin")), 1 << 16))) {
+-            if (in.readInt() != 0x53544731) throw new IllegalStateException("не хваты"); int n = in.readInt();
++        try (var in = new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalarms", "hands.bin")), 1 << 16))) {
++            if (in.readInt() != 0x53544732) throw new IllegalStateException("не руки"); int n = in.readInt();
+             for (int g = 0; g < n; g++) {
+-                String id = in.readUTF(); Side[] s = new Side[2];
+-                for (int k = 0; k < 2; k++) { float[] m = new float[12], q = new float[20]; for (int i = 0; i < 12; i++) m[i] = in.readFloat(); for (int i = 0; i < 20; i++) q[i] = in.readFloat(); float[] sh = {in.readFloat(), in.readFloat(), in.readFloat()}; s[k] = new Side(new Matrix4f(m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, m[3], m[7], m[11], 1), q, sh); }
+-                Map<String, Anim> a = new HashMap<>(); int c = in.readInt();
+-                for (int i = 0; i < c; i++) {
+-                    String nm = in.readUTF(); float fps = in.readFloat(); int fr = in.readInt(); float[][][] f = new float[fr][2][20]; float[][][] p = new float[fr][2][2];
+-                    for (int t = 0; t < fr; t++) for (int k = 0; k < 2; k++) { for (int j = 0; j < 20; j++) f[t][k][j] = in.readByte() / 127f * 2.2f; p[t][k][0] = in.readByte() / 127f * .06f; p[t][k][1] = in.readByte() / 127f; }
+-                    a.put(nm, new Anim(fps, f, p));
+-                }
+-                all.put(id, new Gun(s[0], s[1], a));
++                String id = in.readUTF(); Key[] rest = {key(in), key(in)}; Map<String, Anim> a = new HashMap<>(); int c = in.readInt();
++                for (int i = 0; i < c; i++) { int nm = in.readInt(); String[] names = new String[nm]; for (int j = 0; j < nm; j++) names[j] = in.readUTF(); float fps = in.readFloat(); Key[][] k = new Key[in.readInt()][2]; for (Key[] q : k) for (int s = 0; s < 2; s++) q[s] = key(in); Anim x = new Anim(fps, k); for (String s : names) a.put(s, x); }
++                all.put(id, new Gun(rest, a));
+             }
+-        } catch (Exception e) { org.slf4j.LoggerFactory.getLogger("stalarms").error("grips.bin", e); }
++        } catch (Exception e) { org.slf4j.LoggerFactory.getLogger("stalarms").error("hands.bin", e); }
+         return all;
+     }
+     static Gun of(ItemStack st) { IGun g = IGun.getIGunOrNull(st); if (g == null) return null; var m = load(); Gun r = m.get(g.getGunId(st).getPath()); return r != null ? r : m.get("akm"); }
+ 
+     // ------------------------------------------------------------ что сейчас играет
+-    private static final float[][] now = {new float[20], new float[20]}; private static final float[][] push = new float[2][2]; private static long last; private static Gun was;
+-    /** пальцы и сдвиг на этот кадр, плавно; k — 0 правая, 1 левая */
+-    static float[] fingers(ItemStack st, Gun g, int k) {
+-        long t = System.nanoTime(); if (k == 0 || t - last > 50_000_000L) step(st, g, was == g ? Math.min(.25f, (t - last) / 1e9f) : 9); if (k == 0 || was != g) { last = t; was = g; } return now[k];
+-    }
+-    static float[] push(int k) { return push[k]; }
+-    private static void step(ItemStack st, Gun g, float dt) {
++    private static final Key[] now = {new Key(), new Key()}, old = {new Key(), new Key()}, aim = {new Key(), new Key()}; private static long last, since; private static Gun was; private static Anim playing;
++    /** поза кисти на этот кадр; k — 0 правая, 1 левая. Между анимациями — плавный переход, внутри — точно по кадрам */
++    static Key pose(ItemStack st, Gun g, int k) { long t = System.nanoTime(); if (k == 0 || t - last > 50_000_000L || was != g) { step(st, g, t); last = t; was = g; } return now[k]; }
++    private static void step(ItemStack st, Gun g, long t) {
+         Anim a = null; float time = 0; var d = TimelessAPI.getGunDisplay(st).orElse(null); var sm = d == null ? null : d.getAnimationStateMachine(); AnimationController c = sm == null ? null : sm.getAnimationController();
+         if (c != null) for (int i = 0; i < 24; i++) {
+             ObjectAnimationRunner r = c.getAnimation(i); if (r == null) continue; if (r.isTransitioning() && r.getTransitionTo() != null) r = r.getTransitionTo(); if (r.isStopped()) continue; Anim x = g.anims.get(r.getAnimation().name); if (x != null) { a = x; time = r.getProgressNs() / 1e9f; }
+         }
+-        float w = 1 - (float) Math.exp(-dt * 22);
++        boolean cut = was != g || t - last > 400_000_000L; if (a != playing || cut) { for (int k = 0; k < 2; k++) old[k].set(now[k]); since = cut ? 0 : t; playing = a; }
++        float w = Math.min(1, (t - since) / 130e6f); w = w * w * (3 - 2 * w);
+         for (int k = 0; k < 2; k++) {
+-            float[] q = k == 0 ? g.right.idle : g.left.idle, o = now[k]; float p = 0, away = 0;
+-            if (a != null && a.f.length > 0) { float x = Math.max(0, Math.min(a.f.length - 1.001f, time * a.fps)); int i = (int) x, j = Math.min(i + 1, a.f.length - 1); float f = x - i; for (int n = 0; n < 20; n++) o[n] += (a.f[i][k][n] * (1 - f) + a.f[j][k][n] * f - o[n]) * w; p = a.push[i][k][0] * (1 - f) + a.push[j][k][0] * f; away = a.push[i][k][1] * (1 - f) + a.push[j][k][1] * f; }
+-            else for (int n = 0; n < 20; n++) o[n] += (q[n] - o[n]) * w;
+-            push[k][0] += (p - push[k][0]) * w; push[k][1] += (away - push[k][1]) * w;
++            if (a == null || a.k.length == 0) aim[k].set(g.rest[k]); else { float x = Math.max(0, Math.min(a.k.length - 1.001f, time * a.fps)); int i = (int) x; aim[k].mix(a.k[i][k], a.k[Math.min(i + 1, a.k.length - 1)][k], x - i); }
++            if (w >= 1) now[k].set(aim[k]); else now[k].mix(old[k], aim[k], w);
+         }
+     }
+ }
+diff --git a/dev/src/arms/src/ru/tvink/stalarms/Human.java b/dev/src/arms/src/ru/tvink/stalarms/Human.java
+index 1049ceb..b4e7a3f 100644
+--- a/dev/src/arms/src/ru/tvink/stalarms/Human.java
++++ b/dev/src/arms/src/ru/tvink/stalarms/Human.java
+@@ -27,17 +27,15 @@ final class Human {
+     static boolean gun(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, boolean right) { return ready(buf, pl) && In.gun(ps, buf, light, pl, right); }
+ 
+     private static final class In {
+-        private static final Vector3f[] WR = {new Vector3f(), new Vector3f(1, 0, 0)};
+         private static final PoseStack CAM = new PoseStack();
+         static boolean gun(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, boolean right) {
+-            var st = pl.getMainHandItem(); Grips.Gun g = Grips.of(st); if (g == null) return false; FirstPerson.arms(3); int k = right ? 0 : 1; Grips.Side s = right ? g.right() : g.left(); float[] f = Grips.fingers(st, g, k); System.arraycopy(f, 0, G, 0, 20);
++            var st = pl.getMainHandItem(); Grips.Gun g = Grips.of(st); if (g == null) return false; FirstPerson.arms(3); Grips.Key q = Grips.pose(st, g, right ? 0 : 1); System.arraycopy(q.f, 0, G, 0, 20);
+             if (right) { float t = (System.currentTimeMillis() - Motion.shotAt) / 90f; if (t >= 0 && t < 1) { float p = (float) Math.sin(t * Math.PI); G[6] += .30f * p; G[7] += .18f * p; } }      // спуск
+             Matrix4f m = new Matrix4f(ps.last().pose()); if (!right) m = new Matrix4f().scaling(-1, 1, 1).mul(m).scale(-1, 1, 1);                                                                // левая — в отражённом мире
+             Vector3f o = m.transformPosition(new Vector3f(-6 / 16f, 12 / 16f, 0)), x = m.transformDirection(new Vector3f(1, 0, 0)), y = m.transformDirection(new Vector3f(0, 1, 0)); float sg = x.length(); x.normalize(); y.sub(new Vector3f(x).mul(y.dot(x))).normalize(); Vector3f z = new Vector3f(x).cross(y); float sc = GUN * sg;
+-            Matrix4f h = new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, o.x, o.y, o.z, 1).scale(sc); float[] p = Grips.push(k), q = s.shift(); h.translate(-q[0] * p[1], -q[1] * p[1], -q[2] * p[1]).mul(s.hand()).translate(Arm.PN0.x * p[0], Arm.PN0.y * p[0], Arm.PN0.z * p[0]);
+-            Vector3f sh = new Vector3f(); if (!FirstPerson.shoulder(CAM.last().pose(), !right, sc, sh)) sh.set(right ? .20f : .17f, -.25f, right ? .02f : -.02f).mul(sc);
+-            // пистолет в двух руках — кисти рядом, локти врозь; у цевья левый локоть под стволом
+-            Vector3f wr = h.transformPosition(new Vector3f(Arm.wrist())).div(sc); if (!right) wr.x = -wr.x; WR[k].set(wr); float near = Mth.clamp((.24f - WR[0].distance(WR[1])) / .10f, 0, 1); Vector3f pole = right ? new Vector3f(.75f, -1, .35f) : new Vector3f(.45f, -1, .05f).lerp(new Vector3f(.80f, -1, .25f), near);
++            Matrix4f h = new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, o.x, o.y, o.z, 1).scale(sc).translate(q.p).rotate(q.r);
++            Vector3f sh = new Vector3f(); if (!FirstPerson.shoulder(CAM.last().pose(), !right, sc, sh)) sh.set(.225f, -.275f, .10f).mul(sc);
++            Vector3f pole = Arm.elbow(h, sh, sc, !right);                       // локоть — где удобнее запястью; плечо подаётся следом
+             Arm.draw(CAM, buf, light, pl, !right, sh, pole, h, sc, G); return true;
+         }
+         static boolean ready(MultiBufferSource b, AbstractClientPlayer pl) { return Arm.ready(b, pl); }
+diff --git a/dev/src/face/src/ru/tvink/stalface/client/Arm.java b/dev/src/face/src/ru/tvink/stalface/client/Arm.java
+index 1d19f00..0cac709 100644
+--- a/dev/src/face/src/ru/tvink/stalface/client/Arm.java
++++ b/dev/src/face/src/ru/tvink/stalface/client/Arm.java
+@@ -97,6 +97,36 @@ public final class Arm {
+     /** плечо до этого места (м от сустава) рисует тело, дальше — рука перед камерой */
+     static final float TAIL = .07f;
+     static boolean loaded() { return load(); }
++    // ------------------------------------------------------------ локоть (то же, что film/grasp.c: armcost, arm)
++    /** правая, левая: насколько свободно плечо (м), вес запястья, скрутки, высоты локтя, сколько метров плечо подаётся даром */
++    private static final float[][] AW = {{.12f, .8f, .5f, .6f, .04f}, {.08f, 1, .6f, .5f, .01f}}; private static final float[][] DIR = new float[300][3]; private static final Vector3f[] was = {new Vector3f(), new Vector3f()}; private static final long[] wasAt = new long[2]; private static Vector3f V0, A0;
++    static { for (int i = 0; i < 300; i++) { double z = 1 - 2 * (i + .5) / 300, r = Math.sqrt(1 - z * z), p = i * 2.399963; DIR[i][0] = (float) (r * Math.cos(p)); DIR[i][1] = (float) (r * Math.sin(p)); DIR[i][2] = (float) z; } }
++    private static float as(float x) { return (float) Math.asin(Mth.clamp(x, -1, 1)); }
++    private static float sq(float x) { return x * x; }
++    private static float over(float x, float l) { return x > l ? x - l : x < -l ? x + l : 0; }
++    /** цена направления предплечья f (от локтя к кисти): запястье не заломлено, рука не перекручена, локоть внизу, плечо почти на месте */
++    private static float cost(Vector3f W, Vector3f h0, Vector3f pn, Vector3f a0, Vector3f S, float fx, float fy, float fz, float[] w) {
++        float vp = fx * pn.x + fy * pn.y + fz * pn.z, va = fx * a0.x + fy * a0.y + fz * a0.z, vh = fx * h0.x + fy * h0.y + fz * h0.z;
++        float ex = as(vp) - as(V0.dot(PN0)), dv = (float) (Math.atan2(va, vh) - Math.atan2(V0.dot(A0), V0.dot(H0))); if (dv > Math.PI) dv -= Mth.TWO_PI; if (dv < -Math.PI) dv += Mth.TWO_PI;
++        float ex_ = W.x - LF * fx, ey = W.y - LF * fy, ez = W.z - LF * fz, ux = S.x - ex_, uy = S.y - ey, uz = S.z - ez, ds = (float) Math.sqrt(ux * ux + uy * uy + uz * uz) - LU, k = ux * fx + uy * fy + uz * fz, bx = ux - fx * k, by = uy - fy * k, bz = uz - fz * k, bl = (float) Math.sqrt(bx * bx + by * by + bz * bz), th = 1.57f;
++        if (bl > 1e-4f) th = (float) Math.atan2((a0.x * bx + a0.y * by + a0.z * bz) / bl, (pn.x * bx + pn.y * by + pn.z * bz) / bl); if (th < -1.57f) th += Mth.TWO_PI; float tw = sq(th - 1.5f);
++        float c = w[1] * (sq(ex / (ex > 0 ? .62f : .55f)) + sq(dv / (dv > 0 ? .34f : .26f)) + 3 * sq(over(ex, .95f) / .2f) + 3 * sq(over(dv, .5f) / .15f)) + w[2] * tw * tw * bl / (bl + .04f) + sq(over(ds, w[4]) / w[0]);
++        float el = ey - (S.y - .16f); c += w[3] * sq(el > 0 ? el / .12f : el / .35f) + w[3] * .5f * sq((ex_ - S.x - .05f) / .16f); return c;
++    }
++    private static float dig(Vector3f W, Vector3f h0, Vector3f pn, Vector3f a0, Vector3f S, float[] w, Vector3f b, float best) {
++        Vector3f x = new Vector3f(), y = new Vector3f(), q = new Vector3f(); float st = .12f;
++        for (int it = 0; it < 40 && st > .002f; it++) { x.set(Math.abs(b.x) < .8f ? 1 : 0, Math.abs(b.x) < .8f ? 0 : 1, 0); b.cross(x, x).normalize(); b.cross(x, y); boolean ok = false; for (int k = 0; k < 8 && !ok; k++) { float ca = Mth.cos(k * .785398f) * st, sa = Mth.sin(k * .785398f) * st; q.set(b).add(x.x * ca + y.x * sa, x.y * ca + y.y * sa, x.z * ca + y.z * sa).normalize(); float c = cost(W, h0, pn, a0, S, q.x, q.y, q.z, w); if (c < best) { best = c; b.set(q); ok = true; } } if (!ok) st *= .5f; }
++        return best;
++    }
++    /** куда торчит локоть у руки, держащей вещь: hand — кисть, sh — плечо (подвинется, если надо), scale — блоков в метре. Направление меняется плавно */
++    public static Vector3f elbow(Matrix4f hand, Vector3f sh, float scale, boolean left) {
++        load(); if (V0 == null) { V0 = new Vector3f(J[3]).sub(J[1]).normalize(); Vector3f t = new Vector3f(J[7]).sub(J[16]); A0 = t.sub(new Vector3f(H0).mul(t.dot(H0))).normalize(); }
++        int n = left ? 1 : 0; float[] w = AW[n]; Vector3f W = hand.transformPosition(new Vector3f(J[3])).div(scale), S = new Vector3f(sh).div(scale), h0 = hand.transformDirection(new Vector3f(H0)).normalize(), pn = hand.transformDirection(new Vector3f(PN0)).normalize(), a0 = hand.transformDirection(new Vector3f(A0)).normalize(), v = hand.transformDirection(new Vector3f(V0)).normalize(), b = new Vector3f(v); float best = 1e9f;
++        for (float[] d : DIR) if (d[0] * v.x + d[1] * v.y + d[2] * v.z > .2f) { float c = cost(W, h0, pn, a0, S, d[0], d[1], d[2], w); if (c < best) { best = c; b.set(d); } } best = dig(W, h0, pn, a0, S, w, b, best);
++        long t = System.nanoTime(); float dt = (t - wasAt[n]) / 1e9f; wasAt[n] = t;
++        if (dt < .25f) { Vector3f p = new Vector3f(was[n]); float c = dig(W, h0, pn, a0, S, w, p, cost(W, h0, pn, a0, S, p.x, p.y, p.z, w)); if (c < best * 1.25f + .3f) b.set(p); b.set(new Vector3f(was[n]).lerp(b, 1 - (float) Math.exp(-dt * 28)).normalize()); } was[n].set(b);
++        Vector3f E = new Vector3f(W).sub(new Vector3f(b).mul(LF)), u = new Vector3f(S).sub(E).normalize(); S.set(E).add(u.mul(LU)); sh.set(S).mul(scale); return E.sub(new Vector3f(S).add(W).mul(.5f));
++    }
+     private static final float[] G = new float[20];
+     /**
+      * Кисти от третьего лица: be — дополнение позы (Skel/Man: запястья, повороты, хват), arm — плечевые кости тела, gun — ид пушки. Кость тела до запястья рисует Body.
