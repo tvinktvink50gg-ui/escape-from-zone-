@@ -170,6 +170,7 @@ public final class ArmsRender {
     public static boolean render(PlayerRenderer pr, PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, boolean right) {
         config();
         if (!enabled) return false;
+        if (isGun(pl.getMainHandItem()) && Human.gun(ps, buf, light, pl, right)) return true;
         if (body) return BodyArm.render(pr, ps, buf, light, pl, right);
         load();
         if (MESH == null) return false;
