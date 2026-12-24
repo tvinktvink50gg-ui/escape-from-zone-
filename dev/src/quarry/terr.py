@@ -1,15 +1,10 @@
 """Рельеф карьера: уступы, пласты, съезд, отвалы, дороги, озеро, лес по краям."""
-from qw import *
-import cv2; from scipy import ndimage as ni
-X, Z = np.meshgrid(np.arange(N, dtype=np.float32), np.arange(NZ, dtype=np.float32)); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+from ground import *
 C = (484., 362.); AX = (138., 106.); P0, P1, PZ0, PZQ, PZ1 = 165, 735, 160, 650, 1012       # играбельная часть: x P0…P1, z PZ0…PZ1; PZQ — южная кромка карьера и деревни, дальше подъём и посёлок
 FLOOR = 74                                                                     # дно карьера; уступ 88, край 100
 EXC = (490.5, 354.5, 130)                                                       # ротор: место и поворот
 SH = dict(plant=(-28, 0), vil=(0, -176), bnk=(-130, -93))                       # сдвиг участков относительно их собственных координат
-_ns = lambda *a: (lambda t: np.concatenate([t, t[-2:-2 - (NZ - N):-1]]))(noise(N, *a)); n1, n2, n3, n4 = _ns(200, 5, 1), _ns(60, 4, 2), _ns(22, 3, 3), _ns(90, 4, 4); n5, n6 = _ns(9, 3, 6), _ns(14, 3, 7)      # за 1024 — зеркало: прежняя часть карты не меняется
-      # n5, n6 — пятна поверхности
 G = 100.; TOP = 36.; GT = 136                                                  # высота плато посёлка
-def rect(x0, z0, x1, z1): return np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(z0 - Z, Z - z1), 0))      # расстояние до прямоугольника
 TOWN = (206, 826, 430, 1006); IND, VIL, BNK = (176, 196, 336, 420), (188, 474, 424, 640), (800. - 130, 455. - 93)
 DUMPS = ((648, 222, 40, 23), (694, 250, 34, 17), (606, 208, 28, 13))
 def build():
@@ -26,13 +21,6 @@ def build():
     # нижняя чаша с озером
     d2 = (1 - np.hypot((X - 446) / 32, (Z - 312) / 15)) * 15 + (n2 - .5) * 8; h = np.where((d2 > 0) & (d > 34), np.minimum(h, 74 - np.interp(d2, [0, 3, 7, 15], [0, 2.6, 3.6, 5])), h)
     return h, d, d2
-def line(pts, step=1.):
-    P = np.array(pts, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))]; t = np.arange(0, s[-1], step); from scipy.interpolate import PchipInterpolator as PI; return np.stack([PI(s, P[:, i])(t) if len(P) > 2 else np.interp(t, s, P[:, i]) for i in range(P.shape[1])], 1)
-def road(h, pts, w, cut=1.1, smooth=0):
-    """выровнять полосу под дорогу: точки (x, z, y); y=None — по рельефу. Возвращает расстояние до оси и долю полосы"""
-    P = [(x, z, h[min(NZ - 1, max(0, int(z))), min(N - 1, max(0, int(x)))] if y is None else y) for x, z, y in pts]; Lp = line(P); 
-    if smooth: Lp[:, 2] = ni.uniform_filter1d(np.array([h[int(np.clip(z, 0, NZ - 1)), int(np.clip(x, 0, N - 1))] for x, z, _ in Lp]), smooth, mode='nearest')
-    m = np.ones((NZ, N), np.uint8); q = np.round(Lp[:, :2]).astype(int); k = (q >= 0).all(1) & (q[:, 0] < N) & (q[:, 1] < NZ); m[q[k, 1], q[k, 0]] = 0; d, (iz, ix) = ni.distance_transform_edt(m, return_indices=True); yy = np.zeros((NZ, N), np.float32); yy[q[k, 1], q[k, 0]] = Lp[k, 2]; y = yy[iz, ix]; y = np.where(d < 26, ni.gaussian_filter(y, 1.6), y); e = np.maximum(d - w / 2, 0); h[:] = np.where(d <= w / 2, y, np.where(h > y, np.minimum(h, y + e * cut), np.where(e < 14, np.maximum(h, y - e * .7), h))); return d
 def ring(t, dd): a = math.radians(t); r = 1 - dd / AX[1]; return C[0] + AX[0] * r * math.cos(a), C[1] + AX[1] * r * math.sin(a)
 RAMP = [(328, 446, 100), (352, 440, 99)] + [(*ring(t, dd), y) for t, dd, y in ((148, 8, 94), (135, 14, 89), (122, 15, 88), (106, 16, 87.6), (92, 20, 85.5), (78, 26, 82), (64, 32, 78), (52, 38, 75), (40, 44, 74), (28, 50, 74))]
 MAIN = [(0, 512, None), (90, 486, None), (165, 456, None), (240, 447, None), (328, 446, 100)]; TOIND = [(264, 446, None), (258, 434, None), (256, 420, 100)]; TOVIL = [(304, 446, 100), (306, 474, None), (306, 560, None), (306, 640, None)]
@@ -43,17 +31,6 @@ QEAST = [(648, 512, None), (690, 503, None), (740, 500, None), (820, 488, None),
 TWEST = [(214, 905, 136), (196, 905, 136), (170, 908, None), (130, 918, None), (80, 934, None), (-5, 940, None)]; TEAST = [(422, 905, 136), (440, 905, 136), (470, 908, None), (530, 922, None), (600, 915, None), (684, 905, None), (760, 912, None), (860, 930, None), (1028, 925, None)]
 # лесные тропы: деревня — посёлок напрямик, кордон — посёлок, лагерь геологов — смотровая, к восточной дороге, на запад, вдоль западного края, сенокос
 PATHS = [[(292, 622), (268, 652), (246, 690), (238, 730), (224, 770), (206, 812), (207, 852)], [(668, 652), (624, 690), (568, 722), (540, 770), (500, 815), (462, 850), (430, 872)], [(481, 618), (466, 650), (446, 688), (428, 722), (419, 742)], [(428, 985), (470, 1000), (520, 985), (580, 1000), (640, 985), (688, 985)], [(208, 975), (180, 990), (130, 975), (70, 1000), (-5, 990)], [(206, 458), (196, 500), (184, 548), (178, 600), (196, 650), (243, 696)], [(556, 616), (548, 660), (556, 700), (568, 722)], [(540, 770), (600, 780), (650, 765), (686, 772)]]
-LAY = {R.id('staldecor:' + m + '_layer', layers=k): k for m in ('asphalt', 'asphalt_broken', 'dirt_road', 'crushed') for k in range(1, 8)}
-def smooth_(q, h, hi, m, zz, xx):
-    """дорога без ступенек: дробная высота — слоями по 1/8 блока. hi — верхняя занятая клетка (вместе со слоем); возвращает, насколько поверхность ниже её верха"""
-    A = q.A; drop = np.zeros(h.shape, np.float32); fl = np.floor(h + 1e-3).astype(int); k = np.round((h - fl) * 8).astype(int); fl = np.where(k == 8, fl + 1, fl); k = np.where((k == 8) | (k < 0), 0, k); lv = fl + k / 8; bump = ni.maximum_filter(np.where(m, lv, -99), 3) - ni.minimum_filter(np.where(m, lv, 999), 3) > .05; mat = A[hi, zz, xx]
-    for v in np.unique(mat[m]):
-        n = R.states[v][0]
-        if n not in ('staldecor:asphalt', 'staldecor:asphalt_broken', 'staldecor:dirt_road', 'staldecor:crushed', 'minecraft:coarse_dirt'): continue
-        c = m & (mat == v); n = n if n[:4] == 'stal' else 'staldecor:dirt_road'; w = c & (hi > fl); A[hi[w], zz[w], xx[w]] = 0; A[fl[c], zz[c], xx[c]] = v
-        for j in range(1, 8): e = c & (k == j); A[np.minimum(fl + 1, H - 1)[e], zz[e], xx[e]] = R.id(n + '_layer', layers=j); hi[e] = fl[e] + 1; drop[e] = 1 - j / 8
-        e = c & (k == 0); hi[e] = fl[e]; e &= bump; A[fl[e], zz[e], xx[e]] = R.id(n + '_layer', layers=8)          # полная клетка на уклоне — тоже слоем: у обычного блока видна тёмная кромка
-    return drop
 def surface(q, h, d, d2, roads):
     """пласты и поверхность"""
     Y = np.arange(H)[:, None, None]; hi = np.round(h).astype(int); r = np.random.default_rng(5); A = q.A; w = (n2 - .5) * 7 + (n1 - .5) * 5; layers = [(200, 'clay_yellow'), (95, 'sand_brown'), (89, 'clay_yellow'), (84, 'clay_gray'), (78, 'lignite'), (70, 'clay_gray'), (66, 'sand_brown'), (61, 'lignite'), (52, 'limestone'), (40, None)]
@@ -96,17 +73,4 @@ def make(q):
     m = (abs(Z - BNK[1]) < 9) & (X > 690 + SH['bnk'][0]) & (X < 717 + SH['bnk'][0]); h = np.where(m, 74, h)
     ro = [(r8, 17, 'rail', 0), *((p, 2, 'path', 0) for p in rp), (r9, 8, 'asphalt', 0), (r7, 5, 'dirt', 0), (r6, 6, 'dirt', 0), (r11, 7, 'asphalt', 0), (r12, 7, 'asphalt', 0), (r13, 7, 'asphalt', 0), (r14, 7, 'asphalt', 0), (r5, 7, 'asphalt', 0), (r10, 8, 'asphalt', 1), (r4, 7, 'asphalt', 1), (r3, 8, 'asphalt', 0), (r2, 8, 'asphalt', 1), (r1, 11, 'dirt', 0)]; hi, sl, pit, dump, lake, drop = surface(q, h, d, d2, ro); dist = np.minimum.reduce([r[0] - r[1] / 2 - (0 if r[2] != 'path' else -2) for r in ro]); return dict(h=h, hi=hi, sl=sl, pit=pit, dump=dump, lake=lake, d=d, road=dist, rim=G, drop=drop)
 # ---- карта сверху
-PAL = {'grass_block': (92, 106, 62), 'dirt': (110, 85, 60), 'coarse_dirt': (105, 84, 60), 'water': (74, 110, 104), 'podzol': (92, 74, 48), 'stone': (125, 125, 125)}
-def topview(q, f, s=1, box=None):
-    global _tc
-    import json; col = np.zeros((len(R.states), 3), np.float32)
-    for i, (n, p) in enumerate(R.states):
-        ns, k = n.split(':')
-        if k in PAL: col[i] = PAL[k]
-        elif ns == 'staldecor' and k != 'decor':
-            im = cv2.imread(f'{DRES}/assets/staldecor/textures/block/t/{k.replace("_layer", "")}.png'); col[i] = im.reshape(-1, 3).mean(0)[::-1] if im is not None else 128
-        elif k == 'decor': col[i] = (205, 120, 60)
-        else: h_ = hash(k) % 60; col[i] = (120 + h_ - 30, 120, 110) if 'leaves' not in k and 'tree' not in k else (62, 84, 46); 
-        if ns == 'stalflora': col[i] = (60, 80, 44) if k.startswith('tree') else (104, 112, 66)
-    A = q.A if box is None else q.A[:, box[1]:box[3], box[0]:box[2]]; top = H - 1 - np.argmax((A != 0)[::-1], 0); zz, xx = np.indices(top.shape); c = col[A[top, zz, xx]]; g = np.gradient(ni.gaussian_filter(top.astype(np.float32), .7)); sh = np.clip(1 + (g[1] + g[0]) * -.16, .45, 1.5); im = np.clip(c * sh[..., None] * (.75 + (top[..., None] - 60) / 160), 0, 255).astype(np.uint8); cv2.imwrite(f, cv2.resize(im, None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST)[..., ::-1])
 if __name__ == '__main__': import time; t = time.time(); q = Q(); I = make(q); topview(q, '/tmp/top.png'); print(time.time() - t, len(R.states))

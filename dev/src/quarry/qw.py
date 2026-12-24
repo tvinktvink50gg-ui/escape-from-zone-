@@ -3,7 +3,9 @@ import sys, os, math, struct, subprocess, random, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [D + '/../map18']
 from anvil import Region, section_nbt, chunk_nbt
 import nbt2; from nbt2 import L, Byte
-N, NZ, H = 1024, 1280, 192; RX, RZ = 12, 0                              # регионы 12..13 × 0..2 → мир X 6144…7167, Z 0…1279
+try: from mapconf import N, NZ, H, RX, RZ, NAME                       # другая карта (zona, lager) подставляет свои размеры и место
+except ImportError: N, NZ, H = 1024, 1280, 192; RX, RZ = 12, 0; NAME = 'quarry'      # регионы 12..13 × 0..2 → мир X 6144…7167, Z 0…1279
+WD = '/home/claude/w/' + NAME                                             # рабочая папка карты
 WX, WZ = RX * 512, RZ * 512
 class Reg:
     def __init__(s): s.ids = {}; s.states = []; s.id('air')

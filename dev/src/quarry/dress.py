@@ -90,9 +90,9 @@ class Dress:
         def f(): s.box(b, x, y, z, OPP[side]); return True
         if s.trial(rm, y, f, (x + dx, z + dz)): s.needs.append((x + dx, y, z + dz)); return True
         return False
-    TOPS = {'desk_crt': .87, 'table_kitchen': .86, 'table_metal': .87, 'workbench': .97, 'kitchen': .96, 'map_table': .97, 'bench': .52, 'crate': .63, 'stove': .96, 'rack_boxes': .68, 'rack_parts': .68, 'food_shelf': .63, 'cot': .62, 'cot_bare': .5, 'bed': .62, 'barrel_blue': .96, 'pallet_crates': 1.0, 'op_table': .97, 'sofa': .57, 'ammo_boxes': .46, 'bunk': .62, 'mask_shelf': .58, 'pallet': .17}
+    TOPS = {'lab_island': 1.01, 'lab_bench': 1.01, 'school_desk': .84, 'desk_crt': .87, 'table_kitchen': .86, 'table_metal': .87, 'workbench': .97, 'kitchen': .96, 'map_table': .97, 'bench': .52, 'crate': .63, 'stove': .96, 'rack_boxes': .68, 'rack_parts': .68, 'food_shelf': .63, 'cot': .62, 'cot_bare': .5, 'bed': .62, 'barrel_blue': .96, 'pallet_crates': 1.0, 'op_table': .97, 'sofa': .57, 'ammo_boxes': .46, 'bunk': .62, 'mask_shelf': .58, 'pallet': .17}
     def ontop(s, i, cat, ch, X_, y, Z_, yaw, side=None):
-        w = ext_(i); k = s.r.choice((-1, 1)) if side is None else side; dx, dz = (w[1] - w[0]) * .3 * k, (w[2] + w[3]) / 2 + .08; a = math.radians(yaw); s.lootp(X_ + dx * math.cos(a) + dz * math.sin(a), y + s.TOPS.get(i, w[4]), Z_ - dx * math.sin(a) + dz * math.cos(a), cat, ch, True)
+        w = ext_(i); k = s.r.choice((-1, 1)) if side is None else side; dx, dz = (w[1] - w[0]) * .3 * k, (w[2] + w[3]) / 2 + (.55 if i == 'lab_island' else -.12 if i == 'lab_bench' else .08); a = math.radians(yaw); s.lootp(X_ + dx * math.cos(a) + dz * math.sin(a), y + s.TOPS.get(i, w[4]), Z_ - dx * math.sin(a) + dz * math.cos(a), cat, ch, True)
     def seq(s, rm, y, side, items, a=None, b=None, rev=False, gap=.055, mid=False, left=None):
         """ряд вещей вдоль стены side от начала (rev — с конца); что не влезло — пропущено. Возвращает, сколько встало"""
         x0, z0, x1, z1 = rm; lo, hi = (x0, x1 + 1) if side in ('north', 'south') else (z0, z1 + 1); a, b = lo if a is None else a, hi if b is None else b; t = .03; n = 0; L_ = b - a; items = list(items)
@@ -186,7 +186,7 @@ class Dress:
         x0, z0, x1, z1 = rm; s.op = s.openings(rm, y); c = {}; [c.__setitem__(d, c.get(d, 0) + 1) for _, _, d in s.op]; d = max(c, key=c.get) if c else ('south' if x1 - x0 < z1 - z0 else 'west'); return d, OPP[d], LEFT[d], OPP[LEFT[d]]
     def flat(s, i, rm, y, X_, Z_, yaw=0): return s.at(i, X_, y, Z_, yaw, True)          # ковёр: последним, проходу не мешает
     def dress(s, kind, rm, y):
-        s.work = dict(cab='office', boss='office', ctrl='command', med='lab', eat='tea', post='command', store='bench', sleep='tea', camp='tea').get(kind); s.dress_(kind, rm, y); s.work = None
+        s.work = dict(cab='office', boss='office', ctrl='command', med='lab', eat='tea', post='command', store='bench', sleep='tea', camp='tea', lab='lab', serv='lab', isol='lab').get(kind); s.dress_(kind, rm, y); s.work = None
     def dress_(s, kind, rm, y):
         x0, z0, x1, z1 = rm; d, far, l, r = s.sides(rm, y); cx, cz = (x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2; W = (x1 - x0 if d in ('north', 'south') else z1 - z0) + 1; big = W >= 8; rv = d in ('south', 'east'); S = lambda sd, it, near=True, **k: s.seq(rm, y, sd, it, rev=(near == rv), **k)       # near — от двери вглубь
         dv = VEC[far]; ax = 90 if d in ('north', 'south') else 0
@@ -220,6 +220,14 @@ class Dress:
         elif kind == 'cell':                                                      # камера: нары, решётка у двери
             S(far, ['bunk', 'toilet'], False); S(l, ['cot_bare']); s.body(rm, y, ('remains',)); s.onwall(rm, y, ['decal_text_help', 'decal_claws', 'decal_blood']); s.litter(rm, y, [('decal_blood_floor', 1), ('bottles', 1)])
         elif kind == 'arms': S(l, ['gun_rack', 'box:gun_crate', 'gun_rack']); S(r, ['ammo_boxes', 'box:gun_crate', 'ammo_boxes']); S(far, ['table_metal*ammo+stool'], mid=True); s.litter(rm, y, [('shells', 2), ('papers', 1)]); s.onwall(rm, y, ['key_board', 'poster_1'])
+        elif kind == 'lab':                                                       # лаборатория: столы с колбами у стены, вытяжка в углу, остров посередине
+            S(l, ['fume_hood', 'lab_bench*science', 'lab_bench', 'lab_bench*science'][: 4 if big else 3], False); S(r, ['box:cabinet', ('autoclave', 'dewar', 'box:med_cabinet')[v], 'box:pc_case', 'case_yellow', 'dewar']); big and s.put_in('lab_island', rm, y, cx, cz, ax, 'science', 70); s.onwall(rm, y, ['shelf_meds', 'notice_board', 'clock_wall', 'shelf_folders'][v:]); s.litter(rm, y, [('papers', 2), ('glass_floor', 2)])
+        elif kind == 'serv':                                                      # машинный зал: ряды шкафов ЭВМ, стойки, пульт
+            S(far, ['console+arm', 'console+arm'], mid=True); S(l, ['rack19', 'rack19', 'rack19', 'box:pc_case', 'rack19']); S(r, ['mainframe', 'mainframe', 'box:pc_case', 'mainframe']); big and [s.put_in('mainframe', rm, y, cx + k * 1.4, cz, ax) for k in (-1, 0, 1)]; s.litter(rm, y, [('papers', 2), ('cable_floor', 2)])
+        elif kind == 'isol':                                                      # изолятор: капсула, клетка, колба; кто-то выбрался
+            S(l, ['capsule', 'case_yellow'], False); S(r, [('cage', 'specimen_tank', 'specimen_broken')[v], 'box:med_cabinet']); s.onwall(rm, y, ['decal_claws', 'decal_blood', 'shelf_meds']); s.litter(rm, y, [('decal_blood_floor', 1), ('papers', 1), ('glass_floor', 1)])
+        elif kind == 'empty': s.litter(rm, y, [('papers', 2), ('leaves_pile', 2), ('cardboard', 1), ('chair_over', 1)]); s.onwall(rm, y, ['radiator', s.pick('poster_1', 'poster_2', 'calendar_wall')])
+        elif kind == 'ruin': s.litter(rm, y, [('rubble_small', 3), ('bricks_scatter', 2), ('decal_moss_floor', 2), ('leaves_pile', 2), ('glass_floor', 1)]); s.onwall(rm, y, ['decal_moss', 'decal_crack', 'decal_leak'])
         elif kind == 'wc': S(l, ['toilet', .3, 'toilet', .3, 'toilet', .3, 'toilet']); S(r, ['sink', .1, 'sink', .1, 'sink'])
         elif kind == 'camp':                                                      # пустая комната, где ночевал бродяга
             S(l, ['cot_bare', 'box:duffel'], False); X_, Z_ = (x0 + x1) // 2, (z0 + z1) // 2; s.prop('candles', X_, y, Z_); s.prop('cans', X_ + 1, y, Z_); s.prop('bottles', X_, y, Z_ + 1); s.lootp(X_ + 1, y, Z_ - 1, 'food', 70); s.litter(rm, y, [('cardboard', 1), ('papers', 1)])

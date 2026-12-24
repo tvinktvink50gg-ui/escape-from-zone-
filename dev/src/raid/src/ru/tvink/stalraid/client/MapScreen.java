@@ -17,7 +17,7 @@ public class MapScreen extends Gui {
 
     @Override public void render(GuiGraphics g, int a, int b, float pt) {
         begin(g, a, b); g.fill(0, 0, width, height, BG); if (ClientData.raid != null) { inRaid(g); return; }
-        CompoundTag l = L(); int pw = Math.min(210, width / 3), px = width - pw - 8; map.area(8, 26, px - 16, height - 34); if (!fitted) { fitted = true; if (loc("quarry") != null) { map.zoom = Math.min(map.w / 3060.0, map.h / 1900.0); map.cx = 582; } else map.zoom = Math.min(map.w, map.h) / 1900.0; map.clamp(); }
+        CompoundTag l = L(); int pw = Math.min(210, width / 3), px = width - pw - 8; List<int[]> ar = new ArrayList<>(); for (Tag q : l.getList("locs", 10)) ar.add(((CompoundTag) q).getIntArray("a")); map.show(ar); map.area(8, 26, px - 16, height - 34); if (!fitted) { fitted = true; map.whole(); }
         boolean follow = l.contains("ploc") && !l.getBoolean("lead"); if (follow) { if (!l.getString("ploc").isEmpty()) sel = l.getString("ploc"); pvp = l.getBoolean("ppvp"); }
         text(g, "Карта рейдов", 10, 8, TEXT, BIG); int bx = px - 8 - 124; Runnable e = () -> mode(false), v = () -> mode(true); btn(g, bx, 5, 60, 16, "ПвЕ", !pvp, GREEN, follow ? null : e); btn(g, bx + 64, 5, 60, 16, "ПвП", pvp, RED, follow ? null : v);
         String mt = pvp ? "Игроки могут стрелять друг в друга" : "Игроки не ранят друг друга"; if (bx - 8 - w(mt, UI) > (l.getBoolean("op") ? 172 : 100)) text(g, mt, bx - 8 - w(mt, UI), 9, DIM, UI);

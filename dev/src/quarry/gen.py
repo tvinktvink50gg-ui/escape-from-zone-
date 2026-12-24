@@ -3,7 +3,7 @@ import os, sys
 if __name__ == '__main__' and os.environ.get('PYTHONHASHSEED') != '0': os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)      # одинаковая карта при каждом запуске
 from site_ import *
 sys.path[:0] = [D + '/../village']
-OUT_ = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/w/quarry/out'
+OUT_ = sys.argv[1] if len(sys.argv) > 1 else WD + '/out'
 q = Q(3); I = make(q); s = Site(q, I); r = s.r; G0 = 100
 def dec(i, x, z, yaw=0, y=None, dy=0, m=True, strict=True): Y_ = (s.y(x, z) + 1 - s.drop(x, z) if y is None else y) + dy; return s.at(i, x, Y_, z, yaw, strict, m, y is None)
 def yard(x0, z0, x1, z1, blk, y=G0): s.level(x0, z0, x1, z1, y); q.fill(x0, y, z0, x1, y, z1, blk); s.mark(x0, z0, x1, z1, 0)
@@ -101,7 +101,8 @@ def pit():
     [s.lootp(a, s.y(a, b) + 1, b, c, 50) for a, b, c in ((478, 340, 'tools'), (505, 362, 'garage'), (424, 345, 'home'))]
 # ================================================================ деревня
 m_gv = {'__name__': 'gv', '__file__': D + '/../village/gen_village.py'}; exec(compile(open(D + '/../village/gen_village.py').read().replace("os.path.expanduser('~/w/map18')", repr(D + '/../map18')), 'gv', 'exec'), m_gv)
-def village():
+def village_kit():
+    """house — дом с историей, plot — дом с двором; их берут и другие карты"""
     m = m_gv; hata, plan, _rot, _rotp = m['hata'], m['plan'], m['_rot'], m['_rotp']; looks = list(m['LOOKS'])
     def house(kind, look, ruin, fx, fz, rot, seed, story):
         """fx, fz — середина фасада на линии улицы. story — что здесь случилось:
@@ -208,6 +209,9 @@ def village():
             if cand and r.random() < .6: a, b, f = r.choice(cand); q.set(a, y + up, b, 0); s.stick(i, a, y + up, b, f)
         c = [(fx - bx * 3 + sx * e + bx * f, fz - bz * 3 + sz * e + bz * f) for e, f in ((-pw / 2, 0), (-2, 0))], [(fx - bx * 3 + sx * e, fz - bz * 3 + sz * e) for e in (2, pw / 2)], [(fx - bx * 3 + sx * pw / 2, fz - bz * 3 + sz * pw / 2), (fx + bx * pd + sx * pw / 2, fz + bz * pd + sz * pw / 2)]
         [fence([tuple(p) for p in l], miss=.22 + ruin * .4, i='picket', w=2.23 * S_) for l in c]
+    m_gv['PLOT'] = plot; return looks, house, plot
+def village():
+    looks, house, plot = village_kit(); m = m_gv
     HS = [('classic', 298, 668, 1, 'left'), ('veranda', 298, 694, 1, 'siege'), ('long', 298, 721, 1, 'nailed'), ('attic', 298, 748, 1, 'siege'), ('duplex', 298, 775, 1, 'ruin'), ('small', 298, 801, 1, 'camp'), ('office', 314, 672, 3, 'left'), ('twostory', 314, 700, 3, 'siege'), ('lshape', 314, 726, 3, 'nailed'), ('dacha', 314, 778, 3, 'siege'), ('banya', 314, 803, 3, 'left'), ('shop', 338, 743, 2, 'left'), ('classic', 366, 743, 2, 'siege'), ('small', 393, 743, 2, 'nailed'), ('veranda', 342, 758, 0, 'camp'), ('attic', 370, 758, 0, 'ruin'), ('dacha', 397, 758, 0, 'nailed')]
     for k, (kd, fx, fz, rot, stt) in enumerate(HS): plot(kd, 'shop' if kd == 'shop' else 'banya' if kd == 'banya' else [l for l in looks if l not in ('shop', 'banya')][(k * 5) % (len(looks) - 2)], dict(left=.2, nailed=0., siege=.1, ruin=.7, camp=.4)[stt], fx, fz, rot, 100 + k * 7, stt)
     # ферма
@@ -396,12 +400,17 @@ def entities():
     os.makedirs(OUT_ + '/entities', exist_ok=True); regs = {}
     for (cx, cz), e in by.items(): k = ((cx >> 5) + RX, (cz >> 5) + RZ); regs.setdefault(k, Region(f'{OUT_}/entities/r.{k[0]}.{k[1]}.mca')).put(cx + RX * 32, cz, nbt2.dumps({'DataVersion': 3465, 'Position': nbt2.IntArr([cx + RX * 32, cz + RZ * 32]), 'Entities': L(10, e)}))
     [g.save() for g in regs.values()]; print('россыпь:', len(s.loot))
-if __name__ == '__main__':
-    import time; t = time.time()
-    for f, k in ((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)): s.shift(*(SH[k] if k else (0, 0))); f(); print(f.__name__, round(time.time() - t), 'с', flush=True)
-    s.shift(0, 0); print('вымершие дома (пролом, комната):', [(a + SH['vil'][0], b, c + SH['vil'][1], e[0], [v + SH['vil'][k % 2] for k, v in enumerate(e[1])]) for a, b, c, e in SIEGE]); print('не нашлось места:', s.fail and {k: sum(e[0] == k for e in s.fail) for k in ('belaz', 'zil131', 'dozer', 't72')})
+def run(parts, raid_, wet=None):
+    """parts — (функция, сдвиг участка); raid_ — точки рейда; wet — где болотный биом"""
+    import time, pickle; t = time.time()
+    for f, k in parts: s.shift(*(SH[k] if k else (0, 0))); f(); print(f.__name__, round(time.time() - t), 'с', flush=True)
+    s.shift(0, 0); print('не нашлось места:', s.fail and {k: sum(e[0] == k for e in s.fail) for k in ('belaz', 'zil131', 'dozer', 't72')})
     print('не встало:', len(q.log), q.log[:12]); print('вещей', sum(s.stat.values()), 'нет места', [k for k, v in s.stat.items() if not v]); print('клеток вещей', sum(len(v) for v in q.be.values()))
-    for x, y, z in (json.load(open('/home/claude/w/quarry/bad.json')) if os.path.exists('/home/claude/w/quarry/bad.json') else []):      # ящик, к которому не подойти (нашёл walk.py), — убрать
+    for x, y, z in (json.load(open(WD + '/bad.json')) if os.path.exists(WD + '/bad.json') else []):      # ящик, к которому не подойти (нашёл walk.py), — убрать
         if R.states[q.get(x, y, z)][0].startswith('stalloot:'): q.set(x, y, z, 0); q.be.get((x >> 4, z >> 4), {}).pop((x, y, z), None)
-    np.save('/home/claude/w/quarry/A.npy', q.A); import pickle; pickle.dump((R.states, q.be, s.loot, I['hi']), open('/home/claude/w/quarry/S.pkl', 'wb')); topview(q, '/tmp/top.png')
-    raid(); entities(); lake = ni.binary_dilation(I['lake'], iterations=10); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if lake[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')
+    if os.path.exists(WD + '/bad_loot.json'): bl = {tuple(e) for e in json.load(open(WD + '/bad_loot.json'))}; s.loot[:] = [e for e in s.loot if (int(e[0]), int(e[1]), int(e[2])) not in bl]
+    os.makedirs(OUT_, exist_ok=True); np.save(WD + '/A.npy', q.A); pickle.dump((R.states, q.be, s.loot, I['hi']), open(WD + '/S.pkl', 'wb')); topview(q, '/tmp/top.png')
+    raid_(); entities(); wet = wet if wet is not None else np.zeros((NZ, N), bool); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if wet[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')
+if __name__ == '__main__':
+    run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
+    print('вымершие дома (пролом, комната):', [(a + SH['vil'][0], b, c + SH['vil'][1], e[0], [v + SH['vil'][k % 2] for k, v in enumerate(e[1])]) for a, b, c, e in SIEGE])

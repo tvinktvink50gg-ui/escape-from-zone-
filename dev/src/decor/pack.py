@@ -1,6 +1,6 @@
 """Собрать ресурсы мода staldecor: каталог, сетки, картинки (JPEG под именем .png — игра читает), значки."""
 import os, sys, json, shutil, struct, subprocess; from bk import *
-from bk import _tri; import cars, props, big, town; from rescale import SCALE, scale
+from bk import _tri; import cars, props, big, town, zona; from rescale import SCALE, scale
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res/assets/staldecor'); GEN = os.environ.get('DRES', '/home/claude/w/decor/res/assets/staldecor')
 CARN = dict(zil131='ЗИЛ-131', zil131_tent='ЗИЛ-131 с тентом', zil131_kung='ЗИЛ-131 с кунгом', zil131_wreck='ЗИЛ-131, разобранный', vaz_red='ВАЗ-2101, красная', vaz_blue='ВАЗ-2101, синяя, без колёс', vaz_beige='ВАЗ-2101 с багажником', vaz_burnt='ВАЗ-2101, сгоревшая', volga_black='ГАЗ-24 «Волга», чёрная', volga_white='ГАЗ-24 «Волга», белая, разбитая', volga_militia='ГАЗ-24 «Волга», милиция', mosk_green='Москвич-412, зелёный', mosk_orange='Москвич-412, оранжевый, разбитый', vaz_wagon='ВАЗ-2102, универсал', uaz469='УАЗ-469', uaz469_wreck='УАЗ-469, разобранный', bukhanka='УАЗ-452 «Буханка»', bukhanka_med='УАЗ-452, скорая помощь', bukhanka_wreck='УАЗ-452, разобранная', t72='Танк Т-72', t72_wreck='Танк Т-72, подбитый', btr80='БТР-80', btr80_wreck='БТР-80, подбитый', belaz='БелАЗ с породой', mtz80='Трактор МТЗ-80', mtz80_wreck='Трактор МТЗ-80, ржавый', dozer='Бульдозер Т-130', paz672='Автобус ПАЗ-672')
 def load(n):
