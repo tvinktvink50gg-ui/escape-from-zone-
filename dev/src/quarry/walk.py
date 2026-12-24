@@ -1,22 +1,33 @@
 """Проверка проходов по готовой карте: можно ли дойти пешком (без прыжков через вещи) от точки до точки."""
 import numpy as np, pickle, sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + "/../map18")
 from collections import deque
+FLAT = 'papers cans bottles leaves_pile shells candles glass_floor cardboard boards_torn boards_window cable_floor bricks_scatter rubble_small'.split()
 A = np.load('/home/claude/w/quarry/A.npy'); st, be, loot, hi = pickle.load(open('/home/claude/w/quarry/S.pkl', 'rb'))
 def kind(n, p):
-    if n in ('minecraft:air', 'minecraft:light', 'minecraft:chain') or n.startswith('stalflora') or n.startswith('stalunder:lamp') or n in ('stalunder:cable',) or 'door' in n or n == 'stalloot:gate' or n == 'staldecor:rails': return 0
+    if n in ('minecraft:air', 'minecraft:light', 'minecraft:chain') or n.startswith('stalflora') or n.startswith('stalunder:lamp') or n in ('stalunder:cable',) or 'door' in n or n == 'stalloot:gate' or n == 'staldecor:rails' or n.startswith(('stalprops:decal', 'stalhouse:debris')) or n[10:] in FLAT: return 0
     if n in ('minecraft:ladder',): return 2
     if n == 'staldecor:decor' or n in ('staldecor:railing', 'minecraft:iron_bars', 'stalunder:pipe') or 'pane' in n: return 3
     return 1
 K = np.array([kind(n, dict(p)) for n, p in st], np.uint8)[A]
+for e in be.values():
+    for (x, y, z), v in e.items():
+        if v.get('i') == 'carpet' and 0 <= x < 1024 and 0 <= z < 1024: K[y, z, x] = 0          # по ковру ходят
+DI = ((1, 0, 1), (-1, 0, 2), (0, 1, 4), (0, -1, 8)); FM = dict(east=1, west=2, south=4, north=8); CW = dict(north='west', west='south', south='east', east='north'); OP = {1: 2, 2: 1, 4: 8, 8: 4}
+def thin(n, p):                                                                       # стены хат — 3/16 у края клетки: рядом с ними в той же клетке можно пройти
+    if not n.startswith(('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')): return 0
+    return FM[p['facing']] | (FM[CW[p['facing']]] if p.get('corner') == 'true' else 0)
+M = np.array([thin(n, dict(p)) for n, p in st], np.uint8)[A]; K[M > 0] = 0; F_ = (K == 1) | np.array([thin(n, dict(p)) > 0 and dict(p).get('ceil') == 'true' for n, p in st])[A]
 def reach(s, lim=3_000_000):
     seen = {s}; q = deque([s])
     while q and len(seen) < lim:
         x, y, z = q.popleft()
-        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for dx, dz, m in DI:
+            if (M[y, z, x] | M[y + 1, z, x]) & m: continue
             for dy in (0, 1, -1, -2):
                 a, b, c = x + dx, y + dy, z + dz
                 if not (0 <= a < 1024 and 0 <= c < 1024): continue
-                if K[b, c, a] in (1, 3) or K[b + 1, c, a] in (1, 3) or K[b - 1, c, a] not in (1,): continue
+                if K[b, c, a] in (1, 3) or K[b + 1, c, a] in (1, 3) or not F_[b - 1, c, a]: continue
+                if (M[b, c, a] | M[b + 1, c, a]) & OP[m]: continue
                 if dy == 1 and K[y + 2, z, x] in (1, 3): continue
                 if dy < 0 and any(K[y + t, c, a] in (1, 3) for t in range(2)): continue
                 if (a, b, c) not in seen: seen.add((a, b, c)); q.append((a, b, c))
@@ -27,5 +38,8 @@ def reach(s, lim=3_000_000):
     return seen
 def near(S, x, y, z, r=3): return any((x + a, y + b, z + c) in S for a in range(-r, r + 1) for b in range(-1, 2) for c in range(-r, r + 1))
 if __name__ == '__main__':
-    x, z = 256, 440; S = reach((x, int(hi[z, x]) + 1, z)); print('клеток', len(S))
-    for n, *p in (('въезд', 170, hi[508, 170] + 1, 508), ('АБК 1', 211, 101, 383), ('АБК 2', 211, 106, 383), ('АБК 3', 211, 111, 383), ('гараж', 302, 101, 345), ('мехцех', 215, 101, 330), ('котельная', 198, 101, 280), ('склад', 300, 101, 284), ('фабрика низ', 430, 101, 216), ('фабрика 2', 430, 111, 216), ('фабрика 3', 430, 120, 216), ('бункеры', 430, 116, 183), ('станция', 362, 101, 205), ('уступ 74', 700, 75, 455), ('дно', 500, 61, 430), ('шлюз Б', 722, 75, 454), ('галерея', 760, 75, 454), ('командный', 755, 75, 442), ('ЭВМ', 777, 75, 441), ('машинный мостки', 808, 75, 440), ('машинный низ', 800, 70, 446), ('ФВУ', 837, 75, 442), ('казарма', 750, 75, 470), ('столовая', 772, 75, 471), ('мед', 789, 75, 470), ('оружейная', 810, 75, 468), ('склад б', 830, 75, 474), ('туалет', 742, 75, 481), ('офицерская', 758, 75, 482), ('лифтовый холл', 801, 75, 490), ('верх лестницы', 800, 101, 496), ('портал', 800, 101, 512), ('перед порталом', 800, 101, 540), ('деревня', 306, hi[760, 306] + 1, 760), ('юг', 306, hi[850, 306] + 1, 850), ('юго-восток', 737, hi[840, 737] + 1, 840)): print(('  есть ' if near(S, int(p[0]), int(p[1]), int(p[2])) else '  НЕТ  ') + n)
+    x, z = 256, 440; S = reach((x, int(hi[z, x]) + 1, z)); print('клеток', len(S)); H_ = lambda x, z: (x, hi[z, x] + 1, z); B = lambda x, z, y=75: (x - 130, y, z - 93)
+    for n, *p in (('въезд', *H_(170, 455)), ('АБК 1', 211, 101, 383), ('АБК 2', 211, 106, 383), ('АБК 3', 211, 111, 383), ('гараж', 294, 101, 345), ('мехцех', 218, 101, 330), ('котельная', 198, 101, 283), ('склад', 300, 101, 284), ('фабрика низ', 399, 101, 216), ('фабрика 2', 401, 111, 216), ('фабрика 3', 401, 120, 212), ('станция', 358, 101, 205), ('дно', *H_(500, 400)), ('у ротора', *H_(478, 372)), ('бытовка на дне', *H_(560, 350)), ('шлюз Б', *B(722, 454)), ('галерея', *B(760, 454)), ('командный', *B(748, 436)), ('ЭВМ', *B(777, 441)), ('машинный мостки', *B(808, 440)), ('машинный низ', *B(800, 446, 70)), ('ФВУ', *B(837, 442)), ('казарма', *B(750, 470)), ('столовая', *B(772, 471)), ('мед', *B(789, 470)), ('оружейная', *B(808, 468)), ('склад б', *B(830, 474)), ('туалет', *B(742, 481)), ('офицерская', *B(758, 482)), ('лифтовый холл', *B(801, 490)), ('верх лестницы', *B(800, 496, 101)), ('портал', *B(800, 512, 101)), ('перед порталом', *B(800, 540, 101)), ('деревня', *H_(306, 590)), ('юг', *H_(306, 644)), ('кордон', *H_(676, 640)), ('кладбище техники', *H_(485, 503)), ('геологи', *H_(485, 606)), ('насосная', 458, hi[227, 458] + 1, 227)): print(('  есть ' if near(S, int(p[0]), int(p[1]), int(p[2])) else '  НЕТ  ') + n)
+    # ящики добычи и россыпь: к каждому можно подойти
+    bad = [(R_, x, y, z) for e in be.values() for (x, y, z), v in e.items() if v.get('id') == 'stalloot:box' for R_ in [st[A[y, z, x]][0]] if not any((x + a, y + b, z + c) in S for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1))]; n = sum(v.get('id') == 'stalloot:box' for e in be.values() for v in e.values()); print('ящиков', n, 'не достать', bad)
+    bad = [(c, int(x), int(y), int(z)) for x, y, z, c, h in loot if not any((int(x) + a, int(y) + b, int(z) + d) in S for a in (-2, -1, 0, 1, 2) for b in (-1, 0, 1) for d in (-2, -1, 0, 1, 2))]; print('россыпи', len(loot), 'не достать', bad)

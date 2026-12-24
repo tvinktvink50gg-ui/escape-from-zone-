@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalstyle"
+version="1.0.0"
+displayName="Стиль Зоны"
+description="Один вид для стен, крыш, дерева, стёкол, травы и декора всех модов. Только клиент."
+[[dependencies.stalstyle]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"

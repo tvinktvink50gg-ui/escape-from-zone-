@@ -1,0 +1,17 @@
+# одно полотно на похожие текстуры: главная остальные…
+minecraft:white_concrete minecraft:calcite minecraft:white_terracotta minecraft:quartz_block_side minecraft:quartz_block_top minecraft:quartz_block_bottom minecraft:smooth_quartz minecraft:white_concrete_powder
+minecraft:smooth_stone minecraft:polished_andesite minecraft:smooth_stone_slab_side minecraft:light_gray_concrete_powder minecraft:polished_diorite minecraft:diorite
+minecraft:polished_deepslate minecraft:cyan_terracotta minecraft:deepslate_tiles minecraft:deepslate_bricks minecraft:cracked_deepslate_bricks minecraft:cracked_deepslate_tiles
+minecraft:stone_bricks minecraft:mossy_stone_bricks
+minecraft:cobblestone minecraft:mossy_cobblestone minecraft:cobbled_deepslate
+minecraft:gray_concrete_powder minecraft:black_concrete minecraft:black_concrete_powder
+minecraft:spruce_log minecraft:stripped_spruce_log 
+minecraft:oak_log minecraft:stripped_oak_log minecraft:stripped_birch_log
+minecraft:dark_oak_log minecraft:stripped_dark_oak_log
+minecraft:waxed_exposed_cut_copper minecraft:exposed_cut_copper minecraft:weathered_cut_copper minecraft:oxidized_cut_copper minecraft:cut_copper minecraft:exposed_copper minecraft:weathered_copper
+minecraft:bricks stalhouse:brick_red
+minecraft:stone minecraft:tuff minecraft:granite
+minecraft:deepslate minecraft:deepslate_top minecraft:blackstone minecraft:basalt_side
+minecraft:sand minecraft:sandstone_top minecraft:smooth_sandstone
+minecraft:oak_planks minecraft:jungle_planks minecraft:acacia_planks
+stalhouse:white_in stalhouse:ceiling

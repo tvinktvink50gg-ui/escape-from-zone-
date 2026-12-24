@@ -10,35 +10,44 @@ def ext(i):
     return _ext[i]
 def rotbox(i, yaw):
     x0, x1, z0, z1, h = ext(i); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); P = [(x * c + z * s, -x * s + z * c) for x in (x0, x1) for z in (z0, z1)]; return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P)
-class Site:
-    def __init__(s, q, I): s.q, s.I = q, I; s.r = random.Random(77); s.occ = np.zeros((N, N), bool); s.loot = []; s.keep = set(); s.gates = []; s.stat = {}
+THIN = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')                  # стены хат: 3/16 у края клетки
+from dress import Dress
+class Site(Dress):
+    ox = oz = 0
+    def __init__(s, q, I):
+        s.q, s.I = q, I; s.r = random.Random(77); s.OC = np.zeros((N + 2 * PAD, N + 2 * PAD), bool); s.HI = np.pad(I['hi'], PAD, mode='edge'); s.loot = []; s.stat = {}; s.jr = None; s.shift(0, 0)
+    def shift(s, dx, dz):
+        """участок целиком сдвинут: дальше все координаты — его собственные"""
+        s.ox, s.oz = dx, dz; s.q.shift(dx, dz); k = (slice(PAD + dz, PAD + dz + N), slice(PAD + dx, PAD + dx + N)); s.occ = s.OC[k]; s.I['hi'] = s.HI[k]; s.keep = set(); s.gates = []; s.needs = []
     def y(s, x, z): return int(s.I['hi'][int(z), int(x)])
     def mark(s, x0, z0, x1, z1, m=1): s.occ[max(0, z0 - m):z1 + 1 + m, max(0, x0 - m):x1 + 1 + m] = True
     # ---- вещи в точных координатах
-    def at(s, i, X_, Y_, Z_, yaw=0, strict=True, mark=False, ground=False):
+    def at(s, i, X_, Y_, Z_, yaw=0, strict=True, mark=False, ground=False, base=None, thin=False):
         """strict — не в стену и не в другую вещь (по габаритам); ground — низ может чуть уйти в неровную землю"""
-        x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0], Y_, Z_ + b[2], X_ + b[1], Y_ + ext(i)[4], Z_ + b[3]); ok = True
+        x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); x, z = base or (x, z); o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0] + s.ox, Y_, Z_ + b[2] + s.oz, X_ + b[1] + s.ox, Y_ + ext(i)[4], Z_ + b[3] + s.oz); ok = True
         if strict:
-            C = s.q.form(i, yaw, o); bad = [c for c in C if s.q.get(x + c[0], y + c[1], z + c[2]) not in s.q.soft]; hard = [c for c in bad if R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] != 'staldecor:decor']; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
+            C = s.q.form(i, yaw, o); bad = [c for c in C if s.q.get(x + c[0], y + c[1], z + c[2]) not in s.q.soft]; nm = [R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] for c in bad]; hard = [c for c, n in zip(bad, nm) if n != 'staldecor:decor' and not (thin and n.startswith(THIN))]; bad = [c for c, n in zip(bad, nm) if not (thin and n.startswith(THIN))]; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
         if strict and not ok: s.fail.append((i, round(X_, 1), Y_, round(Z_, 1), 'стена' if hard else 'вещь'))
         ok = ok and s.q.put(i, x, y, z, yaw, o); s.stat[i] = s.stat.get(i, 0) + bool(ok)
         if ok:
             for a in range(int(bb[0]) >> 4, (int(bb[3]) >> 4) + 1):
-                for c in range(int(bb[2]) >> 4, (int(bb[5]) >> 4) + 1): s.bbs.setdefault((a, c), []).append(bb)
-        if ok and mark: s.mark(int(bb[0]), int(bb[2]), int(bb[3]), int(bb[5]))
+                for c in range(int(bb[2]) >> 4, (int(bb[5]) >> 4) + 1): s.bbs.setdefault((a, c), []).append(bb); s.jr is not None and s.jr.append((a, c))
+        if ok and mark: s.mark(int(bb[0] - s.ox), int(bb[2] - s.oz), int(bb[3] - s.ox), int(bb[5] - s.oz))
         return ok
     bbs = {}; fail = []
     def hit(s, q, m=.03): return any(q[0] + m < b[3] and b[0] + m < q[3] and q[1] + m < b[4] and b[1] + m < q[4] and q[2] + m < b[5] and b[2] + m < q[5] for a in range(int(q[0]) >> 4, (int(q[3]) >> 4) + 1) for c in range(int(q[2]) >> 4, (int(q[5]) >> 4) + 1) for b in s.bbs.get((a, c), ()))
     def wall(s, i, room, y, side, t, gap=.055, strict=True):
         """к стене: room — (x0, z0, x1, z1) внутренние клетки; side — у какой стены; t — место вдоль неё (координата)"""
-        yaw = dict(north=0, west=90, south=180, east=270)[side]; b = rotbox(i, yaw); x0, z0, x1, z1 = room
-        if side in ('north', 'south'): X_ = t; Z_ = z0 - b[2] + gap if side == 'north' else z1 + 1 - b[3] - gap
+        yaw = dict(north=0, west=90, south=180, east=270)[side]; b = rotbox(i, yaw); x0, z0, x1, z1 = room; ns = side in ('north', 'south'); wz = dict(north=z0 - 1, south=z1 + 1, west=x0 - 1, east=x1 + 1)[side]; c = range(math.floor(t + b[0 if ns else 2] + .1), math.floor(t + b[1 if ns else 3] - .1) + 1); back = [[s.q.get(*((v, int(y) + k, wz) if ns else (wz, int(y) + k, v))) for v in c] for k in (0, 1, 2)]
+        thin = all(R.states[v][0].startswith(THIN) and dict(R.states[v][1]).get('facing') == side for v in back[0]); gap -= .8125 * thin
+        if strict and ext(i)[4] > 1.9 and any(v == 0 or 'window_' in R.states[v][0] or 'glass' in R.states[v][0] for v in back[1] + (back[2] if ext(i)[4] > 2.6 else [])): return False          # высокое не ставим к окну
+        if ns: X_ = t; Z_ = z0 - b[2] + gap if side == 'north' else z1 + 1 - b[3] - gap
         else: Z_ = t; X_ = x0 - b[0] + gap if side == 'west' else x1 + 1 - b[1] - gap
         if strict:
             for cx in range(math.floor(X_ + b[0] + .1), math.floor(X_ + b[1] - .1) + 1):
                 for cz in range(math.floor(Z_ + b[2] + .1), math.floor(Z_ + b[3] - .1) + 1):
                     if (cx, y, cz) in s.keep: return False
-        return s.at(i, X_, y, Z_, yaw, strict)
+        s.last = (X_, y, Z_, yaw); return s.at(i, X_, y, Z_, yaw, strict, base=((math.floor(t), z0 if side == 'north' else z1) if ns else (x0 if side == 'west' else x1, math.floor(t))) if thin else None, thin=thin)
     def furnish(s, room, y, items, center=(), tries=40):
         x0, z0, x1, z1 = room
         for i in center: b = rotbox(i, 0); a = s.r.choice([0, 180] if b[1] - b[0] > b[3] - b[2] and x1 - x0 >= z1 - z0 else [90, 270] if b[1] - b[0] > b[3] - b[2] else [0, 90, 180, 270]); s.at(i, (x0 + x1 + 1) / 2, y, (z0 + z1 + 1) / 2, a)
@@ -55,7 +64,7 @@ class Site:
     def guard(s, x, y, z, k=1):
         for a in range(-k, k + 1):
             for b in range(-k, k + 1): s.keep.add((x + a, y, z + b))
-    def lootp(s, x, y, z, cat, ch=60): s.loot.append((x, y, z, cat, ch))
+    def lootp(s, x, y, z, cat, ch=60, exact=False): s.loot.append((x + s.ox + (0 if exact else .5), y + .02, z + s.oz + (0 if exact else .5), cat, ch))
     def box(s, i, x, y, z, f, cat=''): 
         if s.q.get(x, y, z) in s.q.soft: s.q.set(x, y, z, 'stalloot:' + i, facing=f); s.q.bent(x, y, z, 'stalloot:box', cat=cat)
     def lamp(s, x, y, z, f, k='lamp'): 
@@ -107,7 +116,7 @@ class Site:
         for t in range((x0 if alongx else z0) + 3, (x1 if alongx else z1), 9): c = (z0 + z1) // 2 if alongx else (x0 + x1) // 2; q.set(*((t, y + h - 1, c) if alongx else (c, y + h - 1, t)), 'light', level=9) if s.r.random() < .7 else None
     def office(s, x0, z0, x1, z1, y, floors, wall, name, kinds, door='s', fh=5, br=.3):
         """контора: коридор вдоль x, комнаты по сторонам, лестница в торце; вход посередине стороны door"""
-        q, r = s.q, s.r; s.pad(x0 - 1, z0 - 1, x1 + 1, z1 + 1, y, T('concrete_dirty'), floors * fh + 8); cz0, cz1 = (z0 + z1) // 2 - 1, (z0 + z1) // 2 + 1; st = x1 - 9; k = 0
+        q, r = s.q, s.r; s.pad(x0 - 1, z0 - 1, x1 + 1, z1 + 1, y, T('concrete_dirty'), floors * fh + 8); cz0, cz1 = (z0 + z1) // 2 - 1, (z0 + z1) // 2 + 1; st = x1 - 9; k = 0; late = []
         for f in range(floors):
             b = y + f * fh; q.fill(x0, b, z0, x1, b, z1, T('floor_concrete')); q.shell(x0, b + 1, z0, x1, b + fh, z1, T(wall)); q.shell(x0, b + fh, z0, x1, b + fh, z1, T('panel')); q.fill(x0 + 1, b, cz0, x1 - 1, b, cz1, T('tile_floor')); inn = [T('wall_green')] if f % 2 == 0 else [T('wall_blue')]
             for zz in (cz0 - 1, cz1 + 1): q.fill(x0 + 1, b + 1, zz, x1 - 1, b + 2, zz, inn); q.fill(x0 + 1, b + 3, zz, x1 - 1, b + fh - 1, zz, T('wall_white'))
@@ -120,34 +129,17 @@ class Site:
                     dx = xx + 1 if r.random() < .5 else xe - 1; dz = cz0 - 1 if sd == 0 else cz1 + 1; kd = kinds[k % len(kinds)]; k += 1
                     if r.random() < .55: q.fill(dx, b + 1, dz, dx, b + 2, dz, 0)
                     else: s.q.door(dx, b + 1, dz, 'south' if sd == 0 else 'north', r.choice(['dark_oak_door', 'spruce_door']), r.random() < .6)
-                    s.guard(dx, b + 1, dz, 1); s.room(kd, (xx, za, xe, zb), b + 1); s.q.set((xx + xe) // 2, b + fh - 1, (za + zb) // 2, 'light', level=8) if r.random() < .5 else None; xx = xe + 2
+                    late.append((kd, (xx, za, xe, zb), b + 1)); s.q.set((xx + xe) // 2, b + fh - 1, (za + zb) // 2, 'light', level=8) if r.random() < .5 else None; xx = xe + 2
             # лестница: два марша в северной половине у торца
             q.fill(st, b + 1, z0 + 1, st, b + fh - 1, cz0 - 2, T('wall_white')); q.fill(st + 1, b + 1, cz0 - 1, x1 - 1, b + fh - 1, cz0 - 1, 0)
             if f < floors - 1:
                 zl = z0 + 1 + 3 * (f % 2)
                 for i in range(fh): q.fill(st + 2 + i, b + 1 + i, zl, st + 2 + i, b + 1 + i, zl + 1, 'stalunder:concrete_stairs', facing='east', half='bottom', shape='straight'); q.fill(st + 2 + i, b + 1, zl, st + 2 + i, b + i, zl + 1, T('concrete_dirty')) if i else None
         for f in range(floors - 1): b = y + f * fh; zl = z0 + 1 + 3 * (f % 2); q.fill(st + 2, b + fh, zl, st + 5, b + fh, zl + 1, 0); q.fill(st + 6, b + fh, zl, st + 6, b + fh, zl + 1, 'stalunder:concrete_stairs', facing='east', half='bottom', shape='straight'); q.fill(st + 2, b + fh + 1, zl + 2, st + 5, b + fh + 1, zl + 2, T('railing', east=True, west=True)) if f == floors - 2 else None
-        t = y + floors * fh; q.fill(x0, t, z0, x1, t, z1, T('panel')); q.shell(x0, t + 1, z0, x1, t + 1, z1, T('panel')); [q.set(r.randint(x0 + 2, x1 - 2), t + 1, r.randint(z0 + 2, z1 - 2), 'stalunder:pipe', axis='y') for _ in range(4)]
+        [s.dress(*l) for l in late]; t = y + floors * fh; q.fill(x0, t, z0, x1, t, z1, T('panel')); q.shell(x0, t + 1, z0, x1, t + 1, z1, T('panel')); [q.set(r.randint(x0 + 2, x1 - 2), t + 1, r.randint(z0 + 2, z1 - 2), 'stalunder:pipe', axis='y') for _ in range(4)]
         dc = (x0 + x1) // 2; zd = z1 if door == 's' else z0; q.fill(dc, y + 1, min(zd, cz1 + 1 if door == 's' else zd), dc + 1, y + 3, max(zd, cz0 - 1 if door == 'n' else zd), 0); [q.fill(xx, y + 1, zz, xx, y + fh - 1, zz, T('wall_white')) for xx in (dc - 1, dc + 2) for zz in range(min(zd, cz1 + 1) + (door == 'n'), max(zd, cz0 - 1) + (door == 'n') * 1 - (door == 's') * 0) if (cz1 < zz < z1 if door == 's' else z0 < zz < cz0)]; o = 1 if door == 's' else -1; q.fill(dc - 2, y + 4, zd + o, dc + 3, y + 4, zd + 2 * o, T('panel')); q.fill(dc - 1, y, zd + o, dc + 2, y, zd + 2 * o, T('panel')); s.guard(dc, y + 1, zd, 2)
         # расчистить тамбур от мебели
         return dc, zd
-    ROOM = dict(cab=(['desk_crt', 'chair', 'wardrobe', 'chair', 'stool'], []), boss=(['desk_crt', 'armchair', 'sofa', 'safe', 'wall_unit', 'carpet'], []), lock=(['lockers3', 'lockers3', 'lockers3', 'bench'], []), eat=(['kitchen', 'fridge', 'stool', 'stool'], ['table_kitchen']), med=(['med_cabinet', 'cot', 'sink', 'stool'], []), ctrl=(['console', 'console', 'rack19', 'rack19', 'radio'], ['armchair_office']), store=(['rack_boxes', 'rack_parts', 'crate', 'barrel_blue'], []), empty=(['chair', 'cot_bare'], []), sleep=(['cot', 'cot', 'lockers3', 'stool'], []), wc=(['toilet', 'sink', 'toilet'], []))
-    BOX = dict(cab=('cabinet', 'pc_case'), boss=('safe', 'cabinet'), lock=('locker', 'coat_rack'), eat=('fridge',), med=('med_cabinet',), ctrl=('pc_case',), store=('toolbox', 'gun_crate'), sleep=('duffel', 'locker'), empty=('duffel',), wc=())
-    LOOT = dict(cab='office', boss='gold', lock='home', eat='food', med='med', ctrl='tech', store='tools', sleep='home')
-    def room(s, kind, rm, y):
-        it, ce = s.ROOM[kind]; it = [i for i in it if i in s.q.LIGHTS or os.path.exists(f'{DRES}/assets/staldecor/mesh/{i}.dm')]; s.furnish(rm, y, [i for i in it if s.r.random() < .85], ce); x0, z0, x1, z1 = rm
-        for b in s.BOX[kind]:
-            if s.r.random() < .45: s.boxwall(b, rm, y)
-    def boxwall(s, b, rm, y):
-        x0, z0, x1, z1 = rm
-        for _ in range(30):
-            sd = s.r.choice(['north', 'south', 'west', 'east']); x, z = {'north': (s.r.randint(x0, x1), z0), 'south': (s.r.randint(x0, x1), z1), 'west': (x0, s.r.randint(z0, z1)), 'east': (x1, s.r.randint(z0, z1))}[sd]
-            if s.q.get(x, y, z) == 0 and s.q.get(x, y + 1, z) == 0 and (x, y, z) not in s.keep and s.q.get(x, y - 1, z) != 0 and s.backed(x, y, z, sd): s.box(b, x, y, z, dict(north='south', south='north', west='east', east='west')[sd]); s.near(b, rm, y); return True
     def backed(s, x, y, z, sd):   # за спиной стена, а не ворота и не проём (и на шаг в стороны)
         dx, dz = dict(north=(0, -1), south=(0, 1), west=(-1, 0), east=(1, 0))[sd]; g = s.gates
         return all(s.q.get(x + dx + dz * k, y + 1, z + dz + dx * k) != 0 for k in (-1, 0, 1)) and not any(abs(x - a) <= w and abs(z - c) <= w and abs(y - b) < 6 for a, b, c, w in g)
-    def near(s, b, rm, y):
-        for _ in range(12):
-            x, z = s.r.randint(rm[0], rm[2]), s.r.randint(rm[1], rm[3])
-            if s.r.random() < .8 and s.q.get(x, y, z) == 0 and s.q.get(x, y - 1, z) not in s.q.soft: s.lootp(x, y, z, dict(cabinet='office', pc_case='tech', safe='office', locker='home', coat_rack='pockets', fridge='food', med_cabinet='med', toolbox='tools', gun_crate='ammo', duffel='bag').get(b, 'home'), 45); return
-Q.LIGHTS = {}

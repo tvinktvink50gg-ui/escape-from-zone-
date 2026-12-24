@@ -395,6 +395,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
         g.set(dx, 2, dz, dr, facing=OPP[dout], half='upper', hinge='left', open='false')
         if ruin > 0.6: g.set(dx, 1, dz, 'air'); g.set(dx, 2, dz, 'air')
     # перегородки между комнатами, по проёму на каждую пару
+    DWC = set()
     for fl, rm in enumerate(floors):
         y0 = fl * H; pairs = {}
         for (x, z) in F:
@@ -402,7 +403,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
                 n = (x + ddx, z + ddz)
                 if n in F and rm[n] != rm[(x, z)]: pairs.setdefault(frozenset((rm[n], rm[(x, z)])), []).append(((x, z), n, f))
         for key, edges in pairs.items():
-            dw = edges[len(edges) // 2]
+            mid = sorted(e for e in edges if not exposed(*e[0]) and not exposed(*e[1])) or sorted(edges); dw = mid[len(mid) // 2]; DWC.update(dw[:2])      # проём — не в клетке наружной стены
             solid = {base(k) for k in key} == {'сени'} or ('сени' in {base(k) for k in key} and len({k for k in key}) == 2 and kind == 'duplex' and 'кухня ' in key)
             for (a_, b_, f) in edges:
                 cell, face = (a_, f) if not exposed(*a_) else (b_, OPP[f])
@@ -458,6 +459,7 @@ def hata(seed, kind='classic', ruin=0.0, look='white'):
     def stove(nm, mat):
         kit = sorted(c for c in F if base(rooms[c]) == nm)
         cands = [(x, z) for (x, z) in kit if all((x + a, z + b) in F and base(rooms[(x + a, z + b)]) == nm and not exposed(x + a, z + b) for a in (0, 1) for b in (0, 1))]
+        cands = [c for c in cands if not any(abs(c[0] + a - e) + abs(c[1] + b - h) <= 1 for a in (0, 1) for b in (0, 1) for e, h in DWC)] or cands                  # печь не загораживает проём
         if not cands: return
         px, pz = cands[len(cands) // 2]
         for a_ in (0, 1):

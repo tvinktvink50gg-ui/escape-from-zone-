@@ -1,0 +1,1 @@
+{"loader": "forge:obj", "model": "stalprops:models/obj/trash_pile_0.obj", "automatic_culling": false, "shade_quads": false, "emissive_ambient": false, "ambientocclusion": false, "render_type": "minecraft:cutout_mipped", "textures": {"particle": "stalprops:block/char"}, "transform": {"rotation": [0, -45.0, 0], "origin": "center"}}

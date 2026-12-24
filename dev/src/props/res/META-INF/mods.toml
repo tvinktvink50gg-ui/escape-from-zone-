@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalprops"
+version="1.0.0"
+displayName="Зона: 3D-мелочи"
+description="Мешки с песком, обломки, бочки, покрышки, доски, мусор, колючая проволока. Гладкие 3D-модели для стройки. Нужен и серверу."
+[[dependencies.stalprops]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"

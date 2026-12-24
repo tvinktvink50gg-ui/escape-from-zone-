@@ -1,0 +1,1 @@
+{"loader": "forge:obj", "model": "stalprops:models/obj/decal_text_out_0.obj", "automatic_culling": false, "shade_quads": false, "emissive_ambient": false, "ambientocclusion": false, "render_type": "minecraft:translucent", "textures": {"particle": "stalprops:block/decal_text_out"}, "transform": {"translation": [0, 0, -0.8125]}}

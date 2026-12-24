@@ -16,8 +16,11 @@ class Reg:
 R = Reg(); T = lambda n, **p: R.id('staldecor:' + n, **p)
 DIRS = ['north', 'east', 'south', 'west']; VEC = dict(north=(0, -1), east=(1, 0), south=(0, 1), west=(-1, 0)); YAW = dict(south=0, east=90, north=180, west=270)
 DRES = '/home/claude/w/decor/res'; DOBJ = '/tmp/staldecor_build/obj'
+PAD = 512
 class Q:
-    def __init__(s, seed=1): s.A = np.zeros((H, N, N), np.uint16); s.be = {}; s.r = random.Random(seed); s.soft = {0}; s.j = None; s.cells = {}; s.log = []; s.ent = []
+    ox = oz = 0; jb = None
+    def shift(s, dx, dz): s.ox, s.oz = dx, dz; s.A = s.F[:, PAD + dz:PAD + dz + N, PAD + dx:PAD + dx + N]
+    def __init__(s, seed=1): s.F = np.zeros((H, N + 2 * PAD, N + 2 * PAD), np.uint16); s.shift(0, 0); s.be = {}; s.r = random.Random(seed); s.soft = {0}; s.j = None; s.cells = {}; s.log = []; s.ent = []
     def b(s, v): return v if isinstance(v, (int, np.integer)) else R.id(v)
     def set(s, x, y, z, v, **p):
         if 0 <= x < N and 0 <= z < N and 0 <= y < H: s.A[y, z, x] = R.id(v, **p) if p else s.b(v)
@@ -44,7 +47,7 @@ class Q:
         """вещь staldecor; yaw в градусах: 0 — лицом на юг, 90 — восток, 180 — север, 270 — запад"""
         yaw = yaw if not isinstance(yaw, str) else YAW[yaw]; yaw %= 360; C = s.form(i, yaw, o)
         if strict and not s.free(i, x, y, z, yaw, o): return False
-        if s.get(x, y, z) not in s.soft: s.log.append((i, x, y, z)); return False
+        if s.get(x, y, z) not in s.soft: s.log.append((i, x + s.ox, y, z + s.oz)); return False
         if not s.LIGHT:
             import json; s.LIGHT.update({e['id']: e.get('light', 0) for e in json.load(open(DRES + '/assets/staldecor/decor.json'))}); s.LIGHT['_'] = 0
         li = s.LIGHT.get(i, 0); top = math.floor(s.top(i) + o[1] / 16 - .05) if li else None; miss = []; lit = False; kv = {'i': i, 'a': Byte(yaw // 5)}
@@ -58,7 +61,7 @@ class Q:
     def top(s, i):
         if i not in s._top: b = open(f'{DRES}/assets/staldecor/mesh/{i}.dm', 'rb').read()[8:]; s._top[i] = float(np.frombuffer(b, dtype=[('p', '>f4', 3), ('n', 'V8')])['p'][:, 1].max()) * 1.12
         return s._top[i]
-    def bent(s, X_, Y_, Z_, id_, **kv): s.be.setdefault((X_ >> 4, Z_ >> 4), {})[(X_, Y_, Z_)] = dict(id=id_, x=X_ + WX, y=Y_, z=Z_ + WZ, keepPacked=Byte(0), **kv)
+    def bent(s, X_, Y_, Z_, id_, **kv): X_, Z_ = X_ + s.ox, Z_ + s.oz; e = s.be.setdefault((X_ >> 4, Z_ >> 4), {}); s.jb is not None and s.jb.append((X_, Y_, Z_, e.get((X_, Y_, Z_)))); e[(X_, Y_, Z_)] = dict(id=id_, x=X_ + WX, y=Y_, z=Z_ + WZ, keepPacked=Byte(0), **kv)
     def write(s, out, biome):
         os.makedirs(out, exist_ok=True); st = R.id('stone'); dp = np.full((16, 16, 16), R.id('deepslate'), np.uint16); bd = dp.copy(); bd[0] = R.id('bedrock'); regs = {}; dec = R.id('staldecor:decor', light=0)
         for cz in range(N // 16):
