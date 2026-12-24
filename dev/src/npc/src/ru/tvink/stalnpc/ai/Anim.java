@@ -76,8 +76,8 @@ public final class Anim {
                 st = NpcPose.AIM;
                 if (bb.sees && !(a != null && a.ownsLook && !(a instanceof Actions.Ambush))) tg = bb.target.getId();
                 if (moves && (bb.suppression > 0.4f || bb.dist > 6)) f |= NpcPose.F_HUNCH;        // боевой шаг — пригнувшись
-                if (a instanceof Actions.CoverFight && bb.cover != null && bb.cover.peek != null && n.blockPosition().closerThan(bb.cover.peek, 1.2)) {
-                    Vec3 c = Vec3.atBottomCenterOf(bb.cover.pos), to = bb.cover.threat.subtract(c), step = Vec3.atBottomCenterOf(bb.cover.peek).subtract(c);
+                if (a instanceof Actions.CoverFight && bb.cover != null && bb.cover.peekAt != null && b.nav.at(bb.cover.peekAt, 0.8)) {
+                    Vec3 c = Vec3.atBottomCenterOf(bb.cover.pos), to = bb.cover.threat.subtract(c), step = bb.cover.peekAt.subtract(c);
                     f |= step.x * -to.z + step.z * to.x > 0 ? NpcPose.F_LEAN_R : NpcPose.F_LEAN_L;       // правый бок = (−z, x)
                 }
             }

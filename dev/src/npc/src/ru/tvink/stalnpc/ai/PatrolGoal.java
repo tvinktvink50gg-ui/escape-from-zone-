@@ -36,7 +36,8 @@ public class PatrolGoal extends Goal {
     private long checkedAt = -1;
     private int listen, sitT;                  // услышал шорох — замер и вслушивается (как в засаде), потом идёт проверять
     private boolean looting;             // идёт осмотреть тело
-    private boolean camping, campAnnounced;
+    private boolean camping, campAnnounced, kneel;
+    private int campWait, haltT;
     private long nextChat = -1, replyAt = -1;
     private NpcEntity replier;
 
@@ -129,13 +130,30 @@ public class PatrolGoal extends Goal {
         Vec3 want = c.add(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6);
         BlockPos g = CoverFinder.ground(npc.level(), Mth.floor(want.x), zone.camp.getY(), Mth.floor(want.z));
         Vec3 to = g != null ? Vec3.atBottomCenterOf(g) : want;
-        if (npc.position().distanceToSqr(to) > 1.5) {
+        // отряд от трёх человек: один по очереди (смена раз в минуту) стоит в карауле — спиной к костру, поодаль
+        boolean guard = n >= 3 && (now() / 1200) % n == i;
+        if (guard) {
+            Vec3 o = c.add(Math.cos(a) * 5.5, 0, Math.sin(a) * 5.5);
+            BlockPos q = CoverFinder.ground(npc.level(), Mth.floor(o.x), zone.camp.getY(), Mth.floor(o.z));
+            if (q != null) to = Vec3.atBottomCenterOf(q);
+        }
+        double far = npc.position().distanceToSqr(to);
+        if (far > 1.5 && far < 9 && npc.getNavigation().isDone()) campWait++; else if (far <= 1.5 || far >= 9) campWait = 0;
+        if (guard && (far <= 1.5 || campWait > 30)) {
+            npc.getNavigation().stop(); sit(false);
+            if (now() % 70 == npc.getId() % 70) {
+                Vec3 out = npc.position().subtract(c).multiply(1, 0, 1).normalize().yRot((npc.getRandom().nextFloat() - 0.5f) * 2.2f);
+                npc.getLookControl().setLookAt(npc.getX() + out.x * 8, npc.getEyeY(), npc.getZ() + out.z * 8, 15f, 15f);
+            }
+            return;
+        }
+        if (far > 1.5 && campWait <= 30) {                                  // место занято или не подойти — сесть, где стоит
             sit(false);
             if (--repath <= 0 || npc.getNavigation().isDone()) { repath = 30; npc.getNavigation().moveTo(to.x, to.y, to.z, AiConfig.patrolSpeed); }
         } else {
             npc.getNavigation().stop();
             sit(true); Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.SIT, 0, 3);   // сидит у костра
-            if (now() % 60 == npc.getId() % 60) npc.getLookControl().setLookAt(c.x, c.y + 0.5, c.z, 10f, 10f);
+            if (now() % 10 == 0) npc.getLookControl().setLookAt(c.x, c.y + 0.5, c.z, 10f, 10f);
         }
     }
 
@@ -191,7 +209,8 @@ public class PatrolGoal extends Goal {
         }
         if (pause > 0) {
             pause--;
-            if (sitT > 0) { sit(--sitT > 0); npc.getLookControl().setLookAt(npc.getX(), npc.getY() - 1, npc.getZ() + 0.5, 20f, 20f); return; }
+            if (kneel) { sit(pause > 12); Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.READY, ru.tvink.stalnpc.ai.client.NpcPose.F_KNEEL, 3); }        // привал: на колене, каждый в свой сектор
+            if (sitT > 0) { sit(--sitT > 0); if (sitT > 0) Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.LOOT, 0, 3); npc.getLookControl().setLookAt(npc.getX(), npc.getY() - 1, npc.getZ() + 0.5, 20f, 20f); return; }
             if (pause % 40 == 20 && npc.getRandom().nextInt(2) == 0) {    // на остановке — осмотреться по сторонам
                 Vec3 l = npc.getEyePosition().add(Vec3.directionFromRotation(0, npc.getYRot() + (npc.getRandom().nextFloat() - 0.5f) * 220f).scale(6));
                 npc.getLookControl().setLookAt(l.x, l.y, l.z, 20f, 20f);
@@ -199,6 +218,7 @@ public class PatrolGoal extends Goal {
             if (squadLags() && waitT++ < 200) pause = Math.max(pause, 10); // ждать отставших (не дольше 10 с)
             return;
         }
+        if (kneel) { kneel = false; sit(false); }
         if (dest == null) {
             dest = nextDest();
             if (dest == null) { pause = 40; return; }
@@ -207,7 +227,7 @@ public class PatrolGoal extends Goal {
             return;
         }
         if (npc.position().distanceToSqr(dest) < 2.5) {                  // дошёл — постоять, осмотреться
-            npc.getNavigation().stop(); dest = null; waitT = 0;
+            npc.getNavigation().stop(); dest = null; waitT = 0; kneel = false;
             pause = (int) (AiConfig.patrolPause * 20 * (0.6 + npc.getRandom().nextFloat() * 0.8) * (alone() ? 3 : 1));
             if (checking) {                                                // на месте шороха — постоять подольше, повертеть головой
                 checking = false; pause = Math.max(pause, 100); Intel.clearSuspicion(npc);
@@ -215,7 +235,7 @@ public class PatrolGoal extends Goal {
             } else if (looting) {                                          // присесть над телом, «обыскать»
                 looting = false; pause = Math.max(pause, 80); sitT = 80;
                 Intel.corpseDone(npc); Brain.shoutAs(npc, "loot");
-            } else maybeTrap();
+            } else { maybeTrap(); if (!alone() && squad.size() > 1 && npc.getRandom().nextFloat() < 0.45f) { kneel = true; pause = Math.max(pause, 90); } }
             return;
         }
         if (squadLags() && !checking) {                                 // строй растянулся — подождать
@@ -316,6 +336,11 @@ public class PatrolGoal extends Goal {
                 if (!npc.getNavigation().moveTo(to.x, to.y, to.z, sp)) npc.getNavigation().moveTo(leader, sp);
             } else npc.getNavigation().stop();
         }
+        boolean halt = !moving && leader.isCrouching() && leader.getTarget() == null && npc.getNavigation().isDone();
+        haltT = halt ? haltT + 1 : 0;
+        boolean down = haltT > 6 + slot * 5;                              // командир присел — остальные следом, не разом
+        sit(down);
+        if (down) Anim.mark(npc, ru.tvink.stalnpc.ai.client.NpcPose.READY, ru.tvink.stalnpc.ai.client.NpcPose.F_KNEEL, 3);
         if (!moving && npc.getNavigation().isDone() && --lookT <= 0) {    // на остановке — каждый смотрит в свой сектор
             lookT = 40 + npc.getRandom().nextInt(60);
             Vec3 out = off.lengthSqr() > 0.01 ? off.normalize() : fwd;

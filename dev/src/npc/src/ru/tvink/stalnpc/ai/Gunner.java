@@ -58,8 +58,14 @@ public final class Gunner {
         long now = npc.level().getGameTime();
         if (now == ffCheckAt) return ffBlocked;
         ffCheckAt = now; ffBlocked = false;
+        Vec3 who = friendBetween(eye, aim);
+        if (who != null) { ffBlocked = true; blockedAt = now; blocker = who; TestBench.blocked(npc); }
+        return ffBlocked;
+    }
+    /** где стоит свой, мешающий стрелять из eye в aim (null — чисто); без кэша — примерить другую точку */
+    Vec3 friendBetween(Vec3 eye, Vec3 aim) {
         Vec3 d = aim.subtract(eye); double len = d.length();
-        if (len < 1e-3) return false;
+        if (len < 1e-3) return null;
         Vec3 u = d.scale(1 / len);
         for (LivingEntity e : npc.level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, aim).inflate(1.2),
                 e -> e != npc && e != bb.target && e.isAlive() && (npc.isFriend(e) || (e instanceof NpcEntity o && !NpcAccess.squad(npc).isEmpty() && NpcAccess.squad(npc).equalsIgnoreCase(NpcAccess.squad(o)))))) {
@@ -67,9 +73,9 @@ public final class Gunner {
             double t = c.subtract(eye).dot(u);
             if (t < 0.3 || t > len - 0.3) continue;
             double r = AiConfig.hard() ? e.getBbWidth() * 0.5 + 0.35 + t * 0.02 : e.getBbWidth() * 0.5 + 0.6 + t * 0.045;                     // запас на разброс: дальше — шире
-            if (c.distanceToSqr(eye.add(u.scale(t))) < r * r) { ffBlocked = true; blockedAt = now; blocker = e.position(); TestBench.blocked(npc); break; }
+            if (c.distanceToSqr(eye.add(u.scale(t))) < r * r) return e.position();
         }
-        return ffBlocked;
+        return null;
     }
 
     // ---- «жетоны атаки»: по одному игроку прицельно бьют не больше AiConfig.attackSlots НПС, остальные — шире, на подавление ----
@@ -97,6 +103,9 @@ public final class Gunner {
     private boolean onTarget;
     private double lagYaw;                 // отставание за бегущей целью, градусов
     private double partY = 0.68;           // куда целится в этой очереди, доля роста
+    private long boltAt = -1;
+    /** затвор и помпа — сразу после выстрела (раньше — только при следующей попытке выстрелить: снайпер терял до 2 с) */
+    void cycle() { if (boltAt > 0 && npc.level().getGameTime() >= boltAt) { boltAt = -1; TaczBridge.bolt(npc); } }
     /** каждый тик боя (Brain.tick): свести прицел */
     void settle() {
         LivingEntity t = bb.target;
@@ -144,14 +153,15 @@ public final class Gunner {
 
     /** обычный огонь по видимой цели */
     public void fireAtTarget() {
+        why = ""; whyAt = npc.level().getGameTime();
         if (npc.level().getGameTime() < bb.stunUntil) return;
         LivingEntity t = bb.target;
-        if (t == null || !bb.sees || bb.dist > Math.min(AiConfig.range, weapon.maxRange) + 4) { shots = 0; return; }
+        if (t == null || !bb.sees || bb.dist > Math.min(AiConfig.range, weapon.maxRange) + 4) { shots = 0; why = "далеко"; return; }
         boolean assault = npc.level().getGameTime() < bb.assaultUntil;
         if (bb.panic) return;                                                      // в панике не до стрельбы
         boolean hard = AiConfig.hard();
         float react = hard ? bb.rank.react * Rank.hard() * (AiConfig.reaction / 0.25f) : AiConfig.reaction * bb.persona.reaction;
-        if (!assault && bb.seeTicks < react * 20 && bb.dist > 5) return;             // время на реакцию; вплотную и при штурме — сразу
+        if (!assault && bb.seeTicks < react * 20 && bb.dist > 5) { why = "реакция"; return; }             // время на реакцию; вплотную и при штурме — сразу
         // упреждение: где цель будет, когда долетит пуля
         float[] ball = hard ? Tells.ballistics(npc.getMainHandItem()) : null;
         double flight = bb.dist / (ball != null ? ball[0] : weapon.bulletSpeed);
@@ -164,19 +174,21 @@ public final class Gunner {
         if (!clear(eye, new Vec3(t.getX(), t.getY(py), t.getZ()), 0)) {
             Vec3 te = t.getEyePosition();                                            // выглядывает (stallean) — голова сбоку от тела
             aim = new Vec3(te.x + lx, te.y - 0.1, te.z + lz);
-            if (!clear(eye, new Vec3(te.x, te.y - 0.1, te.z), 0)) { shots = 0; wallAt = npc.level().getGameTime(); return; }
+            if (!clear(eye, new Vec3(te.x, te.y - 0.1, te.z), 0)) { shots = 0; wallAt = npc.level().getGameTime(); why = "стена"; return; }
         }
         if (hard && weapon == WeaponProfile.SNIPER && bb.dist > 9) {                  // снайпер: с места и только когда навёл — одна пуля, одна цель
-            if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) return;
+            if (npc.getDeltaMovement().horizontalDistanceSqr() > 0.003) { why = "снайпер идёт"; return; }
             double off = Math.hypot(errYaw + lagYaw, errPitch) * bb.dist / 57.3;      // на сколько блоков мимо, если выстрелить сейчас
-            if (off > 0.22 && bb.seeTicks < 70) return;
+            if (off > 0.22 && bb.seeTicks < 70) { why = "сводит прицел"; return; }
         }
         if (ball != null && flight > 1) aim = aim.add(0, ball[1] * flight * (flight - 1) / 2, 0);   // поправка на падение пули
-        if (friendInLine(eye, aim)) { shots = 0; return; }                           // свой на линии — не палить ему в спину
+        if (friendInLine(eye, aim)) { shots = 0; why = "свой на линии"; return; }                           // свой на линии — не палить ему в спину
         aimed = true;
         shoot(aim, hasSlot(t) || (hard && weapon == WeaponProfile.SNIPER) ? 1f : hard ? 1.5f : 1.9f);
         aimed = false;
     }
+    /** почему сейчас не стрелял (для стенда) */
+    String why = ""; long whyAt = -10;
     /** пауза между очередями */
     boolean pausing() { return pause > 4; }
     private boolean aimed;                 // стреляет по видимой цели (а не на подавление) — действует ошибка прицела
@@ -224,10 +236,10 @@ public final class Gunner {
     }
 
     private void shoot(Vec3 aim, float spreadMul) {
-        if (NpcAccess.reloadLeft(npc) > 0) return;
+        if (NpcAccess.reloadLeft(npc) > 0) { why = "перезарядка"; return; }
         if (bb.target != null && bb.ceasefireFor != null && bb.ceasefireFor.equals(bb.target.getUUID())
                 && npc.level().getGameTime() < bb.ceasefireUntil) return;          // игрок сдался — не стреляем
-        if (pause > 0) { pause--; recoil = Math.max(0, recoil - 2); return; }
+        if (pause > 0) { why = "пауза"; pause--; recoil = Math.max(0, recoil - 2); return; }
 
         double dx = aim.x - npc.getX(), dz = aim.z - npc.getZ(), dy = aim.y - npc.getEyeY();
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
@@ -263,9 +275,11 @@ public final class Gunner {
 
         npc.setYRot(yaw); npc.yBodyRot = yaw; npc.yHeadRot = yaw;
         int res = TaczBridge.shoot(npc, pitch, yaw);
+        if (res != TaczBridge.OK) why = "TACZ " + res;
         if (res == TaczBridge.OK) {
             shots++; recoil++; lastShot = npc.level().getGameTime();
             TestBench.shot(npc);
+            if (weapon == WeaponProfile.SNIPER || weapon == WeaponProfile.SHOTGUN) boltAt = lastShot + 6;
             if (weapon == WeaponProfile.SNIPER) bb.postShots++;
             boolean close = bb.dist < 8;                   // вплотную — длинные очереди почти без пауз
             if (burstLen == 0) burstLen = AiConfig.hard() ? hardBurst(r) : Math.max(close ? 3 : 1, Math.round(weapon.burst * AiConfig.burst / 5f * (0.6f + r.nextFloat() * 0.8f) * (close ? 2f : 1f)));

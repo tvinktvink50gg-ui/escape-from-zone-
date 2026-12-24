@@ -26,8 +26,10 @@ public final class CoverFinder {
     public static final class Spot {
         public final BlockPos pos;      // где сидеть
         public final BlockPos peek;     // куда шагнуть, чтобы выстрелить (null — просто встать)
+        public final Vec3 peekAt;       // точка выхода: ровно столько, чтобы глаза увидели врага (а не весь корпус наружу)
+        public boolean full;            // закрывает сидящего с головой (стена в два блока), а не по грудь
         public final Vec3 threat;       // от кого прячемся (точка, для проверки «нас обошли»)
-        Spot(BlockPos pos, BlockPos peek, Vec3 threat) { this.pos = pos; this.peek = peek; this.threat = threat; }
+        Spot(BlockPos pos, Vec3 peekAt, Vec3 threat) { this.pos = pos; this.peekAt = peekAt; this.peek = peekAt == null ? null : BlockPos.containing(peekAt); this.threat = threat; }
     }
 
     // ---- общий на сервер бюджет поисков ----
@@ -65,18 +67,22 @@ public final class CoverFinder {
             Vec3 dir = threat.subtract(low).normalize();
             if (!blocked(lv, low, low.add(dir.scale(2.5)), self)) continue;     // преграда не вплотную — это не укрытие, а просто «за горой»
             // как выглянуть: встать или шагнуть вбок
-            BlockPos peek = null;
+            Vec3 peek = null;
             boolean standSees = !blocked(lv, new Vec3(low.x, p.getY() + 1.62, low.z), threat, self);
             if (!standSees) {
                 Vec3 side = new Vec3(-dir.z, 0, dir.x);
-                for (int s = -1; s <= 1 && peek == null; s += 2) {
-                    BlockPos q = ground(lv, Mth.floor(low.x + side.x * s * 1.2), p.getY(), Mth.floor(low.z + side.z * s * 1.2));
-                    if (q != null && !blocked(lv, new Vec3(q.getX() + 0.5, q.getY() + 1.5, q.getZ() + 0.5), threat, self)) peek = q;
-                }
+                for (double o = 0.55; o < 1.4 && peek == null; o += 0.2)
+                    for (int s = -1; s <= 1 && peek == null; s += 2) {
+                        Vec3 q = new Vec3(low.x + side.x * s * o, p.getY(), low.z + side.z * s * o);
+                        BlockPos g = ground(lv, Mth.floor(q.x), p.getY(), Mth.floor(q.z));
+                        if (g != null && g.getY() == p.getY() && !blocked(lv, q.add(0, 1.55, 0), threat, self)
+                                && lv.noCollision(self, new AABB(q.x - 0.3, q.y + 0.05, q.z - 0.3, q.x + 0.3, q.y + 1.8, q.z + 0.3))) peek = q;
+                    }
             }
             double dMe = Math.sqrt(p.distToCenterSqr(me));
             double dT = Math.sqrt(p.distToCenterSqr(threat));
-            double score = (standSees || peek != null ? 5 : 0) - dMe * 0.45;     // хорошее укрытие — откуда можно стрелять
+            boolean full = blocked(lv, new Vec3(low.x, p.getY() + 1.35, low.z), threat, self);
+            double score = (standSees || peek != null ? 5 : 0) + (full ? mode == Mode.AWAY ? 4 : 1.2 : 0) - dMe * 0.45;     // хорошее укрытие — откуда можно стрелять
             switch (mode) {
                 case NEAR -> score -= Math.abs(dT - wantDist) * 0.12;
                 case AWAY -> score += dT * 0.5;
@@ -87,7 +93,7 @@ public final class CoverFinder {
             if (mode != Mode.FORWARD && toP.lengthSqr() > 1 && toP.normalize().dot(toThreat) > 0.6) score -= 4;
             // не толпиться: союзник в 2.5 блоках или уже занял — минус
             score -= 4 * lv.getEntitiesOfClass(self.getClass(), new AABB(p).inflate(2.5), e -> e != self).size();
-            if (score > bestScore) { bestScore = score; best = new Spot(p, peek, threat); }
+            if (score > bestScore) { bestScore = score; best = new Spot(p, peek, threat); best.full = full; }
         }
         return best;
     }

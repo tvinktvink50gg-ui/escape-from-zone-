@@ -28,6 +28,7 @@ public final class NpcAnim {
     public static void receive(ZoneNet.AnimPkt k) { NET.put(k.id(), k); }
 
     public final NpcPose pose = new NpcPose();
+    public int fall;                            // deathTime (NpcRenderer прячет его от ванили)
     private float last = Float.NaN, yaw;
     private int hurt;
     private ItemStack held = ItemStack.EMPTY;
@@ -54,6 +55,13 @@ public final class NpcAnim {
         float age = e.tickCount + partial, dt = Float.isNaN(last) ? 5 : (age - last) / 20f;
         if (dt < 0) dt = 0;
         if (e.deathTime > 0) { last = age; if (NpcBody.human(e)) p0(e, partial); return yaw; }                            // упал — поза застывает
+        if (fall > 0) {                                                       // убит: обмяк и падает (NpcRenderer.setupRotations кладёт тело)
+            last = age;
+            pose.dead = (fall + partial - 1) / 20f; pose.speed = 0; pose.turn = 0; pose.crouch = false; pose.flags = 0; pose.state = NpcPose.RELAX;
+            pose.update(dt);
+            return yaw;
+        }
+        pose.dead = -1; pose.idle = true;
         last = age;
         NpcPose p = pose;
         ZoneNet.AnimPkt k = NET.get(e.getId());
@@ -69,6 +77,10 @@ public final class NpcAnim {
             WeaponProfile w = WeaponProfile.of(it);
             p.pistol = p.gun && w == WeaponProfile.PISTOL;
             p.longGun = w == WeaponProfile.SNIPER || w == WeaponProfile.SHOTGUN || w == WeaponProfile.LMG;
+            String id = it.getTag() == null ? "" : it.getTag().getString("GunId");
+            p.shells = w == WeaponProfile.SHOTGUN && !has(id, "saiga", "aa12", "usas", "db_");
+            p.pump = p.shells && !has(id, "m1014", "ithaca_auto");
+            p.bolt = w == WeaponProfile.SNIPER && has(id, "awp", "l96", "m700", "kar98", "mosin", "m24", "sv98", "sv_98", "m95");
             p.support = switch (w) { case SMG -> 6f; case LMG, SNIPER -> 9f; case SHOTGUN -> 8.5f; default -> 8f; };
         }
         // куда смотрит: при прицеливании — точно в цель, иначе — куда повёрнута голова
@@ -81,11 +93,13 @@ public final class NpcAnim {
                 hy = (float) Math.toDegrees(Math.atan2(-d.x, d.z)); hp = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
             }
         }
+        float was = yaw;
         float want = aims || p.state == NpcPose.RELOAD ? hy : bodyYaw;
         yaw = dt > 1 ? want : yaw + Mth.wrapDegrees(want - yaw) * (1 - (float) Math.exp(-(aims ? 11 : 14) * dt));
         float rel = Mth.wrapDegrees(hy - yaw);
         if (Math.abs(rel) > 72) { yaw = hy - Math.signum(rel) * 72; rel = Math.signum(rel) * 72; }
         yaw = Mth.wrapDegrees(yaw);
+        p.turn = dt > 1 ? 0 : Mth.wrapDegrees(yaw - was) * Mth.DEG_TO_RAD;
         p.headYaw = rel * Mth.DEG_TO_RAD; p.headPitch = Mth.clamp(hp, -70, 70) * Mth.DEG_TO_RAD;
         double dx = e.getX() - e.xo, dz = e.getZ() - e.zo;
         p.speed = e.isPassenger() ? 0 : (float) Math.min(0.5, Math.sqrt(dx * dx + dz * dz));
@@ -98,6 +112,7 @@ public final class NpcAnim {
     }
 
     private void p0(NpcEntity e, float partial) { pose.human(true); pose.die((e.deathTime - 1 + partial) / 20f, e.getUUID().hashCode() & 0x7FFFFFFF); }
+    private static boolean has(String id, String... k) { for (String s : k) if (id.contains(s)) return true; return false; }
 
     static double distSqr(Entity e) {
         var cam = Minecraft.getInstance().gameRenderer.getMainCamera();

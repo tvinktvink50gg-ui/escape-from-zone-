@@ -37,6 +37,7 @@ public final class CorpseSkin extends CorpseRenderer {
         if (id == null || (id.getMostSignificantBits() & 0xFFFFFFFF00000000L) != MAGIC || e.isSkeleton()) { if (!player(e, id, pt, ps, buf, light)) super.render(e, yaw, pt, ps, buf, light); return; }
         Body b = bodies.computeIfAbsent(e, k -> new Body(e, id));
         if (NpcBody.humanAny(b)) { fall(b, e, pt, ps, buf, light); return; }
+        if (e.tickCount < 24 && !e.level().getEntitiesOfClass(ru.tvink.stalnpc.NpcEntity.class, e.getBoundingBox().inflate(1.5), n -> n.deathTime > 0).isEmpty()) return;   // пока НПС падает, тело не показывать
         ps.pushPose(); ps.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
         boolean face = Main.SERVER_CONFIG.spawnCorpseOnFace.get(); ps.mulPose(Axis.XP.rotationDegrees(face ? 90 : -90)); ps.translate(0, -1, face ? -.125625 : .125625);
         EntityRenderer<? super Body> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(b); r.render(b, 0, 1, ps, buf, light); ps.popPose();

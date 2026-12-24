@@ -34,18 +34,28 @@ public class NpcRenderer extends HumanoidMobRenderer<NpcEntity, PlayerModel<NpcE
         model.setAllVisible(true);
         model.rightArmPose = model.leftArmPose = HumanoidModel.ArmPose.EMPTY;      // руки ставит NpcModel
         NpcBody.install(this, layers);
-        super.render(e, yaw, partial, ps, buf, light);
+        int d = NpcBody.isHuman(e) ? 0 : e.deathTime, was = e.deathTime;                // человек (stalface) падает по-своему — NpcPose.die
+        NpcAnim.of(e).fall = d;
+        try { if (d > 0) e.deathTime = 0; super.render(e, yaw, partial, ps, buf, light); }       // падает в своих цветах, а не весь красный (мигает только от попадания)
+        finally { e.deathTime = was; }
     }
 
     /** корпус в бою смотрит туда, куда целится, а не туда, куда идёт */
     @Override
     protected void setupRotations(NpcEntity e, PoseStack ps, float age, float bodyYaw, float partial) {
         super.setupRotations(e, ps, age, NpcAnim.of(e).prepare(e, bodyYaw, partial), partial);
+        int fall = NpcAnim.of(e).fall;
+        if (fall > 0) {                                                        // падает на спину; ложится ровно туда, где потом тело (мод Corpse)
+            float t = Math.min(1, (fall + partial - 1) / 20f / 0.72f), k = t * t * (0.35f + 0.65f * t);
+            if (fall > 14) k += 0.03f * (float) Math.sin(Math.min(1, (fall + partial - 15) / 4f) * Math.PI);
+            ps.translate(0, 0.13f * k, -0.95f * k);
+            ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(88 * Math.min(1, k)));
+        }
     }
 
     /** человек падает сам (NpcPose.die), ванильный завал набок не нужен */
     @Override
-    protected float getFlipDegrees(NpcEntity e) { return NpcBody.isHuman(e) ? 0 : 90; }
+    protected float getFlipDegrees(NpcEntity e) { return 0; }
 
     @Override
     protected void scale(NpcEntity e, PoseStack ps, float partial) { float s = 0.9375f * NpcBody.size(e); ps.scale(s, s, s); }

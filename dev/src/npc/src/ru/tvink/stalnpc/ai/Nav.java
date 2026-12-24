@@ -30,7 +30,7 @@ public final class Nav {
         }
         if (goal == null || goal.distanceToSqr(to) > 2.25) { fails = 0; stuck = false; checkPos = mob.position(); checkT = 0; }
         if (goal == null) cur = 0.75;
-        goal = to; this.speed = speed; repathT = 0;
+        goal = to; this.speed = speed; repathT = 0; exact = false;
         mob.getNavigation().moveTo(to.x, to.y, to.z, cur);
     }
 
@@ -51,6 +51,14 @@ public final class Nav {
         return w;
     }
 
+    /** встать ровно в точку (укрытие, выход из-за угла): обычный маршрут кончается за метр до неё — боец торчал из-за угла или вовсе не выходил */
+    public void goExact(Vec3 to, double speed) { go(to, speed); if (goal != null) { exact = true; exactT = 0; } }
+    private boolean exact; private int exactT;
+    /** стоит в точке (по горизонтали) */
+    public boolean at(Vec3 p, double r) { double dx = mob.getX() - p.x, dz = mob.getZ() - p.z; return dx * dx + dz * dz < r * r && Math.abs(mob.getY() - p.y) < 1.2; }
+    /** дошёл до укрытия: точно или маршрут кончился рядом */
+    public boolean reached(BlockPos p) { Vec3 c = Vec3.atBottomCenterOf(p); return at(c, 0.4) || (!moving() && at(c, 1.7)); }
+
     public void go(BlockPos p, double speed) { go(Vec3.atBottomCenterOf(p), speed); }
 
     public void stop() { goal = null; stuck = false; mob.getNavigation().stop(); }
@@ -63,6 +71,12 @@ public final class Nav {
     void tick() {
         if (goal == null) return;
         Climb.assist(mob);
+        if (exact && at(goal, 1.6) && (mob.getNavigation().isDone() || at(goal, 1.1))) {   // последний шаг — прямо в точку
+            mob.getNavigation().stop();
+            if (at(goal, 0.22) || ++exactT > 30) { goal = null; exact = false; return; }
+            mob.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, Math.min(speed, 0.95));
+            return;
+        }
         if (arrived(1.1) || (mob.getNavigation().isDone() && arrived(1.7))) { mob.getNavigation().stop(); goal = null; return; }   // маршрут кончился рядом с точкой (угол, товарищ) — дошли
         double w = limit();
         cur += net.minecraft.util.Mth.clamp(w - cur, -0.12, 0.05);

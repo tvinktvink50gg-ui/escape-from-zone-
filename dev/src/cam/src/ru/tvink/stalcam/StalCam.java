@@ -38,6 +38,10 @@ import java.util.stream.Stream;
  *   {"cmd":"shot","name":"val_fp"}                       снимок кадра → screenshots/name.png
  *   {"cmd":"burst","name":"reload","n":12,"every":3}     серия снимков name_00..name_11 через every тиков
  *   {"cmd":"reload"}                                     перезагрузить ресурсы (F3+T)
+ *   {"cmd":"follow","name":"А1","dist":4,"yaw":40,"up":0.6,"rel":true}   камера плавно следует за существом (по началу имени;
+ *        rel — угол от направления его корпуса, иначе от севера; погиб — следующий по первой букве); {"cmd":"follow"} — отпустить
+ *   {"cmd":"watch","name":"А"}                            самому игроку: плавно поворачивать взгляд на ближайшего с таким началом имени (без name — перестать)
+ *   {"cmd":"fov","v":50}                                 поле зрения
  * Готовое задание переименовывается в *.done, журнал — stalcam/out/&lt;имя&gt;.log.
  */
 @Mod("stalcam")
@@ -140,6 +144,60 @@ public final class StalCam {
 
         static boolean finishSoon, noHud;
 
+        static String wName;
+        @SubscribeEvent
+        public static void watch(TickEvent.RenderTickEvent e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (e.phase != TickEvent.Phase.START || wName == null || mc.level == null || mc.player == null) return;
+            net.minecraft.world.entity.LivingEntity best = null; double bd = 1e9;
+            for (var x : mc.level.entitiesForRendering())
+                if (x instanceof net.minecraft.world.entity.LivingEntity l && l != mc.player && l.isAlive() && l.getName().getString().startsWith(wName)) {
+                    double d = l.distanceTo(mc.player) * (mc.player.hasLineOfSight(l) ? 1 : 3) * (l == fEnt ? 0.7 : 1);
+                    if (d < bd) { bd = d; best = l; }
+                }
+            if (best == null) return;
+            fEnt = best;
+            var d = best.getEyePosition(e.renderTickTime).subtract(mc.player.getEyePosition(e.renderTickTime));
+            float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
+            var p = mc.player;
+            p.setYRot(p.getYRot() + net.minecraft.util.Mth.wrapDegrees(yaw - p.getYRot()) * 0.12f); p.setXRot(p.getXRot() + (pitch - p.getXRot()) * 0.12f);
+            p.yRotO = p.getYRot(); p.xRotO = p.getXRot();
+        }
+
+        static String fName; static double fDist, fUp; static float fYaw, fBody; static boolean fRel; static net.minecraft.world.entity.LivingEntity fEnt;
+        static net.minecraft.world.phys.Vec3 fPos;
+        /** камера следует за существом: каждый кадр, поэтому плавно */
+        @SubscribeEvent
+        public static void follow(TickEvent.RenderTickEvent e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (e.phase != TickEvent.Phase.START || fName == null || mc.level == null || mc.player == null) return;
+            if (fEnt == null || !fEnt.isAlive() || fEnt.isRemoved()) {
+                net.minecraft.world.entity.LivingEntity best = null; int sc = -1; double bd = 0;
+                for (var x : mc.level.entitiesForRendering()) {
+                    if (!(x instanceof net.minecraft.world.entity.LivingEntity l) || l == mc.player || !l.isAlive()) continue;
+                    String n = l.getName().getString(); int q = n.startsWith(fName) ? 2 : !fName.isEmpty() && n.startsWith(fName.substring(0, 1)) ? 1 : 0;
+                    double d = l.distanceToSqr(mc.player);
+                    if (q > 0 && (q > sc || (q == sc && d < bd))) { best = l; sc = q; bd = d; }
+                }
+                if (best == null) return;
+                if (best != fEnt) { fEnt = best; fBody = best.yBodyRot; log("камера → " + best.getName().getString()); }
+            }
+            float pt = e.renderTickTime;
+            fBody += net.minecraft.util.Mth.wrapDegrees(fEnt.yBodyRot - fBody) * 0.04f;
+            double a = Math.toRadians((fRel ? fBody : 180) + fYaw);
+            var o = fEnt.getPosition(pt).add(0, 1.0, 0);
+            if (fPos == null || fPos.distanceToSqr(o) > 9) fPos = o; else fPos = fPos.lerp(o, 0.25);
+            var c = fPos.add(-Math.sin(a) * fDist, fUp, Math.cos(a) * fDist);
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(fPos, c, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) c = hit.getLocation().lerp(fPos, 0.12);
+            var p = mc.player;
+            p.setPos(c.x, c.y - p.getEyeHeight(), c.z);
+            p.xo = p.xOld = p.getX(); p.yo = p.yOld = p.getY(); p.zo = p.zOld = p.getZ(); p.setDeltaMovement(0, 0, 0);
+            var d = fPos.subtract(c);
+            p.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z))); p.setXRot((float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+            p.yRotO = p.getYRot(); p.xRotO = p.getXRot();
+        }
+
         @SubscribeEvent
         public static void hud(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre e) { if (noHud) e.setCanceled(true); }
 
@@ -180,6 +238,13 @@ public final class StalCam {
                     burstName = c.get("name").getAsString(); burstLeft = c.get("n").getAsInt();
                     burstEvery = c.has("every") ? c.get("every").getAsInt() : 2; burstIdx = 0;
                 }
+                case "follow" -> {
+                    fEnt = null; fPos = null; fName = c.has("name") ? c.get("name").getAsString() : null;
+                    fDist = c.has("dist") ? c.get("dist").getAsDouble() : 4; fUp = c.has("up") ? c.get("up").getAsDouble() : 0.6;
+                    fYaw = c.has("yaw") ? c.get("yaw").getAsFloat() : 0; fRel = c.has("rel") && c.get("rel").getAsBoolean();
+                }
+                case "watch" -> { fEnt = null; fName = null; wName = c.has("name") ? c.get("name").getAsString() : null; }
+                case "fov" -> mc.options.fov().set(c.get("v").getAsInt());
                 case "fly" -> { mc.player.getAbilities().flying = c.get("on").getAsBoolean(); mc.player.onUpdateAbilities(); }
                 case "quit" -> { log("выход из игры"); finish(); mc.stop(); }
                 case "reload" -> { mc.reloadResourcePacks(); wait = 60; log("перезагрузка ресурсов"); }

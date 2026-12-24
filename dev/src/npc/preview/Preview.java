@@ -53,6 +53,15 @@ public class Preview {
             add(L, "без оружия, идёт", null, p -> { p.speed = 0.09f; }, 0, 1.05f);
             add(L, "без оружия, бежит", null, p -> { p.speed = 0.27f; }, 0, 1.05f);
             add(L, "ПП, вверх", "hk_mp5a5", p -> { p.state = 2; p.headPitch = -0.5f; p.headYaw = 0.5f; p.support = 6; }, 0, 1);
+        } else if (set.equals("idle")) {
+            String[] nm = { "", "осмотр оружия", "маска", "лямка", "шея", "часы", "греет руки", "дремлет", "ест" };
+            for (int i = 1; i <= 8; i++) { int k = i; add(L, nm[i], "ak47", p -> { p.state = k > 5 ? 6 : 0; p.force = k; }, 0, k == 8 ? 1.15f : 1.6f); }
+            add(L, "обыск", "ak47", p -> { p.state = 9; p.crouch = true; }, 0, 1.3f);
+            add(L, "привал", "ak47", p -> { p.state = 1; p.flags = 64; p.crouch = true; }, 0, 1.3f);
+            add(L, "убит 0,2 с", "ak47", p -> { p.state = 2; p.dead = 0.2f; }, 0, 0.6f);
+            add(L, "убит 0,9 с", "ak47", p -> { p.dead = 0.9f; }, 0, 0.6f);
+            add(L, "разгон", "ak47", p -> { p.state = 1; p.speed = 0.27f; }, 0, 0.18f);
+            add(L, "переступает", "ak47", p -> { p.state = 0; p.turn = 0.05f; }, 0, 0.45f);
         } else for (int i = 0; i < 16; i++) { int k = i; boolean r = i >= 8; add(L, (r ? "бег " : "шаг ") + (i % 8), "ak47", p -> { p.state = r ? 1 : 0; p.speed = r ? 0.27f : 0.095f; }, 0, 1 + (i % 8) * (r ? 3f / 5.4f : 1.35f / 1.9f) / 8); }
         int cols = 6, rows = (L.size() + cols - 1) / cols, vw = W * 2;
         cols = 4; rows = (L.size() + cols - 1) / cols;
@@ -61,7 +70,8 @@ public class Preview {
             Object[] o = L.get(i);
             NpcPose p = new NpcPose(); p.gun = o[1] != null; @SuppressWarnings("unchecked") Consumer<NpcPose> c = (Consumer<NpcPose>) o[2];
             int st; c.accept(p); st = p.state;
-            for (float t = 0; t < (float) o[3]; t += 1 / 60f) p.update(1 / 60f);
+            float tu = p.turn; if (p.speed > 0 && (float) o[3] < 0.3f) { float sp = p.speed; p.speed = 0; p.update(1 / 60f); p.speed = sp; }
+            for (float t = 0; t < (float) o[3]; t += 1 / 60f) { p.turn = tu; p.update(1 / 60f); }
             for (int v = 0; v < 2; v++) {
                 BufferedImage im = draw(p, o[1] == null ? null : guns.get(o[1]), v == 0 ? 35 : 90);
                 Graphics2D g = out.createGraphics(); g.drawImage(im, (i % cols) * vw + v * W, (i / cols) * H, null);

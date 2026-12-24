@@ -61,6 +61,8 @@ import java.util.TreeMap;
 public final class TestBench {
     private TestBench() {}
 
+    /** подписи над испытуемыми: что делает, ● видит врага, здоровье */
+    static boolean labels;
     static final class Stat {
         String name, team, gun;
         int id;
@@ -72,6 +74,7 @@ public final class TestBench {
         String action = "-", rank = "";
         double minDist = 999; int seeTicks, openTicks, climbs; boolean onTop;
         long firstHitT = -1, kill20T = -1; float dealt20; long contactT = -1;
+        final Map<String, Integer> quiet = new TreeMap<>();
         final Map<String, Integer> notes = new TreeMap<>();
         final Map<String, Integer> actions = new TreeMap<>();
     }
@@ -161,6 +164,11 @@ public final class TestBench {
             Entity en = lv.getEntity(s.id);
             if (!(en instanceof NpcEntity n) || !n.isAlive()) continue;
             alive[s.team.endsWith("б") ? 1 : 0]++;
+            if (labels && t % 3 == 0) {
+                Brain lb = Brain.of(n);
+                String l = s.name + " " + (n.getTarget() != null && lb != null ? (lb.current == null ? "?" : lb.current.name) + (lb.bb.sees ? " ●" : " ○") : "патруль") + " " + (int) n.getHealth();
+                if (!l.equals(n.getName().getString())) n.setCustomName(net.minecraft.network.chat.Component.literal(l));
+            }
             if (s.lastPos != null) s.moved += n.position().distanceTo(s.lastPos);
             s.lastPos = n.position();
             if (scenario.equals("patrol")) {
@@ -182,6 +190,8 @@ public final class TestBench {
             boolean top = n.onGround() && CoverFinder.obstacle(lv, n.getBlockX(), n.getBlockY(), n.getBlockZ());
             if (top && !s.onTop) { s.climbs++; log("ЗАЛЕЗ НА УКРЫТИЕ: %s у %s (действие %s)", tag(n), n.blockPosition().toShortString(), b.current == null ? "-" : b.current.name); }
             s.onTop = top;
+            if (b.bb.sees && t - s.lastShotT > 14)                       // видит, а не стреляет — кто и почему
+                s.quiet.merge((b.current == null ? "-" : b.current.name) + "/" + (t - b.gun.whyAt <= 1 ? b.gun.why.isEmpty() ? "?" : b.gun.why : "не стреляет"), 1, Integer::sum);
             if (b.bb.sees) {
                 s.seeTicks++;
                 if (!n.isCrouching() && n.getDeltaMovement().horizontalDistanceSqr() < 0.0015 && !(b.bb.cover != null && n.blockPosition().closerThan(b.bb.cover.pos, 2.2))) s.openTicks++;
@@ -226,10 +236,12 @@ public final class TestBench {
             if (s.seeTicks > 0) log("%s: столбом в открытую %.1f с из %.1f с под взглядом врага (%d%%), залезал на укрытия %d раз", s.name, s.openTicks / 20.0, s.seeTicks / 20.0, s.openTicks * 100 / s.seeTicks, s.climbs);
             if (s.wounds > 0) log("%s: ранений %d, в среднем до укрытия/лечения %.2f с", s.name, s.wounds, s.woundDelay / s.wounds);
             log("%s [%s %s] %s | первый выстрел через %s | выстр=%d попад=%d урон=%.0f | получил=%.0f свистело=%d | своим=%d мешал_свой=%d | перезар=%d леч=%d гран=%d | застр=%d тупил=%.1fс | смен=%d (резких %d) | %s",
-                    s.name, s.team, s.gun, alive ? "жив хп" + (int) ((LivingEntity) en).getHealth() : "убит на " + String.format("%.1fс", (s.deathT - startT) / 20.0),
+                    s.name, s.team, s.gun, alive ? "жив хп" + (int) ((LivingEntity) en).getHealth() : (s.deathT < 0 ? "убран" : "убит на " + String.format("%.1fс", (s.deathT - startT) / 20.0)),
                     s.firstShotT < 0 || s.firstTargetT < 0 ? "-" : String.format("%.2fс", Math.max(0, s.firstShotT - s.firstTargetT) / 20.0),
                     s.shots, s.hits, s.dmgDealt, s.dmgTaken, s.nearMiss, s.ffHits, s.blocked, s.reloads, s.heals, s.grenades, s.stuck, s.idleTicks / 20.0,
                     s.switches, s.fastSwitches, acts);
+            if (!s.quiet.isEmpty()) log("%s видел и молчал: %s", s.name, s.quiet.entrySet().stream().sorted((a, c) -> c.getValue() - a.getValue()).limit(6)
+                    .map(a -> a.getKey() + " " + String.format("%.1f", a.getValue() / 20.0) + "с").collect(java.util.stream.Collectors.joining(", ")));
             log("%s (%s): увидел → попал %s, → 20 урона %s | ближе всего враг был в %.0f бл. | %s", s.name, s.rank, sec(s.contactT, s.firstHitT), sec(s.contactT, s.kill20T), s.minDist, s.notes);
         }
         log("=== конец ===");
@@ -263,6 +275,7 @@ public final class TestBench {
                                 .then(Commands.argument("sec", IntegerArgumentType.integer(5, 1200)).executes(c -> vsPlayer(c, IntegerArgumentType.getInteger(c, "dist"), IntegerArgumentType.getInteger(c, "sec"))))))))
                 .then(Commands.literal("patrol").executes(c -> patrol(c, 120)).then(Commands.argument("sec", IntegerArgumentType.integer(10, 1200)).executes(c -> patrol(c, IntegerArgumentType.getInteger(c, "sec")))))
                 .then(Commands.literal("poses").executes(TestBench::poses))
+                .then(Commands.literal("labels").executes(c -> { labels = !labels; return 1; }).then(Commands.literal("on").executes(c -> { labels = true; return 1; })))
                 .then(Commands.literal("arena").then(Commands.argument("kind", StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("open", "house", "clear"), b)).executes(TestBench::arena)))
                 .then(Commands.literal("persona").then(Commands.argument("team", StringArgumentType.word()).then(Commands.argument("type", StringArgumentType.word()).executes(TestBench::persona))))

@@ -141,6 +141,7 @@ public final class Brain {
         }
         nav.tick();
         if (bb.target == null) return;
+        gun.cycle();
         gun.settle();
         if (AiConfig.hard()) Tells.setAim(npc, !(nav.moving() && isRelocating()) && !bb.reloading);   // бежит — от бедра, иначе целится
         refreshZone(false);
