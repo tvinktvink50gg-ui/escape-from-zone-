@@ -52,12 +52,12 @@ public class StalStyle {
             StringBuilder q = new StringBuilder(); if (System.getProperty("stalstyle.debug") != null) try { java.nio.file.Files.write(java.nio.file.Path.of("/tmp/lab/sprites.txt"), e.getAtlas().getTextureLocations().stream().map(k -> { var c = e.getAtlas().getSprite(k).contents(); return k + " " + c.width() + " " + c.height(); }).sorted().toList()); } catch (Exception x) { }
             px.forEach((k, v) -> { if (v > 300000) q.append(' ').append(k).append('=').append(v / 100000 / 10F); }); LOG.info("Стиль Зоны: полотен в атласе {}; мегапиксели по модам:{}", m.size(), q);
         }
-        static final Set<String> WALLNS = Set.of("minecraft", "stalhouse", "sbm", "doomsday_decoration", "zcraft_decorations", "stalinterior", "stalunder", "stalbuild");
+        static final Set<String> WALLNS = Set.of("minecraft", "stalhouse", "sbm", "doomsday_decoration", "zcraft_decorations", "stalinterior", "stalunder", "stalbuild", "staldecor");
         @SubscribeEvent(priority = EventPriority.LOW) public static void bake(ModelEvent.ModifyBakingResult e) {
             if (!Cfg.spans) return; Map<ResourceLocation, BakedModel> m = e.getModels(); int n = 0;
             for (Map.Entry<net.minecraft.resources.ResourceKey<Block>, Block> en : ForgeRegistries.BLOCKS.getEntries()) {
                 String ns = en.getKey().location().getNamespace(), id = en.getKey().location().getPath(); if (!WALLNS.contains(ns)) continue; Block b = en.getValue();
-                if (b instanceof AirBlock || b instanceof BushBlock || b instanceof LeavesBlock || b instanceof LiquidBlock || b instanceof GrassBlock || id.equals("dirt") || id.equals("coarse_dirt") || id.equals("podzol") || id.equals("dirt_path") || id.endsWith("glass") || id.contains("ore")) continue;
+                if (b instanceof AirBlock || b instanceof BushBlock || b instanceof LeavesBlock || b instanceof LiquidBlock || b instanceof GrassBlock || id.equals("dirt") || id.equals("coarse_dirt") || id.equals("podzol") || id.equals("dirt_path") || id.endsWith("glass") || id.contains("ore") || ns.equals("staldecor") && (id.startsWith("asphalt") || id.startsWith("dirt_road") || id.startsWith("crushed"))) continue;
                 boolean full = b.defaultBlockState().canOcclude(); boolean span = full || ns.equals("stalhouse") || b instanceof StairBlock || b instanceof SlabBlock || b instanceof WallBlock || b instanceof FenceBlock || b instanceof FenceGateBlock; if (!span) continue;
                 boolean planar = ns.equals("minecraft") && (id.endsWith("concrete_powder") || id.endsWith("sand") || id.equals("stone") || id.equals("deepslate") || id.equals("gravel"));
                 for (BlockState s : b.getStateDefinition().getPossibleStates()) { ResourceLocation k = BlockModelShaper.stateToModelLocation(s); BakedModel o = m.get(k); if (o != null && !(o instanceof SpanModel)) { m.put(k, new SpanModel(o, planar)); n++; } }

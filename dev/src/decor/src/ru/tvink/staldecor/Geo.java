@@ -9,13 +9,22 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Geo {
     public static final float S = 1.12f;                                                    // блоков в метре: человек 1,82 м — 2,04 блока
     public static final class Mesh { public int n; public float[] p, uv; public byte[] nr; public float x0, y0, z0, x1, y1, z1; }
-    /** вещь в мире: поворот в шагах по 5°, сдвиг в 1/16 блока */
-    public record Key(String id, int yaw, int ox, int oy, int oz) {}
+    /** вещь в мире: поворот в шагах по 5°, сдвиг в 1/16 блока; b — изгиб секции забора: длина (1/128 от своей), подъём (1/64 блока на блок), подворот (1/256) — по байту */
+    public record Key(String id, int yaw, int ox, int oy, int oz, int b) { public Key(String id, int yaw, int ox, int oy, int oz) { this(id, yaw, ox, oy, oz, 0); } }
+    public static int bend(int len, int rise, int skew) { return len & 255 | (rise & 255) << 8 | (skew & 255) << 16; }
     private static final Map<String, Mesh> MESH = new ConcurrentHashMap<>(); private static final Map<Key, Form> FORM = Collections.synchronizedMap(new LinkedHashMap<>(64, .75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Key, Form> e) { return size() > 400; } });
     public static float scale = S;
     private Geo() {}
 
     public static Mesh mesh(String id) { return MESH.computeIfAbsent(id, Geo::read); }
+    /** сетка с изгибом: x·L, y + x·подъём, z + x·подворот — столбы остаются отвесными */
+    public static Mesh mesh(Key k) {
+        Mesh a = mesh(k.id); if (k.b == 0) return a; float L = 1 + (byte) k.b / 128f, r = (byte) (k.b >> 8) / 64f, s = (byte) (k.b >> 16) / 256f; Mesh m = new Mesh(); m.n = a.n; m.uv = a.uv; m.p = new float[a.n * 9]; m.nr = new byte[a.n * 9]; m.x0 = m.y0 = m.z0 = 1e9f; m.x1 = m.y1 = m.z1 = -1e9f;
+        for (int i = 0; i < a.n * 9; i += 3) {
+            float x = a.p[i] * L, y = a.p[i + 1] + x * r, z = a.p[i + 2] + x * s, nx = (a.nr[i] / L - a.nr[i + 1] * r - a.nr[i + 2] * s), ny = a.nr[i + 1], nz = a.nr[i + 2], l = 127 / Math.max(1e-4f, (float) Math.sqrt(nx * nx + ny * ny + nz * nz));
+            m.p[i] = x; m.p[i + 1] = y; m.p[i + 2] = z; m.nr[i] = (byte) Math.round(nx * l); m.nr[i + 1] = (byte) Math.round(ny * l); m.nr[i + 2] = (byte) Math.round(nz * l); m.x0 = Math.min(m.x0, x); m.x1 = Math.max(m.x1, x); m.y0 = Math.min(m.y0, y); m.y1 = Math.max(m.y1, y); m.z0 = Math.min(m.z0, z); m.z1 = Math.max(m.z1, z);
+        } return m;
+    }
     private static Mesh read(String id) {
         try (InputStream in = Geo.class.getResourceAsStream("/assets/staldecor/mesh/" + id + ".dm")) {
             if (in == null) throw new FileNotFoundException(id); DataInputStream d = new DataInputStream(new BufferedInputStream(in, 1 << 16)); d.readInt(); int n = d.readInt(); List<float[]> L = new ArrayList<>(); float[] v = new float[24];
@@ -41,12 +50,12 @@ public final class Geo {
     }
     public static Form form(Key k) { Form f = FORM.get(k); if (f == null) FORM.put(k, f = make(k)); return f; }
     private static Form make(Key k) {
-        Mesh m = mesh(k.id); Form f = new Form(); double a = Math.toRadians(k.yaw * 5); f.cos = (float) (k.yaw % 18 == 0 ? Math.rint(Math.cos(a)) : Math.cos(a)); f.sin = (float) (k.yaw % 18 == 0 ? Math.rint(Math.sin(a)) : Math.sin(a)); f.dx = .5f + k.ox / 16f; f.dy = k.oy / 16f; f.dz = .5f + k.oz / 16f; Map<Long, List<Integer>> t = new HashMap<>(); float[] v = new float[9]; int[] lo = {1 << 20, 1 << 20, 1 << 20}, hi = {-(1 << 20), -(1 << 20), -(1 << 20)};
+        Mesh m = mesh(k); boolean fl = k.b == 0; Form f = new Form(); double a = Math.toRadians(k.yaw * 5); f.cos = (float) (k.yaw % 18 == 0 ? Math.rint(Math.cos(a)) : Math.cos(a)); f.sin = (float) (k.yaw % 18 == 0 ? Math.rint(Math.sin(a)) : Math.sin(a)); f.dx = .5f + k.ox / 16f; f.dy = k.oy / 16f; f.dz = .5f + k.oz / 16f; Map<Long, List<Integer>> t = new HashMap<>(); float[] v = new float[9]; int[] lo = {1 << 20, 1 << 20, 1 << 20}, hi = {-(1 << 20), -(1 << 20), -(1 << 20)};
         for (int i = 0; i < m.n; i++) {
-            for (int q = 0; q < 3; q++) { float x = m.p[i * 9 + q * 3], y = m.p[i * 9 + q * 3 + 1], z = m.p[i * 9 + q * 3 + 2]; if (y < 0 && y > -.12f) y = 0; v[q * 3] = f.x(x, z); v[q * 3 + 1] = y + f.dy; v[q * 3 + 2] = f.z(x, z); }
+            for (int q = 0; q < 3; q++) { float x = m.p[i * 9 + q * 3], y = m.p[i * 9 + q * 3 + 1], z = m.p[i * 9 + q * 3 + 2]; if (fl && y < 0 && y > -.12f) y = 0; v[q * 3] = f.x(x, z); v[q * 3 + 1] = y + f.dy; v[q * 3 + 2] = f.z(x, z); }
             float ux = v[3] - v[0], uy = v[4] - v[1], uz = v[5] - v[2], wx = v[6] - v[0], wy = v[7] - v[1], wz = v[8] - v[2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz); if (l < 1e-9f) continue; nx *= .012f / l; ny *= .012f / l; nz *= .012f / l;
-            for (int q = 0; q < 3; q++) { v[q * 3] -= nx; v[q * 3 + 1] -= ny; v[q * 3 + 2] -= nz; } long c = cell(fl((v[0] + v[3] + v[6]) / 3), fl(up((v[1] + v[4] + v[7]) / 3, f.dy)), fl((v[2] + v[5] + v[8]) / 3)); t.computeIfAbsent(c, z -> new ArrayList<>()).add(i);
-            float lu = (float) Math.sqrt(ux * ux + uy * uy + uz * uz), lw = (float) Math.sqrt(wx * wx + wy * wy + wz * wz); int nu = Math.max(1, (int) Math.ceil(Math.max(lu, lw) * 14)); for (int p = 0; p <= nu; p++) for (int r = 0; r + p <= nu; r++) { float s = p / (float) nu, h = r / (float) nu; int x = fl((v[0] + ux * s + wx * h) * 8), y = fl(up(v[1] + uy * s + wy * h, f.dy) * 8), z = fl((v[2] + uz * s + wz * h) * 8); if (put(f, x, y, z)) { lo[0] = Math.min(lo[0], x); hi[0] = Math.max(hi[0], x); lo[1] = Math.min(lo[1], y); hi[1] = Math.max(hi[1], y); lo[2] = Math.min(lo[2], z); hi[2] = Math.max(hi[2], z); } }
+            for (int q = 0; q < 3; q++) { v[q * 3] -= nx; v[q * 3 + 1] -= ny; v[q * 3 + 2] -= nz; } long c = cell(fl((v[0] + v[3] + v[6]) / 3), fl(fl ? up((v[1] + v[4] + v[7]) / 3, f.dy) : (v[1] + v[4] + v[7]) / 3), fl((v[2] + v[5] + v[8]) / 3)); t.computeIfAbsent(c, z -> new ArrayList<>()).add(i);
+            float lu = (float) Math.sqrt(ux * ux + uy * uy + uz * uz), lw = (float) Math.sqrt(wx * wx + wy * wy + wz * wz); int nu = Math.max(1, (int) Math.ceil(Math.max(lu, lw) * 14)); for (int p = 0; p <= nu; p++) for (int r = 0; r + p <= nu; r++) { float s = p / (float) nu, h = r / (float) nu; int x = fl((v[0] + ux * s + wx * h) * 8), y = fl((fl ? up(v[1] + uy * s + wy * h, f.dy) : v[1] + uy * s + wy * h) * 8), z = fl((v[2] + uz * s + wz * h) * 8); if (put(f, x, y, z)) { lo[0] = Math.min(lo[0], x); hi[0] = Math.max(hi[0], x); lo[1] = Math.min(lo[1], y); hi[1] = Math.max(hi[1], y); lo[2] = Math.min(lo[2], z); hi[2] = Math.max(hi[2], z); } }
         }
         fill(f, lo, hi);
         t.forEach((c, L) -> f.tris.put(c, L.stream().mapToInt(Integer::intValue).toArray())); f.cells.addAll(f.vox.keySet()); f.cells.addAll(f.tris.keySet()); return f;
@@ -65,8 +74,8 @@ public final class Geo {
         BitSet v = (BitSet) b.clone(); List<float[]> out = new ArrayList<>();
         for (int i = v.nextSetBit(0); i >= 0; i = v.nextSetBit(0)) { int x = i & 7, z = i >> 3 & 7, y = i >> 6, x1 = x, z1 = z, y1 = y; while (x1 < 7 && v.get(y << 6 | z << 3 | x1 + 1)) x1++; a: while (z1 < 7) { for (int q = x; q <= x1; q++) if (!v.get(y << 6 | z1 + 1 << 3 | q)) break a; z1++; } c: while (y1 < 7) { for (int r = z; r <= z1; r++) for (int q = x; q <= x1; q++) if (!v.get(y1 + 1 << 6 | r << 3 | q)) break c; y1++; } for (int h = y; h <= y1; h++) for (int r = z; r <= z1; r++) v.clear(h << 6 | r << 3 | x, (h << 6 | r << 3 | x1) + 1); out.add(new float[]{x / 8f, y / 8f, z / 8f, (x1 + 1) / 8f, (y1 + 1) / 8f, (z1 + 1) / 8f}); } return out;
     }
-    /** клетки для генератора: строки «id yaw ox oy oz» из stdin → «id yaw ox oy oz|x,y,z;…» */
+    /** клетки для генератора: строки «id yaw ox oy oz [изгиб]» из stdin → «id yaw ox oy oz|x,y,z;…» */
     public static void main(String[] a) throws IOException {
-        BufferedReader r = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)); PrintStream o = new PrintStream(System.out, false, StandardCharsets.UTF_8); for (String s; (s = r.readLine()) != null; ) { String[] q = s.trim().split(" "); if (q.length < 5) continue; StringBuilder b = new StringBuilder(s.trim()).append('|'); for (long c : form(new Key(q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3]), Integer.parseInt(q[4]))).cells) b.append(cx(c)).append(',').append(cy(c)).append(',').append(cz(c)).append(';'); o.println(b); o.flush(); }
+        BufferedReader r = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)); PrintStream o = new PrintStream(System.out, false, StandardCharsets.UTF_8); for (String s; (s = r.readLine()) != null; ) { String[] q = s.trim().split(" "); if (q.length < 5) continue; StringBuilder b = new StringBuilder(s.trim()).append('|'); for (long c : form(new Key(q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3]), Integer.parseInt(q[4]), q.length > 5 ? Integer.parseInt(q[5]) : 0)).cells) b.append(cx(c)).append(',').append(cy(c)).append(',').append(cz(c)).append(';'); o.println(b); o.flush(); }
     }
 }

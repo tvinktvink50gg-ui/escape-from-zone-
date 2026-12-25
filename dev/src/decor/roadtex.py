@@ -154,6 +154,8 @@ def make(only=None):
             show[n, v] = put(f'{n}_{v}', c)
             if v == 0: im, a = fringe(c, 700 + sum(map(ord, n))); show[n, 'f'] = np.dstack([put(f'{n}_f', im, a), a.astype(np.uint8) * 255]); cv2.imwrite(f'{GEN}/textures/block/t/{n}.png', show[n, 0][192:320, 192:320])
     if not only or 'soil' in only: im, a = fringe(soil(620), 911); put('soil_f', im, a); marks()
+    lg = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../style/res/stylepack/assets/stalstyle/textures/span/staldecor/t/lignite.png')      # уголь заходит на грунт своим краем
+    if (not only or 'soil' in only) and os.path.exists(lg): im, a = fringe(cv2.imread(lg)[..., ::-1].astype(np.float32) / 255 / .985, 917); put('lignite_f', im, a)
     return show
 if __name__ == '__main__':
-    S = make(set(sys.argv[1:]) or None); ks = [k for k in S if k[1] == 0]; cv2.imwrite('/tmp/roads.jpg', np.concatenate([np.concatenate([S[k], S.get((k[0], 1), S[k])], 1) for k in ks])[:, :]) if len(ks) < 4 else [cv2.imwrite(f'/tmp/roads{i}.jpg', np.concatenate([np.concatenate([S[k] for k in ks[i * 5 + j:i * 5 + j + 1]] + [S[ks[i * 5 + j][0], 1]], 1) for j in range(len(ks[i * 5:i * 5 + 5]))])) for i in range((len(ks) + 4) // 5)]
+    S = make(set(sys.argv[1:]) or None); ks = [k for k in S if k[1] == 0]; ks or sys.exit(); cv2.imwrite('/tmp/roads.jpg', np.concatenate([np.concatenate([S[k], S.get((k[0], 1), S[k])], 1) for k in ks])[:, :]) if len(ks) < 4 else [cv2.imwrite(f'/tmp/roads{i}.jpg', np.concatenate([np.concatenate([S[k] for k in ks[i * 5 + j:i * 5 + j + 1]] + [S[ks[i * 5 + j][0], 1]], 1) for j in range(len(ks[i * 5:i * 5 + 5]))])) for i in range((len(ks) + 4) // 5)]

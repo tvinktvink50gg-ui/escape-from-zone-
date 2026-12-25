@@ -73,5 +73,7 @@ def save(c,p,a=None,k=.80):
     c=zone(c,k)
     x=np.clip(c*255+rng(1).uniform(-.5,.5,c.shape),0,255).astype(np.uint8)
     if a is not None: x=np.dstack([x,np.clip(a*255,0,255).astype(np.uint8)]); x=cv2.cvtColor(x,cv2.COLOR_RGBA2BGRA)
-    else: x=x[...,::-1]
+    else:
+        x=x[...,::-1]
+        if '/span/' in p: open(p,'wb').write(cv2.imencode('.jpg',x,[cv2.IMWRITE_JPEG_QUALITY,90])[1].tobytes()); return      # JPEG под именем .png: игра читает, а весит втрое меньше
     cv2.imwrite(p,x,[cv2.IMWRITE_PNG_COMPRESSION,6])

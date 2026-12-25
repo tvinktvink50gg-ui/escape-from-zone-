@@ -78,12 +78,12 @@ def story():
             t=(y-(cy-150-(k%3)*12))/r.uniform(250,320); xx=cx+(k-1.5)*34+sl*(y-cy)+5*np.sin(y/38+k); ww=7.5*np.sin(np.clip(t,0,1)*np.pi)**.6+.01; q=np.where((t>0)&(t<1),np.abs(x-xx)/ww,9)+.12*fft(930+k+g*7,1,20,200); al=np.maximum(al,sm(1.35,.95,q)); H-=5*sm(1.1,.2,q)
     w('decal_claws',fill(col(70,62,52))*shade(H,.7)[...,None],al*.95,256,.8)
     # надписи краской
-    for n,L,c0 in (('decal_text_out',['НЕ ОТКРЫ','ВАТЬ!'],(104,28,22)),('decal_text_help',['ЕСТЬ','ЖИВЫЕ'],(150,146,134)),('decal_text_dead',['ЖИВЫХ','НЕТ'],(104,28,22)),('decal_text_in',['ОНИ','ВНУТРИ'],(34,32,30))):
+    for n,L,c0 in (('decal_text_out',['НЕ','ОТКРЫВАТЬ!'],(104,28,22)),('decal_text_help',['ЕСТЬ','ЖИВЫЕ'],(150,146,134)),('decal_text_dead',['ЖИВЫХ','НЕТ'],(104,28,22)),('decal_text_in',['ОНИ','ВНУТРИ'],(34,32,30))):
         sf,cc=G.ctx(512,512); cc.select_font_face('DejaVu Sans',0,1); q=rng(len(n))
         for i,l in enumerate(L):
-            fs=min(190,470/max(1,len(l))*1.42); X0=256-len(l)*fs*.355
+            fs=min(190,470/max(1,len(l))*1.42); X0=256-len(l)*fs*.355; sq=fs if len(l)>8 else 0
             for ch in l:
-                for t in range(2): cc.save(); cc.translate(X0+q.normal(0,2.5),215+i*170+q.normal(0,8)); cc.rotate(q.normal(0,.05)); cc.scale(.92,1.06); cc.set_font_size(fs); cc.set_source_rgb(1,1,1); cc.move_to(0,0); cc.show_text(ch); cc.restore()
+                for t in range(1 if len(l)>8 else 2): cc.save(); cc.translate(X0+q.normal(0,2.5),215+i*170+q.normal(0,8)-(30 if len(l)>8 else 0)); cc.rotate(q.normal(0,.05)); cc.scale(.92,1.06); cc.set_font_size(fs); cc.set_source_rgb(1,1,1); cc.move_to(0,0); cc.show_text(ch); cc.restore()
                 X0+=fs*.71
         _,a=G.arr(sf); a=np.clip(blur(a,2.2)*1.7-.35+.18*fft(941,1.2,6,120),0,1); dr=np.zeros_like(a); 
         for _i in range(16):
@@ -91,9 +91,26 @@ def story():
             if len(col_): L_=int(q.uniform(20,90)); y0=int(q.choice(col_)); dr[y0:y0+L_,px-2:px+2]=np.linspace(.9,.2,L_)[:dr[y0:y0+L_].shape[0],None]
         w(n,fill(col(*c0))*(1+.10*fft(942,1.4,4,100))[...,None],np.maximum(a,blur(dr,1.0))*.9,256,1)
     w('brass',S.tin(971,(150,118,62),.18,True,1)); w('wax',S.weather(fill(col(186,178,150)),972,.3,0,0)); w('shard',*G.shards(973,512,512,.0),size=128,thr=.5)
+def ironp(s):
+    """чугун и старое железо: поры, царапины, рыжина в углублениях"""
+    H=1.3*fft(s,1.2,12,200)-3*sm(1.7,2.3,fft(s+1,.9,24,140)); c=fill(col(66,64,60))*(1+.08*fft(s+2,2,1,40)+.05*fft(s+3,.4,40,256))[...,None]; sc=(fft(s+4,.7,6,220,ax=1,ay=16)>2.2)*1.+(fft(s+5,.7,6,220,ax=14,ay=1)>2.35)*1.; c=c*(1+.55*blur(sc.astype(np.float32),.6))[...,None]; c=mix(c,fill(col(104,68,46)),sm(.9,1.7,fft(s+6,1.7,2,120))*.6); return weather(c*shade(H,.4)[...,None],s+9,.4,.1,0)*grain(s,.03)
+def leatherp(s):
+    """кожа: сетка заломов, потёртые бугры"""
+    d1,d2,i=worley(46,s,1,warp=3); e=d2-d1; H=2.2*sm(0,4.5,e); c=fill(col(98,68,47))*(1+.07*fft(s+1,2,1,40))[...,None]; k=np.clip(cracks(5,s+2,1.6,9,.4)*1.3,0,1); c=c*(1-.35*sm(1.6,.3,e))[...,None]*(1-.5*k)[...,None]; wr=sm(.6,1.6,fft(s+3,2.1,1,30)); c=mix(c,c*1.35+.02,wr*.7); return weather(c*shade(H-2*k,.36)[...,None],s+9,.5,.1,.03)*grain(s,.02)
+def jarp(s,kind,liq):
+    """банка на просвет: огурцы, помидоры или варенье, рассол, блик стекла"""
+    sf,cc=G.ctx(512,512); r=rng(s); cc.set_source_rgb(*[v/255 for v in liq]); cc.paint()
+    for k in range({'g':46,'r':54,'d':90}[kind]):
+        X_,Y_=r.uniform(0,512),r.uniform(0,512); v=.6+.5*k/90+r.uniform(-.12,.12); a_=r.normal(0,.35) if kind=='g' else 0; W_,L_=dict(g=(24,62),r=(40,40),d=(15,15))[kind]; W_*=r.uniform(.8,1.15); L_*=r.uniform(.8,1.15); b_=dict(g=(98,112,52),r=(158,58,34),d=(84,38,40))[kind]
+        for ox in (-512,0,512):
+            for oy in (-512,0,512):
+                if not(-90<X_+ox<602 and -90<Y_+oy<602): continue
+                cc.save(); cc.translate(X_+ox,Y_+oy); cc.rotate(a_); cc.scale(W_,L_); g=cairo.RadialGradient(-.35,-.35,.1,0,0,1.05); [g.add_color_stop_rgb(t,*[min(1,q/255*v*m) for q in b_]) for t,m in((0,1.45),(.45,1.0),(1,.42))]; cc.set_source(g); cc.arc(0,0,1,0,6.3); cc.fill(); cc.restore()
+                if kind=='g': [ (cc.set_source_rgba(.16,.2,.08,.5),cc.arc(X_+ox+float(r.uniform(-.6,.6))*W_,Y_+oy+float(r.uniform(-.8,.8))*L_,2.4,0,6.3),cc.fill()) for _ in range(9)]
+    co,_=G.arr(sf); co=np.asarray(co,np.float32); co=co/255 if co.max()>2 else co; x=np.mgrid[0:N,0:N][1]/N; hl=.26*np.exp(-((x-.27)/.035)**2)+.10*np.exp(-((x-.70)/.02)**2); return S.weather(np.clip(co+hl[...,None],0,1),s+3,.35,.1,0)*grain(s,.015)
 def home():
     """быт: эмаль, ткани, половик, занавеска, фото, часы, календарь, книги, плакаты, банки"""
-    y,x=np.mgrid[0:N,0:N].astype(np.float32); w('enamel',paint((184,182,170),131,.17)); w('cloth_red',burlap((112,54,46),132)); w('cloth_blue',burlap((70,82,98),133)); w('cloth_white',burlap((168,164,148),134)); w('straw',burlap((146,124,76),135)*(1+.16*np.sin(y/N*2*np.pi*22))[...,None]); w('iron',S.weather(fill(col(58,57,54)),136,.5,.12,.1)); w('leather',S.weather(fill(col(92,64,44)),137,.55,.1,.05))
+    y,x=np.mgrid[0:N,0:N].astype(np.float32); w('enamel',paint((184,182,170),131,.17)); w('cloth_red',burlap((112,54,46),132)); w('cloth_blue',burlap((70,82,98),133)); w('cloth_white',burlap((168,164,148),134)); w('straw',burlap((146,124,76),135)*(1+.16*np.sin(y/N*2*np.pi*22))[...,None]); w('iron',ironp(136)); w('leather',leatherp(137))
     b=burlap((150,146,132),138); q=np.zeros((N,N,3),np.float32)+1; C=[(120,52,44),(168,160,136),(66,78,92),(150,120,70),(84,92,64),(168,160,136),(46,44,42)]; r=rng(139); k=0
     while k<N: h=int(r.integers(9,30)); q[k:k+h]=col(*C[int(r.integers(len(C)))])/col(150,146,132); k+=h
     w('rug',b*q); st=(np.sin(x/N*2*np.pi*14)>.55)[...,None]; w('mattress',np.where(st,burlap((92,100,116),140),burlap((158,150,132),141))*(1-.38*sm(.55,1.3,fft(142,2.2,2,24)))[...,None])
@@ -104,11 +121,19 @@ def home():
     def draw(n,f,base=(172,164,142),k_=1,wear=.34):
         sf,cc=G.ctx(512,512); cc.set_source_rgb(*[v/255 for v in base]); cc.paint(); f(cc); co,a=G.arr(sf); co=np.asarray(co,np.float32); co=co/255 if co.max()>2 else co; w(n,np.clip(co*(1+.10*fft(150+len(n),1.4,4,120))[...,None]*(1-wear*sm(.8,1.9,fft(151+len(n),2,1.5,30)))[...,None],0,1))
     def txt(cc,t,X_,Y_,s_,c=(.12,.11,.10),bold=1): cc.select_font_face('DejaVu Sans Condensed',0,bold); cc.set_font_size(s_); e=cc.text_extents(t); s_*=min(1,430/max(1,e[2])); cc.set_font_size(s_); e=cc.text_extents(t); cc.set_source_rgb(*c); cc.move_to(X_-e[2]/2-e[0],Y_); cc.show_text(t)
-    def ph(cc):                                                               # четыре карточки: силуэты
-        r=rng(160)
+    def ph(cc):                                                               # четыре карточки: пара, мужчина, женщина с ребёнком, солдат — лица размыты временем
+        def person(X_,Y_,k,hair,coat,hat=0,long_=0):
+            def blob(px,py,rx,ry,c,hl=1.25,dk=.6,a=1): cc.save(); cc.translate(X_+px*k,Y_+py*k); cc.scale(rx*k,ry*k); g=cairo.RadialGradient(-.3,-.35,.05,0,0,1); [g.add_color_stop_rgba(t,*[min(1,v*m) for v in c],a) for t,m in((0,hl),(.55,1),(1,dk))]; cc.set_source(g); cc.arc(0,0,1,0,6.3); cc.fill(); cc.restore()
+            sk=(.62,.54,.43); long_ and blob(0,8,35,52,hair,1.3,.6); blob(0,112,64,62,coat,1.25,.55); blob(0,44,13,24,sk,1,.6); cc.set_source_rgb(*[v*1.7 for v in coat]); cc.move_to(X_-15*k,Y_+54*k); cc.line_to(X_,Y_+84*k); cc.line_to(X_+15*k,Y_+54*k); cc.close_path(); cc.fill(); blob(0,6,26,34,sk,1.28,.66); blob(0,-22,29,18,hair,1.4,.6); blob(-25,0,6,20,hair,1,.8); blob(25,0,6,20,hair,1,.8)
+            [blob(s_*10,3,5.5,3.4,(.20,.16,.12),1,1,.85) for s_ in(-1,1)]; [blob(s_*10,-4,8,1.7,(.24,.19,.14),1,1,.7) for s_ in(-1,1)]; blob(2.5,13,3.2,7,(.42,.35,.27),1.3,.9,.45); blob(0,24,8,2.3,(.36,.24,.20),1,1,.85); blob(0,30,10,3,(.45,.38,.30),1,1,.4)
+            if hat: cc.set_source_rgb(.20,.19,.15); cc.move_to(X_-34*k,Y_-16*k); cc.curve_to(X_-36*k,Y_-52*k,X_+36*k,Y_-52*k,X_+34*k,Y_-16*k); cc.close_path(); cc.fill(); cc.set_source_rgb(.12,.11,.09); cc.rectangle(X_-34*k,Y_-22*k,68*k,8*k); cc.fill(); blob(0,-30,5,5,(.5,.4,.28))
         for i in range(4):
-            X_,Y_=(i%2)*256,(i//2)*256; cc.rectangle(X_+10,Y_+10,236,236); cc.set_source_rgb(.60-.05*i,.56-.05*i,.47-.04*i); cc.fill()
-            for j in range(1 if i%3 else 2): ox=X_+128+(j*2-1)*(46 if i%3==0 else 0); cc.set_source_rgb(.24,.21,.17); cc.save(); cc.translate(ox,Y_+246); cc.scale(1,1.1); cc.arc(0,0,64 if i%3 else 50,math.pi,0); cc.fill(); cc.restore(); cc.set_source_rgb(.50,.44,.36); cc.arc(ox,Y_+130,34 if i%3 else 28,0,6.3); cc.fill(); cc.set_source_rgb(.18,.15,.12); cc.arc(ox,Y_+120,36 if i%3 else 30,math.pi*1.02,math.pi*1.98); cc.fill()
+            X_,Y_=(i%2)*256,(i//2)*256; cc.save(); cc.rectangle(X_+10,Y_+10,236,236); cc.set_source_rgb(.74,.70,.60); cc.fill(); cc.rectangle(X_+20,Y_+20,216,216); cc.clip(); g=cairo.RadialGradient(X_+128,Y_+110,20,X_+128,Y_+128,170); g.add_color_stop_rgb(0,.60,.55,.45); g.add_color_stop_rgb(1,.30,.27,.21); cc.set_source(g); cc.paint()
+            if i==0: person(X_+84,Y_+112,.86,(.16,.13,.10),(.20,.18,.15)); person(X_+172,Y_+122,.80,(.24,.18,.12),(.42,.38,.31),0,1)
+            elif i==1: person(X_+128,Y_+108,1.05,(.17,.14,.11),(.24,.22,.18))
+            elif i==2: person(X_+110,Y_+104,.92,(.20,.15,.11),(.36,.31,.25),0,1); person(X_+182,Y_+166,.58,(.34,.27,.18),(.50,.46,.38))
+            else: person(X_+128,Y_+116,1.0,(.16,.13,.10),(.27,.27,.20),1)
+            cc.restore()
     draw('photo',ph,(92,82,66))
     def clock(cc):
         cc.set_source_rgb(.30,.20,.12); cc.paint(); cc.set_source_rgb(.72,.68,.56); cc.arc(256,256,216,0,6.3); cc.fill()
@@ -125,9 +150,23 @@ def home():
         def f(cc,L_=L_,c=c,n=n):
             cc.set_source_rgb(*c); cc.rectangle(0,0,512,512); cc.set_line_width(34); cc.stroke(); cc.rectangle(0,330 if len(L_)==3 else 392,512,190); cc.fill(); [txt(cc,t,256,96+i*(82 if len(L_)==4 else 94),min(84,430/max(6,len(t))*1.55),c) for i,t in enumerate(L_)]
             cc.set_source_rgb(.72,.67,.55)
-            if n=='poster_1': cc.arc(256,476,60,math.pi,0); cc.fill(); cc.rectangle(180,472,152,14); cc.fill()                          # каска
-            elif n=='poster_2': cc.arc(256,410,42,0,6.3); cc.fill(); cc.rectangle(238,444,36,40); cc.fill()                             # лампочка
-            else: [ (cc.save(),cc.translate(256+(i-3)*46,480),cc.rotate((i-3)*.16),cc.scale(.35,1),cc.arc(0,-60,38,0,6.3),cc.restore(),cc.fill()) for i in range(7)]      # колосья
+            L1,D1,F1=(.76,.71,.59),tuple(v*.55 for v in c),(.62,.50,.38)
+            def el(px,py,rx,ry,q,a0=0,a1=6.3): cc.new_path(); cc.save(); cc.translate(px,py); cc.scale(rx,ry); cc.arc(0,0,1,a0,a1); cc.restore(); cc.set_source_rgb(*q); cc.fill()
+            def poly(P,q): cc.new_path(); cc.move_to(*P[0]); [cc.line_to(*p) for p in P[1:]]; cc.close_path(); cc.set_source_rgb(*q); cc.fill()
+            if n=='poster_1':                                                 # рабочий в каске и ладонь «стой»
+                poly([(70,512),(84,478),(136,462),(196,462),(250,480),(264,512)],D1); poly([(146,440),(188,440),(184,474),(150,474)],F1); el(167,440,30,36,F1); el(152,438,3.5,4,(.12,.1,.08)); el(180,438,3.5,4,(.12,.1,.08)); poly([(154,458),(180,458),(178,461),(156,461)],(.3,.16,.12)); el(167,424,42,34,L1,math.pi,0); cc.rectangle(118,421,98,8); cc.set_source_rgb(*L1); cc.fill(); cc.rectangle(161,391,12,30); cc.set_source_rgb(*c); cc.fill()
+                poly([(322,512),(318,470),(330,452),(372,452),(384,470),(380,512)],F1); [poly([(326+k*15,456),(326+k*15,408-(k in(1,2))*10),(338+k*15,408-(k in(1,2))*10),(338+k*15,456)],F1) for k in range(4)]; poly([(326,486),(298,454),(308,444),(334,462)],F1); [(cc.set_source_rgb(*D1),cc.set_line_width(2.5),cc.move_to(339.5+k*15,456),cc.line_to(339.5+k*15,416),cc.stroke()) for k in range(3)]
+            elif n=='poster_2':                                               # лампа с лучами, рука и выключатель
+                [(cc.set_source_rgb(*L1),cc.set_line_width(7),cc.move_to(170+math.cos(a_)*74,418+math.sin(a_)*66),cc.line_to(170+math.cos(a_)*(104 if j%2 else 92),418+math.sin(a_)*(94 if j%2 else 82)),cc.stroke()) for j,a_ in enumerate(np.linspace(-3.0,-.14,9))]; el(170,420,48,50,(.86,.78,.52)); poly([(140,452),(200,452),(190,478),(150,478)],(.86,.78,.52)); [cc.rectangle(150,480+j*8,40,5) for j in range(4)]; cc.set_source_rgb(.45,.42,.36); cc.fill(); cc.set_source_rgb(.55,.30,.10); cc.set_line_width(3); cc.move_to(156,476); cc.line_to(152,424); [cc.line_to(158+j*8,414 if j%2 else 428) for j in range(4)]; cc.line_to(188,424); cc.line_to(184,476); cc.stroke()
+                cc.rectangle(330,372,86,110); cc.set_source_rgb(*L1); cc.fill(); cc.rectangle(354,398,38,58); cc.set_source_rgb(*D1); cc.fill(); cc.rectangle(358,430,30,22); cc.set_source_rgb(*L1); cc.fill(); poly([(512,512),(512,440),(440,430),(396,440),(388,450),(400,458),(440,456),(424,480),(440,512)],F1)
+            else:                                                             # каравай и колосья
+                el(256,512,150,104,(.46,.28,.12),math.pi,0); el(250,508,134,88,(.62,.40,.18),math.pi,0); [(cc.set_source_rgb(.80,.62,.34),cc.set_line_width(9),cc.move_to(190+j*46,446-(j==1)*12-(j==2)*6),cc.line_to(214+j*46,496),cc.stroke()) for j in range(4)]
+                for sg_ in(-1,1):
+                    for j in range(3):
+                        cc.save(); cc.translate(256+sg_*(168+j*34),512); cc.rotate(sg_*(.05+j*.14)); cc.set_source_rgb(*L1); cc.set_line_width(4); cc.move_to(0,0); cc.line_to(0,-128+j*12); cc.stroke()
+                        for t in range(7):
+                            for q_ in(-1,1): cc.save(); cc.translate(q_*7,-62+j*10-t*11); cc.rotate(q_*.5); cc.scale(5,11); cc.arc(0,0,1,0,6.3); cc.restore(); cc.fill()
+                        cc.restore()
         draw(n,f,bg)
     def sg(cc): cc.set_source_rgb(.12,.12,.12); cc.set_line_width(16); cc.rectangle(14,150,484,212); cc.stroke(); txt(cc,'ГЛИНИЩЕ',256,284,98)
     draw('sign_village',sg,(176,174,164))
@@ -148,7 +187,7 @@ def home():
     draw('scope',sc,(16,34,24),wear=0)
     def dl(cc): cc.set_source_rgb(.62,.6,.54); cc.arc(256,256,200,0,6.3); cc.fill(); [ (cc.set_source_rgb(.08,.08,.08),cc.arc(256+140*math.cos(a),256+140*math.sin(a),30,0,6.3),cc.fill()) for a in [i*.52-1.2 for i in range(10)]]; cc.set_source_rgb(.2,.2,.2); cc.arc(256,256,70,0,6.3); cc.fill()
     draw('dial',dl,(24,24,26),wear=.1)
-    for n,c in(('jar_green',(74,82,44)),('jar_red',(112,50,30)),('jar_dark',(52,34,26))): p=burlap(c,170+len(n))*(1+.35*fft(171+len(n),1.6,6,40))[...,None]; w(n,np.clip(p+.20*sm(.10,.02,np.abs(x/N-.3))[...,None]+.07,0,1))
+    w('jar_green',jarp(170,'g',(66,72,34))); w('jar_red',jarp(171,'r',(88,34,20))); w('jar_dark',jarp(172,'d',(44,22,24)))
 if __name__=='__main__':
     if sys.argv[1:]==['story']: story(); sys.exit()
     if sys.argv[1:]==['home']: home(); sys.exit()

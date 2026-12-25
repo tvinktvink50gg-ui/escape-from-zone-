@@ -36,8 +36,8 @@ class Q:
     def shell(s, x0, y0, z0, x1, y1, z1, v): s.fill(x0, y0, z0, x1, y1, z0, v); s.fill(x0, y0, z1, x1, y1, z1, v); s.fill(x0, y0, z0, x0, y1, z1, v); s.fill(x1, y0, z0, x1, y1, z1, v)
     def door(s, x, y, z, f, name='stalinterior:door_steel', open_=False, hinge='left'): [s.set(x, y + i, z, name, facing=f, half=h, hinge=hinge, open=open_, powered=False) for i, h in enumerate(('lower', 'upper'))]
     # ---- вещи
-    def form(s, i, yaw, o):
-        k = f'{i} {yaw // 5} {o[0]} {o[1]} {o[2]}'
+    def form(s, i, yaw, o, bend=0):
+        k = f'{i} {yaw // 5} {o[0]} {o[1]} {o[2]}' + (f' {bend}' if bend else '')
         if k not in s.cells and not os.path.exists(f'{DRES}/assets/staldecor/mesh/{i}.dm'): print('нет вещи', i); s.cells[k] = [(0, 0, 0)]
         if k not in s.cells:
             if s.j is None: s.j = subprocess.Popen(['java', '-Xmx700M', '-cp', f'{DOBJ}:{DRES}', 'ru.tvink.staldecor.Geo'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, 'JAVA_TOOL_OPTIONS': '', '_JAVA_OPTIONS': ''})
@@ -45,18 +45,19 @@ class Q:
         return s.cells[k]
     LIGHT = {}
     def free(s, i, x, y, z, yaw=0, o=(0, 0, 0)): return all(s.get(x + a, y + b, z + c) in s.soft for a, b, c in s.form(i, yaw, o))
-    def put(s, i, x, y, z, yaw=0, o=(0, 0, 0), strict=False):
-        """вещь staldecor; yaw в градусах: 0 — лицом на юг, 90 — восток, 180 — север, 270 — запад"""
-        yaw = yaw if not isinstance(yaw, str) else YAW[yaw]; yaw %= 360; C = s.form(i, yaw, o)
+    def put(s, i, x, y, z, yaw=0, o=(0, 0, 0), strict=False, bend=0, own=None):
+        """вещь staldecor; yaw в градусах: 0 — лицом на юг, 90 — восток, 180 — север, 270 — запад; bend — изгиб секции (Geo.Key.b), own — чужие клетки не занимать"""
+        yaw = yaw if not isinstance(yaw, str) else YAW[yaw]; yaw %= 360; C = s.form(i, yaw, o, bend)
         if strict and not s.free(i, x, y, z, yaw, o): return False
         if s.get(x, y, z) not in s.soft: s.log.append((i, x + s.ox, y, z + s.oz)); return False
         if not s.LIGHT:
             import json; s.LIGHT.update({e['id']: e.get('light', 0) for e in json.load(open(DRES + '/assets/staldecor/decor.json'))}); s.LIGHT['_'] = 0
         li = s.LIGHT.get(i, 0); top = math.floor(s.top(i) + o[1] / 16 - .05) if li else None; miss = []; lit = False; kv = {'i': i, 'a': Byte(yaw // 5)}
         if any(o): kv['o'] = ('BA', bytes(v & 255 for v in o))
+        if bend: kv['b'] = int(bend)
         for a, b, c in C:
             if (a, b, c) == (0, 0, 0): continue
-            if s.get(x + a, y + b, z + c) not in s.soft or not (0 <= y + b < H and 0 <= x + a < N and 0 <= z + c < NZ): miss.append((a & 0xFFFFF) << 40 | (c & 0xFFFFF) << 20 | b & 0xFFFFF); continue
+            if own and not own((a, b, c)) or s.get(x + a, y + b, z + c) not in s.soft or not (0 <= y + b < H and 0 <= x + a < N and 0 <= z + c < NZ): miss.append((a & 0xFFFFF) << 40 | (c & 0xFFFFF) << 20 | b & 0xFFFFF); continue
             on = li and b == top; lit |= bool(on); s.A[y + b, z + c, x + a] = R.id('staldecor:decor', light=li if on else 0); s.bent(x + a, y + b, z + c, 'staldecor:decor', c=('BA', bytes(v & 255 for v in (a, b, c))), **kv)
         s.A[y, z, x] = R.id('staldecor:decor', light=li if li and not lit else 0); s.bent(x, y, z, 'staldecor:decor', **kv, **({'m': nbt2.LongArr([v - (1 << 64) if v >> 63 else v for v in miss])} if miss else {})); return True
     _top = {}

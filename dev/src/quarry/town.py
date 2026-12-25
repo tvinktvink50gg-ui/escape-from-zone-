@@ -3,6 +3,7 @@
 from site_ import *
 OUT_D = {'north': (0, -1), 'south': (0, 1), 'west': (-1, 0), 'east': (1, 0)}; CCW = {'north': 'west', 'west': 'south', 'south': 'east', 'east': 'north'}; OPP = {'north': 'south', 'south': 'north', 'west': 'east', 'east': 'west'}; SH = 'stalhouse:'; Y0 = GT + 1
 PLANT = []; FOES = []; FLATS = []
+import zabor
 def use(E): globals().update({k: v for k, v in E.items() if k in ('q', 's', 'r', 'dec', 'yard', 'fence', 'S_ALL', 'AS', 'ZONES', 'm_gv')})
 P_ = lambda i, x, z, ro=None, y=None: (lambda yy: s.soft(q.get(int(x), yy, int(z))) and (q.set(int(x), yy, int(z), 0), s.mark(int(x), int(z), int(x), int(z), 0), s.prop(i, int(x), yy, int(z), ro)))(s.y(x, z) + 1 if y is None else y)
 loot = lambda x, z, c, n=65, up=0.: s.lootp(int(x), s.y(x, z) + 1 + up, int(z), c, n)
@@ -15,11 +16,7 @@ def hill(E):
     a0, a1 = at(646), at(820); k = a0                                                    # отбойник — с той стороны, где обрыв
     def side(i, sd, off): return L_[i, 0] + nx[i] * sd * off, L_[i, 1] + nz[i] * sd * off
     deep = lambda i, sd: L_[i, 2] - min(s.y(*side(i, sd, t)) for t in (8, 11, 14))
-    while k < a1:
-        for sd in (-1, 1):
-            if deep(k, sd) > 2.2 and r.random() > .07:
-                x, z = side(k, sd, 5.0); yaw = math.degrees(math.atan2(nx[k] * -sd, nz[k] * -sd)) % 360; dec('guard_rail', x, z, round(yaw / 5) * 5, L_[k, 2] + 1, m=False, strict=False)
-        k += 4 if abs(d[k] @ d[min(k + 5, len(d) - 1)] - 1) > .02 else 5
+    zabor.rails(s, L_, 5.0, a0, a1, lambda k, sd: deep(k, sd) > 2.2)
     def road(i, z0, sd, off, da=0, up=0, n=0): k = at(z0) if n == 0 else [j for j in range(len(L_)) if abs(L_[j, 1] - z0) < .8][n]; x, z = side(k, sd, off); yaw = math.degrees(math.atan2(d[k, 0], d[k, 1])); return dec(i, x, z, round(((yaw + da) % 360) / 5) * 5, L_[k, 2] + 1 + up if abs(off) < 4.4 else None)
     road('sign_hill', 652, -1, 6, 180); road('sign_turn', 690, 1, 6, 180); road('sign_turn', 768, -1, 6.4, 0); [dec('sign_chevron', x, z, a) for x, z, a in ((411, 717, 270), (411, 726, 270), (408, 735, 285), (299, 766, 60), (296, 772, 75))]
     for z0 in (662, 684, 700, 746, 760, 782, 804): road('power_pole', z0, 1 if z0 > 730 else -1, 8.5, 90)
@@ -191,7 +188,7 @@ def chimney(cx, cz, y, h, r0=3.4):
             for b in range(-4, 5): d = math.hypot(a, b); (q.set(cx + a, yy, cz + b, T('brick_red') if (yy - y - 1) // 5 % 2 or yy < y + h - 16 else T('brick_white')) if rad - 1.1 < d <= rad else None)
 def boxhouse(x0, z0, x1, z1, h, wall, floor, roof='panel', over=1, para=True):
     """одноэтажная коробка с плоской крышей и карнизом"""
-    s.pad(x0 - 1, z0 - 1, x1 + 1, z1 + 1, GT, T('concrete_dirty'), h + 10); q.fill(x0, GT, z0, x1, GT, z1, T(floor)); q.shell(x0, Y0, z0, x1, GT + h, z1, T(wall)); q.fill(x0 - over, Y0 + h, z0 - over, x1 + over, Y0 + h, z1 + over, T(roof)); para and q.shell(x0, Y0 + h + 1, z0, x1, Y0 + h + 1, z1, T(roof)); [q.set(r.randint(x0 + 2, x1 - 2), Y0 + h + 1, r.randint(z0 + 2, z1 - 2), 'stalunder:pipe', axis='y') for _ in range(3 if para else 0)]
+    s.pad(x0 - 1, z0 - 1, x1 + 1, z1 + 1, GT, T('concrete_dirty'), h + 10); q.fill(x0, GT, z0, x1, GT, z1, floor if floor.endswith('planks') else T(floor)); q.shell(x0, Y0, z0, x1, GT + h, z1, T(wall)); q.fill(x0 - over, Y0 + h, z0 - over, x1 + over, Y0 + h, z1 + over, T(roof)); para and q.shell(x0, Y0 + h + 1, z0, x1, Y0 + h + 1, z1, T(roof)); [q.set(r.randint(x0 + 2, x1 - 2), Y0 + h + 1, r.randint(z0 + 2, z1 - 2), 'stalunder:pipe', axis='y') for _ in range(3 if para else 0)]
 def panes(x0, y0, z0, x1, y1, z1, br=.3):
     ew = x1 != x0
     for x in range(x0, x1 + 1):

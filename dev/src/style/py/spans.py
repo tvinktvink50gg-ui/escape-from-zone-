@@ -23,15 +23,15 @@ def bricks(seed,pal,mortar,rows=16,colsn=8,dirt=.4,st=.35,moss=.15,h=1.7,ruin=.1
     r=rng(seed); e,i,n=brickmap(rows,colsn,seed)
     m=sm(-.6,1.0,e+.5*fft(seed+3,1.2,20,200)); P=np.array(pal,np.float32)/255
     c=P[r.integers(0,len(P),n)][i]*(r.normal(1,.09,n)[i])[...,None]
-    c=c*(1+.10*fft(seed+4,1.4,8,256)+.05*fft(seed+5,.3,60,256))[...,None]
-    pits=sm(1.5,2.3,fft(seed+6,.8,30,140)); c=c*(1-.45*pits)[...,None]
+    c=c*(1+.08*fft(seed+4,1.6,6,200)+.028*fft(seed+5,.5,50,256))[...,None]
+    pits=sm(1.7,2.5,fft(seed+6,.9,24,120)); c=c*(1-.34*pits)[...,None]
     gone=(r.random(n)<ruin)[i]*sm(-.2,.6,fft(seed+8,2,3,40)); 
     mo=fill(col(*mortar))*(1+.13*fft(seed+7,.8,20,256))[...,None]
     c=mix(mo,c,m); H=m*h*(1-.9*gone)+.35*fft(seed+9,1.4,10,200)*m-.6*pits
     c=mix(c,c*.72,gone); c=c*shade(H*2.0,.34)[...,None]*cav(H,3,.16)[...,None]
     return weather(c,seed+20,dirt,st,moss,crk)*grain(seed)
 @tex('minecraft/bricks')
-def _(s): return bricks(s,[(134,72,54),(122,62,46),(143,84,64),(112,58,46),(128,78,62),(98,56,46)],(140,134,122))
+def _(s): return bricks(s,[(126,74,58),(114,65,51),(135,85,68),(106,60,49),(121,79,65),(94,57,48)],(140,134,122))
 @tex('stalhouse/brick_silicate')
 def _(s): return bricks(s,[(176,172,160),(166,162,150),(184,180,170),(156,152,142)],(128,124,114),dirt=.5,st=.5,moss=.12)
 # ---------- бетон, штукатурка

@@ -3,11 +3,11 @@ doomsday_decoration:block/brick_wall wall 1
 doomsday_decoration:block/cement wall 1
 doomsday_decoration:block/cement2 wall 1
 sbm:block/beelaya_plitka floor .8
-sbm:block/belaya_shtukaturka wall 1 many
+sbm:block/belaya_shtukaturka wall 1
 sbm:block/imgonline-com-ua-resize-rs7ah8xzi1 floor 1
-sbm:block/kirpich_1 wall 1 many
+sbm:block/kirpich_1 wall 1
 sbm:block/pl6 wall 1
-sbm:block/seraya_panel_1 wall 1 many
+sbm:block/seraya_panel_1 wall 1
 sbm:block/seraya_panel_13 wall 1
 sbm:block/sinyaya_panel_1 wall 1
 sbm:block/sinyaya_panel_5 wall 1
@@ -16,12 +16,12 @@ sbm:block/sinyaya_panel_7 wall 1
 sbm:block/sinyaya_panel_8 wall 1
 sbm:block/sinyaya_panel_9 wall 1
 sbm:block/stupenka floor 1
-sbm:block/svetlo-seraya_panel_1 wall 1 many
+sbm:block/svetlo-seraya_panel_1 wall 1
 sbm:block/svetlo-seraya_panel_6 wall 1
 sbm:block/svetlo-seraya_panel_7 wall 1
 sbm:block/svetlo-seraya_panel_8 wall 1
 sbm:block/svetlo-seraya_panel_9 wall 1
-sbm:block/zelyonaya_khruscha_1 wall 1 many
+sbm:block/zelyonaya_khruscha_1 wall 1
 sbm:block/zelyonaya_khruscha_2 wall 1
 sbm:block/zelyonaya_khruscha_3 wall 1
 sbm:block/zelyonaya_khruscha_4 wall 1

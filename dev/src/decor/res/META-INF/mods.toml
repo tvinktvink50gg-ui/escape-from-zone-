@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="staldecor"
-version="1.4.0"
+version="1.5.0"
 displayName="Декорации Зоны"
 description='''Техника, мебель, промзона и бункер в рост человека: одна вещь — один предмет, хитбокс по форме'''
 [[dependencies.staldecor]]

@@ -2,18 +2,13 @@
 import os, sys
 if __name__ == '__main__' and os.environ.get('PYTHONHASHSEED') != '0': os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)      # одинаковая карта при каждом запуске
 from site_ import *
+import zabor
 sys.path[:0] = [D + '/../village']
 OUT_ = sys.argv[1] if len(sys.argv) > 1 else WD + '/out'
 q = Q(3); I = make(q); s = Site(q, I); r = s.r; G0 = 100
 def dec(i, x, z, yaw=0, y=None, dy=0, m=True, strict=True): Y_ = (s.y(x, z) + 1 - s.drop(x, z) if y is None else y) + dy; return s.at(i, x, Y_, z, yaw, strict, m, y is None)
 def yard(x0, z0, x1, z1, blk, y=G0): s.level(x0, z0, x1, z1, y); q.fill(x0, y, z0, x1, y, z1, blk); s.mark(x0, z0, x1, z1, 0)
-def fence(pts, gaps=(), miss=.05, i='fence_po2', w=2.5 * S_):
-    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-        L_ = math.hypot(xb - xa, zb - za); n = int(L_ / w); ux, uz = (xb - xa) / L_, (zb - za) / L_; yaw = 0 if abs(ux) > .5 else 90
-        for k in range(n):
-            t = (k + .5) * w; x, z = xa + ux * t, za + uz * t
-            if any(a <= x <= c and b <= z <= d for a, b, c, d in gaps) or r.random() < miss: continue
-            y = min(s.y(x + ux * d_, z + uz * d_) for d_ in (-1.2, 0, 1.2)); dec(i, x, z, yaw, y + 1, m=False); s.mark(int(x) - 1, int(z) - 1, int(x) + 1, int(z) + 1, 0)
+def fence(pts, gaps=(), miss=.05, i='fence_po2', w=None, **kw): return zabor.run(s, pts, gaps, miss, i, **kw)
 S_ALL = lambda rm, y=101: setattr(s, 'op', s.openings(rm, y))
 AS = [T('asphalt')] * 5 + [T('asphalt_broken')] * 2
 # ================================================================ промплощадка
@@ -181,6 +176,7 @@ def village_kit():
             if 'broken' in st(a, yy, b)[0] and q.get(i_[0], yy - 1, i_[1]) == 0 and r.random() < .7: s.prop('glass_floor', i_[0], yy - 1, i_[1])
         return x0, z0, w, d, y
     m_gv['HOUSE'] = house
+    YARD_D = {(314, 726): 16, (314, 778): 20}                                   # угловые дворы короче: задняя межа общая с соседом
     def plot(kind, look, ruin, fx, fz, rot, seed, story, pw=22, pd=27):
         x0, z0, w, d, y = house(kind, look, ruin, fx, fz, rot, seed, story); bx, bz = {0: (0, 1), 1: (-1, 0), 2: (0, -1), 3: (1, 0)}[rot]; sx, sz = -bz, bx; put = lambda i, b, a, yaw=0: dec(i, fx + bx * b + sx * a + .5, fz + bz * b + sz * a + .5, (yaw + {0: 180, 1: 90, 2: 0, 3: 270}[rot]) % 360)
         FR = dict(south=0, west=4, north=8, east=12); back = {(0, 1): 'south', (0, -1): 'north', (1, 0): 'east', (-1, 0): 'west'}[(bx, bz)]; hs = FR[OPP_[back]]; cell = lambda b, a: (fx + bx * b + sx * a, fz + bz * b + sz * a)
@@ -207,8 +203,8 @@ def village_kit():
         for i, up, n_ in (('mailbox', 2, 1), ('ladder_lean', 1, 1), ('tools_lean', 1, 1)):
             cand = [(a, b, f) for a in range(x0 - 1, x0 + w + 1) for b in range(z0 - 1, z0 + d + 1) for f in DIRS if s.soft(q.get(a, y + up, b)) and s.soft(q.get(a, y + 1, b)) and 'stalprops' not in R.states[q.get(a, y + up, b)][0] and R.states[q.get(a + VEC[f][0], y + up, b + VEC[f][1])][0].startswith('stalhouse:wall_') and R.states[q.get(a + VEC[f][0], y + 3, b + VEC[f][1])][0].startswith('stalhouse:wall_') and dict(R.states[q.get(a + VEC[f][0], y + up, b + VEC[f][1])][1]).get('facing') == OPP_[f]]
             if cand and r.random() < .6: a, b, f = r.choice(cand); q.set(a, y + up, b, 0); s.stick(i, a, y + up, b, f)
-        c = [(fx - bx * 3 + sx * e + bx * f, fz - bz * 3 + sz * e + bz * f) for e, f in ((-pw / 2, 0), (-2, 0))], [(fx - bx * 3 + sx * e, fz - bz * 3 + sz * e) for e in (2, pw / 2)], [(fx - bx * 3 + sx * pw / 2, fz - bz * 3 + sz * pw / 2), (fx + bx * pd + sx * pw / 2, fz + bz * pd + sz * pw / 2)]
-        [fence([tuple(p) for p in l], miss=.22 + ruin * .4, i='picket', w=2.23 * S_) for l in c]
+        cr = lambda b, a: (fx + .5 - bx * 3 + bx * b + sx * a, fz + .5 - bz * 3 + bz * b + sz * a); h_, D3 = pw / 2, YARD_D.get((fx, fz), pd + 3)      # забор вокруг двора: калитка у крыльца, лаз на задах
+        if kind != 'shop': [fence(l, miss=.08 + ruin * .3, bad=.18 + ruin * .4, i='picket', out=(fx + bx * 8, fz + bz * 8)) for l in ([cr(0, -2), cr(0, -h_), cr(D3, -h_), cr(D3, -1.6)], [cr(0, 2), cr(0, h_), cr(D3, h_), cr(D3, 1.6)])]
     m_gv['PLOT'] = plot; return looks, house, plot
 def village():
     looks, house, plot = village_kit(); m = m_gv
@@ -217,10 +213,10 @@ def village():
     # ферма
     s.hall(200, 744, 236, 764, s.y(218, 754), 7, 'brick_red', gates=(('e', 754, 5, 5),), roof='corr_rust'); y = s.y(218, 754) + 1; [dec(i, x, z, a) for i, x, z, a in (('mtz80', 247, 748, 90), ('mtz80_wreck', 244, 770, 200), ('haystack', 206, 772, 0), ('haystack', 212, 775, 0), ('haystack', 209, 780, 0), ('zil131_wreck', 226, 778, 300), ('woodpile', 220, 741, 0))]; rm = (201, 745, 235, 763); S_ALL(rm, y); s.seq(rm, y, 'west', ['haystack', 'haystack', 'haystack', 'haystack']); s.seq(rm, y, 'north', ['workbench*tools', 'box:toolbox', 'table_metal', 'barrel_blue', 'barrel_rust', 1, 'pallet_bags', 'pallet_bags', 'crate*food'], 214); s.seq(rm, y, 'south', ['woodpile', 'woodpile', 2, 'cot_bare', 'box:duffel'], 214); s.litter(rm, y, [('decal_blood_floor', 2), ('leaves_pile', 4)]); s.body((216, 750, 230, 758), y, ('body_tarp',)); s.body((216, 750, 230, 758), y, ('body_tarp',))
     # улица: брошенные машины, автобус эвакуации, перегороженная дорога
-    for i, x, z, a in (('vaz_beige', 303, 679, 5), ('mosk_orange', 311, 740, 170), ('vaz_burnt', 304, 790, 60), ('bukhanka_med', 311, 663, 180), ('vaz_wagon', 354, 749, 85), ('volga_white', 382, 752, 100), ('well', 318, 747, 0), ('dumpster', 327, 746, 0), ('paz672', 308, 712, 15), ('vaz_blue', 303, 733, 355)): dec(i, x, z, a)
+    for i, x, z, a in (('vaz_beige', 303, 679, 5), ('mosk_orange', 311, 740, 170), ('vaz_burnt', 304, 790, 60), ('bukhanka_med', 309, 663, 180), ('vaz_wagon', 354, 749, 85), ('volga_white', 382, 752, 100), ('well', 318, 747, 0), ('dumpster', 327, 746, 0), ('paz672', 308, 712, 15), ('vaz_blue', 303, 733, 355)): dec(i, x, z, a)
     [s.prop('sign_village', x, s.y(x, z) + 1, z, ro) for x, z, ro in ((298, 652, 8), (312, 814, 0), (428, 757, 12))]
     [s.prop(i, x, s.y(x, z) + 1, z) for i, x, z in (('suitcase', 305, 707), ('suitcase', 309, 716), ('stroller', 304, 722), ('toys', 305, 723), ('clothes', 310, 709), ('suitcase', 331, 751), ('bicycle', 345, 752), ('basket', 326, 753), ('crate_bottles', 334, 745), ('crate_bottles', 335, 745), ('trash_bags', 325, 745), ('trash_pile', 330, 747), ('papers', 306, 705), ('papers', 309, 720), ('decal_blood_floor', 307, 719), ('papers', 304, 716), ('cardboard', 311, 718), ('shells', 307, 742), ('decal_soot_floor', 304, 787), ('decal_soot_floor', 305, 792), ('body_tarp', 309, 706), ('remains', 303, 724)) if s.soft(q.get(x, s.y(x, z) + 1, z))]
-    [dec('power_pole', 301 if k % 2 else 311, z, 90) for k, z in enumerate(range(657, 816, 24))]; [dec('power_pole', x, 746, 0) for x in range(330, 420, 24)]; [dec('lamp_post', 311, z, 270) for z in (684, 736, 790)]
+    [dec('power_pole', 302.6 if k % 2 else 310.4, z, 90) for k, z in enumerate(range(657, 816, 24))]; [dec('power_pole', x, 747.4, 0) for x in range(330, 420, 24)]; [dec('lamp_post', 310.4, z, 270) for z in (684, 736, 790)]
 ZONES = [(r, 'bench') for r in ((277, 313, 327, 349), (185, 311, 243, 341), (200, 744, 236, 764))]; SIEGE = []; OPP_ = dict(north='south', south='north', east='west', west='east'); S16_ = dict(north=0, east=4, south=8, west=12)
 # ================================================================ бункер
 BY = 74
@@ -359,6 +355,7 @@ def fields():
 import town as T_
 def hill(): T_.hill(globals())
 def town(): T_.town(globals())
+def machines(): import oborud; oborud.use(globals()); oborud.quarry()
 def forest(): T_.forest(globals())
 # ================================================================ лес, трава
 def green():
@@ -399,7 +396,7 @@ def entities():
     for x, y, z, cat, ch in s.loot: by.setdefault((int(x) >> 4, int(z) >> 4), []).append({'id': 'stalloot:loose', 'Pos': L(6, [float(x + WX), float(y), float(z + WZ)]), 'Motion': L(6, [0., 0., 0.]), 'Rotation': L(5, [('F', float(r.uniform(0, 360))), ('F', 0.)]), 'UUID': nbt2.IntArr([r.randint(-2 ** 31, 2 ** 31 - 1) for _ in range(4)]), 'cat': cat, 'chance': ch})
     os.makedirs(OUT_ + '/entities', exist_ok=True); regs = {}
     for (cx, cz), e in by.items(): k = ((cx >> 5) + RX, (cz >> 5) + RZ); regs.setdefault(k, Region(f'{OUT_}/entities/r.{k[0]}.{k[1]}.mca')).put(cx + RX * 32, cz, nbt2.dumps({'DataVersion': 3465, 'Position': nbt2.IntArr([cx + RX * 32, cz + RZ * 32]), 'Entities': L(10, e)}))
-    [g.save() for g in regs.values()]; print('россыпь:', len(s.loot))
+    [g.save() for g in regs.values()]; print('заборы', zabor.STAT, getattr(s, 'rail_log', [])); os.environ.get('ZABOR') and zabor.picture(s, tuple(map(int, os.environ['ZABOR'].split(','))), '/tmp/zabor.png'); print('россыпь:', len(s.loot))
 def run(parts, raid_, wet=None):
     """parts — (функция, сдвиг участка); raid_ — точки рейда; wet — где болотный биом"""
     import time, pickle; t = time.time()
@@ -412,5 +409,5 @@ def run(parts, raid_, wet=None):
     import asph; asph.lay(q, I['hi']); os.makedirs(OUT_, exist_ok=True); np.save(WD + '/A.npy', q.A); pickle.dump((R.states, q.be, s.loot, I['hi']), open(WD + '/S.pkl', 'wb')); topview(q, '/tmp/top.png')
     raid_(); entities(); wet = wet if wet is not None else np.zeros((NZ, N), bool); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if wet[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')
 if __name__ == '__main__':
-    run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
+    run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (machines, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
     print('вымершие дома (пролом, комната):', [(a + SH['vil'][0], b, c + SH['vil'][1], e[0], [v + SH['vil'][k % 2] for k, v in enumerate(e[1])]) for a, b, c, e in SIEGE])

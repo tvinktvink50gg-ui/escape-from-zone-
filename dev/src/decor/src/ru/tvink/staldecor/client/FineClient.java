@@ -30,7 +30,7 @@ public final class FineClient {
     static void init() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener((RegisterKeyMappingsEvent e) -> { e.register(MODE); e.register(LOCK); });
         var b = MinecraftForge.EVENT_BUS; b.addListener(FineClient::click); b.addListener(FineClient::wheel); b.addListener(FineClient::key); b.addListener(FineClient::ghost); b.addListener(FineClient::tick);
-        GHOSTS.put(DecorItem.class, (s, yaw, k) -> { List<BakedQuad> o = new ArrayList<>(); for (var x : DecorModel.quads(new Geo.Key(((DecorItem) s.getItem()).t.id(), Math.floorMod(Math.round(yaw / 2f), 72), -8, 0, -8)).entrySet()) for (BakedQuad q : x.getValue()) o.add(DecorModel.move(q, Geo.cx(x.getKey()), Geo.cy(x.getKey()), Geo.cz(x.getKey()))); return o; });
+        GHOSTS.put(DecorItem.class, (s, yaw, k) -> { List<BakedQuad> o = new ArrayList<>(); for (var x : DecorModel.quads(new Geo.Key(((DecorItem) s.getItem()).t.id(), Math.floorMod(Math.round(yaw / 2f), 72), -8, 0, -8, DecorItem.bend(s))).entrySet()) for (BakedQuad q : x.getValue()) o.add(DecorModel.move(q, Geo.cx(x.getKey()), Geo.cy(x.getKey()), Geo.cz(x.getKey()))); return o; });
     }
     /** вещь в руке: своя или взятая перестановщиком */
     private record Hand(ItemStack s, Fine f, Fine.Took took) {}

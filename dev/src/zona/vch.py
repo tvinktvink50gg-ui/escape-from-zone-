@@ -57,10 +57,7 @@ def peak():
     FOES.extend([('npc:raider', px - 2, pz + 10, 3, 85), ('npc:sniper', px - 6, pz + 11, 1, 60)]); s.mark(px - 17, pz - 15, px + 17, pz + 15, 0)
     # серпантин: отбойник, знаки, брошенный тягач
     D_([('sign_hill', 781, 290, 0), ('sign_turn', 708, 226, 40), ('uaz469_wreck', 758, 190, 100), ('zil131_wreck', 852, 196, 40), ('jersey', 726, 180, 90), ('jersey', 730, 184, 90)]); L_ = line([p for p in HILL]); d = np.gradient(L_[:, :2], axis=0); d /= np.linalg.norm(d, axis=1)[:, None]
-    for k in range(12, len(L_) - 8, 5):
-        for sd in (-1, 1):
-            x, z = L_[k, 0] - d[k, 1] * sd * 4.2, L_[k, 1] + d[k, 0] * sd * 4.2; a, b = L_[k, 0] - d[k, 1] * sd * 9, L_[k, 1] + d[k, 0] * sd * 9
-            if L_[k, 2] - s.y(a, b) > 2.4 and r.random() > .1: yaw = math.degrees(math.atan2(d[k, 1] * sd, -d[k, 0] * sd)) % 360; dec('guard_rail', x, z, round(yaw / 5) * 5, round(L_[k, 2]) + 1, m=False, strict=False)
+    import zabor; zabor.rails(s, L_, 4.4, 12, len(L_) - 8, lambda k, sd: L_[k, 2] - s.y(L_[k, 0] - d[k, 1] * sd * 9, L_[k, 1] + d[k, 0] * sd * 9) > 2.4)
 def kordon():
     """окопы и блиндаж на восточном берегу: стволы смотрят через реку на НИИ"""
     for x, z, L_ in ((640, 268, 26), (648, 336, 22)):

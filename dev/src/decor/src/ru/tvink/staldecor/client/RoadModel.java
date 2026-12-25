@@ -25,9 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Дорога: рисунок лежит на 4×4 блока по месту в мире (сетки блоков не видно), разные покрытия заходят друг на друга рваным краем. Края — тот же верх блока, нарисованный второй раз с вырезом (как бока травы), поэтому не мерцают. */
 public final class RoadModel extends BakedModelWrapper<BakedModel> {
     /** кто на кого заходит: дальний в списке — сверху; soil — обычная земля и трава рядом */
-    private static final List<String> RANK = List.of("asphalt_plates", "asphalt_city", "asphalt", "asphalt_oil", "asphalt_broken", "asphalt_holes", "asphalt_moss", "asphalt_dirt", "asphalt_leaves", "crushed", "dirt_road", "soil");
-    private static final int[] PICS = {2, 3, 3, 2, 3, 3, 3, 2, 3, 2, 2, 0}; private static final int SOIL = 11, N = 4;
-    private static final Set<String> EARTH = Set.of("grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mud", "gravel", "sand", "clay_yellow", "clay_gray", "sand_brown", "lignite", "limestone");
+    private static final List<String> RANK = List.of("asphalt_plates", "asphalt_city", "asphalt", "asphalt_oil", "asphalt_broken", "asphalt_holes", "asphalt_moss", "asphalt_dirt", "asphalt_leaves", "crushed", "dirt_road", "soil", "lignite");
+    private static final int[] PICS = {2, 3, 3, 2, 3, 3, 3, 2, 3, 2, 2, 0, 0}; private static final int SOIL = 11, N = 4;      // после SOIL — породы со своим краем, сами они не дорога
+   
+    private static final Set<String> EARTH = Set.of("grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mud", "gravel", "sand", "clay_yellow", "clay_gray", "sand_brown", "limestone");
     /** блок → место в RANK; собирается один раз при загрузке моделей, дальше только читается (спрашивают много потоков сразу) */
     private static volatile Map<Block, Integer> KIND = Map.of(); private static final Map<String, TextureAtlasSprite> PIC = new ConcurrentHashMap<>();
     private record Look(BlockPos p, byte[] edge) {} private static final ModelProperty<Look> LOOK = new ModelProperty<>(); private static final ChunkRenderTypeSet ONE = ChunkRenderTypeSet.of(RenderType.solid()), TWO = ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped());
@@ -36,13 +37,13 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
 
     static void wrap(Map<ResourceLocation, BakedModel> models) {
         PIC.clear(); Map<Block, Integer> k = new IdentityHashMap<>();
-        for (Block b : ForgeRegistries.BLOCKS) { ResourceLocation id = ForgeRegistries.BLOCKS.getKey(b); String n = id.getPath(); boolean own = id.getNamespace().equals(StalDecor.ID); int i = own ? RANK.indexOf(n.endsWith("_layer") ? n.substring(0, n.length() - 6) : n) : -1; if (i < 0 && EARTH.contains(n) && (own || id.getNamespace().equals("minecraft"))) i = SOIL; if (i < 0) continue; k.put(b, i); if (own && i != SOIL) for (BlockState s : b.getStateDefinition().getPossibleStates()) models.computeIfPresent(BlockModelShaper.stateToModelLocation(s), (q, m) -> new RoadModel(m, RANK.indexOf(n.endsWith("_layer") ? n.substring(0, n.length() - 6) : n))); }
+        for (Block b : ForgeRegistries.BLOCKS) { ResourceLocation id = ForgeRegistries.BLOCKS.getKey(b); String n = id.getPath(); boolean own = id.getNamespace().equals(StalDecor.ID); int i = own ? RANK.indexOf(n.endsWith("_layer") ? n.substring(0, n.length() - 6) : n) : -1; if (i < 0 && EARTH.contains(n) && (own || id.getNamespace().equals("minecraft"))) i = SOIL; if (i < 0) continue; k.put(b, i); if (own && i < SOIL) for (BlockState s : b.getStateDefinition().getPossibleStates()) models.computeIfPresent(BlockModelShaper.stateToModelLocation(s), (q, m) -> new RoadModel(m, RANK.indexOf(n.endsWith("_layer") ? n.substring(0, n.length() - 6) : n))); }
         KIND = k;
     }
     private static TextureAtlasSprite pic(String n) { return PIC.computeIfAbsent(n, q -> Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(new ResourceLocation(StalDecor.ID, "block/road/" + q))); }
     /** покрытие рядом: на этой высоте, на ступеньку выше (слой уклона) или ниже */
     private static int kind(BlockAndTintGetter l, BlockPos p) {
-        Map<Block, Integer> m = KIND; int k = m.getOrDefault(l.getBlockState(p).getBlock(), -1), u = m.getOrDefault(l.getBlockState(p.above()).getBlock(), -1); if (u >= 0 && u != SOIL) return u; if (k >= 0) return k; k = m.getOrDefault(l.getBlockState(p.below()).getBlock(), -1); return k != SOIL && l.getBlockState(p).isAir() ? k : -1;
+        Map<Block, Integer> m = KIND; int k = m.getOrDefault(l.getBlockState(p).getBlock(), -1), u = m.getOrDefault(l.getBlockState(p.above()).getBlock(), -1); if (u >= 0 && u < SOIL) return u; if (k >= 0) return k; k = m.getOrDefault(l.getBlockState(p.below()).getBlock(), -1); return k < SOIL && l.getBlockState(p).isAir() ? k : -1;
     }
     @Override public ModelData getModelData(BlockAndTintGetter l, BlockPos p, BlockState s, ModelData d) {
         byte[] e = null; int[] near = new int[8]; for (int i = 0; i < 8; i++) { int k = near[i] = kind(l, p.offset(D[i][0], 0, D[i][1])); if (k <= kind) near[i] = -1; }
@@ -57,7 +58,7 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
         for (BakedQuad q : in) {
             if (q.getDirection() != Direction.UP) { if (!cut) out.add(side(q, k.p)); continue; }
             if (!cut) { int a = Math.floorDiv(x, N), b = Math.floorDiv(z, N), u = Math.floorMod(x, N), v = Math.floorMod(z, N); out.add(top(q, pic(RANK.get(kind) + "_" + hash(a, b) % PICS[kind]), k.p, (i, j) -> (u + i) / N, (i, j) -> (v + j) / N)); if (t != null) continue; }
-            if (k.edge != null) for (int o = 0; o < SOIL + 1; o++) for (int i = 0; i < 8; i++) if (k.edge[i] == o) edge(out, q, k.p, i, pic(RANK.get(o) + "_f"));
+            if (k.edge != null) for (int o = 0; o < PICS.length; o++) for (int i = 0; i < 8; i++) if (k.edge[i] == o) edge(out, q, k.p, i, pic(RANK.get(o) + "_f"));
             int m = mark(s); if (m > 0) { int row = (m - 1) / 2, c = hash(x, z) & 3; boolean ax = (m & 1) == 0; if (ax) out.add(top(q, pic("marks"), k.p, (i, j) -> (c + j) / 4, (i, j) -> (row + i) / 3)); else out.add(top(q, pic("marks"), k.p, (i, j) -> (c + i) / 4, (i, j) -> (row + j) / 3)); }
         }
         return out;
@@ -77,7 +78,8 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
     }
     /** плавные пятна темнее-светлее на десятки метров */
     private static BakedQuad tint(BakedQuad q, int[] d, TextureAtlasSprite s, BlockPos p) {
-        for (int i = 0; i < 4; i++) { int o = i * 8; float x = p.getX() + f(d[o]), z = p.getZ() + f(d[o + 2]), k = 1 - .11f * (1 + noise(x * .045f, z * .045f) * .8f + noise(x * .17f + 50, z * .17f) * .45f) / 1.4f; int g = Math.round(255 * Math.max(.7f, Math.min(1, k))); d[o + 3] = 0xFF000000 | g << 16 | g << 8 | g; } return new BakedQuad(d, -1, q.getDirection(), s, q.isShade(), q.hasAmbientOcclusion());
+        boolean up = q.getDirection() == Direction.UP;
+        for (int i = 0; i < 4; i++) { int o = i * 8; float x = p.getX() + f(d[o]), z = p.getZ() + f(d[o + 2]), k = 1 - .11f * (1 + noise(x * .045f, z * .045f) * .8f + noise(x * .17f + 50, z * .17f) * .45f) / 1.4f; int g = Math.round((up ? 255 : 222) * Math.max(.7f, Math.min(1, k))); d[o + 3] = 0xFF000000 | g << 16 | g << 8 | g; } return new BakedQuad(d, -1, q.getDirection(), s, up && q.isShade(), up && q.hasAmbientOcclusion());      // бока слоёв и целых клеток одной светлоты: иначе на уклоне тёмные заплаты
     }
     private static float f(int i) { return Float.intBitsToFloat(i); }
     private static int hash(int x, int z) { int n = x * 374761393 + z * 668265263; n = (n ^ n >>> 13) * 1274126177; return (n ^ n >>> 16) & 0x7FFFFFFF; }

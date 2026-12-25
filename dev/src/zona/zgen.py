@@ -2,7 +2,10 @@
 import os, sys
 if os.environ.get('PYTHONHASHSEED') != '0': os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)
 from kit import *
-import nii, vch, zavod, lug, wild, zgreen
+import nii, vch, zavod, lug, wild, zgreen, oborud; oborud.use(vars(G0_) | dict(s=s, q=q, dec=dec, S_ALL=S_ALL))
+def mz(): oborud.zavod(zavod.Y)
+def mn(): oborud.nii(nii.Y)
+def mx(): oborud.x7(nii.BY, lambda k: nii.A_[k][:4])
 def green(): zgreen.green([(NII, 4), (VCH, 4), (ZAV, 4), (VIL, 2), (CHU, 3), ((90, 588, 166, 644), 3), ((90, 764, 170, 862), 3), ((92, 660, 166, 756), 3), ((340, 512, 392, 548), 4), ((148, 876, 240, 902), 4), ((668, 530, 770, 584), 3), ((398, 634, 438, 670), 2), ((896, 664, 936, 730), 0)], [NII, VCH, ZAV], lambda x, z: not (x < 560 and z < 500))
 LOCS = [
     dict(id='z_nii', name='НИИ «Горизонт»', diff=4, minutes=40, area=(P0, PZ0, 572, 500), tp=(300, 372), desc='Научный институт в сосновом лесу. Под корпусами — лаборатория Х-7: три входа, установка всё ещё под током. На опушке упал вертолёт.',
@@ -26,4 +29,4 @@ def raid_():
     json.dump(out, open(OUT_ + '/raid.json', 'w'), ensure_ascii=False, indent=1); u = lambda n, x, y, z: [n, x, y, z]; h = lambda n, x, z: [n, x, Yy(x, z), z]
     json.dump(dict(start=[252, 566], pts=[h(l['name'] + ': ' + n, x, z) for l in LOCS for n, x, z, *_ in l['spawns'] + l['exits']] + [u('главный 1', 300, 81, 228), u('главный 4', 300, 96, 228), u('переход', 341, 86, 228), u('лаб. корпус 3', 372, 91, 228), u('ВЦ 2', 240, 85, 225), u('экспериментальный', 372, 81, 288), u('Х-7 холл', 296, 49, 214), u('Х-7 галерея', 320, 49, 224), u('Х-7 зал', 350, 44, 244), u('Х-7 пультовая', 350, 49, 232), u('Х-7 изолятор', 272, 49, 232), u('Х-7 генераторы', 388, 49, 250), u('Х-7 тоннель', 424, 49, 224), u('шахта в лесу', 452, 49, 226), u('казарма 1', 687, 83, 360), u('казарма 2', 687, 83, 410), u('штаб 2', 740, 88, 316), u('автопарк', 806, 83, 402), u('склад боеприпасов', 830, 83, 316), h('макушка', 806, 176), u('пункт управления', 802, 110, 160), u('литейка', 730, 78, 660), u('сборочный', 830, 78, 662), u('прессовый', 716, 78, 736), u('склад', 830, 78, 740), u('управление 3', 724, 88, 611), u('градирня', 842, 79, 802), u('церковь', 376, 85, 767), u('колокольня', 361, 98, 767), h('ферма', 124, 677), h('хутор', 498, 716), h('полустанок', 193, 886), h('заправка', 364, 522), h('Привал', 132, 394), h('площадка', 470, 132), h('госпиталь', 424, 594), h('очистные', 650, 818), h('реле', 652, 137), h('подстанция', 908, 268)]), open(WD + '/points.json', 'w'), ensure_ascii=False)
 if __name__ == '__main__':
-    run(((nii.nii, 0), (nii.hut, 0), (nii.x7, 'x7'), (nii.x7top, 0), (vch.vch, 0), (vch.peak, 0), (vch.kordon, 0), (zavod.zavod, 0), (zavod.rabochiy, 0), (lug.village, 0), (lug.church, 0), (lug.farm, 0), (lug.azs, 0), (lug.halt, 0), (lug.science, 0), (wild.bridges, 0), (wild.shores, 0), (wild.forest, 0), (wild.more, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid_, I['bog'] | (I['riv'] < 20) | (rect(822, 782, 862, 822) < 8) | (rect(626, 796, 646, 842) < 8))
+    run(((nii.nii, 0), (nii.hut, 0), (nii.x7, 'x7'), (mx, 'x7'), (mn, 0), (nii.x7top, 0), (vch.vch, 0), (vch.peak, 0), (vch.kordon, 0), (zavod.zavod, 0), (mz, 0), (zavod.rabochiy, 0), (lug.village, 0), (lug.church, 0), (lug.farm, 0), (lug.azs, 0), (lug.halt, 0), (lug.science, 0), (wild.bridges, 0), (wild.shores, 0), (wild.forest, 0), (wild.more, 0), (lambda: s.desks(ZONES), 0), (green, 0)), raid_, I['bog'] | (I['riv'] < 20) | (rect(822, 782, 862, 822) < 8) | (rect(626, 796, 646, 842) < 8))

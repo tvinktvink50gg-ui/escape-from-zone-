@@ -154,34 +154,45 @@ def text(s, h=64, col=(1, 1, 1), font='/usr/share/fonts/truetype/dejavu/DejaVuSa
 
 # ------------------------------------------------------------------ краска
 _g = np.random.default_rng(5).random((64, 64, 64)).astype(np.float32)
+_rm = [R(*a) for a in ((31, 47, 12), (63, 15, 71), (17, 68, 39), (52, 29, 84))]      # каждый слой повёрнут — у шума нет квадратиков вдоль осей
 def noise(P, s, o=1):
-    t = 0; a = 1; n = 0
-    for i in range(o): t = t + a * ni.map_coordinates(_g, ((P * s * 2 ** i + 17.3 * i) % 64).T, order=1, mode='grid-wrap'); n += a; a *= .55
-    return t / n
+    t = 0; a = 1; n = 0; P = np.asarray(P, np.float64)
+    for i in range(o): x = (P * s * 2 ** i) @ _rm[i % 4] + 17.3 * i; f = np.floor(x); u = x - f; x = f + u * u * (3 - 2 * u); t = t + a * ni.map_coordinates(_g, (x % 64).T, order=1, mode='grid-wrap'); n += a; a *= .55
+    return (t / n).astype(np.float32)
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def mix(a, b, t): t = t[:, None] if np.ndim(t) == 1 else t; return a * (1 - t) + np.asarray(b, np.float32) * t
 def col(h): h = h.lstrip('#'); return A([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
-RUST, RUST2, DIRT, DUST = col('5a3320'), col('83502c'), col('3b3227'), col('8a7d66')
+RUST, RUST2, DIRT, DUST = col('52301f'), col('6f4a33'), col('3b3227'), col('8a7d66')
 MATS = {}
+def fine(q, d, o=1): return noise(q.P, max(4., q.px / d), o)      # шум по размеру точки картинки: d — точек на крупинку
+def rubs(q, w=.016):
+    """царапины: тонкие линии уровня вытянутого шума в трёх направлениях"""
+    t = 0
+    for i, m in enumerate(([.25, 1, 1], [1, .3, 1], [1, 1, .22])): n = noise(q.P * m + i * 7.7, max(3., q.px / 30), 1); t = np.maximum(t, ss(w, w * .3, abs(n - .5)) * ss(.60, .72, noise(q.P + i * 3.1, max(1., q.px / 70), 2)))
+    return t
+def crisp(C, q, s=1.):
+    """последний проход: зерно, поры и потёртости размером с точку картинки — чтобы вблизи не было мыла"""
+    g, g2 = fine(q, 1.7) - .5, fine(q, 4.5, 2) - .5; p = ss(.79, .87, fine(q, 3.2)); L = C.mean(1, keepdims=True); k = C * (1 + (.11 * g + .11 * g2) * s)[:, None]; return k * (1 - .20 * p * s)[:, None] + (.035 * ss(.80, .9, fine(q, 2.4)) * s)[:, None] * (1 - L)
 def paint(c, chip=.5, rust=.4, dirt=.5, under=None, gl=.06):
-    """крашеный металл: сколы на рёбрах, ржавые подтёки, грязь снизу"""
-    c = col(c) if isinstance(c, str) else A(c, np.float32); un = col('6b5b4c') if under is None else col(under)
+    """крашеный металл: сколы на рёбрах до грунта и ржавчины, тонкие ржавые потёки, царапины, пыль"""
+    c = col(c) if isinstance(c, str) else A(c, np.float32); un = col('6b5b4c') if under is None else col(under); m_ = c.mean(); c = m_ + (c - m_) * .86
     def f(q):
-        P, N = q.P, q.N; n1, n2, n3 = noise(P, 1.3, 3), noise(P, 9, 3), noise(P, 45, 2); k = c * (1 + (n1 - .5) * .28 + (n3 - .5) * gl * 2)[:, None]; k = mix(k, k.mean(1, keepdims=True) * 1.12 * np.ones(3), ss(.5, .85, n1) * .35)                     # выгорела пятнами
-        st = noise(P * [1, 1, .09], 26, 2); up = np.clip(1 - abs(N[:, 2]), 0, 1); r = ss(.62 - rust * .22, .8 - rust * .14, st * .6 + n1 * .4) * up * min(1, rust * 1.6); k = mix(k, mix(k * .8, RUST2, .55 + 0 * st), r * .8)
-        w = q.edge * 1.5 + (n2 - .5) * 1.1 + (n3 - .5) * .7; ch = ss(1.12 - chip * .75, 1.2 - chip * .68, w); k = mix(k, mix(un * np.ones((len(P), 3), np.float32), RUST * (.8 + n3[:, None] * .7), ss(.4, .7, n2)), ch); sp = ss(.79 - rust * .16, .84 - rust * .15, n2 * .55 + n1 * .45); k = mix(k, mix(RUST * np.ones((len(P), 3), np.float32), RUST2, n3), sp)
-        du = ss(.5, .78, noise(P, 3.1, 4)) * (.25 + .5 * np.clip(N[:, 2], 0, 1)); k = mix(k, DUST * .8, du * dirt * .55); return grime(k, q, dirt)
+        P, N = q.P, q.N; n1, n2, n3 = noise(P, 1.3, 3), noise(P, 9, 3), fine(q, 3, 2); hi = fine(q, 7, 2); up = np.clip(1 - abs(N[:, 2]), 0, 1); k = c * (1 + (n1 - .5) * .22 + (n3 - .5) * gl * 2)[:, None]; k = mix(k, k.mean(1, keepdims=True) * 1.12 * np.ones(3), ss(.55, .85, n1 * .8 + hi * .2) * .28)
+        sc = rubs(q); k = k * (1 + .22 * sc)[:, None]; st = noise(P * [1, 1, .06], 34, 2); st2 = noise(P * [1, 1, .05], max(34, q.px / 4), 1); r = ss(.70 - rust * .2, .80 - rust * .16, st * .5 + st2 * .2 + n1 * .3) * up * min(1, rust * 1.6); k = mix(k, mix(k * .72, RUST2, .6), r * .8)
+        w = q.edge * 1.5 + (n2 - .5) * 1.0 + (hi - .5) * .9 + (n3 - .5) * .5; t = 1.16 - chip * .72; ch = ss(t, t + .05, w); rim = ss(t - .10, t - .02, w) * (1 - ch); k = k * (1 + .16 * rim)[:, None]; k = mix(k, mix(un * (.95 + n3 * .5)[:, None], RUST2 * (.6 + n3[:, None] * .7), ss(.46, .6, n2 * .6 + hi * .4)), ch)
+        v = n2 * .33 + n1 * .47 + hi * .20; t = .745 - rust * .13; sp = ss(t, t + .03, v); hl = ss(t - .07, t, v) * (1 - sp); k = mix(k, k * [.86, .72, .6], hl * .7); k = mix(k, mix(RUST * (.65 + n3 * .7)[:, None], RUST2 * (.6 + n3 * .5)[:, None], ss(.4, .62, hi)), sp)
+        du = ss(.52, .66, noise(P, 3.1, 4) * .62 + hi * .38) * (.2 + .5 * np.clip(N[:, 2], 0, 1)); k = mix(k, DUST * (.7 + n3 * .3)[:, None], du * dirt * .6); return grime(k, q, dirt)
     return f
 def grime(k, q, d, low=.55):
     low = max(low, (q.z1 - q.z0) * .4)
-    n = noise(q.P, 6, 3); g = np.clip((1 - q.cav) * 1.25 + ss(low, 0, q.P[:, 2] - q.z0) * .75 * n * 1.5 + ss(.6, 1, q.N[:, 2]) * .35 * n, 0, 1) * d; return mix(k, mix(DIRT * np.ones((len(n), 3), np.float32), DUST, ss(.3, .9, q.N[:, 2]) * .6 + .15), g)
+    n = noise(q.P, 6, 3) * .62 + fine(q, 5, 2) * .38; n = ss(.3, .7, n); g = np.clip((1 - q.cav) * 1.25 + ss(low, 0, q.P[:, 2] - q.z0) * .85 * n + ss(.6, 1, q.N[:, 2]) * .3 * n, 0, 1) * d; return mix(k, mix(DIRT * (.8 + .4 * fine(q, 2.5))[:, None], DUST, ss(.3, .9, q.N[:, 2]) * .6 + .15), g)
 def metal(c='77736b', rust=.35, dirt=.4):
     c = col(c)
-    def f(q): n1, n2, n3 = noise(q.P, 2, 3), noise(q.P, 14, 3), noise(q.P, 70, 2); k = c * (.82 + n3 * .22 + q.edge * .45 + (n1 - .5) * .2)[:, None]; r = ss(.66 - rust * .36, .82 - rust * .3, n1 * .5 + n2 * .5 - q.edge * .1 + (1 - q.cav) * .15); return grime(mix(k, mix(RUST * (.7 + n3[:, None] * .6), RUST2, ss(.45, .75, n2)), r), q, dirt)
+    def f(q): n1, n2, n3, hi = noise(q.P, 2, 3), noise(q.P, 14, 3), fine(q, 2.4), fine(q, 7, 2); k = c * (.84 + (n3 - .5) * .2 + (hi - .5) * .16 + q.edge * .45 + (n1 - .5) * .2 + rubs(q) * .3)[:, None]; v = n1 * .42 + n2 * .33 + hi * .25 - q.edge * .1 + (1 - q.cav) * .15; t = .67 - rust * .30; r = ss(t, t + .06, v); hl = ss(t - .09, t, v) * (1 - r); k = mix(k, k * [.88, .74, .6], hl * .7); return grime(mix(k, mix(RUST * (.6 + n3[:, None] * .8), RUST2 * (.7 + n3[:, None] * .6), ss(.4, .62, hi * .6 + n2 * .4)), r), q, dirt)
     return f
-def rusty(a='5a3320', b='8a5a34', dirt=.4):
+def rusty(a='4f3426', b='785238', dirt=.4):
     a, b = col(a), col(b)
-    def f(q): n1, n2, n3 = noise(q.P, 2.2, 3), noise(q.P, 17, 3), noise(q.P, 80, 2); return grime(mix(a * (.7 + n3 * .6)[:, None], b * (.8 + n3 * .4)[:, None], ss(.35, .7, n1 * .5 + n2 * .5)) * (1 + q.edge * .25)[:, None], q, dirt)
+    def f(q): n1, n2, n3, hi = noise(q.P, 2.2, 3), noise(q.P, 17, 3), fine(q, 2.2), fine(q, 6, 2); v = n1 * .4 + n2 * .32 + hi * .28; k = mix(a * (.55 + n3 * .8)[:, None], b * (.65 + n3 * .6)[:, None], ss(.42, .58, v)); k = mix(k, k * .5, ss(.66, .74, fine(q, 11, 2)) * .7); k = mix(k, b * [1.12, 1.0, .8], ss(.62, .66, v) * .6); return grime(k * (1 + q.edge * .35 + rubs(q) * .2)[:, None], q, dirt)
     return f
 def wood(c='8a6a45', ax=0, plank=0, off=(0, 0), old=.5, pnt=None, wear=.45):
     """дерево: ax — вдоль волокон; plank — ширина доски; pnt — краска поверх"""
@@ -190,28 +201,28 @@ def wood(c='8a6a45', ax=0, plank=0, off=(0, 0), old=.5, pnt=None, wear=.45):
         P = q.P; o = [i for i in range(3) if i != ax]; st = np.ones(3); st[ax] = .06; pid = 0
         if plank: N = abs(q.N); w = np.where(N[:, o[0]] > N[:, o[1]], P[:, o[1]], P[:, o[0]]) + off[0]; pid = np.floor(w / plank); e = abs((w / plank) % 1 - .5) * 2; gap = ss(.93, .985, e)
         S = P * st + np.outer(np.asarray(pid) * np.ones(len(P)), [3.7, 1.9, 5.1]); g = noise(S, 60, 2); g2 = noise(S, 14, 2); rg = .5 + .5 * np.sin(g2 * 38); k = c * (.72 + g * .35 + rg * .16)[:, None]; k = mix(k, k.mean(1, keepdims=True) * [1.02, 1, .95], old * (.5 + .5 * g2)); k = k * (1 + (_g[(pid * 7 % 64).astype(int) if plank else 0, 3, 5] - .5) * .35 * np.ones(len(P)))[:, None]
-        if pc is not None: n = noise(P, 11, 3) * .5 + g * .5 + q.edge * .35; k = mix(pc * (.85 + noise(P, 2, 2) * .25 + (g - .5) * .1)[:, None], k * .85, ss(.78 - wear * .4, .86 - wear * .36, n))
-        else: k = k * (1 + q.edge * .18)[:, None]
+        if pc is not None: n = noise(P, 11, 3) * .38 + g * .34 + fine(q, 5, 2) * .28 + q.edge * .35; k = mix(pc * (1 + (fine(q, 2) - .5) * .16)[:, None] * (.85 + noise(P, 2, 2) * .25 + (g - .5) * .1)[:, None], k * .85, ss(.76 - wear * .38, .80 - wear * .37, n))
+        else: fi = noise(S, max(60, q.px / 2.2), 1); k = k * (1 + q.edge * .25 + (fi - .5) * .22 * (1 - .6 * ss(.6, .8, abs(q.N[:, ax]))))[:, None]; k = k * (1 - .32 * ss(.8, .6, abs(q.N[:, ax])) * ss(.76, .84, noise(S * [1, 1, 1], max(30, q.px / 6), 1)))[:, None]
         if plank: k = k * (1 - gap * .72)[:, None]
         return grime(k, q, .45)
     return f
 def flat(c, var=.12, s=30, dirt=.45, edge=.1):
     """резина, пластик, ткань, камень"""
     c = col(c)
-    def f(q): n, n2 = noise(q.P, s, 3), noise(q.P, 3, 2); return grime(c * (1 + (n - .5) * var * 2 + (n2 - .5) * var + q.edge * edge)[:, None], q, dirt)
+    def f(q): n, n2, hi = noise(q.P, s, 3), noise(q.P, 3, 2), fine(q, 3, 2); k = c * (1 + (n - .5) * var * 1.4 + (hi - .5) * var * 2.4 + (n2 - .5) * var + q.edge * (edge + .12) + rubs(q) * .25)[:, None]; return grime(mix(k, k * .6 + DUST * .25, ss(.6, .7, n2 * .55 + fine(q, 8, 2) * .45) * .45), q, dirt)
     return f
 def concrete(c='8f8b82', dirt=.5):
     c = col(c)
-    def f(q): n1, n2, n3 = noise(q.P, 1.4, 4), noise(q.P, 25, 3), noise(q.P, 90, 1); k = c * (.8 + n1 * .25 + n2 * .18)[:, None]; k = mix(k, k * .55, ss(.72, .78, n3 * .6 + n2 * .4)); st = noise(q.P * [1, 1, .07], 18, 2); k = mix(k, k * .6, ss(.55, .8, st) * np.clip(1 - abs(q.N[:, 2]), 0, 1) * .7); return grime(k * (1 + q.edge * .15)[:, None], q, dirt)
+    def f(q): n1, n2, n3, hi = noise(q.P, 1.4, 4), noise(q.P, 25, 3), fine(q, 4.5), fine(q, 2, 2); k = c * (.78 + n1 * .25 + n2 * .12 + (hi - .5) * .2)[:, None]; k = mix(k, k * .45, ss(.79, .84, n3 * .75 + n2 * .25)); k = mix(k, k * 1.18, ss(.76, .82, fine(q, 3.4)) * .7); cn = noise(q.P + 5, 1.6, 4); ck = ss(.0045, .0015, abs(cn - .5)) * ss(.5, .62, noise(q.P, 1.1, 2)); k = k * (1 - .45 * ck)[:, None]; st = noise(q.P * [1, 1, .07], 18, 2); k = mix(k, k * .6, ss(.55, .8, st) * np.clip(1 - abs(q.N[:, 2]), 0, 1) * .7); return grime(k * (1 + q.edge * .15)[:, None], q, dirt)
     return f
 def fabric(c, c2=None, s=220, dirt=.4, fn=None):
     c = col(c)
     def f(q):
-        k = c * np.ones((len(q.P), 3), np.float32) if fn is None else fn(q); w = .5 + .25 * np.sin(q.P[:, 0] * s) * np.sin(q.P[:, 2] * s) + .25 * np.sin(q.P[:, 1] * s); n = noise(q.P, 5, 3); return grime(k * (.82 + w * .16 + (n - .5) * .3)[:, None], q, dirt)
+        k = c * np.ones((len(q.P), 3), np.float32) if fn is None else fn(q); s_ = min(s, q.px * 1.5); w = .5 + .25 * np.sin(q.P[:, 0] * s_) * np.sin(q.P[:, 2] * s_) + .25 * np.sin(q.P[:, 1] * s_); n, hi = noise(q.P, 5, 3), fine(q, 3, 2); th = fine(q, 1.6); k = k * (.80 + w * .26 + (n - .5) * .3 + (hi - .5) * .22 + (th - .5) * .14 + q.edge * .22)[:, None]; k = mix(k, k * [.72, .66, .58], ss(.6, .68, n * .6 + fine(q, 9, 2) * .4) * .55); return grime(k, q, dirt)
     return f
 def glass(c='26302f', dirt=.5):
     c = col(c)
-    def f(q): n = noise(q.P, 3, 4); st = noise(q.P * [1, 1, .08], 30, 2); k = c * (1.0 + ss(-.4, 1, q.P[:, 2] * .3) * .5)[:, None]; return mix(k, DUST * .8, np.clip(ss(.4, .85, n) * .5 + ss(.5, .8, st) * .35 + (1 - q.cav) * .6, 0, 1) * dirt)
+    def f(q): n = noise(q.P, 3, 4); st = noise(q.P * [1, 1, .08], 30, 2); k = c * (1.0 + ss(-.4, 1, q.P[:, 2] * .3) * .5)[:, None]; hi = fine(q, 2.6, 2); return mix(k, DUST * (.6 + hi * .4)[:, None], np.clip(ss(.42, .7, n * .75 + hi * .25) * .5 + ss(.55, .72, st * .8 + hi * .2) * .35 + (1 - q.cav) * .6, 0, 1) * dirt)
     return f
 def glow(c): c = col(c); return lambda q: c * np.ones((len(q.P), 3), np.float32) * (.85 + .15 * q.cav)[:, None]
 class Q: pass
@@ -249,8 +260,9 @@ def raster(uv, tri, attrs, tex):
             ID[y0 + ys, x0 + xs] = i; out[y0 + ys, x0 + xs] = W @ attrs[i]
     return ID, out
 
+SIZE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sizes.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sizes.json')) else {}
 def finish(o, spp=20, hide=True, preview=True):
-    t0 = time.time(); mats = sorted({p['m'] for p in o.p}); L = []
+    o.tex = SIZE.get(o.name, o.tex); t0 = time.time(); mats = sorted({p['m'] for p in o.p}); L = []
     for p in o.p:                                                                                             # треугольники и нормали по углам
         v = p['v']; T = []; FN = []
         for f in p['f']:
@@ -286,17 +298,18 @@ def finish(o, spp=20, hide=True, preview=True):
     allv = [L[i]['V'] for i in dup]; oc = None
     if allv: z = np.concatenate(allv).reshape(-1, 3); oc = (z, np.arange(len(z)).reshape(-1, 3))
     w = np.ones(len(Vv), bool); bk = bake(Vv.reshape(-1, 3), np.arange(len(Vv) * 3).reshape(-1, 3), np.stack([UV[..., 0], 1 - UV[..., 1]], -1), mid, Nn.reshape(-1, 3), oc, o.tex, spp)
-    ID, at_ = raster(UV, None, np.concatenate([Vv, Nn], 2).astype(np.float32), o.tex); ok = ID >= 0; ao = bk['ao']; av = ao[..., 3] > .5; d, ii = ni.distance_transform_edt(~av, return_indices=True); ao = ao[ii[0], ii[1]]; ao = ao[ok]; q = Q(); q.P = at_[ok][:, :3].astype(np.float32); q.N = nrmv(at_[ok][:, 3:]); q.ao = np.clip(ao[:, 0], 0, 1); q.cav = np.clip(ao[:, 1] * 1.05, 0, 1); q.edge = ss(.004, .2, 1 - ao[:, 2]) * ss(.45, .8, q.cav); M = mid[ID[ok]]; q.z0 = Vv[..., 2].min(); q.z1 = Vv[..., 2].max(); C = np.zeros((len(M), 3), np.float32)
+    ID, at_ = raster(UV, None, np.concatenate([Vv, Nn], 2).astype(np.float32), o.tex); ok = ID >= 0; ao = bk['ao']; av = ao[..., 3] > .5; d, ii = ni.distance_transform_edt(~av, return_indices=True); ao = ao[ii[0], ii[1]]; ao = ao[ok]; q = Q(); q.P = at_[ok][:, :3].astype(np.float32); q.N = nrmv(at_[ok][:, 3:]); q.ao = np.clip(ao[:, 0], 0, 1); q.cav = np.clip(ao[:, 1] * 1.05, 0, 1); q.edge = ss(.004, .2, 1 - ao[:, 2]) * ss(.45, .8, q.cav); M = mid[ID[ok]]; e1, e2 = UV[:, 1] - UV[:, 0], UV[:, 2] - UV[:, 0]; q.px = float(np.sqrt(np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum() * o.tex ** 2 / np.linalg.norm(np.cross(Vv[:, 1] - Vv[:, 0], Vv[:, 2] - Vv[:, 0]), axis=1).sum())); q.z0 = Vv[..., 2].min(); q.z1 = Vv[..., 2].max(); C = np.zeros((len(M), 3), np.float32)
     for i, n in enumerate(mats):
         k = M == i
         if not k.any(): continue
         z = Q(); z.__dict__ = {a: (b[k] if isinstance(b, np.ndarray) else b) for a, b in q.__dict__.items()}; C[k] = (o.kw.get('mats', {}).get(n) or MATS[n])(z)
+        if n not in ('lamp', 'glow', 'screen'): C[k] = crisp(C[k], z, .55 if 'glass' in n else 1.)
     al = np.ones(len(M), np.float32); C = C * (.5 + .5 * q.ao ** .8)[:, None] * 1.12
     for img, c, uu, vv, dep, op in o.dec:
         n = nrm(np.cross(uu, vv)); D = q.P - c; a, b = D @ uu / (uu @ uu), D @ vv / (vv @ vv); k = (abs(a) < 1) & (abs(b) < 1) & (abs(D @ n) < dep) & (q.N @ n > .35)
         if not k.any(): continue
-        h, w_ = img.shape[:2]; s_ = [ni.map_coordinates(img[..., j], [(.5 - b[k] / 2) * (h - 1), (a[k] / 2 + .5) * (w_ - 1)], order=1) for j in range(4)]; wn = 1 - ss(.55, .75, noise(q.P[k], 14, 3)) * .8; t = s_[3] * op * wn; C[k] = C[k] * (1 - t[:, None]) + np.stack(s_[:3], 1) * t[:, None] * (.55 + .45 * q.ao[k])[:, None]
-    I = np.zeros((o.tex, o.tex, 3), np.float32); I[ok] = np.clip(C, 0, 1); d, ii = ni.distance_transform_edt(~ok, return_indices=True); I = I[ii[0], ii[1]]; T8 = (I * 255 + .5).astype(np.uint8); cv2.imwrite(f'{OUT}/{o.name}.jpg', T8[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
+        h, w_ = img.shape[:2]; s_ = [ni.map_coordinates(img[..., j], [(.5 - b[k] / 2) * (h - 1), (a[k] / 2 + .5) * (w_ - 1)], order=1) for j in range(4)]; wn = 1 - ss(.64, .72, noise(q.P[k], 14, 3) * .7 + noise(q.P[k], max(20., q.px / 4), 1) * .3) * .75; t = s_[3] * op * wn; C[k] = C[k] * (1 - t[:, None]) + np.stack(s_[:3], 1) * t[:, None] * (.55 + .45 * q.ao[k])[:, None]
+    I = np.zeros((o.tex, o.tex, 3), np.float32); I[ok] = np.clip(C, 0, 1); d, ii = ni.distance_transform_edt(~ok, return_indices=True); I = I[ii[0], ii[1]]; I = np.clip(I + .4 * (I - cv2.GaussianBlur(I, (0, 0), 1.0)), 0, 1); T8 = (I * 255 + .5).astype(np.uint8); cv2.imwrite(f'{OUT}/{o.name}.jpg', T8[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
     VV, NN, UU = [], [], []
     for i, l in enumerate(L): a = pos[l['src']]; b = a + len(L[l['src']]['V']); VV.append(l['V']); NN.append(l['N']); UU.append(UV[a:b])
     VV, NN, UU = map(np.concatenate, (VV, NN, UU)); save(o, VV, NN, UU); print(f'{o.name}: {len(VV)} тр., занято {ok.mean():.0%}, {time.time() - t0:.0f} с, размер {np.ptp(VV.reshape(-1, 3), 0).round(2)}', flush=True)

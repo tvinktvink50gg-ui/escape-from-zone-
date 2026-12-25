@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalprops"
-version="1.1.0"
+version="1.2.0"
 displayName="Зона: 3D-мелочи"
 description="Мешки с песком, обломки, быт, дворы, следы беды: гладкие 3D-модели для стройки, ставятся точно в прицел. Нужен и серверу."
 [[dependencies.stalprops]]
