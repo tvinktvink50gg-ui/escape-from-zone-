@@ -88,7 +88,7 @@ def excavator():
     x0 = 5.68; zz = z; y = 7.8
     for i in range(6):
         hh = 2.5; e = stair(o, (x0 + (.55 if i % 2 else -.55), y + (0 if i % 2 == 0 else 3.4), zz), (0, 1 if i % 2 == 0 else -1), hh, .9, 'sh', 12); zz += hh; ye = y + (3.4 + .5 if i % 2 == 0 else -.5); o.box('grate', (x0, ye, zz - .03), (2.2, 1.1, .06)); [o.box(Y, (x0, ye + (.55 if i % 2 == 0 else -.55), zz + h_), (2.2, .045, .045)) for h_ in (.52, 1.04)]
-    [beam(o, Y, (x0 + sx * 1.15, sy, z), (x0 + sx * 1.15, sy, zz + 1.0), .16) for sx in (-1, 1) for sy in (y - 1.1, y + 4.5)]; [beam(o, Y, p_, q_, .2) for sx in (-1, 1) for p_, q_ in (((x0 + sx * 1.15, 10.2, z - .16), (x0 + sx * 1.15, 12.42, z - .16)), ((x0 + sx * 1.15, 12.3, z - .2), (x0 + sx * 1.15, 10.3, z - 1.25)))]; beam(o, Y, (x0 - 1.15, 12.3, z - .16), (x0 + 1.15, 12.3, z - .16), .2); o.box('grate', (x0, 11.6, z + .02), (2.3, 1.4, .04)); walk(o, (x0 - 1.0, y - .5, zz), (.55, y - .5, zz), 1.1, 1.8, (1, 1), 'pl6')
+    [beam(o, Y, (x0 + sx * 1.15, sy, z), (x0 + sx * 1.15, sy, zz + 1.0), .16) for sx in (-1, 1) for sy in (y - 1.1, y + 4.5)]; [beam(o, Y, p_, q_, .2) for sx in (-1, 1) for p_, q_ in (((x0 + sx * 1.15, 10.2, z - .16), (x0 + sx * 1.15, 12.42, z - .16)),)]; beam(o, Y, (x0 - 1.15, 12.3, z - .16), (x0 + 1.15, 12.3, z - .16), .2); o.box('grate', (x0, 11.6, z + .02), (2.3, 1.4, .04)); walk(o, (x0 - 1.0, y - .5, zz), (.55, y - .5, zz), 1.1, 1.8, (1, 1), 'pl6')
     # отвальная стрела вбок
     a = math.radians(24); dv = A([-math.sin(a), math.cos(a), 0]); q0 = A([-1.5, 6.0, 10.2]); q1 = q0 + dv * 46 + [0, 0, 4.5]; Q_ = fr(q0, q1); truss(o, Y, q0, q1, 2.6, 2.4, 16, .22, 'ob')
     with o.at(q0, Q_):
