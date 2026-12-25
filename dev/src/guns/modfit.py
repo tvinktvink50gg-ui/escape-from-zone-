@@ -8,12 +8,12 @@ import numpy as np, cv2, packpatch as pp, addparts as ap
 from scopekit import ex, screw, put, ring, socket, fix, S, AX
 R = 'rail'                                                       # планка уже есть
 # срез дульного (None — голый ствол до конца), y оси (None — померить), вид
-MZ = dict(ak74m=(-24.1, 8.02, 'a5'), akm=(-24.35, None, 'a7'), aks74u=(-14.12, 8.2, 'a5'), an94=(-24.55, 9.0, 'a5'), aug=(-14.12, None, 'a5'), g36=(-26.12, None, 'a5'), hk416=(-23.4, None, 'a5'), l85a1=(-15.08, None, 'a5'), lr300=(-23.7, 9.7, 'a5'), m249=(-29.05, 9.82, 'a5'),
+MZ = dict(ak74m=(-24.1, 8.02, 'a5'), akm=(-24.35, None, 'a7'), aks74u=(-14.12, 8.2, 'a5'), an94=(-24.55, 9.0, 'a5'), aug=(-14.12, None, 'a5'), g36=(-26.12, None, 'a5'), hk416=(-23.4, None, 'a5'), l85a1=(-15.08, 8.215, 'a5'), lr300=(-23.7, 9.7, 'a5'), m249=(-29.05, 9.82, 'a5'),
           m4a1=(-22.22, 9.41, 'a5'), rpk16=(-28.05, 8.82, 'a5'), scarl=(-16.72, None, 'a5'), sg550=(-28.55, None, 'a5'), rpk=(-31.85, 8.3, 'a7'), rpd=(None, None, 'a7'), g28=(-27.35, None, 'big'), l96a1=(None, None, 'big'), pkp=(-33.65, None, 'big'), scarh=(None, None, 'big'),
           sr25=(None, None, 'big'), svd=(-35.9, None, 'big'), sv98=(-36.7, None, 'big'), bizon=(-13.5, 8.29, 'smg'), evo3=(None, 7.45, 'smg'), vityaz=(-15.3, None, 'smg'), mp7=(-8.72, None, 'smg'), p90=(-3.95, 8.06, 'smg'), vector=(-10.0, None, 'smg'), groza=(-14.6, 8.37, 'groza'),
           mossberg=(None, 8.92, '12'), r870=(None, 9.0, '12'), saiga=(-30.12, None, '12'), spas=(-30.0, None, '12'), usas=(None, None, '12'), beretta=(None, None, 'pistol'), usp=(None, None, 'pistol'), pm=(None, None, 'pistol'), tt33=(None, None, 'pistol'))
 KIND = dict(a5=['fh_bird', 'fh_prong', 'comp_mil', 'dtk_ak', 'dtk_tac', 'sup_ak', 'sup_tac'], a7=['fh_prong', 'dtk_ak', 'dtk_tac', 'sup_ak', 'sup_tac'], big=['brake_762', 'sup_308'], smg=['fh_bird', 'comp_mil', 'sup_smg'], groza=['sup_ak', 'sup_tac'], pistol=['sup_pistol']); KIND['12'] = ['choke_12', 'brake_12', 'sup_12']
-STOCKFH = dict(scarh='fprong', scarl='fprong', evo3='fbird')     # у этих моделей штатного пламегасителя не было
+STOCKFH = dict(scarh='fprong', scarl='fprong', evo3='fbird', l85a1='fbird')     # у этих моделей штатного пламегасителя не было (L85A1 — был гранёный)
 # рукоятка: z, планка есть?
 GRIP = dict(ak74m=(-12.7, 0), akm=(-11.8, 0), aks74u=(-10.9, 0), an94=(-13.4, 0), as_val=(-6.7, 0), vss=(-6.2, 0), evo3=(-7.6, R), g28=(-12.6, R), g36=(-12.8, 0), hk416=(-12.4, R), l85a1=(-9.0, 0), l96a1=(-18.4, 0), lr300=(-15.6, 0), m249=(-9.2, 0), m4a1=(-11.2, R), rpk16=(-15.4, R),
             rpk=(-12.4, 0), saiga=(-14.0, 0), scarh=(-12.2, R), scarl=(-11.0, R), sg550=(-12.4, 0), sr25=(-12.2, 0), sv98=(-14.6, 0), svd=(-13.4, 0), usas=(-13.6, 0), vector=(-6.8, 0), vityaz=(-11.2, 0))

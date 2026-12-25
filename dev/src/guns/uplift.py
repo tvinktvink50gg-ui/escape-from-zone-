@@ -140,6 +140,8 @@ def run(pack, g, S=None):
 
 
 DENS = [0]
+SOFT = [True]                                         # 0.73: край детали светлеет не ровной каймой, а местами — как у «Вала»; пластик без облаков
+CALM = dict(olive=dict(big=.07, mid=.08, gr=.15, es=.55, et=.44), green=dict(big=.07, mid=.08, gr=.15, es=.55, et=.44), tan=dict(big=.07, mid=.08, gr=.12), tanmet=dict(big=.08, mid=.09, gr=.10), alu=dict(big=.08, mid=.09, gr=.08, st=.14), poly=dict(big=.08, mid=.09, gr=.15), box=dict(big=.12, mid=.12, gr=.07), smoke=dict(big=.08, mid=.08))
 
 
 def pack_in(V, Nn, NU, U0, own, n):
@@ -226,7 +228,7 @@ def paint(g, R, tx, old, W, H, names):
         for mt in set(r.tolist()):
             j = s[r == mt]
             if mt == 'keep': res[j] = o[j] * (np.clip(ao1[j], .3, 1) ** .8)[:, None]; continue
-            q = dict(MAT[mt]); q['det'] *= DETK.get(g, 1.0); base = q['c']
+            q = dict(MAT[mt]); q.update(CALM.get(mt, {}) if SOFT[0] else {}); q['det'] *= DETK.get(g, 1.0); base = q['c']
             if g in SECOND and mt in METAL: q['big'] *= .5; q['mid'] *= .6; q['gr'] += .045; q['st'] *= 1.25; base = tuple(v * 1.14 for v in base)                    # меньше облаков, больше зерна и штрихов — чётче
             if base is None:
                 if mt == 'old': base = o[j]
@@ -242,7 +244,7 @@ def paint(g, R, tx, old, W, H, names):
             c = base * (f * sh * lit * d[j] ** q['det'])[:, None]
             c = c * (1 + np.float32([-.02, 0, .03])[None] * ((n1[j] - .5) * 2)[:, None])                                                                                     # тёплые/холодные пятна
             k = np.clip((1 - ao1[j]) * 2.0 - .25, 0, 1) * .5 + np.clip((n1[j] * .6 + n2[j] * .5 - .62) * 3, 0, 1) * np.clip(.4 + .6 * ny[j], 0, 1); k = np.clip(k, 0, 1) * q['dust']; c = c * (1 - k[:, None]) + np.float32([50, 60, 68]) * k[:, None]
-            ed_ = ed[j] * (1.4 if g in SECOND and mt in METAL else 1.0); e = np.clip((ed_ - .10) * 5.5, 0, 1) * np.clip((n2[j] * .75 + n3[j] * .25 - q['et'] + .06) * 6, 0, 1) * q['es']; e2 = np.clip((ed_ - .06) * 4, 0, 1) * (.38 if g in SECOND and mt in METAL else .22); c = c * (1 + e2)[:, None]; c = c * (1 - e[:, None]) + np.float32(q['ec']) * e[:, None]
+            ed_ = ed[j] * (1.4 if g in SECOND and mt in METAL else 1.0); e = np.clip((ed_ - .10) * 5.5, 0, 1) * np.clip((n2[j] * .75 + n3[j] * .25 - q['et'] + .06) * 6, 0, 1) * q['es']; e2 = np.clip((ed_ - .06) * 4, 0, 1) * ((.38 if g in SECOND and mt in METAL else .22) if not SOFT[0] else np.clip(.06 + .42 * (n2[j] * .8 + n1[j] * .4 - .32), .03, .34)); c = c * (1 + e2)[:, None]; c = c * (1 - e[:, None]) + np.float32(q['ec']) * e[:, None]
             if q['st'] or mt in ('steel', 'alu', 'dark', 'tanmet', 'box'):                                                                                                    # мелкие царапины-сколы
                 z = np.clip((st[j] - .74) * 9, 0, 1) * np.clip((n2[j] - .55) * 6, 0, 1) * .35; c = c * (1 - z[:, None]) + np.float32(q['ec']) * z[:, None]
             if g in SECOND and mt in METAL: z = scratches(R[j, 1:4], n1[j], n2[j]) * np.clip(ao1[j] * 1.6 - .8, 0, 1); c = c * (1 - z[:, None]) + np.float32(q['ec'])[None] * z[:, None]

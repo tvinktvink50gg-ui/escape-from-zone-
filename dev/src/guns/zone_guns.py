@@ -524,6 +524,7 @@ def eye_render(cfg, comps, xf, SY, xc, shift, ez, out='/tmp/eye_%s.png', W=360):
     cv2.line(im, (W // 2 - 8, W // 2), (W // 2 + 8, W // 2), (0, 200, 0), 1); cv2.line(im, (W // 2, W // 2 - 8), (W // 2, W // 2 + 8), (0, 200, 0), 1)
     cv2.imwrite(out % cfg['dir'], im)
 
+OLD_SINK = False      # True — как до 0.73: опускать всё, что выше линии (нужно только tools/unsink.py, чтобы узнать, что было опущено)
 def align_sights(cfg, path, xf, zs):
     """мушка и целик на одной линии с центром экрана (туда летит пуля).
     Глаз — на вершине мушки; целик, если он выше линии и закрывает мушку, опускается (кусок целиком, не больше 1,2);
@@ -544,7 +545,8 @@ def align_sights(cfg, path, xf, zs):
     yt = yb[yb > top_ - cfg.get('hood', 0 if cfg.get('kind') == 'pistol' else 0.8)]                      # мушка в кольце (намушник): вершина — под самым большим зазором вверху
     if len(yt) > 2:
         gaps = np.diff(yt); k = int(np.argmax(gaps))
-        if gaps[k] > 0.12: top_ = float(yt[k])
+        over = F[F[:, 1] > yt[k] + 0.5 * gaps[k]]                      # выше зазора должен быть намушник (широкий), а не сама мушка на ножке
+        if gaps[k] > 0.12 and (OLD_SINK or np.ptp(over[:, 0]) > 0.22): top_ = float(yt[k])
         if os.environ.get("YTDBG"): print("yt", np.round(yt, 2).tolist())
     SY = top_ - cfg.get('post', 0.03)
     shift = {}
@@ -581,6 +583,12 @@ def align_sights(cfg, path, xf, zs):
         dy = (SY + v0_ * (ez - near[k_, 2])) - float(near[k_, 1])
         if -dy <= cfg.get('rear_shift_max', 1.2): shift[i] = dy
         elif os.environ.get('GUNDBG'): print(cfg['dir'], 'мушку закрывает кусок', i, 'выше на', round(-dy, 2))
+    if not OLD_SINK:                                                   # деталей не опускаем никогда (тонут в пушке, тянут за собой ствол и колодку): поднимается мушка
+        up = max([0.0] + [-v for v in shift.values()])
+        if up > 0.01:
+            if zl > 3: print(cfg['dir'], 'ВНИМАНИЕ: мушку закрывает деталь на', round(up, 2), '— мушка часть длинного куска, поправить руками')
+            else: cfg['front_up'] = (float(F[:, 1].min()), up); SY += up; print(cfg['dir'], 'мушка выше на', round(up, 2))
+        return SY, xc, {}
     # опустили кусок — всё, что стоит на нём (кроме прицельных), опускаем вместе с ним, иначе висит в воздухе
     BX = {}; gone_ = set(cfg.get('drop', [])) | set(cfg.get('gl', []))
     for i, (p_, t_) in enumerate(comps):
@@ -835,6 +843,7 @@ def _ready_gun(cfg):
     def xf_s(P):                                                   # сдвиг отдельных кусков (целик под линию прицела)
         out = xf(P)
         if cur[0] in rshift: out = out.copy(); out[:, 1] += rshift[cur[0]]
+        if cfg.get('front_up') and cur[0] in cfg['front']: y0, up = cfg['front_up']; out = out.copy(); h = SY - up - y0; out[:, 1] += up * np.clip((out[:, 1] - y0) / max(h * .6, .05), 0, 1)      # вытянуть основание мушки
         k_ = cfg.get('shrink', {}).get(cur[0])
         if k_: c_ = (out.min(0) + out.max(0)) / 2; out = c_ + (out - c_) * np.array(k_ if isinstance(k_, tuple) else (k_,) * 3)   # кусок меньше: (вбок, вверх, вдоль)
         return xf_s.last(out)
