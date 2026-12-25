@@ -69,6 +69,16 @@ def room(m, w, h):
     k = np.argmin(y); return int(x[k]), int(y[k])
 
 
+def grow(pack, g, rows):
+    """прибавить снизу картинки пустых строк под новые детали (развёртка старых деталей пересчитывается)"""
+    geo = pp.load(pack, g); q = geo['minecraft:geometry'][0]; tp = f'{pack}/assets/zone/textures/gun/uv/{g}.png'; t = cv2.imread(tp, cv2.IMREAD_UNCHANGED); H = t.shape[0]; k = H / (H + rows)
+    cv2.imwrite(tp, np.vstack([t, np.zeros((rows,) + t.shape[1:], t.dtype)])); q['description']['texture_height'] = q['description'].get('texture_height', H) / k
+    for b in q['bones']:
+        m = b.get('poly_mesh')
+        if m and m['polys']: m['uvs'] = [[u, round(1 - (1 - v) * k, 6)] for u, v in m['uvs']]
+    pp.save(pack, g, geo)
+
+
 def inside(P, x, y):
     P = np.array(P, float); r = np.zeros(len(x), bool)
     for a, b in zip(P, np.roll(P, -1, 0)): r ^= ((a[1] > y) != (b[1] > y)) & (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
@@ -94,8 +104,8 @@ def add(pack, g, groups, dens=95, small=(), hidden=None):
         q[ch == c] = z.reshape(-1, 3, 2); size[c] = e
     while best is None:
         s = np.ceil(size * dens) + 8
-        for rw in (512, 640, 800, 1024, 1300, 1600, 2000):
-            if rw < s[:, 0].max(): continue
+        for rw in (512, 640, 800, 1024, 1300, 1600, 2000, 3000, 4000):
+            if rw < s[:, 0].max() or rw > W - 4: continue
             p = U.shelves(s[:, 0], s[:, 1], rw, 100000); rh = int((p[:, 1] + s[:, 1]).max()) + 2; at = room(m, rw + 2, rh)
             if at: best = (at, p, rw, rh); break
         else: dens *= .93

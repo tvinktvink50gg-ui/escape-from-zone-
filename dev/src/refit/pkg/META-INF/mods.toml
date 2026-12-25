@@ -4,8 +4,9 @@ license="MIT"
 
 [[mods]]
 modId="stalrefit"
-version="1.0.0"
+version="1.1.0"
 displayName="Модификация оружия Зоны"
+displayTest="IGNORE_ALL_VERSION"
 description="Свой экран модификации оружия TACZ: вращение, приближение, обвес по местам на модели."
 
 [[dependencies.stalrefit]]
@@ -13,11 +14,11 @@ description="Свой экран модификации оружия TACZ: вр�
     mandatory=true
     versionRange="[47,)"
     ordering="NONE"
-    side="CLIENT"
+    side="BOTH"
 
 [[dependencies.stalrefit]]
     modId="tacz"
     mandatory=true
     versionRange="[1.0,)"
     ordering="AFTER"
-    side="CLIENT"
+    side="BOTH"

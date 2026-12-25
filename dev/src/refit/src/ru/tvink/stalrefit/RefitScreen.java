@@ -33,15 +33,15 @@ import java.util.*;
 
 public class RefitScreen extends Screen {
     static final AttachmentType[] TYPES = {AttachmentType.SCOPE, AttachmentType.MUZZLE, AttachmentType.LASER, AttachmentType.GRIP, AttachmentType.STOCK, AttachmentType.EXTENDED_MAG};
-    static final Map<AttachmentType, String> NAME = Map.of(AttachmentType.SCOPE, "Прицел", AttachmentType.MUZZLE, "Дульное устройство",
+    static final Map<AttachmentType, String> NAME = Map.of(AttachmentType.SCOPE, "Прицел", AttachmentType.MUZZLE, "Дульное",
         AttachmentType.LASER, "ЛЦУ / фонарь", AttachmentType.GRIP, "Рукоятка", AttachmentType.STOCK, "Приклад", AttachmentType.EXTENDED_MAG, "Магазин");
     static final Map<AttachmentType, String[]> BONE = Map.of(AttachmentType.SCOPE, new String[]{"scope_pos"}, AttachmentType.MUZZLE, new String[]{"muzzle_pos"},
         AttachmentType.LASER, new String[]{"laser_pos"}, AttachmentType.GRIP, new String[]{"grip_pos"}, AttachmentType.STOCK, new String[]{"stock_pos", "stock_default"},
-        AttachmentType.EXTENDED_MAG, new String[]{"mag_extended_pos", "magazine", "mag_standard"});
+        AttachmentType.EXTENDED_MAG, new String[]{"extended_mag_pos", "mag_extended_pos", "magazine", "mag_standard"});
 
     static final String[] SHELLS = {"shell_port", "mag_and_bullet"};
     static final String[] RAIL = {"rail_pos", "stock_pos"};
-    static String name(ItemStack gun, AttachmentType t) { return Rail.slot(gun, t) ? "Планка" : NAME.get(t); }
+    static String name(ItemStack gun, AttachmentType t) { return Rail.slot(gun, t) ? "Планка" : Lamp.ours(gun) && t == AttachmentType.EXTENDED_MAG ? "Фонарь" : Lamp.ours(gun) && t == AttachmentType.LASER ? "ЛЦУ" : NAME.get(t); }
 
     float yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0;
     boolean dragging, panning; double lastX, lastY;
@@ -107,7 +107,7 @@ public class RefitScreen extends Screen {
             if (!at.isEmpty()) { PoseStack ps2 = g.pose(); ps2.pushPose(); ps2.translate(r[0] + BOX / 2f - 16, r[1] + BOX / 2f - 16, 0); ps2.scale(2, 2, 1); g.renderItem(at, 0, 0); ps2.popPose(); }
             else g.drawCenteredString(font, "+", r[0] + BOX / 2, r[1] + BOX / 2 - 4, 0xFF70757A);
             String nm = font.plainSubstrByWidth(name(gun, t), BOX + 30);
-            g.drawCenteredString(font, nm, r[0] + BOX / 2, r[1] + BOX + 3, frame);
+            int nw = font.width(nm) / 2 + 2; g.fill(r[0] + BOX / 2 - nw, r[1] + BOX + 1, r[0] + BOX / 2 + nw, r[1] + BOX + 13, 0xD0101214); g.drawCenteredString(font, nm, r[0] + BOX / 2, r[1] + BOX + 3, frame);
         }
         if (marks.isEmpty()) g.drawCenteredString(font, "У этой пушки нет мест для обвеса", width / 2, 40, 0xFFB0B0B0);
         // список деталей для выбранного места

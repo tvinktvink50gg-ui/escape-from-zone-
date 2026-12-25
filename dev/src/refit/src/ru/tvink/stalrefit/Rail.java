@@ -11,7 +11,7 @@ import java.util.Map;
  *  В модели: кость с именем планки внутри attachment_adapter, метка места — rail_pos. Модель и описание — guns/addparts.py. */
 public final class Rail {
     static final AttachmentType SLOT = AttachmentType.STOCK;
-    static final Map<String, String> GUNS = Map.of("zone:akm", "zone:akm_rail");
+    static final Map<String, String> GUNS = Map.of("zone:akm", "zone:akm_rail", "zone:ak74m", "zone:akm_rail", "zone:aks74u", "zone:akm_rail", "zone:rpk", "zone:akm_rail");
 
     static String of(ItemStack gun) { IGun g = IGun.getIGunOrNull(gun); if (g == null) return null; ResourceLocation id = g.getGunId(gun); return id == null ? null : GUNS.get(id.toString()); }
     static boolean slot(ItemStack gun, AttachmentType t) { return t == SLOT && of(gun) != null; }

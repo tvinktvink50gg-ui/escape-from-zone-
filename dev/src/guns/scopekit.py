@@ -150,3 +150,40 @@ class Ret:
             if i and glow: a = np.maximum(a, cv2.GaussianBlur(a, (0, 0), glow) * .55)
             o = np.zeros((512, 512, 4), np.uint8); o[..., :3] = blk if not i else col; o[..., 3] = np.clip(a, 0, 255); out.append(o)
         return out
+
+# ---------- прочий обвес (mods.py): рукоятки, ЛЦУ, фонари, дульные устройства ----------
+def loft(S, p=2.6, n=32, ax=(0, 0)):
+    """тело по сечениям вдоль y: (y, ширина x, глубина z, сдвиг z[, степень]); 2 — эллипс, больше — квадратнее"""
+    a = np.arange(n) * pi2 / n; c, q = np.cos(a), np.sin(a); R = []
+    for i, s in enumerate(S):
+        e = 2 / (s[4] if len(s) > 4 else p); r = np.c_[np.sign(c) * abs(c) ** e * s[1] / 2, np.full(n, s[0], float), np.sign(q) * abs(q) ** e * s[2] / 2 + s[3]]
+        if i == 0: R.append(np.tile([[0, s[0], s[3]]], (n, 1)))
+        R.append(r)
+    R.append(np.tile([[0, S[-1][0], S[-1][3]]], (n, 1))); return rings(R)
+def sector(ri, ro, a0, a1, z0, z1, b=.4, k=6, c=(0, 0)):
+    """кусок кольца от угла a0 до a1 (градусы, 0 — вправо, 90 — вверх)"""
+    a = np.radians(np.linspace(a0, a1, k)); u = np.c_[np.cos(a), np.sin(a)]; return ex(np.r_[u * ro, u[::-1] * ri] + np.array(c), z0, z1, b)
+def bars(ri, ro, n, w, z0, z1, off=0, b=.4): return [sector(ri, ro, off + i * 360 / n - w / 2, off + i * 360 / n + w / 2, z0, z1, b, 4) for i in range(n)]
+def spin(T, deg, c=(0, 0)):
+    a = np.radians(deg); M = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]); o = np.array([c[0], c[1], 0]); return (np.asarray(T) - o) @ M.T + o
+
+def make(pack, s, name, desc, typ, data, disp=None, extra=(), lamp=None, beam=None, dens=125, sort=1, sound='attachment_general_b', craft=6):
+    """деталь без оптики: запечь, раскрасить, записать. lamp=(x, y, z, r, тёплый) — стекло фонаря (кость lamp) и его свечение (lamp_illuminated); beam=(x, y, z) — выход луча ЛЦУ"""
+    gid = s.gid; tmp = f'/tmp/scp/{gid}'; A = f'{tmp}/assets/zone'; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(f'{A}/geo_models/gun'); os.makedirs(f'{A}/textures/gun/uv')
+    G = [([b], np.concatenate(t) * S, m, 34) for (b, m), t in s.P.items()]; area = sum(np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2 for _, t, _, _ in G); W = 1024 if area * dens ** 2 * 2.3 < 1024 * 1200 else 2048; H = int(np.clip(np.ceil(area * dens ** 2 * 2.3 / W / 128) * 128, 512, 2048)); X = 256 if lamp else 0
+    bones = [dict(name=n, pivot=[0, 0, 0]) for n in sorted({b for b, _ in s.P})]; json.dump({'format_version': '1.12.0', 'minecraft:geometry': [dict(description=dict(identifier='geometry.unknown', texture_width=W, texture_height=H + X, visible_bounds_width=4, visible_bounds_height=3, visible_bounds_offset=[0, .5, 0]), bones=bones)]}, open(f'{A}/geo_models/gun/{gid}_geo.json', 'w')); cv2.imwrite(f'{A}/textures/gun/uv/{gid}.png', np.zeros((H, W, 3), np.uint8))
+    ap.add(tmp, gid, G, dens=dens); geo = json.load(open(f'{A}/geo_models/gun/{gid}_geo.json')); B = geo['minecraft:geometry'][0]['bones']; T = np.zeros((H + X, W, 3), np.uint8); T[:H] = cv2.imread(f'{A}/textures/gun/uv/{gid}.png')
+    if X:
+        for b in B:
+            if b.get('poly_mesh'): b['poly_mesh']['uvs'] = [[u, round(1 - (1 - v) * H / (H + X), 6)] for u, v in b['poly_mesh']['uvs']]
+        y_, x_ = np.mgrid[0:256, 0:256]; r = np.hypot(x_ - 127.5, y_ - 127.5) / 128; x, y, z, R, warm = lamp; T[H:, :256] = coat(1); c = np.float32((150, 214, 255) if warm else (255, 246, 236)); g = np.clip(1.25 - r * .55, 0, 1)[..., None] * c; core = np.exp(-(r / .28) ** 2)[..., None]; T[H:, 256:512] = np.clip(g + core * 60 - ((r > .62) & (r < .7))[..., None] * 26, 0, 255)
+        B.append(dict(name='lamp', pivot=[x * S, y * S, z * S], cubes=cubes(R * S, y * S, z * S, x * S, (0, H, 256), W, 'north', 12))); B.append(dict(name='lamp_illuminated', pivot=[x * S, y * S, z * S], cubes=cubes(R * S, y * S, z * S - .01, x * S, (256, H, 256), W, 'north', 12)))
+    if beam: B.append(dict(name='laser_beam', pivot=[round(v * S, 4) for v in beam]))
+    P, D = f'{pack}/assets/zone', f'{pack}/data/zone'
+    def J(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, 'w'), ensure_ascii=False, indent=1 if 'geo' not in p else None, separators=None if 'geo' not in p else (',', ':'))
+    J(f'{P}/geo_models/attachment/{gid}_geo.json', geo); os.makedirs(f'{P}/textures/attachment/uv', exist_ok=True); cv2.imwrite(f'{P}/textures/attachment/uv/{gid}.png', T, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    J(f'{D}/index/attachments/{gid}.json', dict(name=f'zone.attachment.{gid}.name', tooltip=f'zone.attachment.{gid}.desc', display=f'zone:{gid}_display', data=f'zone:{gid}_data', type=typ, sort=sort)); J(f'{D}/data/attachments/{gid}_data.json', data)
+    J(f'{D}/recipes/attachments/{gid}.json', dict(type='tacz:gun_smith_table_crafting', result=dict(type='attachment', id=f'zone:{gid}'), materials=[dict(item=dict(tag='forge:ingots/iron'), count=craft)] + ([dict(item=dict(tag='forge:dusts/redstone'), count=4)] if lamp or beam else [])))
+    J(f'{P}/display/attachments/{gid}_display.json', dict(dict(slot=f'zone:attachment/slot/{gid}', model=f'zone:attachment/{gid}_geo', texture=f'zone:attachment/uv/{gid}', sounds=dict(install=f'tacz:attachments/{sound}', uninstall='tacz:attachments/attachment_general_uninstall')), **(disp or {})))
+    for l in ('ru_ru', 'en_us'): p = f'{P}/lang/{l}.json'; o = json.load(open(p)); o[f'zone.attachment.{gid}.name'] = name; o[f'zone.attachment.{gid}.desc'] = desc; J(p, o)
+    icon(pack, gid); print(gid, 'граней', sum(len(t) for _, t, _, _ in G), 'картинка', W, H + X)
