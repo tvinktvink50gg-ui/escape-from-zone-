@@ -176,4 +176,34 @@ def sights(pack):
             pm['positions'] = P.round(5).tolist()
         if eye: B['iron_view']['pivot'][1] = eye
         bones.insert(bones.index(B['mount']) + 1, dict(name='line73', parent=B['mount']['parent'], pivot=[0, 0, 0])); pp.save(pack, g, geo); print(g, 'глаз', eye, 'точек', n)
+# ---------- сквозные щели между деталями (находит tools/slits.py): тёмная вставка изнутри, уже соседних деталей ----------
+PLUG = dict(aks74u=[-12.7], rpk=[2.4, 1.8], saiga=[-17.], evo3=[2.9], l96a1=[16.6], rpk16=[2.4], scarl=[2.8, -5.2], g28=[17.7], groza=[15.5, 18.3], usas=[-2.4, -2.3], vityaz=[-1.3], vss=[5.9, 5.8], m249=[-15.7], aug=[-6.9], sgauss=[7.1],
+            scarh=[1.8, 7.3], bizon=[-13.3], hk416=[-4.7, -4.8], l85a1=[])
+PLUGX = dict(l85a1=[(-.3, .3, 8.5, 8.92, -6.1, .5)])            # заданные вручную: под верхней накладкой видно насквозь по всей длине
+def plugs(pack, only=None):
+    import slits, cv2
+    for g, want in PLUG.items():
+        if only and g not in only: continue
+        geo = pp.load(pack, g); bones = geo['minecraft:geometry'][0]['bones']; B = BN(geo)
+        if 'plug73' in B: continue
+        tex = cv2.imread(f'{pack}/assets/zone/textures/gun/uv/{g}.png')[..., :3].astype(int).max(2); H, W = tex.shape; best = None; Q = []; own = []
+        for k, b in enumerate(bones):
+            pm = b.get('poly_mesh')
+            if not pm or not pm['polys'] or b.get('parent') == 'attachment_adapter' or b['name'] in ('sight_folded',): continue
+            P = np.array(pm['positions'], float); q = np.array(pm['polys'])[:, :, 0]; Q.append(P[q]); own += [k] * len(q); u = np.array(pm['uvs'], float); c = u[np.array(pm['polys'])[:, :, 2]].mean(1); n = np.linalg.norm(np.cross(P[q][:, 1] - P[q][:, 0], P[q][:, 2] - P[q][:, 0]), axis=1)
+            t = tex[np.clip(((1 - c[:, 1]) * H).astype(int), 0, H - 1), np.clip((c[:, 0] * W).astype(int), 0, W - 1)]; ok = (n > .02) & (t > 9); j = np.where(ok, t, 999).argmin()
+            if ok.any() and (best is None or t[j] < best[0]): best = (t[j], c[j])
+        Q = np.concatenate(Q); own = np.array(own); lo, hi = Q.min(1), Q.max(1); bx = list(PLUGX.get(g, [])); host = []
+        for z0, z1, y0, y1 in slits.run(pack, g):
+            if not any(abs(z0 - w) < .06 for w in want): continue
+            e = .07; s = (lo[:, 2] < z1 + e) & (hi[:, 2] > z0 - e) & (lo[:, 1] < y1 + e) & (hi[:, 1] > y0 - e); along = z1 - z0 > y1 - y0
+            A = s & ((lo[:, 1] >= (y0 + y1) / 2 - .02) if along else (lo[:, 2] >= (z0 + z1) / 2 - .02)); C = s & ((hi[:, 1] <= (y0 + y1) / 2 + .02) if along else (hi[:, 2] <= (z0 + z1) / 2 + .02))
+            X = [(lo[m, 0].min(), hi[m, 0].max()) for m in (A, C) if m.any()]; a, b_ = max(x[0] for x in X), min(x[1] for x in X); c, w = (a + b_) / 2, max((b_ - a) / 2 * .72, .03)
+            ez, ey = (-.02, .06) if along else (.06, -.02); bx.append((c - w, c + w, y0 - ey, y1 + ey, z0 - ez, z1 + ez)); host += [bones[k]['name'] for k in own[s]]
+        pos, pol = [], []
+        for x0, x1, y0, y1, z0, z1 in bx:
+            k = len(pos); pos += [[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]; pol += [[[k + i, 0, 0] for i in f] for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
+        r = 'lower' if 'lower' in B else 'body' if 'body' in B else max(set(host), key=host.count)
+        bones.insert(bones.index(B[r]) + 1, dict(name='plug73', parent=B[r].get('parent'), pivot=B[r]['pivot'], **({'rotation': B[r]['rotation']} if 'rotation' in B[r] else {}), poly_mesh=dict(normalized_uvs=True, positions=np.round(pos, 5).tolist(), normals=[[0, 1, 0]], uvs=[[round(float(v), 6) for v in best[1]]], polys=pol)))
+        pp.save(pack, g, geo); print(g, 'вставок', len(bx), 'в', r, 'тон', int(best[0]), 'осталось', [tuple(map(float, x)) for x in slits.run(pack, g) if any(abs(x[0] - w) < .06 for w in want)], 'ширина', [round(float(b[1] - b[0]), 2) for b in bx])
 if __name__ == '__main__': globals()[sys.argv[2]](sys.argv[1], *sys.argv[3:])
