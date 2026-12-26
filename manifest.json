@@ -1387,12 +1387,6 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/452175b95ad3db6ff58bb8968f6bf7a9d1e0f480"
     },
     {
-     "path": "mods/daffas_arsenal-3.8.0.2-1.20.1.jar",
-     "sha1": "2de94a88f05f1b37648829e77d21d174fa3ab84b",
-     "size": 23707601,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2de94a88f05f1b37648829e77d21d174fa3ab84b"
-    },
-    {
      "path": "mods/doomsday_structures-1.0.0-forge-1.20.1.jar",
      "sha1": "4fbb944c4290ec01d74b749fc8addd3c3cdf580b",
      "size": 58217,
@@ -1441,22 +1435,10 @@
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/2e4c829c1853db805c01ac20e9e9f0f045803c8f"
     },
     {
-     "path": "mods/ismah-6.1.1-forge+1.20.1.jar",
-     "sha1": "0286f4ca18d657ce9a36905c4eee51aaa0985bb5",
-     "size": 682635,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0286f4ca18d657ce9a36905c4eee51aaa0985bb5"
-    },
-    {
      "path": "mods/kotlinforforge-4.12.0-all.jar",
      "sha1": "962fdb760409d6d71cbf079235f1ca94e3863a22",
      "size": 7442998,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/962fdb760409d6d71cbf079235f1ca94e3863a22"
-    },
-    {
-     "path": "mods/lrtactical-forge-1.20.1-0.4.4.jar",
-     "sha1": "d70294302315d94c71b245f88d3e46b6ecab1c83",
-     "size": 6623446,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d70294302315d94c71b245f88d3e46b6ecab1c83"
     },
     {
      "path": "mods/memoryleakfix-forge-1.17+-1.1.5.jar",
@@ -1589,12 +1571,6 @@
      "sha1": "0688c1a4411c900b54376baa42b94af5009948d2",
      "size": 1870163,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/0688c1a4411c900b54376baa42b94af5009948d2"
-    },
-    {
-     "path": "mods/tacz-forge-1.20.1-1.2.0-hotfix.jar",
-     "sha1": "32af2ec6ca6d30678e29fa8e632c35123a2971ac",
-     "size": 68740249,
-     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/32af2ec6ca6d30678e29fa8e632c35123a2971ac"
     },
     {
      "path": "mods/tacz-mesh-loader-forge-1.20.1-0.2.1-hotfix.jar",
@@ -2244,6 +2220,18 @@
      "sha1": "d754cb775d68dc42247d1aa91b4cbe0fc4da9c6b",
      "size": 154,
      "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/d754cb775d68dc42247d1aa91b4cbe0fc4da9c6b"
+    },
+    {
+     "path": "tacz/Zone-Guns.zip",
+     "sha1": "52673d7c7666b48c8b7a8f0b656d95103405d989",
+     "size": 379426636,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/52673d7c7666b48c8b7a8f0b656d95103405d989.0 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/52673d7c7666b48c8b7a8f0b656d95103405d989.1 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/52673d7c7666b48c8b7a8f0b656d95103405d989.2 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/52673d7c7666b48c8b7a8f0b656d95103405d989.3 https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/52673d7c7666b48c8b7a8f0b656d95103405d989.4"
+    },
+    {
+     "path": "mods/tacz-forge-1.20.1-1.2.0-hotfix.jar",
+     "sha1": "482dab4931a3896e9913f17bd7a9d7118b384a78",
+     "size": 19473597,
+     "url": "https://raw.githubusercontent.com/tvinktvink50gg-ui/escape-from-zone-/main/files/482dab4931a3896e9913f17bd7a9d7118b384a78"
     }
    ]
   }
