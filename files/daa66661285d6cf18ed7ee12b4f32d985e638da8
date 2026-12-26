@@ -1,0 +1,70 @@
+{
+  "_info": "Броня. reduce — сколько % урона пули в корпус держит класс с целыми плитами; broken — сколько от этого остаётся у разбитых, %; wear — износ плит на единицу удержанного урона; melee и explosion — доля защиты от ударов и взрывов, %; npcDropWhole / bossDropWhole — шанс (%), что броник упадёт целым, иначе его части, secondPart — шанс второй части; npc — кому какая броня: world — обычные НПС, scav / raider / boss — в рейде",
+  "reduce": {
+    "2": 24,
+    "3": 35,
+    "4": 46,
+    "5": 56,
+    "6": 66
+  },
+  "broken": 30,
+  "wear": 2.2,
+  "melee": 55,
+  "explosion": 70,
+  "npcDropWhole": 10,
+  "bossDropWhole": 50,
+  "secondPart": 35,
+  "npc": {
+    "world": {
+      "chance": 35,
+      "vests": [
+        "kora_black",
+        "kora_grey",
+        "rig_coyote",
+        "rig_olive",
+        "old_khaki",
+        "old_birch",
+        "scrap_rust",
+        "carrier_olive"
+      ]
+    },
+    "scav": {
+      "chance": 45,
+      "vests": [
+        "kora_black",
+        "kora_navy",
+        "rig_coyote",
+        "rig_black",
+        "old_khaki",
+        "old_birch",
+        "scrap_rust",
+        "scrap_green",
+        "scrap_dark"
+      ]
+    },
+    "raider": {
+      "chance": 80,
+      "vests": [
+        "carrier_olive",
+        "carrier_coyote",
+        "carrier_black",
+        "carrier_multi",
+        "carrier_navy",
+        "old_red",
+        "assault_tan",
+        "assault_green"
+      ]
+    },
+    "boss": {
+      "chance": 100,
+      "vests": [
+        "assault_black",
+        "assault_digital",
+        "sapper_lite",
+        "sapper_black",
+        "sapper_grey",
+        "sapper_olive"
+      ]
+    }
+  }
+}

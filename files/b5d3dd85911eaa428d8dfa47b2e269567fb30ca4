@@ -1,0 +1,40 @@
+{
+  "_info": "Части оружия. whole / wholeBoss — шанс (%), что с НПС / босса упадёт целая пушка; иначе — часть, а с шансом second (%) ещё одна. trader — кто собирает. work — что механик просит за сборку, по виду оружия",
+  "whole": 12,
+  "wholeBoss": 60,
+  "second": 35,
+  "trader": "Механик",
+  "work": {
+    "pistol": [
+      "stalloot:bolts 1"
+    ],
+    "smg": [
+      "stalloot:bolts 1",
+      "stalloot:gun_oil 1"
+    ],
+    "shotgun": [
+      "stalloot:bolts 1",
+      "stalloot:gun_oil 1"
+    ],
+    "rifle": [
+      "stalloot:bolts 1",
+      "stalloot:gun_oil 1"
+    ],
+    "dmr": [
+      "stalloot:bolts 1",
+      "stalloot:gun_oil 2"
+    ],
+    "sniper": [
+      "stalloot:bolts 1",
+      "stalloot:gun_oil 2"
+    ],
+    "mg": [
+      "stalloot:bolts 2",
+      "stalloot:gun_oil 2"
+    ],
+    "rpg": [
+      "stalloot:circuit 3",
+      "stalloot:wire_coil 2"
+    ]
+  }
+}

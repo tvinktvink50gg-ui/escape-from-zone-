@@ -1,0 +1,240 @@
+{
+  "deals": [
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:wrench 1",
+        "stalloot:bolts 1",
+        "stalloot:gun_oil 1"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:aks74u\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:30} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:motor 1",
+        "stalloot:gun_oil 2",
+        "stalloot:bolts 2"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:ak74m\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:30} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:circuit 2",
+        "stalloot:drill 1"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:vityaz\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:30} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:gpu 1",
+        "stalloot:gun_oil 2",
+        "stalloot:aramid 1"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:as_val\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:20} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:samovar 1",
+        "stalloot:motor 2",
+        "stalloot:gunpowder 2"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:pkp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:100} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:laptop 1",
+        "stalloot:radio_tube 3",
+        "stalloot:gun_oil 1"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:10} 1"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:gunpowder 1",
+        "stalloot:bolts 1"
+      ],
+      "get": "tacz:ammo{AmmoId:\"tacz:545x39\"} 60"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:gunpowder 2"
+      ],
+      "get": "tacz:ammo{AmmoId:\"tacz:762x54\"} 40"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:gunpowder 1",
+        "stalloot:circuit 1"
+      ],
+      "get": "tacz:ammo{AmmoId:\"zone:9x39\"} 40"
+    },
+    {
+      "trader": "Механик",
+      "give": [
+        "stalloot:wrench 1",
+        "stalloot:pliers 1",
+        "stalloot:duct_tape 2"
+      ],
+      "get": "stalkercubedr:mediumrepairkit 1"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:eye_jar 1"
+      ],
+      "get": "stalarts:science_medkit 1"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:brain_jar 1"
+      ],
+      "get": "stalarts:science_medkit 3"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:tentacles 1"
+      ],
+      "get": "stalarts:psy_block 2"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:flask 1"
+      ],
+      "get": "stalarts:antirad 3"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:snork_foot 1"
+      ],
+      "get": "stalarts:army_medkit 2"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:folder 1",
+        "stalloot:hdd 1"
+      ],
+      "get": "stalkercubedr:money_10000 2"
+    },
+    {
+      "trader": "Учёный",
+      "give": [
+        "stalloot:flask 2",
+        "stalloot:laptop 1",
+        "stalloot:brain_jar 1"
+      ],
+      "get": "stalmil:ssp_green 1"
+    },
+    {
+      "trader": "Охотник",
+      "give": [
+        "stalloot:boar_hoof 2",
+        "stalloot:dog_tail 2"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:mossberg\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:6} 1"
+    },
+    {
+      "trader": "Охотник",
+      "give": [
+        "stalloot:chimera_claw 1",
+        "stalloot:pseudodog_hide 2"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:saiga\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8} 1"
+    },
+    {
+      "trader": "Охотник",
+      "give": [
+        "stalloot:dog_tail 1"
+      ],
+      "get": "tacz:ammo{AmmoId:\"tacz:12g\"} 20"
+    },
+    {
+      "trader": "Охотник",
+      "give": [
+        "stalloot:pseudodog_hide 3",
+        "stalloot:aramid 1"
+      ],
+      "get": "stalmil:loner_3 1"
+    },
+    {
+      "trader": "Охотник",
+      "give": [
+        "stalloot:boar_hoof 1"
+      ],
+      "get": "stalkercubedr:knife 1"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:cigarettes 2"
+      ],
+      "get": "stalkercubedr:beer 3"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:matches 2",
+        "stalloot:toilet_paper 1"
+      ],
+      "get": "stalkercubedr:dryfood 2"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:watch 1"
+      ],
+      "get": "stalkercubedr:money_5000 4"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:gold_chain 1"
+      ],
+      "get": "stalkercubedr:money_10000 3"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:samovar 1"
+      ],
+      "get": "stalkercubedr:money_10000 5"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:spirit 1",
+        "stalloot:thermos 1"
+      ],
+      "get": "stalarts:medkit 2"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:car_battery 1",
+        "stalloot:canister 1",
+        "stalloot:radio 1"
+      ],
+      "get": "stalkercubedr:backpack_2lvl 1"
+    },
+    {
+      "trader": "Бармен",
+      "give": [
+        "stalloot:krona 2",
+        "stalloot:duct_tape 1"
+      ],
+      "get": "tacz:modern_kinetic_gun{GunId:\"zone:pm\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:8} 1"
+    }
+  ]
+}

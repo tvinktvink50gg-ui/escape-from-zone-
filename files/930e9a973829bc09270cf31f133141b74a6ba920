@@ -1,0 +1,258 @@
+{
+  "_info": "Строка: ид{nbt} сколько(мин-макс) вес. #категория вес — взять из другой категории. refreshMinutes — через сколько минут ящики наполняются снова в обычном мире (0 — никогда); в рейде — каждый новый рейд",
+  "refreshMinutes": 45,
+  "v": 2,
+  "categories": {
+    "pockets": {
+      "name": "Карманы и шкафчики",
+      "items": [
+        "stalloot:cigarettes 1 14",
+        "stalloot:matches 1 14",
+        "stalkercubedr:money_100 1-3 10",
+        "stalkercubedr:money_500 1-2 6",
+        "stalloot:krona 1 8",
+        "stalloot:watch 1 2",
+        "stalloot:gold_chain 1 1",
+        "stalkercubedr:keycardgreen 1 1",
+        "stalkercubedr:bread 1 5",
+        "stalarts:bandage 1-2 7",
+        "#ammo_small 8",
+        "stalkercubedr:chocolatebar_1 1 6"
+      ]
+    },
+    "bag": {
+      "name": "Сумки",
+      "items": [
+        "#pockets 20",
+        "#food 18",
+        "#med 12",
+        "#home 16",
+        "#ammo_small 14",
+        "stalloot:thermos 1 6",
+        "stalloot:aramid 1 2",
+        "stalloot:laptop 1 1",
+        "#pistol 3"
+      ]
+    },
+    "office": {
+      "name": "Картотеки и столы",
+      "items": [
+        "stalloot:folder 1 7",
+        "stalloot:cigarettes 1 10",
+        "stalloot:matches 1 10",
+        "stalkercubedr:money_500 1-2 6",
+        "stalloot:hdd 1 3",
+        "stalloot:krona 1 8",
+        "stalloot:watch 1 1",
+        "stalkercubedr:document_1 1 4",
+        "stalkercubedr:fleshdrive_1 1 4",
+        "stalloot:spirit 1 3"
+      ]
+    },
+    "tools": {
+      "name": "Инструмент",
+      "items": [
+        "stalloot:wrench 1 10",
+        "stalloot:hammer 1 12",
+        "stalloot:pliers 1 12",
+        "stalloot:drill 1 5",
+        "stalloot:duct_tape 1 12",
+        "stalloot:bolts 1 12",
+        "stalloot:wire_coil 1 9",
+        "stalloot:gun_oil 1 6",
+        "stalloot:paint 1 7",
+        "stalloot:hose 1 5",
+        "stalkercubedr:smallrepairkit 1 3"
+      ]
+    },
+    "med": {
+      "name": "Медицина",
+      "items": [
+        "stalarts:bandage 1-3 20",
+        "stalarts:medkit 1 14",
+        "stalarts:army_medkit 1 5",
+        "stalarts:science_medkit 1 2",
+        "stalarts:antirad 1-2 9",
+        "stalarts:antidote 1 5",
+        "stalarts:psy_block 1 4",
+        "stalloot:spirit 1 8",
+        "stalkercubedr:barvinok 1 4"
+      ]
+    },
+    "food": {
+      "name": "Еда",
+      "items": [
+        "stalkercubedr:bread 1-2 14",
+        "stalkercubedr:beer 1-2 10",
+        "stalkercubedr:nonstop 1 9",
+        "stalkercubedr:chocolatebar_1 1-2 9",
+        "stalkercubedr:dryfood 1 6",
+        "stalkercubedr:tea 1 5",
+        "stalloot:thermos 1 4",
+        "stalloot:kettle 1 3"
+      ]
+    },
+    "weapon": {
+      "name": "Оружейные ящики",
+      "items": [
+        "#rifle 9",
+        "#pistol 14",
+        "#ammo 40",
+        "stalloot:gunpowder 1 9",
+        "stalloot:gun_oil 1 10",
+        "stalloot:aramid 1 3",
+        "stalarts:army_medkit 1 4",
+        "stalnpc:flashbang 1-2 4"
+      ]
+    },
+    "tech": {
+      "name": "Компьютеры",
+      "items": [
+        "stalloot:gpu 1 4",
+        "stalloot:hdd 1 14",
+        "stalloot:circuit 1 18",
+        "stalloot:wire_coil 1 10",
+        "stalloot:krona 1 8",
+        "stalkercubedr:fleshdrive_1 1 5"
+      ]
+    },
+    "gold": {
+      "name": "Сейфы",
+      "items": [
+        "stalkercubedr:money_1000 1-5 20",
+        "stalkercubedr:money_5000 1-3 12",
+        "stalkercubedr:money_10000 1-2 5",
+        "stalloot:gold_chain 1 10",
+        "stalloot:watch 1 10",
+        "stalloot:medal 1 8",
+        "stalloot:folder 1 8",
+        "stalloot:flask 1 3",
+        "#pistol 5",
+        "stalkercubedr:keycardyellow 1 3"
+      ]
+    },
+    "home": {
+      "name": "Быт (полки)",
+      "items": [
+        "stalloot:kettle 1 10",
+        "stalloot:thermos 1 10",
+        "stalloot:toilet_paper 1 14",
+        "stalloot:cigarettes 1 12",
+        "stalloot:matches 1 12",
+        "stalloot:spirit 1 8",
+        "stalloot:radio 1 6",
+        "stalloot:samovar 1 1",
+        "stalkercubedr:bread 1 6"
+      ]
+    },
+    "garage": {
+      "name": "Гараж, склад",
+      "items": [
+        "stalloot:car_battery 1 8",
+        "stalloot:canister 1 10",
+        "stalloot:motor 1 7",
+        "stalloot:paint 1 12",
+        "stalloot:hose 1 10",
+        "stalloot:bolts 1 14",
+        "#tools 24"
+      ]
+    },
+    "science": {
+      "name": "Наука",
+      "items": [
+        "stalloot:flask 1 8",
+        "stalloot:folder 1 12",
+        "stalloot:laptop 1 6",
+        "stalloot:radio_tube 1 14",
+        "stalloot:circuit 1 12",
+        "stalloot:eye_jar 1 5",
+        "stalloot:brain_jar 1 2",
+        "stalarts:science_medkit 1 5",
+        "stalarts:psy_block 1 6"
+      ]
+    },
+    "mutant": {
+      "name": "Части мутантов",
+      "items": [
+        "stalloot:dog_tail 1 14",
+        "stalloot:boar_hoof 1 14",
+        "stalloot:pseudodog_hide 1 9",
+        "stalloot:eye_jar 1 9",
+        "stalloot:snork_foot 1 7",
+        "stalloot:tentacles 1 5",
+        "stalloot:chimera_claw 1 2",
+        "stalloot:brain_jar 1 1"
+      ]
+    },
+    "vault": {
+      "name": "Закрытые комнаты",
+      "items": [
+        "#rifle 16",
+        "#gold 16",
+        "#med 10",
+        "#ammo 14",
+        "stalloot:gpu 1 6",
+        "stalloot:laptop 1 7",
+        "stalloot:gold_chain 1 8",
+        "stalloot:watch 1 7",
+        "stalloot:samovar 1 4",
+        "stalloot:car_battery 1 6",
+        "stalloot:aramid 1 7",
+        "stalloot:brain_jar 1 3",
+        "stalloot:chimera_claw 1 3",
+        "stalarts:science_medkit 1-2 8",
+        "stalkercubedr:money_10000 1-3 8",
+        "stalloot:medal 1 6"
+      ]
+    },
+    "ammo": {
+      "name": "Патроны",
+      "items": [
+        "tacz:ammo{AmmoId:\"tacz:545x39\"} 20-60 16",
+        "tacz:ammo{AmmoId:\"tacz:762x39\"} 20-60 14",
+        "tacz:ammo{AmmoId:\"tacz:556x45\"} 20-60 12",
+        "tacz:ammo{AmmoId:\"tacz:762x54\"} 10-40 8",
+        "tacz:ammo{AmmoId:\"zone:9x39\"} 10-30 7",
+        "tacz:ammo{AmmoId:\"tacz:12g\"} 6-20 12",
+        "tacz:ammo{AmmoId:\"tacz:308\"} 10-30 6",
+        "#ammo_small 16"
+      ]
+    },
+    "ammo_small": {
+      "name": "Патроны пистолетные",
+      "items": [
+        "tacz:ammo{AmmoId:\"tacz:9mm\"} 10-40 16",
+        "tacz:ammo{AmmoId:\"tacz:45acp\"} 10-30 10",
+        "tacz:ammo{AmmoId:\"tacz:50ae\"} 5-14 3"
+      ]
+    },
+    "pistol": {
+      "name": "Пистолеты",
+      "items": [
+        "tacz:modern_kinetic_gun{GunId:\"zone:pm\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:tt33\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:nagant\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:beretta\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:usp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:deagle\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 3"
+      ]
+    },
+    "rifle": {
+      "name": "Автоматы и ружья",
+      "items": [
+        "tacz:modern_kinetic_gun{GunId:\"zone:aks74u\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:ak74m\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:akm\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:mossberg\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:r870\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:ppsh\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:bizon\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:vityaz\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 10",
+        "tacz:modern_kinetic_gun{GunId:\"zone:saiga\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 5",
+        "tacz:modern_kinetic_gun{GunId:\"zone:svd\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 2",
+        "tacz:modern_kinetic_gun{GunId:\"zone:as_val\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 2",
+        "tacz:modern_kinetic_gun{GunId:\"zone:pkp\",GunFireMode:\"SEMI\",GunCurrentAmmoCount:3} 1 1"
+      ]
+    }
+  }
+}
