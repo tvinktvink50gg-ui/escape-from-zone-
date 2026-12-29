@@ -14,14 +14,20 @@ import net.minecraftforge.client.model.data.*;
 import java.util.*;
 /** Рисунок стены тянется на 4×4 блока по мировым координатам, плюс мягкие тёмные/светлые пятна — сетка блоков пропадает */
 public final class SpanModel extends BakedModelWrapper<BakedModel> {
-    static final ModelProperty<BlockPos> POS = new ModelProperty<>();
+    /** место блока и какие стороны закрыты сплошными соседями (биты по Direction) */
+    record Look(BlockPos p, int hid) {}
+    static final ModelProperty<Look> LOOK = new ModelProperty<>(); private static final ModelData BURIED = ModelData.builder().with(LOOK, new Look(BlockPos.ZERO, 63)).build(); private static final Direction[] DIR = Direction.values();
     static volatile Map<ResourceLocation, TextureAtlasSprite[]> BIG = Map.of();
     static final int N = 4;
     final boolean planar;      // у блоков со случайным поворотом рисунок берётся прямо по миру
     public SpanModel(BakedModel m, boolean planar) { super(m); this.planar = planar; }
-    @Override public ModelData getModelData(BlockAndTintGetter l, BlockPos p, BlockState s, ModelData d) { return super.getModelData(l, p, s, d).derive().with(POS, p.immutable()).build(); }
+    @Override public ModelData getModelData(BlockAndTintGetter l, BlockPos p, BlockState s, ModelData d) {
+        // Embeddium спрашивает грани всех шести сторон, даже закрытых: на каждый камень в толще земли зря считался рисунок
+        int h = 0; for (Direction f : DIR) { BlockPos q = p.relative(f); BlockState n = l.getBlockState(q); if (n.canOcclude() && n.isSolidRender(l, q)) h |= 1 << f.ordinal(); }
+        if (h == 63 && d == ModelData.EMPTY) return BURIED; ModelData m = super.getModelData(l, p, s, d); return (m == ModelData.EMPTY ? ModelData.builder() : m.derive()).with(LOOK, new Look(p.immutable(), h)).build();
+    }
     @Override public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource r) { return map(super.getQuads(s, side, r), null); }
-    @Override public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource r, ModelData d, RenderType t) { return map(super.getQuads(s, side, r, d, t), d.get(POS)); }
+    @Override public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource r, ModelData d, RenderType t) { Look k = d.get(LOOK); if (k == null) return map(super.getQuads(s, side, r, d, t), null); return side != null && (k.hid >> side.ordinal() & 1) != 0 ? List.of() : map(super.getQuads(s, side, r, d, t), k.p); }
     List<BakedQuad> map(List<BakedQuad> in, BlockPos p) {
         if (in.isEmpty()) return in; Map<ResourceLocation, TextureAtlasSprite[]> big = BIG; List<BakedQuad> out = null;
         for (int i = 0; i < in.size(); i++) {
@@ -53,10 +59,22 @@ public final class SpanModel extends BakedModelWrapper<BakedModel> {
         float k1 = (c * d1 - h * d2) / det, k2 = (a * d2 - h * d1) / det; double g = (double) (k1 * ax + k2 * cx) * p.getX() + (double) (k1 * ay + k2 * cy) * p.getY() + (double) (k1 * az + k2 * cz) * p.getZ(); return (int) Math.floor(g + .5);
     }
     static BakedQuad tinted(BakedQuad q, int[] v, TextureAtlasSprite s, BlockPos p) {
-        for (int i = 0; i < 4; i++) { int o = i * 8; float x = p.getX() + f(v[o]), y = p.getY() + f(v[o + 1]), z = p.getZ() + f(v[o + 2]); float n = noise(x * .19F, y * .23F, z * .19F) * .65F + noise(x * .061F + 9, y * .08F, z * .061F) * .75F, w = noise(x * .11F + 40, y * .09F, z * .11F);
-            float k = 1 - Cfg.tint * (.06F + .15F * n + .02F); k = Math.max(.62F, Math.min(1, k)); int c = v[o + 3], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255; r = (int) (r * k); g = (int) (g * k * (1 - .012F * Cfg.tint * (1 - w))); b = (int) (b * k * (1 - .055F * Cfg.tint * (.5F + .5F * w))); v[o + 3] = c & 0xFF000000 | b << 16 | g << 8 | r; }
+        float[] a = new float[2]; Corners cs = CORNERS.get();
+        for (int i = 0; i < 4; i++) { int o = i * 8; cs.at(p, f(v[o]), f(v[o + 1]), f(v[o + 2]), a); float k = a[0], w = a[1]; int c = v[o + 3], r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255; r = (int) (r * k); g = (int) (g * k * (1 - .012F * Cfg.tint * (1 - w))); b = (int) (b * k * (1 - .055F * Cfg.tint * (.5F + .5F * w))); v[o + 3] = c & 0xFF000000 | b << 16 | g << 8 | r; }
         return new BakedQuad(v, q.getTintIndex(), q.getDirection(), s, q.isShade(), q.hasAmbientOcclusion());
     }
+    /** пятна считаются в углах блоков и помнятся: один угол нужен многим граням */
+    private static final class Corners {
+        private final long[] key = new long[4096]; private final float[] k = new float[4096], w = new float[4096]; private float tint = Cfg.tint; Corners() { Arrays.fill(key, Long.MIN_VALUE); }
+        private int cell(int x, int y, int z) {
+            long q = BlockPos.asLong(x, y, z); int i = (x * 73 + z * 31 + y * 17) * 0x9E3779B1 >>> 20; if (key[i] == q) return i; key[i] = q; float n = noise(x * .19F, y * .23F, z * .19F) * .65F + noise(x * .061F + 9, y * .08F, z * .061F) * .75F; w[i] = noise(x * .11F + 40, y * .09F, z * .11F); k[i] = Math.max(.62F, Math.min(1, 1 - Cfg.tint * (.06F + .15F * n + .02F))); return i;
+        }
+        void at(BlockPos p, float x, float y, float z, float[] out) {
+            if (tint != Cfg.tint) { tint = Cfg.tint; Arrays.fill(key, Long.MIN_VALUE); } int X = (int) Math.floor(x + 1e-3F), Y = (int) Math.floor(y + 1e-3F), Z = (int) Math.floor(z + 1e-3F); x -= X; y -= Y; z -= Z; X += p.getX(); Y += p.getY(); Z += p.getZ(); out[0] = out[1] = 0; int ex = x > 2e-3F ? 2 : 1, ey = y > 2e-3F ? 2 : 1, ez = z > 2e-3F ? 2 : 1;
+            for (int a = 0; a < ex; a++) for (int b = 0; b < ey; b++) for (int c = 0; c < ez; c++) { int i = cell(X + a, Y + b, Z + c); float g = (ex == 1 ? 1 : a == 0 ? 1 - x : x) * (ey == 1 ? 1 : b == 0 ? 1 - y : y) * (ez == 1 ? 1 : c == 0 ? 1 - z : z); out[0] += k[i] * g; out[1] += w[i] * g; }
+        }
+    }
+    private static final ThreadLocal<Corners> CORNERS = ThreadLocal.withInitial(Corners::new);
     static float f(int i) { return Float.intBitsToFloat(i); }
     static float h(int x, int y, int z) { int n = x * 374761393 + y * 668265263 + z * 1274126177; n = (n ^ n >>> 13) * 1274126177; return ((n ^ n >>> 16) & 0xFFFF) / 32767.5F - 1; }
     static float noise(float x, float y, float z) {

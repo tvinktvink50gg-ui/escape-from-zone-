@@ -27,8 +27,8 @@ def heights(P, g, kind):
     A_, b = np.array(rows), np.array(rhs); S = np.zeros((max(0, n - 2), n)); [S.__setitem__((i, slice(i, i + 3)), (1, -2, 1)) for i in range(n - 2)]; h = np.linalg.lstsq(A_, b, rcond=None)[0]; up = 8. if kind == 'fence_po2' else 2.2
     for _ in range(12): e = A_ @ h - b; q = np.sqrt(np.where(e > .04, up, 1.)); h = np.linalg.lstsq(np.concatenate([A_ * q[:, None], S * 1.3]), np.concatenate([b * q, np.zeros(len(S))]), rcond=None)[0]
     return h
-def _place(s, i, a, b, ha, hb, w, prev=False, nxt=False, post=False):
-    """секция от (a, ha) до (b, hb); post — один столб в точке a, повёрнутый вдоль линии"""
+def _place(s, i, a, b, ha, hb, w, prev=False, nxt=False, post=False, solo=False):
+    """секция от (a, ha) до (b, hb); post — один столб в точке a, повёрнутый вдоль линии; solo — занять одну клетку, остальное рисует она (провода)"""
     q = s.q; dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz); yw = math.degrees(math.atan2(-dz, dx)); ya = round(yw / 5) * 5; d = math.radians(yw - ya); X, Z, Y = (a[0], a[1], ha) if post else ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (ha + hb) / 2); lx = L * math.cos(d)
     c8 = lambda v: max(-127, min(127, round(v))); bend = 0 if post else c8((lx / w - 1) * 128) & 255 | (c8((hb - ha) / lx * 64) & 255) << 8 | (c8(-math.tan(d) * 256) & 255) << 16
     x, y, z = math.floor(X), math.floor(Y + 1e-6), math.floor(Z); o = (round((X - x) * 16) - 8, round((Y - y) * 16), round((Z - z) * 16) - 8); C = q.form(i, ya % 360, o, bend); ux, uz = dx / L, dz / L
@@ -37,7 +37,7 @@ def _place(s, i, a, b, ha, hb, w, prev=False, nxt=False, post=False):
     if not cand: return False
     m = min(cand, key=lambda c: (c[0] ** 2 + c[2] ** 2) * 4 + (c[1] - 1) ** 2); o = (o[0] - m[0] * 16, o[1] - m[1] * 16, o[2] - m[2] * 16)
     if max(map(abs, o)) > 127: return False
-    return q.put(i, x + m[0], y + m[1], z + m[2], ya, o, bend=bend, own=lambda c: own((c[0] + m[0], c[1] + m[1], c[2] + m[2])))
+    return q.put(i, x + m[0], y + m[1], z + m[2], ya, o, bend=bend, own=(lambda c: False) if solo else lambda c: own((c[0] + m[0], c[1] + m[1], c[2] + m[2])))
 def _blocked(s, a, b, h0, h1):
     """стена, ящик, дерево на пути"""
     n = max(3, int(math.hypot(b[0] - a[0], b[1] - a[1]) / .3)); bad = 0

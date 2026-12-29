@@ -10,6 +10,7 @@ def ext(i):
     return _ext[i]
 def rotbox(i, yaw):
     x0, x1, z0, z1, h = ext(i); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); P = [(x * c + z * s, -x * s + z * c) for x in (x0, x1) for z in (z0, z1)]; return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P)
+BURIED = ('exit_', 'grave_road', 'log_fallen', 'stump_old', 'boulder', 'branches', 'trash_', 'antenna_tv', 'roof_vent', 'manhole', 'wire_torn', 'suitcases', 'bike_rusty')      # низ нарочно уходит в землю
 THIN = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')                  # стены хат: 3/16 у края клетки
 from dress import Dress, TWORK
 class Site(Dress):
@@ -30,7 +31,7 @@ class Site(Dress):
         """strict — не в стену и не в другую вещь (по габаритам); ground — низ может чуть уйти в неровную землю"""
         x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); x, z = base or (x, z); y += s.q.get(x, y, z) in LAY; o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0] + s.ox, Y_, Z_ + b[2] + s.oz, X_ + b[1] + s.ox, Y_ + ext(i)[4], Z_ + b[3] + s.oz); ok = True
         if strict:
-            C = s.q.form(i, yaw, o); C = [c for c in C if c[1] >= 0] if i.startswith(('picket', 'fence_po2', 'guard_rail')) else C; bad = [c for c in C if (lambda v: v not in s.q.soft and v not in LAY)(s.q.get(x + c[0], y + c[1], z + c[2]))]; nm = [R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] for c in bad]; hard = [c for c, n in zip(bad, nm) if n != 'staldecor:decor' and not (thin and n.startswith(THIN))]; bad = [c for c, n in zip(bad, nm) if not (thin and n.startswith(THIN))]; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
+            C = s.q.form(i, yaw, o); C = [c for c in C if c[1] >= 0] if i.startswith(('picket', 'fence_po2', 'guard_rail', *BURIED)) else C; bad = [c for c in C if (lambda v: v not in s.q.soft and v not in LAY)(s.q.get(x + c[0], y + c[1], z + c[2]))]; nm = [R.states[s.q.get(x + c[0], y + c[1], z + c[2])][0] for c in bad]; hard = [c for c, n in zip(bad, nm) if n != 'staldecor:decor' and not (thin and n.startswith(THIN))]; bad = [c for c, n in zip(bad, nm) if not (thin and n.startswith(THIN))]; ok = (not hard or ground and all(c[1] == 0 for c in hard) and len(hard) <= .34 * len(C)) and (len(bad) == len(hard) or not s.hit(bb))
         if strict and not ok: s.fail.append((i, round(X_, 1), Y_, round(Z_, 1), 'стена' if hard else 'вещь'))
         ok = ok and s.q.put(i, x, y, z, yaw, o); s.stat[i] = s.stat.get(i, 0) + bool(ok)
         if ok:

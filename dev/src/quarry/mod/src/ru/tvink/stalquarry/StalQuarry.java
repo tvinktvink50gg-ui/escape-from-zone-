@@ -31,7 +31,7 @@ public final class StalQuarry {
     private static InputStream res(String n) { return StalQuarry.class.getResourceAsStream("/quarry/" + n); }
     private static Path root(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize(); }
     /** версия карты: другая в мире — старая уходит в stalquarry_backup, на её место новая */
-    private static final String VER = "6"; private static boolean fresh;
+    private static final String VER = "7"; private static boolean fresh;
     private static void map(MinecraftServer s) {
         fresh = false; Path root = root(s), f = root.resolve("stalquarry.properties"); Properties p = new Properties(); try { if (Files.exists(f)) try (var in = Files.newInputStream(f)) { p.load(in); } boolean had = !p.isEmpty(), redo = had && ("yes".equals(p.getProperty("redo")) || !VER.equals(p.getProperty("map"))); int n = 0; Path back = null;
             if (redo) { int k = 1; do back = root.resolve("stalquarry_backup").resolve("v" + p.getProperty("map", "0") + (k > 1 ? "_" + k : "")); while (Files.exists(back) && k++ < 999); }
@@ -46,7 +46,7 @@ public final class StalQuarry {
     private static void loc(MinecraftServer s) {
         RaidData d = RaidData.get(s); if (d.locs.containsKey("quarry") && !fresh) return; RaidData.Loc l = new RaidData.Loc(); l.id = "quarry"; l.name = J.get("name").getAsString(); l.desc = J.get("desc").getAsString(); l.diff = J.get("diff").getAsInt(); l.minutes = J.get("minutes").getAsInt(); l.join = J.get("join").getAsInt(); JsonArray a = J.getAsJsonArray("area"); l.x0 = a.get(0).getAsInt(); l.z0 = a.get(1).getAsInt(); l.x1 = a.get(2).getAsInt(); l.z1 = a.get(3).getAsInt();
         for (JsonElement e : J.getAsJsonArray("spawns")) { JsonObject o = e.getAsJsonObject(); RaidData.Pt q = new RaidData.Pt(); q.p = pos(o.get("p")); q.name = o.get("name").getAsString(); q.yaw = o.get("yaw").getAsFloat(); l.spawns.add(q); }
-        for (JsonElement e : J.getAsJsonArray("exits")) { JsonObject o = e.getAsJsonObject(); RaidData.Pt q = new RaidData.Pt(); q.p = pos(o.get("p")); q.name = o.get("name").getAsString(); q.type = o.get("type").getAsString(); q.param = o.get("param").getAsInt(); l.exits.add(q); }
+        for (JsonElement e : J.getAsJsonArray("exits")) { JsonObject o = e.getAsJsonObject(); RaidData.Pt q = new RaidData.Pt(); q.p = pos(o.get("p")); q.name = o.get("name").getAsString(); q.type = o.get("type").getAsString(); q.param = o.get("param").getAsInt(); if (o.has("r")) q.r = o.get("r").getAsInt(); l.exits.add(q); }
         for (JsonElement e : J.getAsJsonArray("foes")) { JsonObject o = e.getAsJsonObject(); RaidData.Pt q = new RaidData.Pt(); q.p = pos(o.get("p")); q.what = o.get("what").getAsString(); q.n = o.get("n").getAsInt(); q.chance = o.get("ch").getAsInt(); l.foes.add(q); }
         d.locs.put(l.id, l); ((net.minecraft.world.level.saveddata.SavedData) d).setDirty(); LOG.info("[карьер] локация рейда записана: высадок {}, выходов {}, врагов {}", l.spawns.size(), l.exits.size(), l.foes.size());
     }

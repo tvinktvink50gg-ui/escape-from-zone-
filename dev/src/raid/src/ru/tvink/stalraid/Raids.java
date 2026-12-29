@@ -145,7 +145,7 @@ public final class Raids {
     }
     static CompoundTag hud(MinecraftServer srv, Session s, Runner r, boolean fresh) {
         CompoundTag n = new CompoundTag(); n.putString("loc", s.loc.name); n.putBoolean("pvp", s.pvp); n.putInt("left", s.left(srv)); n.putBoolean("fresh", fresh); n.putIntArray("a", new int[]{s.loc.x0, s.loc.z0, s.loc.x1, s.loc.z1}); ListTag l = new ListTag();
-        for (RaidData.Pt e : r.exits) { CompoundTag q = new CompoundTag(); q.putString("name", e.name); q.putLong("p", e.p.asLong()); q.putString("type", e.type); q.putInt("param", e.param);
+        for (RaidData.Pt e : r.exits) { CompoundTag q = new CompoundTag(); q.putString("name", e.name); q.putLong("p", e.p.asLong()); q.putString("type", e.type); q.putInt("param", e.param); q.putInt("r", e.r);
             q.putInt("st", switch (e.type) { case "chance" -> s.lit.contains(e) ? 1 : 0; case "switch" -> power(srv, s, e) ? 1 : 2; case "pay" -> 3; default -> 1; }); l.add(q); }
         n.put("exits", l); return n;
     }

@@ -1,0 +1,1 @@
+{"required": false, "minVersion": "0.8", "package": "ru.tvink.staldecor.mixin", "compatibilityLevel": "JAVA_17", "mixins": ["MoveMixin", "PathMixin", "ReadMixin", "LitMixin", "HolderMixin"], "injectors": {"defaultRequire": 0}}

@@ -28,7 +28,10 @@ public final class DecorBlock extends BaseEntityBlock {
     @Override public boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override public int getLightBlock(BlockState s, BlockGetter l, BlockPos p) { return 0; }
     @Override public float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
-    @Override public boolean isPathfindable(BlockState s, BlockGetter l, BlockPos p, PathComputationType t) { return false; }
+    @Override public boolean isPathfindable(BlockState s, BlockGetter l, BlockPos p, PathComputationType t) { return l.getBlockEntity(p) instanceof DecorBE d && d.soft(); }
+    @Override public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(BlockState s, BlockGetter l, BlockPos p, net.minecraft.world.entity.Mob m) { return l.getBlockEntity(p) instanceof DecorBE d && !d.soft() ? Walk.type(l, p, d.shape()) : net.minecraft.world.level.pathfinder.BlockPathTypes.OPEN; }
+    /** спрашивают на каждую грань при сборке чанка — не считать ради этого хитбокс */
+    @Override public boolean isCollisionShapeFullBlock(BlockState s, BlockGetter l, BlockPos p) { return false; }
     @Override public PushReaction getPistonPushReaction(BlockState s) { return PushReaction.BLOCK; }
     @Override public ItemStack getCloneItemStack(BlockState s, HitResult h, BlockGetter l, BlockPos p, net.minecraft.world.entity.player.Player u) { return l.getBlockEntity(p) instanceof DecorBE d && StalDecor.ITEMS.containsKey(d.key.id()) ? new ItemStack(StalDecor.ITEMS.get(d.key.id()).get()) : ItemStack.EMPTY; }
     @Override public void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean m) {
