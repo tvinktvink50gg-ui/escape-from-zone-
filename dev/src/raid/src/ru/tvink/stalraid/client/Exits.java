@@ -25,10 +25,11 @@ final class Exits {
         if (best == null && all <= 0) return;
         ps.pushPose(); ps.translate(-c.x, -c.y, -c.z);
         if (best != null) rim(ps, mc, best, bd, now);
-        var bs = mc.renderBuffers().bufferSource(); boolean any = false; RenderSystem.disableDepthTest();
+        var bs = mc.renderBuffers().bufferSource(); boolean any = false; java.util.List<Vec3> used = new java.util.ArrayList<>(); RenderSystem.disableDepthTest();
         for (Tag t : l) {
-            CompoundTag e = (CompoundTag) t; Vec3 p = Vec3.atBottomCenterOf(BlockPos.of(e.getLong("p"))).add(0, 3.4, 0); double d = p.distanceTo(c), a = Math.max(all, e == best ? Mth.clamp((NEAR - d) / 14, 0, 1) : 0); if (a < .03) continue; int st = e.getInt("st"); any = true;
-            label(ps, cam, bs, p, c, d, "Выход: " + e.getString("name"), (int) d + " м  ·  " + Hud.state(e), Hud.color(st), a);
+            CompoundTag e = (CompoundTag) t; Vec3 p = Vec3.atBottomCenterOf(BlockPos.of(e.getLong("p"))).add(0, 3.4, 0); double d = p.distanceTo(c), a = Math.max(all, e == best ? Mth.clamp((NEAR - d) / 14, 0, 1) : 0); if (a < .03) continue; int st = e.getInt("st"), row = 0; any = true; Vec3 u = p.subtract(c).normalize(); for (Vec3 o : used) if (o.dot(u) > .985) row++; used.add(u);      // в одну сторону — строкой выше
+           
+            label(ps, cam, bs, p, c, d, "Выход: " + e.getString("name"), (int) d + " м  ·  " + Hud.state(e), Hud.color(st), a, row);
         }
         if (any) bs.endBatch(); RenderSystem.enableDepthTest(); ps.popPose();
     }
@@ -54,9 +55,9 @@ final class Exits {
         return y;
     }
     /** подпись одной и той же величины на экране; далёкая рисуется ближе, чтобы не обрезалась дальностью прорисовки */
-    private static void label(PoseStack ps, Camera cam, MultiBufferSource bs, Vec3 p, Vec3 c, double d, String s, String t, int col, double a) {
+    private static void label(PoseStack ps, Camera cam, MultiBufferSource bs, Vec3 p, Vec3 c, double d, String s, String t, int col, double a, int row) {
         Vec3 w = d > 40 ? c.add(p.subtract(c).scale(40 / d)) : p; double n = Math.max(1, w.distanceTo(c)); float k = (float) (.0034 * Math.max(n, 4)); Font f = Gui.font(); Component x = Gui.t(s, Gui.BOLD), y = Gui.t(t, Gui.UI); int bg = (int) (a * 170) << 24 | 0x0B0D0E; ps.pushPose(); ps.translate(w.x, w.y, w.z); ps.mulPose(cam.rotation()); ps.scale(-k, -k, k); Matrix4f m = ps.last().pose();
-        for (int i = 0; i < 2; i++) { f.drawInBatch(x, -f.width(x) / 2f, -11, Hud.alpha(a, col), false, m, bs, Font.DisplayMode.SEE_THROUGH, i == 0 ? bg : 0, 15728880); f.drawInBatch(y, -f.width(y) / 2f, 0, Hud.alpha(a, 0xE6E8E0), false, m, bs, Font.DisplayMode.SEE_THROUGH, i == 0 ? bg : 0, 15728880); if (bs instanceof MultiBufferSource.BufferSource q) q.endBatch(); }      // подложка ложится поверх букв — буквы второй раз
+        for (int i = 0; i < 2; i++) { f.drawInBatch(x, -f.width(x) / 2f, -11 - row * 25, Hud.alpha(a, col), false, m, bs, Font.DisplayMode.SEE_THROUGH, i == 0 ? bg : 0, 15728880); f.drawInBatch(y, -f.width(y) / 2f, -row * 25, Hud.alpha(a, 0xE6E8E0), false, m, bs, Font.DisplayMode.SEE_THROUGH, i == 0 ? bg : 0, 15728880); if (bs instanceof MultiBufferSource.BufferSource q) q.endBatch(); }      // подложка ложится поверх букв — буквы второй раз
         ps.popPose();
     }
 }
