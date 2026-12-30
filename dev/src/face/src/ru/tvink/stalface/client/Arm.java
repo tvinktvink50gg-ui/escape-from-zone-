@@ -117,7 +117,7 @@ public final class Arm {
             if ((hide >> s & 1) != 0) continue; int o = 17 + s * 7; float grip = Math.max(be[31 + s], Mth.clamp((be[33 + s] - .3f) / .5f, 0, 1)), len = Mth.lerp(grip, 3.0f, 2.6f);
             Matrix4f f = arm[s].translate(0, Body.ELBOW / 16, 0, new Matrix4f()).rotateX(-be[2 + s]).translate(0, 4.6f / 16, 0); Vector3f d0 = f.transformDirection(new Vector3f(0, 1, 0)).normalize(), d1 = new Vector3f(H0).rotate(new Quaternionf(be[o + 3], be[o + 4], be[o + 5], be[o + 6]).normalize()).normalize(), w = f.getTranslation(new Vector3f()); if (s == 1) d1.x = -d1.x;
             Matrix4f h = new Matrix4f().translation(w).rotate(new Quaternionf().slerp(new Quaternionf().rotationTo(d0, d1), .45f)).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f);
-            if (!full) paw(ps, light, ov, h, -.45f, len, 1.13f, 1.17f, "paw_skin.jpg", .855f * tint[0] * k, .612f * tint[1] * k, .475f * tint[2] * k, .02f);
+            if (!full) paw(ps, light, ov, h, -.45f, len, 1.13f, 1.17f, "paw_skin.jpg", .785f * tint[0] * k, .598f * tint[1] * k, .474f * tint[2] * k, .02f);
             if (fit.kind != null) { float g = fit.rubber() ? .74f : .56f; paw(ps, light, ov, h, -.55f, full ? len + .05f : len * .55f, 1.20f, 1.26f, "paw_glove.jpg", fit.r * g, fit.g * g, fit.b * g, fit.rubber() ? .05f : .012f); }
         }
     }

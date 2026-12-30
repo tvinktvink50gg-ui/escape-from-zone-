@@ -1,5 +1,5 @@
 """значки костюмов: как они выглядят на человеке (одежда + броник + встроенный шлем + навесное) → icons/<мод>/<ид>.png"""
-from vests import *; from vests import whole as _w; sys.path.insert(0,R0+'armor/gear'); HD=.68
+from vests import *; from vests import whole as _w; sys.path.insert(0,R0+'armor/gear'); HD=.60
 def vb(p,f=0):
     b=open(p,'rb').read(); o=8; L_=[]; n=struct.unpack('>i',b[o:o+4])[0]; o+=4
     for _ in range(n): k,c=struct.unpack('>ii',b[o:o+8]); o+=8; L_.append((k,np.frombuffer(b,'>f4',c*8,o).reshape(-1,8).astype(np.float32).copy())); o+=c*32
@@ -13,7 +13,7 @@ def suit(o):
     def gear_(id,tint=None):
         im=cv2.imread(TX+f'textures/gear/{id}.jpg'); 
         if tint: im=np.clip(im.astype(np.float32)*np.minimum(HX(tint)*1.25,255)/255,0,255).astype(np.uint8)
-        for k,x in vb(TX+f'gear/{SHAPE[id]}.bin'): x[:,:3]=x[:,:3]*(HD if k==0 else 1)+np.array(R_[k])/16+(np.array([0,.006,0]) if k==0 else 0); P.append((x,im))
+        for k,x in vb(TX+f'gear/{SHAPE[id]}.bin'): x[:,:3]=x[:,:3]*(HD if k==0 else 1)+np.array(R_[k])/16+(np.array([0,-.046,0]) if k==0 else 0); P.append((x,im))
     if 'tint' in o: gear_('chemtop',o['tint'])
     if 'vest' in o: im=cv2.imread(TX+f"textures/vest/{o['vest']}.jpg"); P+=[(np.hstack([x[:,:3]+np.array(R_[k])/16,x[:,3:]]).astype(np.float32),im) for k,x in vb(TX+f"vest/{VG[o['vest']]}.bin")]
     if 'back' in o: gear_(o['back'])
