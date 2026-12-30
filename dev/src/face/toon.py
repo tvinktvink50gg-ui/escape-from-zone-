@@ -16,30 +16,30 @@ def noise(x, y, z=0.):
             for c in (0, 1): r = r + _P[(i[0] + a) & 63, (i[1] + b) & 63, (i[2] + c) & 63] * (f[0] if a else 1 - f[0]) * (f[1] if b else 1 - f[1]) * (f[2] if c else 1 - f[2])
     return r * 2 - 1
 # ---------------------------------------------------------------- лица
-D = dict(pow=3.4, jaw=.19, fat=0., chin=.30, nw=1., nl=0., nh=1., hump=0., ew=.80, eh=.34, ex=1.58, ey=-4.62, tilt=0., mw=1.08, my=-1.90, lip=1., frown=.05, brow=1., bang=0., by=-5.55, bt=.27, cheek=.2, skin=(214, 164, 134), hair=(58, 42, 32), iris=(92, 124, 142), age=.2, bags=.2, stub=.35, beard=None, style='short', red=.5, scar=(), freck=0., ears=1., lid=.16)
+D = dict(pow=4.1, jaw=.17, fat=0., chin=.30, nw=1., nl=0., nh=1., hump=0., ew=.64, eh=.225, ex=1.50, ey=-4.58, tilt=0., mw=1.02, my=-1.88, lip=.72, frown=.05, brow=1., bang=0., by=-5.28, bt=.20, cheek=.2, skin=(214, 164, 134), hair=(58, 42, 32), iris=(92, 124, 142), age=.2, bags=.2, stub=.35, beard=None, style='short', red=.5, scar=(), freck=0., ears=1., lid=.16)
 def F_(**k): d = dict(D); d.update(k); return d
 F = [
  F_(jaw=0.16, nw=1.08, hump=.10, bang=.10, stub=.6, hair=(52, 38, 28), style='crop', age=.35, skin=(206, 156, 126)),                                              # 0 обычный сталкер
- F_(jaw=0.14, nw=1.2, age=1., style='bald', beard='full', hair=(172, 168, 160), iris=(98, 140, 168), skin=(204, 150, 122), bags=.7, eh=.31, frown=.10),            # 1 старый вояка: седая борода
- F_(jaw=0.24, nw=.84, brow=.75, bt=.20, stub=.0, hair=(132, 98, 62), style='side', age=0., freck=.8, iris=(96, 142, 138), skin=(226, 180, 152), ears=1.2, eh=.38), # 2 молодой русый
- F_(jaw=0.10, nw=1.45, nl=-.1, chin=.42, brow=1.2, bt=.32, bang=.14, stub=.85, hair=(44, 34, 28), style='buzz', iris=(104, 78, 52), age=.45, scar=((1.55, -6.2, 1.8, -5.1), (1.9, -3.85, 2.2, -2.5)), fat=.05),        # 3 широкий, сломанный нос, шрам
+ F_(jaw=0.14, nw=1.2, age=1., style='bald', beard='full', hair=(172, 168, 160), iris=(98, 140, 168), skin=(204, 150, 122), bags=.7, eh=.20, frown=.10),            # 1 старый вояка: седая борода
+ F_(jaw=0.24, nw=.84, brow=.75, bt=.15, stub=.12, hair=(132, 98, 62), style='side', age=0., freck=.8, iris=(96, 142, 138), skin=(226, 180, 152), ears=1.2, eh=.25), # 2 молодой русый
+ F_(jaw=0.10, nw=1.45, nl=-.1, chin=.42, brow=1.2, bt=.24, bang=.14, stub=.85, hair=(44, 34, 28), style='buzz', iris=(104, 78, 52), age=.45, scar=((1.55, -6.2, 1.8, -5.1), (1.9, -3.85, 2.2, -2.5)), fat=.05),        # 3 широкий, сломанный нос, шрам
  F_(jaw=0.16, nw=1.25, nl=.1, fat=.05, beard='mustache', hair=(84, 58, 38), style='crop', iris=(120, 86, 56), age=.55, bags=.6, stub=.25),                           # 4 усатый
- F_(jaw=0.12, nw=1.12, nh=.80, cheek=.34, eh=.28, tilt=.09, brow=.85, hair=(28, 24, 24), style='short', iris=(74, 52, 38), skin=(204, 154, 112), stub=.2, age=.25, red=.3),                 # 5 степняк
+ F_(jaw=0.12, nw=1.12, nh=.80, cheek=.34, eh=.19, tilt=.09, brow=.85, hair=(28, 24, 24), style='short', iris=(74, 52, 38), skin=(204, 154, 112), stub=.2, age=.25, red=.3),                 # 5 степняк
  F_(jaw=0.26, nw=.92, hump=.14, fat=-.05, cheek=.30, beard='full', hair=(134, 74, 40), style='side', iris=(104, 134, 92), skin=(220, 170, 142), age=.35, freck=.4),          # 6 худой, рыжая борода
  F_(jaw=0.08, nw=1.3, nh=1.05, fat=.12, chin=.18, style='bald', hair=(74, 58, 46), stub=.12, red=.9, iris=(112, 124, 128), age=.4, bags=.5),                       # 7 полный, лысый
- F_(jaw=0.15, nw=1.12, hump=.16, beard='big', hair=(30, 25, 23), style='swept', iris=(78, 54, 38), skin=(198, 146, 112), brow=1.3, bt=.34, age=.35),                           # 8 густая чёрная борода
- F_(jaw=0.23, nw=.9, bang=.20, brow=.95, stub=.45, hair=(38, 30, 26), style='mohawk', iris=(126, 156, 168), age=.05, frown=-.08, skin=(214, 166, 138)),                            # 9 наглый, бритые виски
- F_(jaw=0.19, nw=1.05, nl=.12, hump=.10, style='recede', hair=(154, 152, 148), stub=.5, age=1., bags=.9, iris=(120, 132, 138), eh=.29, fat=-.03, skin=(208, 160, 134)),            # 10 седой, морщины
- F_(jaw=0.06, nw=1.2, chin=.52, brow=1.15, bt=.32, bang=.12, stub=.9, style='crop', hair=(70, 54, 42), iris=(94, 134, 166), scar=((-2.15, -6.5, -2.5, -5.05), (-2.45, -3.7, -2.35, -2.9)), age=.4),                      # 11 мощная челюсть, шрам через бровь
- F_(jaw=0.18, nw=1.0, nh=.9, brow=.85, bt=.23, stub=.1, hair=(178, 142, 92), style='short', iris=(118, 152, 172), skin=(228, 182, 156), age=.05, freck=.5, red=.7),              # 12 светлый, простое лицо
- F_(jaw=0.18, nw=1.12, nl=.14, hump=.2, stub=.95, hair=(28, 24, 23), style='swept', iris=(72, 50, 36), skin=(182, 130, 96), bags=.6, brow=1.2, bt=.31, age=.3, red=.3),              # 13 смуглый, щетина
+ F_(jaw=0.15, nw=1.12, hump=.16, beard='big', hair=(30, 25, 23), style='swept', iris=(78, 54, 38), skin=(198, 146, 112), brow=1.3, bt=.26, age=.35),                           # 8 густая чёрная борода
+ F_(jaw=0.23, nw=.9, bang=.20, brow=.95, stub=.45, hair=(38, 30, 26), style='crop', iris=(126, 156, 168), age=.05, frown=.06, skin=(214, 166, 138)),                            # 9 наглый, бритые виски
+ F_(jaw=0.19, nw=1.05, nl=.12, hump=.10, style='recede', hair=(154, 152, 148), stub=.5, age=1., bags=.9, iris=(120, 132, 138), eh=.19, fat=-.03, skin=(208, 160, 134)),            # 10 седой, морщины
+ F_(jaw=0.06, nw=1.2, chin=.52, brow=1.15, bt=.24, bang=.12, stub=.9, style='crop', hair=(70, 54, 42), iris=(94, 134, 166), scar=((-2.15, -6.5, -2.5, -5.05), (-2.45, -3.7, -2.35, -2.9)), age=.4),                      # 11 мощная челюсть, шрам через бровь
+ F_(jaw=0.18, nw=1.0, nh=.9, brow=.85, bt=.17, stub=.2, hair=(178, 142, 92), style='short', iris=(118, 152, 172), skin=(228, 182, 156), age=.05, freck=.5, red=.7),              # 12 светлый, простое лицо
+ F_(jaw=0.18, nw=1.12, nl=.14, hump=.2, stub=.95, hair=(28, 24, 23), style='swept', iris=(72, 50, 36), skin=(182, 130, 96), bags=.6, brow=1.2, bt=.23, age=.3, red=.3),              # 13 смуглый, щетина
  F_(jaw=0.17, nw=1.15, beard='goatee', style='long', hair=(104, 90, 78), iris=(104, 130, 100), age=.75, bags=.6, scar=((2.0, -4.0, 2.7, -1.9), (2.5, -3.7, 2.1, -2.3)), skin=(204, 152, 124)),    # 14 ветеран, шрамы
 ]
 # ---------------------------------------------------------------- форма
 SIDES = {  # сторона: (s, t) → точка куба
  'f': lambda s, t: (s, t, -1 + 0 * s), 'b': lambda s, t: (-s, t, 1 + 0 * s), 'r': lambda s, t: (1 + 0 * s, t, s), 'l': lambda s, t: (-1 + 0 * s, t, -s), 'u': lambda s, t: (s, -1 + 0 * s, -t), 'd': lambda s, t: (s, 1 + 0 * s, t)}
 class Head:
-    def __init__(h, p): h.p = p; h.e = (p['ex'], p['ey'], p['ew'], p['eh'])
+    def __init__(h, p): p = dict(p); hc = np.array(p['hair'], float); p['hair'] = tuple((hc * .68 + hc.mean() * .32) * .88); h.p = p; h.e = (p['ex'], p['ey'], p['ew'], p['eh'])
     # --- глаз: клетка сетки → миндалина
     def eyeST(h): ex, ey, a, b = h.e; return ex / 4.03, (ey + 4) / 4.05, a / 4.03, b / 4.05
     def prof(h, p):
@@ -60,19 +60,19 @@ class Head:
         P = h.p; x, y = o[..., 0], o[..., 1]; X = np.abs(x); w = ss(.45, .85, -n[..., 2]); H = 0 * x; ex, ey, a, b = h.e
         H = H + (.34 * ga(y - P['by'] - .05 * X, .42) * ss(.05, .7, X) * ss(3.5, 2.4, X) + .10 * ga(y - P['by'], .5) * ss(.8, 0, X)) * (.6 + .4 * P['brow'])                     # надбровье
         d = np.sqrt(((X - ex) / (a * 1.75)) ** 2 + ((y - ey + .05) / (b * 2.35)) ** 2); H = H - .36 * ss(1.25, .45, d)                                                             # глазница
-        H = H + P['cheek'] * ga(X - 2.35, .95) * ga(y + 3.35, .75)
+        H = H + (P['cheek'] * .85) * ga(X - 2.45, .85) * ga(y + 3.55, .55) - (.11 - P['fat']) * ga(X - 2.35, .70) * ga(y + 2.15, .80) + .10 * ga(X - 2.7, .7) * ga(y + .95, .5)
         yt = -3.30 + P['nl']; nw = P['nw']; u = np.clip((y + 5.25) / (yt + 5.25), 0, 1); wd = (.40 + .16 * u ** 1.5) * (.7 + .3 * nw); z = (.14 + (.52 * P['nh'] - .14) * u ** 1.15 + P['hump'] * ga(u - .45, .24)) * ss(-5.9, -5.0, y) * ss(yt + .46, yt - .02, y)       # спинка
         cr = np.exp(-(X / wd) ** 2 * 1.1); H = np.maximum(H, 0) + np.minimum(H, 0) * (1 - ss(wd * 2.1, wd * 1.1, X) * ss(-5.7, -5.0, y) * ss(yt + .5, yt, y)) + z * cr
         H = H + .50 * P['nh'] * np.exp(-(X / (.60 * (.5 + .5 * nw))) ** 2 - (np.where(y > yt + .02, (y - yt - .02) / .36, (y - yt - .02) / .66)) ** 2) + .36 * np.sqrt(nw) * np.exp(-((X - .60 * nw) / (.27 * nw)) ** 2 - ((y - yt - .16) / .27) ** 2)     # шарик и крылья
-        my, mw, L = P['my'], P['mw'], P['lip']; c = my + P['frown'] * (X / mw) ** 2 * 1.2 - .02 + .045 * np.cos(X / mw * 4.2); m = ss(mw * 1.12, mw * .72, X); H = H + .20 * ga(X, 1.7) * ga(y - my, .95)
+        my, mw, L = P['my'], P['mw'], P['lip']; c = my + P['frown'] * (X / mw) ** 2 * 1.2 - .02 + .030 * np.cos(X / mw * 4.2); m = ss(mw * 1.12, mw * .72, X); H = H + .20 * ga(X, 1.7) * ga(y - my, .95)
         H = H + m * L * (.15 * ga(y - c + .20, .15) - .15 * ga(y - c, .08) + .20 * ga(y - c - .27, .19)) - .09 * ga(X, .75) * ga(y - c - .66, .20) - .08 * ga(X - mw * 1.12, .2) * ga(y - c, .22)    # губы, уголки
         H = H + P['chin'] * np.exp(-(X / 1.15) ** 2 - ((y + .72) / .62) ** 2) - .05 * P['age'] * ga(X - 1.45 - .30 * (y + 2.6), .13) * ss(-3.3, -2.9, y) * ss(-1.4, -1.9, y)                       # подбородок, складка у носа
         H = H * w
         if beard: H = H + h.beard(o, n)[1]
-        return H + h.brows(o, n) * .10
+        return H + h.brows(o, n) * .035
     def brows(h, o, n):
         P = h.p; x, y = o[..., 0], o[..., 1]; X = np.abs(x); t = (X - .62) / 2.0; c = P['by'] + .10 - P['bang'] * 1.4 * (.45 - t) * -1 - .22 * np.sin(np.clip(t, 0, 1) * np.pi * .8) ; c = P['by'] + .12 + P['bang'] * 1.5 * (.5 - t) - .20 * np.sin(np.clip(t, 0, 1) * 2.6)
-        th = P['bt'] * (1.06 - .55 * np.clip(t, 0, 1) ** 2) * (1 + .10 * noise(x * 5, y * 2.2, 3)); return ss(1.0, .70, np.abs(y - c) / np.maximum(th * np.sqrt(ss(-.10, .22, t)), 1e-3)) * ss(-.10, -.02, t) * ss(1.06, .94, t) * ss(.35, .7, -n[..., 2])
+        th = P['bt'] * (1.06 - .55 * np.clip(t, 0, 1) ** 2) * (1 + .22 * noise(x * 6, y * 2.2, 3) + .22 * noise(x * 15 + y * 9, y * 4, 5)); return ss(1.15, .45, np.abs(y - c) / np.maximum(th * np.sqrt(ss(-.10, .22, t)), 1e-3)) * ss(-.10, -.02, t) * ss(1.06, .94, t) * ss(.35, .7, -n[..., 2])
     # --- борода: где (0…1) и толщина
     def beard(h, o, n):
         P = h.p; k = P['beard']; x, y, z = o[..., 0], o[..., 1], o[..., 2]
@@ -82,7 +82,7 @@ class Head:
         mus = ss(-.10, .10, y - (-2.62 + .10 * X + .8 * j)) * ss(.10, -.10, y - (my - .16 + .34 * ss(.7, 1.5, X) + .30 * ss(1.1, 1.5, X))) * ss(1.72, 1.45, X) * fr
         chin = ss(1.25, 1.0, X + j) * ss(-.1, .12, y - (my + .52 - .9 * ss(.75, 1.05, X))) * fr
         m = dict(full=np.maximum(full, mus), big=np.maximum(full, mus), mustache=mus, goatee=np.maximum(mus, np.maximum(chin, ss(.34, .2, np.abs(X - mw * 1.12)) * ss(-.1, .1, y - my + .2) * fr)))[k] * (1 - lips)
-        cl = noise(x * 2.4 + y * .3, y * .9, z * 2.4); d = dict(full=.30, big=.46, mustache=.24, goatee=.28)[k]; return m, m * d * (1 + .28 * cl) * (1 + (.9 if k == 'big' else .45) * ss(-1.6, -.3, y) * ss(3.4, 1.2, X) * fr * (k != 'mustache'))
+        cl = noise(x * 2.4 + y * .3, y * .9, z * 2.4); d = dict(full=.20, big=.34, mustache=.13, goatee=.17)[k]; return m, m * d * (1 + .28 * cl) * (1 + (.9 if k == 'big' else .45) * ss(-1.6, -.3, y) * ss(3.4, 1.2, X) * fr * (k != 'mustache'))
     def skin(h, side, s, t, full=True):
         if side == 'f': s, t = h.warp(s, t)
         o, n = h.base(SIDES[side](s, t)); return (o + n * h.lift(o, n)[..., None], o, n) if full else (o, n)
@@ -92,7 +92,7 @@ class Head:
         B = np.interp(a, [0, 22, 38, 50, 60, 70, 80, 90, 112, 124, 150, 180], [-6.72 - rec * .55, -6.74 - rec * 1.0, -6.6 - rec * 1.1, -6.0 - rec * .4, -5.2, -3.9, -4.0, -5.35, -5.35, -3.4, -2.3, -2.1])
         if st == 'long': B = np.interp(a, [0, 20, 40, 55, 70, 90, 120, 180], [-6.5, -6.45, -6.1, -5.0, -3.0, -2.2, -1.3, -1.1])
         if st == 'side': B = B + .55 * ss(-1.0, 2.2, x) * ss(46, 30, a) - .05
-        m = B + j * .7 - y; top = ss(-6.4, -7.7, y); T = np.full_like(x, .34)
+        m = B + j * .7 - y; top = ss(-6.4, -7.7, y); T = np.full_like(x, .30)
         if st == 'crop': T = .22 + .20 * top
         if st == 'short': T = .26 + .34 * top + .22 * ss(-1, -3.6, z) * top
         if st == 'side': p_ = x + 1.35; T = .28 + .55 * top * ss(-.1, .7, p_) + .30 * top * ss(.1, -.6, p_) - .22 * top * ga(p_, .20) + .38 * ss(.5, -3.6, z) * top * ss(0, .8, p_) * ss(4.2, 2.6, x)
@@ -100,7 +100,7 @@ class Head:
         if st == 'recede': T = .24 + .16 * top
         if st == 'long': T = .42 + .30 * top + .14 * ss(-4, -2, y)
         if st == 'mohawk': c = ss(1.95, 1.45, np.abs(x) + .12 * j); T = .34 + .62 * top; m = np.where(top > .02, np.minimum(m, (c - .5) * 1.6), -1)
-        w, l = h.flow(o); T = T * (1 + .24 * noise(w * 1.55, l * .28, 9) + .10 * noise(w * 3.6, l * .5, 11)); return m, T
+        w, l = h.flow(o); T = T * (1 + .24 * noise(w * 1.55, l * .28, 9) + .10 * noise(w * 3.6, l * .5, 11)); return m, T * .80
     def flow(h, o):
         """координаты поперёк и вдоль прядей"""
         st = h.p['style']; x, y, z = o[..., 0], o[..., 1], o[..., 2]; top = ss(-6.6, -7.6, y); a = np.arctan2(x, -z)
@@ -115,7 +115,7 @@ def mix(a, b, k): return a + (b - a) * np.asarray(k)[..., None]
 def paintSkin(h, side, w):
     P = h.p; s, t = texels(w); q, o, n = h.skin(side, s, t); x, y, z = o[..., 0], o[..., 1], o[..., 2]; X = np.abs(x); fr = ss(.4, .85, -n[..., 2]); sk = C(P['skin']); ex, ey, a, b = h.e; age = P['age']; hc = C(P['hair'])
     N = nrm(np.cross(np.gradient(q, axis=1), np.gradient(q, axis=0))); N *= np.sign((N * n).sum(-1, keepdims=True) + 1e-9)
-    c = np.broadcast_to(sk, o.shape).copy(); red = sk * [1.02, .74, .68]; dark = sk * [.66, .52, .50]; lite = np.minimum(sk * [1.12, 1.13, 1.14], 1)
+    c = np.broadcast_to(sk, o.shape).copy(); red = sk * [.97, .78, .73]; dark = sk * [.66, .52, .50]; lite = np.minimum(sk * [1.12, 1.13, 1.14], 1)
     c = mix(c, lite, .30 * ga(X, 1.6) * ga(y + 6.3, .8) * fr + .35 * ga(X - 2.4, .8) * ga(y + 3.75, .4) * fr + .4 * ga(X, .20) * ss(-5.4, -4.6, y) * ss(-3.1, -3.3, y) * fr)
     c = mix(c, red, P['red'] * (.55 * ga(X - 2.35, .9) * ga(y + 3.0, .7) + .55 * ga(X, .6) * ga(y + 3.2, .42)) * fr); c = mix(c, red, .25 * ss(-1.4, 0, y))
     c = mix(c, dark, .55 * ss(-1.0, .05, y) * ss(.2, .8, n[..., 1]) + .25 * ss(.3, .9, n[..., 1]))
@@ -123,11 +123,11 @@ def paintSkin(h, side, w):
     p, e_ = h.pq(s, t) if side == 'f' else (s * 0 + 9, t * 0 + 9); d = np.sqrt(((X - ex) / (a * 1.5)) ** 2 + ((y - ey + .12) / (b * 2.1)) ** 2); c = mix(c, dark, .55 * ss(1.2, .5, d) * fr)
     c = mix(c, sk * [.70, .54, .56], (.30 + .5 * P['bags']) * ga(X - ex + .05, a * .85) * ga(y - ey - b * 1.75, .17) * fr); c = mix(c, lite, .30 * P['bags'] * ga(X - ex, a * .8) * ga(y - ey - b * 2.5, .14) * fr)
     if side == 'f':
-        lash = ss(1.55, 1.12, -e_) * (e_ < 0) * ss(1.16, .98, np.abs(p)); c = mix(c, C((44, 30, 26)), .92 * lash); c = mix(c, dark * .8, .65 * ss(1.55, 1.1, e_) * (e_ > 0) * ss(1.10, .9, np.abs(p))); c = mix(c, dark * .85, .60 * ga(-e_ - 2.25, .20) * ss(1.35, .9, np.abs(p)))      # ресницы, нижний край, складка века
+        lash = ss(1.55, 1.12, -e_) * (e_ < 0) * ss(1.16, .98, np.abs(p)); c = mix(c, C((48, 34, 29)), .80 * lash); c = mix(c, dark * .8, .65 * ss(1.55, 1.1, e_) * (e_ > 0) * ss(1.10, .9, np.abs(p))); c = mix(c, dark * .85, .60 * ga(-e_ - 2.25, .20) * ss(1.35, .9, np.abs(p)))      # ресницы, нижний край, складка века
     # нос и рот
     yt = -3.30 + P['nl']; nw = P['nw']; c = mix(c, dark, .42 * ga(X - .72 * nw - .16, .20) * ga(y - yt + .15, .55) * fr); c = mix(c, C((52, 28, 24)), .95 * ss(1.1, .6, np.sqrt(((X - .33 * nw) / (.19 * nw)) ** 2 + ((y - yt - .43) / .12) ** 2)) * fr); c = mix(c, dark, .55 * ga(X, .75 * nw) * ga(y - yt - .52, .16) * fr)
-    my, mw = P['my'], P['mw']; cy = my + P['frown'] * (X / mw) ** 2 * 1.2 - .02 + .045 * np.cos(X / mw * 4.2); lipc = sk * [.80, .60, .57]; bow = .26 - .10 * ga(X, .16) - .16 * (X / mw) ** 2; lo = .40 - .32 * (X / mw) ** 2
-    c = mix(c, lipc, .85 * ss(-bow - .05, -bow + .05, y - cy) * ss(lo + .06, lo - .06, y - cy) * ss(mw * 1.02, mw * .9, X) * fr); c = mix(c, np.minimum(lipc * 1.18, 1), .4 * ga(y - cy - .24, .08) * ga(X, .6) * fr)
+    my, mw = P['my'], P['mw']; cy = my + P['frown'] * (X / mw) ** 2 * 1.2 - .02 + .030 * np.cos(X / mw * 4.2); lipc = sk * [.78, .67, .65]; bow = .20 - .10 * ga(X, .16) - .16 * (X / mw) ** 2; lo = .32 - .26 * (X / mw) ** 2
+    c = mix(c, lipc, .85 * ss(-bow - .05, -bow + .05, y - cy) * ss(lo + .06, lo - .06, y - cy) * ss(mw * 1.02, mw * .9, X) * fr); c = mix(c, np.minimum(lipc * 1.10, 1), .25 * ga(y - cy - .24, .08) * ga(X, .6) * fr)
     c = mix(c, C((58, 26, 24)), .92 * ss(.075, .03, np.abs(y - cy)) * ss(mw * 1.10, mw * .98, X) * fr); c = mix(c, dark, .42 * ga(y - cy - .62, .15) * ga(X, .62) * fr + .45 * ga(X - mw * 1.12, .16) * ga(y - cy - .02, .2) * fr)
     # возраст: крупные мазки, не поры
     line = lambda d_, w_, k: (k * ga(d_, w_), .55 * k * ga(d_ - w_ * 1.9, w_ * 1.1))
@@ -144,27 +144,31 @@ def paintSkin(h, side, w):
     c = mix(c, shade, np.clip(P['stub'] * zone * (.62 + .16 * j), 0, 1))
     m, T = h.hair(o, n) if P['style'] != 'bald' else (h_ring(h, o), 0); m2 = m if P['style'] not in ('mohawk',) else h_ring(h, o, 0); k = dict(bald=.13, buzz=.80, mohawk=.50).get(P['style'], .85); c = mix(c, hc * .8 + sk * .14, k * ss(-.12, .22, m2) * (.90 + .16 * j))
     if P['beard']:
-        bm, bh = h.beard(o, n); st = noise(x * 5.5 + 2 * noise(x, y, z), y * 1.1, z * 5.5); c = mix(c, hc * (1.0 + .30 * st[..., None]) * (.80 + .35 * ss(.1, .5, bh)[..., None]), ss(.25, .6, bm))
-    br = h.brows(o, n); st = noise(x * 9 + y * 5, y * 3, 1); hb = np.minimum(hc * (.62 if hc.mean() < .5 else .72), 1); c = mix(c, hb * (1 + .28 * st[..., None]), .96 * ss(.15, .6, br))
+        bm, bh = h.beard(o, n); w_ = x * ss(.2, .8, -n[..., 2]) + z * ss(.8, .2, -n[..., 2]); st = .45 * noise(w_ * 5.5 + 2 * noise(x, y, z), y * 1.1) + .6 * noise(w_ * 17 + 2 * noise(x * 1.5, y * 1.5, z), y * 2.6, 3) + .5 * noise(w_ * 34, y * 5, 6); edge = bm + .55 * (noise(w_ * 24, y * 7, 8) - .1) * ss(.02, .3, bm) * ss(1., .7, bm); edge = np.maximum(edge, .75 * ss(.10, .45, noise(x * 21 + 5, y * 21, z * 21)) * ss(.0, .12, bm)); c = mix(c, hc * (1.0 + .42 * st[..., None]) * (.80 + .35 * ss(.1, .5, bh)[..., None]), ss(.30, .75, edge) * .96)
+    br = h.brows(o, n); st = noise(x * 9 + y * 5, y * 3, 1); hb = np.minimum(hc * (.62 if hc.mean() < .5 else .72), 1); st2 = noise(x * 24 + y * 15, y * 5, 4); c = mix(c, hb * (1 + .25 * st[..., None]), np.clip(br * (.74 + .30 * st2), 0, .92))
     if P['freck']: f = noise(x * 9, y * 9, z * 9 + 7); c = mix(c, sk * [.74, .55, .46], .42 * P['freck'] * ss(.40, .58, f) * ga(y + 3.6, .8) * ss(3.6, 2.6, X) * fr)
     for x0, y0, x1, y1 in P['scar']: v = np.array([x1 - x0, y1 - y0]); L = np.linalg.norm(v); u = ((x - x0) * v[0] + (y - y0) * v[1]) / L; e = ((x - x0) * v[1] - (y - y0) * v[0]) / L + .07 * np.sin(u * 3.1); f = ss(0, .3, u) * ss(L, L - .3, u) * fr; c = mix(c, sk * [.84, .64, .60], .75 * f * ss(.17, .08, np.abs(e))); c = mix(c, np.minimum(sk * [1.12, .98, .95], 1), .7 * f * ss(.075, .03, np.abs(e)))
     # мягкий свет сверху, углубления темнее
     H = ((q - o) * n).sum(-1); B = cv2.GaussianBlur(H, (0, 0), w * .022) - H; B2 = cv2.GaussianBlur(H, (0, 0), w * .05) - H; L = (N * nrm(np.array([.0, -.75, -.66]))).sum(-1); c = c * (1 - .62 * np.clip(B, 0, .28) - .42 * np.clip(B2, 0, .4) + .20 * np.clip(-B, 0, .3))[..., None] * (.90 + .13 * L)[..., None]
-    return np.clip(c * (1 + .022 * noise(x * 2.6, y * 2.6, z * 2.6) + .012 * noise(x * 9, y * 9, z * 9))[..., None], 0, 1)
+    big, mid = noise(x * .9 + 3, y * .9, z * .9), noise(x * 2.3, y * 2.3, z * 2.3 + 4); fine, pore = noise(x * 13, y * 13, z * 13), noise(x * 27, y * 27, z * 27); sd = P['seed'] = P.get('seed', 0)
+    c = c * (1 + .06 * mid + .045 * fine + .055 * pore)[..., None]; c = mix(c, sk * [.80, .60, .55], .22 * ss(.15, .75, noise(x * 1.7 + 9, y * 1.7, z * 1.7)) * fr)                                    # пятна, поры
+    dots = noise(x * 21 + 5, y * 21, z * 21); c = mix(c, hc * .5 + sk * .10, np.clip(P['stub'] + .15, 0, 1) * zone * .55 * ss(.12, .50, dots) * (1 - ss(.25, .6, h.beard(o, n)[0])))                      # отдельные волоски щетины
+    g = noise(x * .8 + sd * 5.3, y * .8 + sd, z * .8) * .6 + noise(x * 2.1 + sd, y * 1.5, z * 2.1) * .4; dirt = ss(.05, .55, g + .25 * ss(-3.0, -1.0, y) + .15 * ga(X - 3.2, .8)) * (.42 + .25 * noise(x * 7, y * 5, z * 7)); c = mix(c, C((70, 58, 46)), .58 * dirt * (1 - .6 * ss(1.4, .6, d) * fr))      # грязь
+    l_ = c.mean(-1, keepdims=True); c = l_ + (c - l_) * .70; return np.clip(c * [.85, .85, .83], 0, 1)
 def h_ring(h, o, r=.3): s = h.p['style']; h.p = dict(h.p, style='recede' if r else 'crop'); m = h.hair(o, o)[0] - r * .3; h.p = dict(h.p, style=s); return m
 def paintEye(h, w):
-    P = h.p; s, t = texels(w); r = np.hypot(s, t); ir = C(P['iris']); c = np.broadcast_to(C((226, 220, 210)), s.shape + (3,)).copy(); c = mix(c, C((206, 150, 138)), .55 * ss(.42, .75, np.abs(s))); a = np.arctan2(t, s); RI = .335
-    k = ss(RI, RI - .05, r); col = ir * (.80 + .20 * noise(a * 5, r * 3)[..., None]) * (1 + .55 * ss(.0, .5, t / RI)[..., None]); col = mix(col, ir * .30, ss(RI - .11, RI - .02, r)); c = mix(c, col, k); c = mix(c, C((14, 12, 13)), ss(.150, .120, r)); c = mix(c, C((255, 255, 255)), .95 * ss(.075, .045, np.hypot(s + .11, t + .10)) + .3 * ss(.05, .02, np.hypot(s - .12, t - .13)))
-    return c * (1 - .50 * ss(.05, -.30, t))[..., None]
+    P = h.p; s, t = texels(w); r = np.hypot(s, t); ir = C(P['iris']) * .62 + C(P['iris']).mean() * .16; c = np.broadcast_to(C((168, 160, 150)), s.shape + (3,)).copy(); c = mix(c, C((146, 104, 94)), .55 * ss(.42, .75, np.abs(s))); a = np.arctan2(t, s); RI = .275
+    k = ss(RI, RI - .05, r); col = ir * (.80 + .20 * noise(a * 5, r * 3)[..., None]) * (1 + .55 * ss(.0, .5, t / RI)[..., None]); col = mix(col, ir * .30, ss(RI - .11, RI - .02, r)); c = mix(c, col, k); c = mix(c, C((14, 12, 13)), ss(.125, .100, r)); c = mix(c, C((255, 255, 255)), .62 * ss(.045, .02, np.hypot(s + .07, t + .05)))
+    return c * (1 - .55 * ss(.12, -.20, t))[..., None]
 def paintEar(h, w):
-    P = h.p; s, t = texels(w); r = np.hypot(s, t); sk = C(P['skin']); c = np.broadcast_to(sk * [1.0, .88, .85], s.shape + (3,)).copy(); c = mix(c, sk * [.62, .44, .41], .70 * ss(.74, .52, r) * ss(.62, .30, t)); c = mix(c, sk * [.98, .80, .76], .75 * ss(.30, .10, np.abs(np.hypot(s - .12, (t + .02) * .8) - .30) * 2) * ss(.35, -.1, s)); c = mix(c, sk * [.36, .22, .20], .8 * ss(.22, .10, np.hypot(s + .22, (t - .08) * .7))); return c * (1 - .15 * ss(.2, 1, t))[..., None]
+    P = h.p; s, t = texels(w); r = np.hypot(s, t); sk = C(P['skin']); c = np.broadcast_to(sk * [1.0, .88, .85], s.shape + (3,)).copy(); c = mix(c, sk * [.62, .44, .41], .70 * ss(.74, .52, r) * ss(.62, .30, t)); c = mix(c, sk * [.98, .80, .76], .75 * ss(.30, .10, np.abs(np.hypot(s - .12, (t + .02) * .8) - .30) * 2) * ss(.35, -.1, s)); c = mix(c, sk * [.36, .22, .20], .8 * ss(.22, .10, np.hypot(s + .22, (t - .08) * .7))); c = c * (1 - .15 * ss(.2, 1, t) + .07 * noise(s * 14, t * 14) + .05 * noise(s * 40, t * 40))[..., None]; c = mix(c, C((70, 58, 46)), .30 * ss(-.1, .6, noise(s * 3 + h.p.get('seed', 0), t * 3))); l_ = c.mean(-1, keepdims=True); return np.clip((l_ + (c - l_) * .62) * .79, 0, 1)
 def paintHair(h):
     """полоса 1024×512: шесть сторон по 340×256"""
     P = h.p; W = np.zeros((512, 1024, 4)); hc = C(P['hair']); W[..., :3] = hc; W[..., 3] = 1
     if P['style'] in ('bald', 'buzz'): return W[:64, :64]
     for g, (cx, cy) in HREG.items():
         u = np.clip((np.arange(340) + .5 - PAD) / (340 - 2 * PAD) * 2 - 1, -1.03, 1.03); v = np.clip((np.arange(256) + .5 - PAD) / (256 - 2 * PAD) * 2 - 1, -1.03, 1.03); s, t = np.meshgrid(u, v); o, n = h.base(SIDES[g](s, t)); m, T = h.hair(o, n); w, l = h.flow(o)
-        k = .62 * noise(w * 1.55, l * .28, 9) + .5 * noise(w * 3.6, l * .5, 11) + .45 * noise(w * 8.5, l * .6, 13) + .25 * noise(w * 17, l * .9, 14); c = hc * (1.02 + .36 * k)[..., None]; c = mix(c, np.minimum(hc * 1.55 + .05, 1), .30 * ss(.25, 1.0, k) * ss(.2, .9, -n[..., 1])); c = c * (.58 + .42 * ss(.0, .55, m))[..., None] * (.86 + .16 * ss(.2, 1, -n[..., 1]))[..., None]
+        k = .35 * noise(w * 1.55, l * .28, 9) + .45 * noise(w * 3.6, l * .5, 11) + .55 * noise(w * 9, l * .7, 13) + .60 * noise(w * 21, l * 1.2, 14); c = hc * (.92 + .34 * k)[..., None]; c = mix(c, np.minimum(hc * 1.35 + .03, 1), .22 * ss(.25, 1.0, k) * ss(.2, .9, -n[..., 1])); c = c * (.58 + .42 * ss(.0, .55, m))[..., None] * (.86 + .16 * ss(.2, 1, -n[..., 1]))[..., None]
         W[cy:cy + 256, cx:cx + 340, :3] = np.clip(c, 0, 1)
     return W
 HREG = dict(f=(0, 0), r=(342, 0), l=(684, 0), b=(0, 256), u=(342, 256), d=(684, 256))
@@ -260,7 +264,7 @@ def orient(P, N):
     """нормали наружу"""
     c = P - [0, -4, 0]; return N * np.sign((N * c).sum())
 def make(i, tex=True):
-    import cube; h = Head(F[i]); L = []
+    import cube; h = Head(dict(F[i], seed=i)); L = []
     for lod in range(3):
         eye, sk, E, HM = build(h, lod); Q = [part(0, sk[0], sk[1], sk[2], sk[3])]
         for k in (0, 1): P, U, N, B = E[k]; N = N * np.sign((N * (P - eye[k])).sum()); Q.append(part(1 + k, P, U, N, B))

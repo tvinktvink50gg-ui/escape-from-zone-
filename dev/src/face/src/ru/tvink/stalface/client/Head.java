@@ -83,7 +83,7 @@ public final class Head {
             for (int pass = 0; pass < 2; pass++) for (Part p : lod[l]) {
                 boolean soft = p.kind >= 3; if (soft != (pass == 1) || (gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue; if (p.gpu[0] == null) p.gpu[0] = upload(p);
                 if (p.kind == 4 && m > 0) { Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 4); }
-                Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 && !Conf.cube ? 1 : 0, 42, p.kind == 0 ? (Conf.cube ? .015f : .04f) : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
+                Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 ? Conf.cube ? .45f : 1 : 0, 42, p.kind == 0 ? (Conf.cube ? .015f : .04f) : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
             }
             Gpu.mask = 0; return;
         }
