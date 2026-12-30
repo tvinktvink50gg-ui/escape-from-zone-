@@ -59,7 +59,7 @@ final class Build {
         // --- тир: 100 метров
         fill(-12, -1, -125, 12, -1, -13, CON); fill(-13, 0, -125, -13, 4, -16, WALL); fill(13, 0, -125, 13, 4, -16, WALL); fill(-13, 0, -126, 13, 11, -126, WALL); fill(-12, 0, -125, 12, 6, -125, Blocks.HAY_BLOCK.defaultBlockState()); fill(-10, 0, -16, 10, 0, -16, b("minecraft:smooth_stone_slab"));
         for (int d = 10; d <= 100; d += 10) { int z = -16 - d; fill(-12, -1, z, 12, -1, z, d % 50 == 0 ? YEL : WHITE); if (d % 10 == 0) text(-12.4, 2.4, z + .5, -90, 1.5f, d + " м"); if (d == 10 || d == 25 || d == 50) text(12.4, 2.4, z + .5, 90, 1.5f, d + " м"); }
-        String[][] who = {{"stalmil:bandit_1", null, "без брони"}, {"stalmil:loner_3", "stalarmor:kora_black", "лёгкий броник"}, {"stalmil:merc_1", "stalarmor:defender", "тяжёлый броник"}, {"stalmil:bastion", null, "экзоскелет"}};
+        String[][] who = {{"stalmil:bandit_1", null, "без брони"}, {"stalmil:loner_3", "stalarmor:kora_black", "лёгкий броник"}, {"stalmil:merc_1", "stalarmor:storm_black", "тяжёлый броник"}, {"stalmil:bastion", null, "экзоскелет"}};
         for (int d : new int[]{10, 25, 50, 100}) for (int i = 0; i < 4; i++) { double x = -7.5 + i * 5, z = -16 - d + .5; if (d == 10 || d == 50) dummy(x + .5, z, 0, who[i][0], who[i][1]); else set((int) Math.floor(x), 1, -16 - d, Blocks.TARGET.defaultBlockState()); if (d == 10) text(x + .5, 2.5, z - .3, 0, .8f, who[i][2]); }
         text(0, 5.4, -124.4, 0, 3, "100 м ниже — жёлтая черта"); text(0, 2.2, -16.6, 0, .7f, "Манекены показывают урон, часть тела и урон в секунду. Не умирают.");
         // --- дом для штурма: два этажа, пять комнат, окна

@@ -8,191 +8,63 @@
 "hp": 120
 },
 {
-"id": "kora_navy",
-"geo": "kora",
-"name": "Бронежилет «Кора» охранный",
-"cls": 2,
-"kg": 3.2,
-"hp": 120
-},
-{
-"id": "kora_grey",
-"geo": "kora",
-"name": "Бронежилет «Кора» серый",
-"cls": 2,
-"kg": 3.2,
-"hp": 120
-},
-{
-"id": "rig_coyote",
-"geo": "rig",
-"name": "Разгрузка с плитой «Ремень»",
-"cls": 2,
-"kg": 3.6,
-"hp": 110
-},
-{
-"id": "rig_olive",
-"geo": "rig",
-"name": "Разгрузка с плитой «Ремень» олива",
-"cls": 2,
-"kg": 3.6,
-"hp": 110
-},
-{
-"id": "rig_black",
-"geo": "rig",
-"name": "Разгрузка с плитой «Ремень» чёрная",
-"cls": 2,
-"kg": 3.6,
-"hp": 110
-},
-{
-"id": "old_khaki",
-"geo": "old",
-"name": "Бронежилет «Черепаха»",
+"id": "slim_olive",
+"geo": "slim",
+"name": "Бронежилет «Щит»",
 "cls": 3,
-"kg": 6.4,
+"kg": 5.4,
 "hp": 150
 },
 {
-"id": "old_birch",
-"geo": "old",
-"name": "Бронежилет «Черепаха» берёзка",
+"id": "slim_black",
+"geo": "slim",
+"name": "Бронежилет «Щит» чёрный",
 "cls": 3,
-"kg": 6.4,
+"kg": 5.4,
 "hp": 150
 },
 {
-"id": "old_red",
-"geo": "old",
-"name": "Бронежилет «Черепаха» чёрно-красный",
-"cls": 3,
-"kg": 6.4,
-"hp": 165
-},
-{
-"id": "scrap_rust",
-"geo": "scrap",
-"name": "Бронежилет «Кустарь»",
-"cls": 2,
-"kg": 7.0,
-"hp": 130
-},
-{
-"id": "scrap_green",
-"geo": "scrap",
-"name": "Бронежилет «Кустарь» зелёный",
-"cls": 2,
-"kg": 7.0,
-"hp": 130
-},
-{
-"id": "scrap_dark",
-"geo": "scrap",
-"name": "Бронежилет «Кустарь» чёрный",
-"cls": 2,
-"kg": 7.0,
-"hp": 135
-},
-{
-"id": "carrier_olive",
-"geo": "carrier",
+"id": "plate_olive",
+"geo": "plate",
 "name": "Бронежилет «Страж»",
 "cls": 4,
 "kg": 7.5,
 "hp": 180
 },
 {
-"id": "carrier_coyote",
-"geo": "carrier",
-"name": "Бронежилет «Страж» песок",
-"cls": 4,
-"kg": 7.5,
-"hp": 180
-},
-{
-"id": "carrier_black",
-"geo": "carrier",
+"id": "plate_black",
+"geo": "plate",
 "name": "Бронежилет «Страж» чёрный",
 "cls": 4,
 "kg": 7.5,
 "hp": 180
 },
 {
-"id": "carrier_multi",
-"geo": "carrier",
+"id": "plate_multi",
+"geo": "plate",
 "name": "Бронежилет «Страж» лес",
 "cls": 4,
 "kg": 7.5,
 "hp": 185
 },
 {
-"id": "carrier_navy",
-"geo": "carrier",
-"name": "Бронежилет «Страж» наёмника",
-"cls": 4,
-"kg": 7.5,
-"hp": 185
-},
-{
-"id": "carrier_snow",
-"geo": "carrier",
-"name": "Бронежилет «Страж» зимний",
-"cls": 4,
-"kg": 7.5,
-"hp": 185
-},
-{
-"id": "assault_tan",
-"geo": "assault_l",
-"name": "Бронежилет «Рубеж-Л»",
-"cls": 4,
-"kg": 9.0,
-"hp": 200
-},
-{
-"id": "assault_green",
-"geo": "assault",
+"id": "storm_green",
+"geo": "storm",
 "name": "Бронежилет «Рубеж»",
 "cls": 5,
 "kg": 12.5,
 "hp": 250
 },
 {
-"id": "assault_digital",
-"geo": "assault",
-"name": "Бронежилет «Рубеж» цифра",
+"id": "storm_black",
+"geo": "storm",
+"name": "Бронежилет «Рубеж» чёрный",
 "cls": 5,
 "kg": 12.5,
 "hp": 250
 },
 {
-"id": "assault_black",
-"geo": "assault",
-"name": "Бронежилет «Рубеж» спецназ",
-"cls": 5,
-"kg": 12.5,
-"hp": 260
-},
-{
-"id": "assault_snow",
-"geo": "assault",
-"name": "Бронежилет «Рубеж» зимний",
-"cls": 5,
-"kg": 12.5,
-"hp": 250
-},
-{
-"id": "sapper_lite",
-"geo": "sapper_l",
-"name": "Бронежилет «Глыба-Л»",
-"cls": 5,
-"kg": 14.0,
-"hp": 280
-},
-{
-"id": "sapper_olive",
+"id": "stone_olive",
 "geo": "sapper",
 "name": "Броня «Глыба»",
 "cls": 6,
@@ -200,7 +72,7 @@
 "hp": 360
 },
 {
-"id": "sapper_black",
+"id": "stone_black",
 "geo": "sapper",
 "name": "Броня «Глыба» чёрная",
 "cls": 6,
@@ -208,11 +80,131 @@
 "hp": 360
 },
 {
+"id": "belt_olive",
+"geo": "rig_belt",
+"name": "Разгрузка «Ремень»",
+"cls": 0,
+"kg": 1.4,
+"hp": 4
+},
+{
+"id": "chest_khaki",
+"geo": "rig_chest",
+"name": "Разгрузка «Лифчик»",
+"cls": 0,
+"kg": 1.9,
+"hp": 8
+},
+{
+"id": "chest_black",
+"geo": "rig_chest",
+"name": "Разгрузка «Лифчик» чёрная",
+"cls": 0,
+"kg": 1.9,
+"hp": 8
+},
+{
+"id": "mod_coyote",
+"geo": "rig_mod",
+"name": "Разгрузка «Рейд»",
+"cls": 0,
+"kg": 2.6,
+"hp": 12
+},
+{
+"id": "mod_black",
+"geo": "rig_mod",
+"name": "Разгрузка «Рейд» чёрная",
+"cls": 0,
+"kg": 2.6,
+"hp": 12
+},
+{
+"id": "mod_multi",
+"geo": "rig_mod",
+"name": "Разгрузка «Рейд» лес",
+"cls": 0,
+"kg": 2.6,
+"hp": 12
+},
+{
+"id": "scrap_rust",
+"geo": "scrap",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "scrap_dark",
+"geo": "scrap",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "carrier_olive",
+"geo": "carrier",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "assault_tan",
+"geo": "assault_l",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "assault_green",
+"geo": "assault",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "assault_digital",
+"geo": "assault",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "assault_black",
+"geo": "assault",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "assault_snow",
+"geo": "assault",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
+"id": "sapper_lite",
+"geo": "sapper_l",
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
+},
+{
 "id": "sapper_grey",
 "geo": "sapper",
-"name": "Броня «Глыба» серая",
-"cls": 6,
-"kg": 21.0,
-"hp": 380
+"name": "",
+"cls": -1,
+"kg": 0,
+"hp": 0
 }
 ]

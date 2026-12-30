@@ -15,15 +15,15 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 /** Снаряжение + рюкзак клетками + сумка; с Box — ещё и склад или сундук слева. */
 public class EquipMenu extends AbstractContainerMenu {
     public static final int W = 600, H = 340, TOP = 26, CELL = 24, COLS = 8, ROWS = 11, GRID_X = 392, GRID_Y = 58, BOX_X = 8;
-    public static final int S_SUIT = 0, S_WEAPON = 6, S_BELT = 10, S_QUICK = 15, S_GRID = 20, S_POUCH = 108, S_BOX = 112;
+    public static final int S_SUIT = 0, S_WEAPON = 7, S_BELT = 11, S_QUICK = 16, S_GRID = 21, S_POUCH = 109, S_BOX = 113;
     public final Player owner; public final Container extra, belt; public final String faction; public final Box box; public final Grid bag, pouch; private int tick;
 
     public EquipMenu(int id, Inventory inv, Container extra, Container belt, String faction, Box box) {
         super(StalInv.EQUIP.get(), id); this.owner = inv.player; this.extra = extra; this.belt = belt; this.faction = faction == null ? "" : faction; this.box = box;
         if (owner.level().isClientSide) { bag = new Grid(COLS, ROWS, false, inv, 9, 27, extra, Extra.BAG, Extra.BAG_N); pouch = new Grid(2, 2, false, extra, Extra.POUCH, 4); } else { Extra.settle(owner); bag = Extra.grids(owner).bag(); pouch = Extra.grids(owner).pouch(); }
-        boolean b = box != null; int[][] gear = b ? new int[][]{{271, 52}, {289, 52}, {343, 52}, {361, 52}, {307, 52}, {325, 52}} : new int[][]{{124, 49}, {154, 49}, {154, 83}, {184, 83}, {184, 49}, {124, 83}};   // костюм, броник, граната, граната, шлем, маска
-        addSlot(new ArmorSlot(inv, 38, gear[0][0], gear[0][1], EquipmentSlot.CHEST, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, owner)); addSlot(new OneSlot(extra, Extra.VEST, gear[1][0], gear[1][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.vest(t); } }); for (int i = 1; i < 3; i++) addSlot(new Slot(extra, i, gear[i + 1][0], gear[i + 1][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.grenade(t); } });
-        for (int i = 0; i < 2; i++) { String k = i == 0 ? "helmet" : "mask"; addSlot(new OneSlot(extra, Extra.HELMET + i, gear[4 + i][0], gear[4 + i][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.slot(t, k) && !Sizes.BUILT_IN.test(owner, k); } }); }
+        boolean b = box != null; int[][] gear = b ? new int[][]{{317, 52}, {338, 52}, {356, 291}, {356, 315}, {275, 52}, {296, 52}, {359, 52}} : new int[][]{{184, 49}, {131, 83}, {141, 217}, {171, 217}, {124, 49}, {154, 49}, {177, 83}};   // порядок — Wear.SLOT
+        addSlot(new ArmorSlot(inv, 38, gear[0][0], gear[0][1], EquipmentSlot.CHEST, owner) { @Override public boolean mayPlace(ItemStack t) { return super.mayPlace(t) && Wear.why(owner, extra, "suit", t) == null; } });
+        for (int i = 1; i < Wear.SLOT.length; i++) { String k = Wear.SLOT[i]; if (k.equals("grenade")) addSlot(new Slot(extra, Extra.GRENADE + i - 2, gear[i][0], gear[i][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.grenade(t); } }); else addSlot(new OneSlot(extra, Wear.extra(k), gear[i][0], gear[i][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.slot(t, k) && Wear.why(owner, extra, k, t) == null; } }); }
         for (int i = 0; i < 4; i++) addSlot(new Hidden(inv, i) { @Override public boolean mayPlace(ItemStack t) { return !Sizes.bulky(t); } });
         for (int i = 0; i < 5; i++) addSlot(new BeltSlot(belt, i, b ? 275 + i * 21 : 16 + (int) Math.round(i * 38.5), b ? 226 : 260)); for (int i = 0; i < 5; i++) addSlot(new Slot(inv, 4 + i, b ? 275 + i * 21 : 16 + (int) Math.round(i * 38.5), b ? 262 : 304) { @Override public boolean mayPlace(ItemStack t) { return !Sizes.bulky(t) && Sizes.area(t) <= 4; } });
         for (int i = 0; i < 27; i++) addSlot(new Hidden(inv, 9 + i)); for (int i = 0; i < 61; i++) addSlot(new Hidden(extra, 5 + i)); for (int i = 0; i < 4; i++) addSlot(new Hidden(extra, Extra.POUCH + i));
@@ -77,7 +77,7 @@ public class EquipMenu extends AbstractContainerMenu {
     private void quick(Player p, int gi, Grid g, int s) {
         ItemStack t = g.get(s), r = t.copy();
         if (gi == 2) r = bag.insert(r); else if (box != null) r = box.grid.insert(r); else if (gi == 1) r = bag.insert(r);
-        else { if (LivingEntity.getEquipmentSlotForItem(r) == EquipmentSlot.CHEST) moveItemStackTo(r, 0, 1, false); if (!r.isEmpty() && Sizes.vest(r)) moveItemStackTo(r, 1, 2, false); if (!r.isEmpty() && Sizes.grenade(r)) moveItemStackTo(r, 2, 4, false); if (!r.isEmpty() && Sizes.slot(r, "helmet")) moveItemStackTo(r, 4, 5, false); if (!r.isEmpty() && Sizes.slot(r, "mask")) moveItemStackTo(r, 5, 6, false); if (!r.isEmpty() && ArtBelt.isArtifact(r)) moveItemStackTo(r, S_BELT, S_QUICK, false); if (!r.isEmpty() && Sizes.isGun(r)) { if (Sizes.of(r)[0] <= 2) moveItemStackTo(r, S_WEAPON + 2, S_WEAPON + 3, false); else moveItemStackTo(r, S_WEAPON, S_WEAPON + 2, false); } else if (!r.isEmpty() && Sizes.area(r) <= 4 && !Sizes.bulky(r)) moveItemStackTo(r, S_QUICK, S_GRID, false); }
+        else { if (LivingEntity.getEquipmentSlotForItem(r) == EquipmentSlot.CHEST) moveItemStackTo(r, 0, 1, false); if (!r.isEmpty() && Sizes.vest(r)) moveItemStackTo(r, 1, 2, false); if (!r.isEmpty() && Sizes.grenade(r)) moveItemStackTo(r, 2, 4, false); if (!r.isEmpty() && Sizes.slot(r, "helmet")) moveItemStackTo(r, 4, 5, false); if (!r.isEmpty() && Sizes.slot(r, "mask")) moveItemStackTo(r, 5, 6, false); if (!r.isEmpty() && Sizes.slot(r, "rig")) moveItemStackTo(r, 6, 7, false); if (!r.isEmpty() && ArtBelt.isArtifact(r)) moveItemStackTo(r, S_BELT, S_QUICK, false); if (!r.isEmpty() && Sizes.isGun(r)) { if (Sizes.of(r)[0] <= 2) moveItemStackTo(r, S_WEAPON + 2, S_WEAPON + 3, false); else moveItemStackTo(r, S_WEAPON, S_WEAPON + 2, false); } else if (!r.isEmpty() && Sizes.area(r) <= 4 && !Sizes.bulky(r)) moveItemStackTo(r, S_QUICK, S_GRID, false); }
         int k = t.getCount() - r.getCount(); if (k > 0) { if (g.get(s) == t) g.take(s, k); }
     }
     @Override public ItemStack quickMoveStack(Player p, int i) {                              // Shift по ячейкам снаряжения
@@ -87,9 +87,8 @@ public class EquipMenu extends AbstractContainerMenu {
     /** ячейка, которую рисует и нажимает сам экран */
     static class Hidden extends Slot { Hidden(Container c, int i) { super(c, i, -9999, -9999); } @Override public boolean isActive() { return false; } }
     static class ArmorSlot extends Slot {
-        private final EquipmentSlot type; private final Player owner; private final ResourceLocation icon;
-        ArmorSlot(Inventory c, int i, int x, int y, EquipmentSlot t, ResourceLocation icon, Player p) { super(c, i, x, y); type = t; owner = p; this.icon = icon; }
-        @Override public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() { return Pair.of(InventoryMenu.BLOCK_ATLAS, icon); }
+        private final EquipmentSlot type; private final Player owner;
+        ArmorSlot(Inventory c, int i, int x, int y, EquipmentSlot t, Player p) { super(c, i, x, y); type = t; owner = p; }
         @Override public int getMaxStackSize() { return 1; }
         @Override public boolean mayPlace(ItemStack s) { return s.canEquip(type, owner); }
         @Override public boolean mayPickup(Player p) { ItemStack s = getItem(); return (s.isEmpty() || p.isCreative() || !EnchantmentHelper.hasBindingCurse(s)) && super.mayPickup(p); }

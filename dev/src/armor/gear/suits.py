@@ -6,7 +6,7 @@ def vb(p,f=0):
     return L_
 R_={0:(0,0,0),1:(0,0,0),2:(-4.2,1.7,0),3:(4.2,1.7,0),4:(-1.95,11.2,0),5:(1.95,11.2,0)}
 CAMO={'duty','black','snow','digital','guard','tan','green','birch'}
-def body_(w): g='chem' if w.startswith('chem') else 'camo' if w in CAMO else w; b=open(R0+f'face/pkg/assets/stalface/body/{g}.bin','rb').read(); m,n,c,s=struct.unpack('>iiii',b[:16]); A=np.frombuffer(b,'>f4',(c+(s if w.startswith('chem') or w in('duty','black','snow') else 0))*14,16).reshape(-1,4,14).astype(np.float32); return A[:,[0,1,2,0,2,3]].reshape(-1,14)[:,:8].copy(),cv2.imread(R0+f'face/pkg/assets/stalface/textures/body/{w}.jpg')
+def body_(w): g='chem' if w.startswith('chem') else 'camo' if w in CAMO else w; b=open(R0+f'face/pkg/assets/stalface/body/{g}.bin','rb').read(); q=struct.unpack('>iiiii',b[:20])[2:]; c=q[0]+(q[1] if w.startswith('chem') else 0); A=np.frombuffer(b,'>f4',c*14,20).reshape(-1,4,14).astype(np.float32); return A[:,[0,1,2,0,2,3]].reshape(-1,14)[:,:8].copy(),cv2.imread(R0+f'face/pkg/assets/stalface/textures/body/{w}.jpg')
 SHAPE={**{a:b for a,b,*_ in GR.L_},**{f'exo_{c}':'exoframe' for c in 'gbsr'},'tanks':'tanks','tanks_g':'tanks',**{f'pack_{c}':'pack' for c in('olive','brown','black','digital')},'chemtop':'chemtop'}; VG={a:g for a,g,*_ in VV}; TX=O_=R0+'armor/pkg/assets/stalarmor/'
 def suit(o):
     P=[body_(o['wear'])]

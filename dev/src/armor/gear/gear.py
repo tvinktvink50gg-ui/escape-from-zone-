@@ -4,13 +4,9 @@ OUT=R0+'armor/pkg/assets/stalarmor/'
 # ид, форма, вид (mask/helmet/own), название, класс (шлем) / защита от заражения % (маска), вес, ресурс, цвета, камуфляж
 L_=[
  ('gp5','gp5','mask','Противогаз ГП-5',45,.9,900,{},None),
- ('gp5_black','gp5','mask','Противогаз ГП-5 чёрный',45,.9,900,dict(greyrub='#2f302f',can='#5a5c57'),None),
  ('pmk','pmk','mask','Противогаз ПМК',60,1.0,1400,{},None),
- ('pmk_green','pmk','mask','Противогаз ПМК армейский',60,1.0,1400,dict(rubber='#3d4634',black='#23261f'),None),
  ('pano','pano','mask','Противогаз «Сова»',75,1.1,2000,{},None),
- ('pano_tan','pano','mask','Противогаз «Сова» наёмника',75,1.1,2000,dict(rubber='#5d5340',black='#2a2824',can='#6b6152',strap='#6b6048'),None),
  ('resp','resp','mask','Респиратор «Пыльник»',25,.3,500,{},None),
- ('resp_grey','resp','mask','Респиратор «Пыльник» серый',25,.3,500,dict(rubber='#4a4e50',pink='#8d8f8a'),None),
  ('baff','baff','mask','Балаклава',4,.1,0,{},None),
  ('baff_olive','baff','mask','Балаклава олива',4,.1,0,dict(wool='#45472f'),None),
  ('steel','steel','helmet','Стальная каска',3,1.3,90,{},None),
@@ -18,13 +14,11 @@ L_=[
  ('ratnik','ratnik','helmet','Шлем «Ратай»',4,1.1,130,{},('cloth','digital')),
  ('ratnik_black','ratnik','helmet','Шлем «Ратай» чёрный',4,1.1,130,dict(cloth='#2c2d2f',strap='#1d1e20'),None),
  ('ratnik_snow','ratnik','helmet','Шлем «Ратай» зимний',4,1.1,130,{},('cloth','snow')),
- ('ratnik_blue','ratnik','helmet','Шлем «Ратай» охраны',4,1.1,130,dict(cloth='#3f4c5a',strap='#2c343d'),None),
  ('fast','fast','helmet','Шлем «Спарта» с наушниками',4,1.4,120,{},None),
  ('fast_black','fast','helmet','Шлем «Спарта» чёрный',4,1.4,120,dict(tan='#2b2c2e',can='#262729'),None),
  ('fast_multi','fast','helmet','Шлем «Спарта» лес',4,1.4,120,{},('tan','multi')),
  ('heavy','heavy','helmet','Штурмовой шлем «Забрало»',5,3.4,220,{},None),
  ('heavy_black','heavy','helmet','Штурмовой шлем «Забрало» чёрный',5,3.4,220,dict(paint='#26282a'),None),
- ('heavy_grey','heavy','helmet','Штурмовой шлем «Забрало» серый',5,3.4,220,dict(paint='#6e726f'),None),
  ('sphere_orange','sphere','own','',0,0,0,{},None),('sphere_green','sphere','own','',0,0,0,dict(orange='#5f6d35'),None),('sphere_blue','sphere','own','',0,0,0,dict(orange='#46728c'),None),('sphere_grey','sphere','own','',0,0,0,dict(orange='#64685b'),None),
  ('seva_tan','seva','own','',0,0,0,dict(rubber='#8b7c58',can='#5a5c57'),None),('seva_green','seva','own','',0,0,0,dict(rubber='#3a4430'),None),('seva_grey','seva','own','',0,0,0,dict(rubber='#55595a',can='#3b3d3c'),None),
  ('exo_green','exo','own','',0,0,0,{},None),('exo_black','exo','own','',0,0,0,dict(paint='#26282b',can='#33363a'),None),('exo_grey','exo','own','',0,0,0,dict(paint='#4d5862',can='#4a4f55'),None),('exo_rust','exo','own','',0,0,0,dict(paint='#6b4a34',can='#4b4a40'),None)]

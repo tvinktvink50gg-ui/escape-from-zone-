@@ -36,7 +36,7 @@ public final class Armor {
         else if (src.is(DamageTypeTags.IS_EXPLOSION)) k = Conf.blast;
         else if (src.getEntity() != null && !src.is(DamageTypeTags.BYPASSES_ARMOR) && !src.is(DamageTypeTags.IS_FIRE)) k = Conf.melee;
         else return;
-        ItemStack s = Worn.get(l); if (!(s.getItem() instanceof VestItem v)) return;
+        ItemStack s = Worn.get(l); if (!(s.getItem() instanceof VestItem v) || v.rig()) return;
         float w = VestItem.whole(s), held = e.getAmount() * reduce(v.v.cls(), w) * k; e.setAmount(e.getAmount() - held);
         int old = s.getDamageValue(), now = Math.min(s.getMaxDamage(), old + Math.max(1, Math.round(held * Conf.wear))); s.setDamageValue(now); Worn.save(l, s);
         if (bullet) l.level().playSound(null, l.getX(), l.getY() + 1.2, l.getZ(), SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.PLAYERS, .7f, 1.5f + l.getRandom().nextFloat() * .3f);

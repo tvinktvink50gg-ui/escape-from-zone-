@@ -61,7 +61,7 @@ final class Act {
     }
     /** сразу надеть: костюм, броник, шлем, маску */
     static void wear(ServerPlayer p, ItemStack s) {
-        if (s.isEmpty()) return; int x = Sizes.slot(s, "vest") ? Extra.VEST : Sizes.slot(s, "helmet") ? Extra.HELMET : Sizes.slot(s, "mask") ? Extra.MASK : -1;
+        if (s.isEmpty()) return; int x = Sizes.slot(s, "vest") ? Extra.VEST : Sizes.slot(s, "rig") ? Extra.RIG : Sizes.slot(s, "helmet") ? Extra.HELMET : Sizes.slot(s, "mask") ? Extra.MASK : -1;
         if (x >= 0) { Extra.get(p).setItem(x, s); Extra.settle(p); Extra.save(p); } else if (s.getItem() instanceof Equipable q && q.getEquipmentSlot().isArmor()) p.setItemSlot(q.getEquipmentSlot(), s); else { Extra.give(p, s); return; } p.inventoryMenu.broadcastChanges();
     }
 

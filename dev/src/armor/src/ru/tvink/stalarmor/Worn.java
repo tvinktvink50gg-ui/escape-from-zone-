@@ -23,22 +23,22 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Какой броник надет: у игрока — ячейка stalinv, у НПС — его данные. Клиенты узнают по пакету. */
 public final class Worn {
-    private static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(new ResourceLocation("stalarmor", "main"), () -> "2", v -> true, v -> true);
+    private static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(new ResourceLocation("stalarmor", "main"), () -> "3", v -> true, v -> true);
     /** что надето на существе: ид или "" */
-    public record Set(String vest, String mask, String helmet) { static final Set NONE = new Set("", "", ""); boolean empty() { return vest.isEmpty() && mask.isEmpty() && helmet.isEmpty(); } }
-    static final String VEST = "stalarmor", MASK = "stalarmor_mask", HELMET = "stalarmor_helmet"; private static final String CORPSE = "stalarmor_corpse";
+    public record Set(String vest, String mask, String helmet, String rig) { static final Set NONE = new Set("", "", "", ""); boolean empty() { return vest.isEmpty() && rig.isEmpty() && mask.isEmpty() && helmet.isEmpty(); } }
+    static final String VEST = "stalarmor", MASK = "stalarmor_mask", HELMET = "stalarmor_helmet", RIG = "stalarmor_rig"; private static final String CORPSE = "stalarmor_corpse";
     /** клиент: номер существа → снаряжение */
     private static final Map<Integer, Set> SEEN = new ConcurrentHashMap<>();
     private static final Map<Player, Set> LAST = new WeakHashMap<>();
 
     record Pkt(int id, Set s) {
-        void write(FriendlyByteBuf b) { b.writeVarInt(id); b.writeUtf(s.vest); b.writeUtf(s.mask); b.writeUtf(s.helmet); }
-        static Pkt read(FriendlyByteBuf b) { return new Pkt(b.readVarInt(), new Set(b.readUtf(), b.readUtf(), b.readUtf())); }
+        void write(FriendlyByteBuf b) { b.writeVarInt(id); b.writeUtf(s.vest); b.writeUtf(s.mask); b.writeUtf(s.helmet); b.writeUtf(s.rig); }
+        static Pkt read(FriendlyByteBuf b) { return new Pkt(b.readVarInt(), new Set(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf())); }
     }
     static void init() { NET.registerMessage(0, Pkt.class, Pkt::write, Pkt::read, (p, c) -> { c.get().enqueueWork(() -> { if (p.s.empty()) SEEN.remove(p.id); else SEEN.put(p.id, p.s); }); c.get().setPacketHandled(true); }); }
 
     static boolean npc(Entity e) { return EntityType.getKey(e.getType()).getNamespace().equals("stalnpc"); }
-    private static int slot(String key) { return key.equals(VEST) ? Extra.VEST : key.equals(MASK) ? Extra.MASK : Extra.HELMET; }
+    private static int slot(String key) { return key.equals(VEST) ? Extra.VEST : key.equals(MASK) ? Extra.MASK : key.equals(RIG) ? Extra.RIG : Extra.HELMET; }
     /** сервер: сама вещь (менять на месте, потом save) */
     static ItemStack get(LivingEntity e, String key) {
         if (e instanceof Player p) { ItemStack s = Extra.get(p).getItem(slot(key)); return s.getItem() instanceof VestItem || s.getItem() instanceof GearItem ? s : ItemStack.EMPTY; }
@@ -52,14 +52,14 @@ public final class Worn {
     static void save(LivingEntity e, ItemStack s) { save(e, VEST, s); }
     static boolean asked(LivingEntity e, String key) { return e.getPersistentData().contains(key, 10); }
     private static String id(ItemStack s) { return s.getItem() instanceof VestItem v ? v.v.id() : s.getItem() instanceof GearItem g ? g.g.id() : ""; }
-    static Set set(LivingEntity e) { return new Set(id(get(e, VEST)), id(get(e, MASK)), id(get(e, HELMET))); }
+    static Set set(LivingEntity e) { return new Set(id(get(e, VEST)), id(get(e, MASK)), id(get(e, HELMET)), id(get(e, RIG))); }
     /** клиент */
     public static Set seen(Entity e) { return SEEN.get(e.getId()); }
     public static void forget() { SEEN.clear(); }
 
     @SubscribeEvent public void track(PlayerEvent.StartTracking e) {
         if (!(e.getEntity() instanceof ServerPlayer to)) return; Entity t = e.getTarget(); Set s;
-        if (t instanceof LivingEntity l && (l instanceof Player || npc(l))) s = set(l); else if (corpse(t)) { CompoundTag c = t.getPersistentData().getCompound(CORPSE); s = new Set(c.getString("v"), c.getString("m"), c.getString("h")); if (s.empty()) return; } else return;
+        if (t instanceof LivingEntity l && (l instanceof Player || npc(l))) s = set(l); else if (corpse(t)) { CompoundTag c = t.getPersistentData().getCompound(CORPSE); s = new Set(c.getString("v"), c.getString("m"), c.getString("h"), c.getString("r")); if (s.empty()) return; } else return;
         NET.send(PacketDistributor.PLAYER.with(() -> to), new Pkt(t.getId(), s));
     }
     @SubscribeEvent public void tick(TickEvent.PlayerTickEvent e) {
@@ -78,6 +78,6 @@ public final class Worn {
     @SubscribeEvent public void lies(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
         Entity c = e.getEntity(); if (e.getLevel().isClientSide || !corpse(c) || c.getPersistentData().contains(CORPSE) || e.loadedFromDisk()) return; long t = c.level().getGameTime(); Death b = null;
         for (Death d : DEATHS) if (Math.abs(t - d.time) <= 60 && d.at.distanceToSqr(c.position()) < 6 && (b == null || d.at.distanceToSqr(c.position()) < b.at.distanceToSqr(c.position()))) b = d;
-        if (b == null) return; DEATHS.remove(b); CompoundTag n = new CompoundTag(); n.putString("v", b.s.vest); n.putString("m", b.s.mask); n.putString("h", b.s.helmet); c.getPersistentData().put(CORPSE, n);
+        if (b == null) return; DEATHS.remove(b); CompoundTag n = new CompoundTag(); n.putString("v", b.s.vest); n.putString("m", b.s.mask); n.putString("h", b.s.helmet); n.putString("r", b.s.rig); c.getPersistentData().put(CORPSE, n);
     }
 }

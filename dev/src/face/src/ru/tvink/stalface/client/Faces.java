@@ -98,7 +98,10 @@ public final class Faces {
     /** ванильный слой брони на человеке не нужен: костюм уже нарисован одеждой */
     public static boolean noArmor(LivingEntity e, EquipmentSlot s) { return s == EquipmentSlot.CHEST && e == who && whoWear != null; }
 
-    static final float HEAD = .68f, UP = -.008f;
+    static final float HEAD = Conf.cube ? .58f : .68f, UP = Conf.cube ? -.004f : -.008f;
+    /** во сколько раз голова меньше кукольной: шлемы и маски stalarmor садятся по ней */
+    public static float headScale() { return HEAD; }
+    public static boolean drawn() { return Conf.cube; }
     /** рост: множитель из настроек */
     public static float size(LivingEntity e) { return human(e) ? Conf.size : 1; }
     /** кто рисуется прямо сейчас */

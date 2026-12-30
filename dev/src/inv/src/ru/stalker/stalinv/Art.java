@@ -23,7 +23,7 @@ public final class Art {
         g.fill(x + 1, y + 1, x + w, y + h, tint(t)); g.renderOutline(x, y, w + 1, h + 1, hov ? 0xFFD2A94E : 0xFF454D50); if (hov) g.fill(x + 1, y + 1, x + w, y + h, 0x18FFFFFF); boolean big = w * h > 24 * 24; item(g, t, x + 2, y + 2, w - 3, h - 3, rot);
         g.pose().pushPose(); g.pose().translate(0, 0, 200); if (big && w >= 48) { var f = Minecraft.getInstance().font; String n = f.plainSubstrByWidth(ChatFormatting(t), w); while (n.length() > 1 && f.width(st(n)) > w - 6) n = n.substring(0, n.length() - 1); g.drawString(f, st(n), x + 4, y + 3, 0xFFA9ADA3, false); } g.pose().popPose(); count(g, t, x + w, y + h);
     }
-    private static String ChatFormatting(ItemStack t) { String s = net.minecraft.ChatFormatting.stripFormatting(t.getHoverName().getString()); return s == null ? "" : s; }
+    private static String ChatFormatting(ItemStack t) { String s = net.minecraft.ChatFormatting.stripFormatting(t.getHoverName().getString()); return s == null ? "" : s.replaceFirst("^(Бронежилет|Броня|Разгрузка|Шлем|Противогаз|Респиратор|Штурмовой шлем|Чехол:) (?=[«А-Я])", ""); }
     private static Component st(String s) { return Component.literal(s).withStyle(EquipScreen.SMALL); }
     /** количество и прочность — в правом нижнем углу (x, y) */
     public static void count(GuiGraphics g, ItemStack t, int x, int y) { g.renderItemDecorations(Minecraft.getInstance().font, t, x - 18, y - 18); }

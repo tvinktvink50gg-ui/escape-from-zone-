@@ -14,7 +14,7 @@
 },
 "bastion": {
 "wear": "black",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_black",
 "back": "exo_b",
 "bio": 55,
@@ -37,8 +37,7 @@
 "rad": 65
 },
 "guard_blue": {
-"wear": "guard",
-"vest": "carrier_navy"
+"wear": "guard"
 },
 "heavy_blue": {
 "wear": "guard",
@@ -46,11 +45,11 @@
 },
 "heavy_green": {
 "wear": "green",
-"vest": "sapper_olive"
+"vest": "stone_olive"
 },
 "heavy_digital": {
 "wear": "digital",
-"vest": "sapper_olive"
+"vest": "stone_olive"
 },
 "loner_1": {
 "wear": "olive",
@@ -61,20 +60,17 @@
 "vest": "assault_snow"
 },
 "loner_3": {
-"wear": "camo",
-"vest": "rig_olive"
+"wear": "camo"
 },
 "loner_4": {
 "wear": "denim",
 "back": "pack_brown"
 },
 "loner_5": {
-"wear": "green",
-"vest": "carrier_olive"
+"wear": "green"
 },
 "loner_6": {
 "wear": "brown",
-"vest": "rig_coyote",
 "back": "pack_brown"
 },
 "loner_7": {
@@ -91,8 +87,7 @@
 "wear": "telnik"
 },
 "bandit_4": {
-"wear": "black",
-"vest": "scrap_dark"
+"wear": "black"
 },
 "bandit_5": {
 "wear": "plaid"
@@ -101,41 +96,37 @@
 "wear": "worker"
 },
 "duty_1": {
-"wear": "duty",
-"vest": "carrier_black"
+"wear": "duty"
 },
 "duty_2": {
 "wear": "duty",
-"vest": "sapper_black"
+"vest": "stone_black"
 },
 "duty_3": {
 "wear": "duty",
-"vest": "old_red",
 "back": "pack_black"
 },
 "duty_4": {
 "wear": "duty",
-"vest": "old_red"
+"back": "pack_olive"
 },
 "heavy_1": {
 "wear": "green",
-"vest": "sapper_olive"
+"vest": "stone_olive"
 },
 "merc_1": {
 "wear": "navy",
-"vest": "rig_black"
+"back": "pack_black"
 },
 "merc_2": {
 "wear": "navy",
 "vest": "assault_black"
 },
 "merc_3": {
-"wear": "sweater",
-"vest": "carrier_black"
+"wear": "sweater"
 },
 "merc_4": {
-"wear": "tan",
-"vest": "carrier_coyote"
+"wear": "tan"
 },
 "monolith_1": {
 "wear": "snow",
@@ -147,7 +138,6 @@
 },
 "sci_guard_2": {
 "wear": "guard",
-"vest": "carrier_navy",
 "back": "pack_black"
 },
 "sci_guard_3": {
@@ -199,7 +189,7 @@
 },
 "hoodresp": {
 "wear": "camo",
-"vest": "rig_olive"
+"back": "pack_brown"
 },
 "ozk": {
 "wear": "chem_dark",
@@ -207,8 +197,7 @@
 "tint": "#3f4a35"
 },
 "army": {
-"wear": "digital",
-"vest": "old_khaki"
+"wear": "digital"
 },
 "veterheavy": {
 "wear": "camo",
@@ -216,12 +205,11 @@
 "back": "pack_olive"
 },
 "psz5": {
-"wear": "duty",
-"vest": "carrier_black"
+"wear": "duty"
 },
 "psz9md": {
 "wear": "duty",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_black",
 "back": "pack_black"
 },
@@ -233,11 +221,10 @@
 },
 "dolghood": {
 "wear": "duty",
-"vest": "old_red"
+"back": "pack_brown"
 },
 "stalkersuit": {
 "wear": "olive",
-"vest": "rig_coyote",
 "back": "pack_brown"
 },
 "hoodcoat": {
@@ -253,11 +240,11 @@
 },
 "banditheavy": {
 "wear": "brown",
-"vest": "scrap_dark"
+"back": "pack_black"
 },
 "freedomlight": {
 "wear": "camo",
-"vest": "rig_olive"
+"back": "pack_olive"
 },
 "freedomexo": {
 "wear": "camo",
@@ -281,28 +268,25 @@
 },
 "taktik": {
 "wear": "camo",
-"vest": "carrier_multi"
+"back": "pack_black"
 },
 "taktikg": {
 "wear": "digital",
 "vest": "assault_digital"
 },
 "milpatrol": {
-"wear": "birch",
-"vest": "old_birch"
+"wear": "birch"
 },
 "milscout": {
 "wear": "digital",
-"vest": "rig_olive"
+"back": "pack_digital"
 },
 "milsignal": {
 "wear": "digital",
-"vest": "carrier_olive",
 "back": "pack_digital"
 },
 "milmedic": {
 "wear": "digital",
-"vest": "carrier_olive",
 "back": "pack_digital"
 },
 "milsapper": {
@@ -324,17 +308,14 @@
 "vest": "assault_digital"
 },
 "milnight": {
-"wear": "black",
-"vest": "carrier_black"
+"wear": "black"
 },
 "milwinter": {
 "wear": "snow",
-"vest": "carrier_snow",
 "back": "pack_olive"
 },
 "armygas": {
-"wear": "digital",
-"vest": "old_khaki"
+"wear": "digital"
 },
 "ecolog": {
 "wear": "chem_green",
@@ -385,7 +366,7 @@
 },
 "exoheavy": {
 "wear": "digital",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
@@ -397,24 +378,24 @@
 },
 "juggernaut": {
 "wear": "green",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green"
 },
 "strizh": {
 "wear": "black",
-"vest": "carrier_black",
+"vest": "assault_black",
 "own": "exo_black",
 "back": "exo_b"
 },
 "apostol": {
 "wear": "green",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
 "hvyloner": {
 "wear": "olive",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green"
 },
 "hvybandit": {
@@ -430,41 +411,41 @@
 },
 "hvyfreedom": {
 "wear": "camo",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "pack_olive"
 },
 "sxfreedom": {
 "wear": "camo",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
 "hvyduty": {
 "wear": "duty",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_black"
 },
 "sxduty": {
 "wear": "duty",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_black",
 "back": "exo_b"
 },
 "sxmerc": {
 "wear": "navy",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_grey",
 "back": "exo_s"
 },
 "hvymil": {
 "wear": "digital",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green"
 },
 "sxmil": {
 "wear": "digital",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
@@ -486,8 +467,7 @@
 "wear": "bandit"
 },
 "zarya": {
-"wear": "camo",
-"vest": "rig_coyote"
+"wear": "camo"
 },
 "berill": {
 "wear": "digital",
@@ -495,7 +475,6 @@
 },
 "veter": {
 "wear": "camo",
-"vest": "carrier_multi",
 "back": "pack_olive"
 },
 "psz": {
@@ -503,8 +482,7 @@
 "vest": "assault_black"
 },
 "merc": {
-"wear": "navy",
-"vest": "carrier_navy"
+"wear": "navy"
 },
 "scisampler": {
 "wear": "chem_blue",
@@ -529,7 +507,7 @@
 },
 "sciradiolog": {
 "wear": "chem_tan",
-"vest": "old_khaki",
+"vest": "carrier_olive",
 "own": "seva_tan",
 "back": "tanks",
 "tint": "#9a8860"
@@ -545,8 +523,7 @@
 "tint": "#6d7d3a"
 },
 "monolith": {
-"wear": "snow",
-"vest": "carrier_snow"
+"wear": "snow"
 },
 "exo": {
 "wear": "camo",
@@ -562,53 +539,52 @@
 },
 "exokremen": {
 "wear": "digital",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
 "exomolot": {
 "wear": "duty",
-"vest": "sapper_black",
+"vest": "stone_black",
 "own": "exo_black",
 "back": "exo_b"
 },
 "exogranit": {
 "wear": "camo",
-"vest": "sapper_olive",
+"vest": "stone_olive",
 "own": "exo_green",
 "back": "exo_g"
 },
 "brodyaga": {
 "wear": "olive",
-"vest": "rig_coyote",
 "back": "pack_brown"
 },
 "zerocontact:armor_6b2": {
 "wear": "camo",
-"vest": "old_khaki"
+"vest": "slim_olive"
 },
 "zerocontact:armor_6b23_1": {
 "wear": "camo",
-"vest": "carrier_olive"
+"vest": "plate_olive"
 },
 "zerocontact:armor_6b23_2": {
 "wear": "camo",
-"vest": "assault_green"
+"vest": "storm_green"
 },
 "zerocontact:jpc_armor": {
 "wear": "camo",
-"vest": "carrier_coyote"
+"vest": "plate_multi"
 },
 "zerocontact:armor_defender_2": {
 "wear": "camo",
-"vest": "carrier_black"
+"vest": "plate_black"
 },
 "stalvest:stalker_vest": {
 "wear": "olive",
-"vest": "rig_coyote"
+"vest": "chest_khaki"
 },
 "stalvest:granit_vest": {
 "wear": "olive",
-"vest": "carrier_olive"
+"vest": "plate_olive"
 }
 }

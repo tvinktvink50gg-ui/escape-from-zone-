@@ -129,18 +129,18 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
    }
 
    public void render(GuiGraphics var1, int var2, int var3, float var4) {
-      this.renderBackground(var1); ItemStack c = menu.getCarried(); menu.setCarried(ItemStack.EMPTY); super.render(var1, var2, var3, var4); menu.setCarried(c); if (c.isEmpty()) { if (!pressed) rot = false; }
-      if (!c.isEmpty()) { int[] v = Sizes.of(c, rot); int w = v[0] * C, h = v[1] * C; var1.pose().pushPose(); var1.pose().translate(0, 0, 300); var1.fill(var2 - w / 2, var3 - h / 2, var2 + w / 2, var3 + h / 2, Art.tint(c) & 0xFFFFFF | 0xB0000000); var1.renderOutline(var2 - w / 2, var3 - h / 2, w, h, 0xC0D2A94E); Art.item(var1, c, var2 - w / 2 + 2, var3 - h / 2 + 2, w - 4, h - 4, rot); Art.count(var1, c, var2 + w / 2, var3 + h / 2); var1.pose().popPose(); return; }
+      this.renderBackground(var1); ItemStack c = menu.getCarried(); ask(var2, var3); menu.setCarried(ItemStack.EMPTY); super.render(var1, var2, var3, var4); menu.setCarried(c); if (c.isEmpty()) { if (!pressed) rot = false; }
+      if (!c.isEmpty()) { int[] v = Sizes.of(c, rot); int w = v[0] * C, h = v[1] * C; var1.pose().pushPose(); var1.pose().translate(0, 0, 300); var1.fill(var2 - w / 2, var3 - h / 2, var2 + w / 2, var3 + h / 2, Art.tint(c) & 0xFFFFFF | 0xB0000000); var1.renderOutline(var2 - w / 2, var3 - h / 2, w, h, 0xC0D2A94E); Art.item(var1, c, var2 - w / 2 + 2, var3 - h / 2 + 2, w - 4, h - 4, rot); Art.count(var1, c, var2 + w / 2, var3 + h / 2); Component no = verdict(); if (no != null) { int n = font.width(no) / 2 + 5, y = var3 + h / 2 + 5; var1.fill(var2 - n, y, var2 + n, y + 14, 0xF0100C0B); var1.renderOutline(var2 - n, y, n * 2, 14, NO); var1.drawString(font, no, var2 - n + 5, y + 3, NO, false); } var1.pose().popPose(); return; }
       int g = gridAt(var2, var3), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, var2, var3)), wp = weaponAt(var2, var3); ItemStack t = s >= 0 ? menu.grid(g).hid[s] ? ItemStack.EMPTY : menu.grid(g).get(s) : wp >= 0 ? minecraft.player.getInventory().getItem(wp) : ItemStack.EMPTY;
       drawEdit(var1, var2, var3); if (sizing && !ed.isEmpty() && var2 >= ex && var2 < ex + 128 && var3 >= ey && var3 < ey + eh()) return;
       if (sizing) return;
-      if (!t.isEmpty()) var1.renderTooltip(font, getTooltipFromContainerItem(t), t.getTooltipImage(), t, var2, var3); else this.renderTooltip(var1, var2, var3);
+      if (!t.isEmpty()) { List<Component> l = new java.util.ArrayList<>(getTooltipFromContainerItem(t)); Component no = t == asked ? verdict() : null; if (no != null) l.add(1, no); var1.renderTooltip(font, l, t.getTooltipImage(), t, var2, var3); } else this.renderTooltip(var1, var2, var3);
    }
 
    protected void renderLabels(GuiGraphics var1, int var2, int var3) {
    }
 
-   private double bonus() { return Carry.bonus(minecraft.player); }
+   private double bonus() { return Carry.bonus(minecraft.player) + Carry.bonus(menu.extra.getItem(Extra.RIG)); }
    private double cap() { return Carry.max(bonus()); }
 
    private double weight() {
@@ -218,8 +218,22 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       if (t.isEmpty()) textCenter(g, WEAPON_NAMES[i], SMALL, x + w[2] / 2, y + w[3] / 2 - 3, 0xFF5B625C); else { int[] v = Sizes.of(t); int cw = w[2] - 8, ch = w[3] - 6; g.enableScissor(x + 1, y + 1, x + w[2] - 1, y + w[3] - 1); if (Sizes.isGun(t) && Sizes.of(t)[0] > 3) Art.item(g, t, x + 4, y + 3 - ch, cw, ch * 3, false); else Art.item(g, t, x + 4, y + 3, cw, ch, false); g.disableScissor(); int n = t.getCount(); if (n > 1) textRight(g, n + "", BOLD, x + w[2] - 3, y + w[3] - 10, TXT); }
       g.pose().pushPose(); g.pose().translate(0, 0, 200); text(g, String.valueOf(i + 1), SMALL, x + 3, y + 3, on ? ACCENT : DIM); g.pose().popPose();
    }
-   /** маска и шлем уже есть у костюма — ячейка перечёркнута */
-   private void hint(GuiGraphics g, int i) { if (i < 4 || menu.slots.get(i).hasItem() || !Sizes.BUILT_IN.test(minecraft.player, i == 4 ? "helmet" : "mask")) return; var q = menu.slots.get(i); int x = leftPos + q.x, y = topPos + q.y; g.fill(x - 1, y - 1, x + 17, y + 17, 0x552F3A2A); textCenter(g, "свой", SMALL, x + 8, y + 5, GOOD); }
+   // ------------------------------------------------------------------ куда можно надеть
+   private static final int YES = 0xFF6FBF5A, NO = 0xFFD9493A; private static final String[] NAMES = {"Костюм", "Броник", "", "", "Шлем", "Маска", "Разгрузка"};
+   /** вещь, о которой сейчас речь: в руке или под мышкой */
+   private ItemStack asked = ItemStack.EMPTY; private String askKey = ""; private Wear.Block no;
+   private void ask(int mx, int my) {
+      ItemStack c = hand(); if (c.isEmpty()) { int g = gridAt(mx, my), s = g < 0 ? -1 : menu.grid(g).at(cellAt(g, mx, my)); c = s < 0 || menu.grid(g).hid[s] ? ItemStack.EMPTY : menu.grid(g).get(s); }
+      asked = c; askKey = Wear.key(c); no = askKey.isEmpty() ? null : Wear.why(minecraft.player, menu.extra, askKey, c);
+   }
+   /** ячейка одежды: силуэт того, что сюда надевают; зелёная — вещь подходит, красная — не надеть, красная рамка у того, что мешает */
+   private void wear(GuiGraphics g, int i) {
+      var q = menu.slots.get(i); String k = Wear.SLOT[i]; boolean mine = !askKey.isEmpty() && askKey.equals(k), by = no != null && no.by().equals(k), shut = !q.hasItem() && !k.equals("suit") && Wear.why(minecraft.player, menu.extra, k, ItemStack.EMPTY) != null; int sz = box() ? 18 : 24, col = mine ? no == null ? YES : NO : by ? NO : 0; float beat = .75f + .25f * (float) Math.sin(net.minecraft.Util.getMillis() / 180.0);
+      frame(g, leftPos + q.x, topPos + q.y, sz, col != 0 ? col : SLOT_EDGE); int x = leftPos + q.x + 8 - sz / 2, y = topPos + q.y + 8 - sz / 2; if (col != 0) g.fill(x, y, x + sz, y + sz, (int) ((mine ? 0x60 : 0x40) * beat) << 24 | col & 0xFFFFFF);
+      if (!q.hasItem()) { int t = col != 0 ? col : shut ? 0xFF6B7A5A : 0xFF7D868A; com.mojang.blaze3d.systems.RenderSystem.enableBlend(); g.setColor((t >> 16 & 255) / 255f, (t >> 8 & 255) / 255f, (t & 255) / 255f, col != 0 ? 1 : shut ? .3f : .5f); int n = sz - 4; g.blit(new ResourceLocation("stalinv", "textures/slot/" + k + ".png"), x + 2, y + 2, n, n, 0, 0, 64, 64, 64, 64); g.setColor(1, 1, 1, 1); if (shut && !mine) { g.pose().pushPose(); g.pose().translate(0, 0, 100); textCenter(g, "есть", SMALL, leftPos + q.x + 8, topPos + q.y + 5, GOOD); g.pose().popPose(); } }
+      if (!box() && !NAMES[i].isEmpty()) textCenter(g, NAMES[i], SMALL, leftPos + q.x + 8, topPos + q.y + 21, col != 0 ? col : DIM);
+   }
+   private Component verdict() { return askKey.isEmpty() || askKey.equals("grenade") ? null : no != null ? t("Не надеть: " + no.text(), UI).withStyle(s -> s.withColor(NO & 0xFFFFFF)) : null; }
    private void small(GuiGraphics g, int i, int sel, String key) { net.minecraft.world.inventory.Slot q = menu.slots.get(i); boolean on = sel >= 0 && i - EquipMenu.S_QUICK + 4 == sel; int sz = box() ? 18 : 24; frame(g, leftPos + q.x, topPos + q.y, sz, on ? ACCENT : SLOT_EDGE); if (key != null) text(g, key, SMALL, leftPos + q.x - (box() ? 1 : 3), topPos + q.y - (box() ? 1 : 3), on ? ACCENT : DIM); }
 
    @Override
@@ -229,11 +243,11 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       String mo = Money.fmt(balance()) + " " + Money.symbol; textRight(g, mo, TITLE, x + imageWidth - 10, y + 6, MONEY); textRight(g, "Баланс", SMALL, x + imageWidth - 16 - width(mo, TITLE), y + 9, DIM); int top = y + 26, ph = imageHeight - 26;
       if (box()) {
          panel(g, x, top, 258, ph); header(g, menu.box.title.toUpperCase(java.util.Locale.ROOT), x + 8, top + 7); int used = 0; for (int s = 0; s < menu.box.grid.size(); s++) if (!menu.box.grid.get(s).isEmpty()) used += Sizes.area(menu.box.grid.get(s)); textRight(g, used + " / " + menu.box.grid.cols * menu.box.grid.rows, BOLD, x + 180, top + 7, DIM); button(g, x + 188, top + 4, 60, "Сложить", mx, my); drawGrid(g, 2, mx, my);
-         panel(g, x + 262, top, 118, ph); header(g, "СНАРЯЖЕНИЕ", x + 270, top + 7); for (int i = 0; i < 6; i++) { small(g, i, -1, null); hint(g, i); } for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пояс", SMALL, x + 272, y + 214, DIM); text(g, "Быстрые слоты", SMALL, x + 272, y + 250, DIM); text(g, "Сумка", SMALL, x + 270, y + 287, 0xFFD2A94E); 
+         panel(g, x + 262, top, 118, ph); header(g, "СНАРЯЖЕНИЕ", x + 270, top + 7); for (int i = 0; i < 7; i++) wear(g, i); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пояс", SMALL, x + 272, y + 214, DIM); text(g, "Быстрые слоты", SMALL, x + 272, y + 250, DIM); text(g, "Сумка", SMALL, x + 270, y + 287, 0xFFD2A94E); 
       } else {
-         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 114, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 61, y + 155, 48, (float) (x + 61 - mx), (float) (y + 75 - my), p); String[] gn = {"Костюм", "Броник", "Граната", "Граната", "Шлем", "Маска"};
-         for (int i = 0; i < 6; i++) { small(g, i, -1, null); hint(g, i); var q = menu.slots.get(i); textCenter(g, gn[i], SMALL, x + q.x + 8, y + q.y + 21, DIM); } text(g, "Сумка", BOLD, x + 181, y + 117, 0xFFD2A94E); text(g, "остаётся", SMALL, x + 181, y + 131, DIM); text(g, "после", SMALL, x + 181, y + 140, DIM); text(g, "смерти", SMALL, x + 181, y + 149, DIM);
-         header(g, "ОРУЖИЕ", x + 8, y + 165); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); text(g, "Пробел — повернуть", SMALL, x + 130, y + 214, DIM); text(g, "Shift — переложить", SMALL, x + 130, y + 226, DIM); header(g, "ПОЯС С АРТЕФАКТАМИ", x + 8, y + 243); textRight(g, "[" + ClientInit.beltKeyName() + "]", SMALL, x + 200, y + 244, DIM); header(g, "БЫСТРЫЕ СЛОТЫ", x + 8, y + 286);
+         panel(g, x, top, 210, ph); header(g, "ЭКИПИРОВКА", x + 8, top + 7); g.fill(x + 8, y + 46, x + 114, y + 161, 0x38000000); InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 61, y + 155, 48, (float) (x + 61 - mx), (float) (y + 75 - my), p);
+         for (int i = 0; i < 7; i++) wear(g, i); text(g, "Сумка", BOLD, x + 181, y + 117, 0xFFD2A94E); text(g, "остаётся", SMALL, x + 181, y + 131, DIM); text(g, "после", SMALL, x + 181, y + 140, DIM); text(g, "смерти", SMALL, x + 181, y + 149, DIM);
+         header(g, "ОРУЖИЕ", x + 8, y + 165); for (int i = 0; i < 4; i++) drawWeapon(g, i, mx, my, sel); textCenter(g, "Пробел — повернуть · Shift — переложить", SMALL, x + 105, y + 329, DIM); header(g, "ПОЯС С АРТЕФАКТАМИ", x + 8, y + 243); textRight(g, "[" + ClientInit.beltKeyName() + "]", SMALL, x + 200, y + 244, DIM); header(g, "БЫСТРЫЕ СЛОТЫ", x + 8, y + 286);
          panel(g, x + 214, top, 166, ph); tab(g, x + 220, top + 6, "Персонаж", tab == 0); tab(g, x + 298, top + 6, "Эффекты", tab == 1); if (tab == 0) drawStats(g, p, x + 222, top + 28, top + ph - 6); else drawEffects(g, p, x + 220, top + 28, top + ph - 6);
       }
       for (int i = 0; i < 5; i++) small(g, EquipMenu.S_BELT + i, -1, null); for (int i = 0; i < 5; i++) small(g, EquipMenu.S_QUICK + i, sel, String.valueOf(i + 5)); drawGrid(g, 1, mx, my);
@@ -325,13 +339,13 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
       double bn = bonus(), var12 = Carry.penalty(var10, bn);
       var7 = this.stat(var1, var3, var7, "Груз", Weights.fmt(var10) + " / " + Weights.fmt(cap()) + " кг", var10 > cap() ? -2532276 : -1908012);
       var7 = this.stat(var1, var3, var7, "Не мешает до", Weights.fmt(Carry.free(bn)) + " кг", -1908012);
-      if (bn > 0) var7 = this.stat(var1, var3, var7, "Запас от костюма", "+" + Weights.fmt(bn) + " кг", -7944334);
+      if (bn > 0) var7 = this.stat(var1, var3, var7, "Запас от снаряжения", "+" + Weights.fmt(bn) + " кг", -7944334);
       var7 = this.stat(var1, var3, var7, "Груз замедляет", var12 > 0.0 ? "-" + Math.round(var12 * 100.0) + "%" : "нет", var10 > cap() ? -2532276 : var12 > 0.0 ? 0xFFD2A94E : -7944334);
       if (var10 > cap()) var7 = this.stat(var1, var3, var7, "Перегруз", "бег невозможен", -2532276);
       var7 += 6;
       ItemStack ves = menu.extra.getItem(Extra.VEST);
       if (ves.getItem() instanceof Sized vz) { this.section(var1, "Броник", var3, var7); var7 += 12; for (String[] q : vz.info(ves)) var7 = this.stat(var1, var3, var7, q[0], q[1], q.length > 2 ? -2532276 : -1908012); var7 += 6; }
-      for (int gi = 0; gi < 2; gi++) { ItemStack q = menu.extra.getItem(Extra.HELMET + gi); if (q.getItem() instanceof Sized z) { this.section(var1, gi == 0 ? "Шлем" : "Маска", var3, var7); var7 += 12; for (String[] w : z.info(q)) var7 = this.stat(var1, var3, var7, w[0], w[1], w.length > 2 ? -2532276 : -1908012); var7 += 6; } }
+      for (int gi = -1; gi < 2; gi++) { ItemStack q = menu.extra.getItem(gi < 0 ? Extra.RIG : Extra.HELMET + gi); if (q.getItem() instanceof Sized z) { this.section(var1, gi < 0 ? "Разгрузка" : gi == 0 ? "Шлем" : "Маска", var3, var7); var7 += 12; for (String[] w : z.info(q)) var7 = this.stat(var1, var3, var7, w[0], w[1], w.length > 2 ? -2532276 : -1908012); var7 += 6; } }
       ItemStack var14 = var2.getInventory().getArmor(2);
       this.section(var1, "Костюм", var3, var7);
       var7 += 12;

@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 
 public final class Extra {
-   /** 0 — броник (раньше пластина), 1 и 2 — гранаты, 3 — шлем, 4 — маска */
+   /** 0 — броник (раньше пластина), 1 и 2 — гранаты, 3 — шлем, 4 — маска, 70 — разгрузка */
    public static final int VEST = 0;
    public static final int GRENADE = 1;
    public static final int HELMET = 3;
@@ -23,7 +23,8 @@ public final class Extra {
    public static final int BAG = 5;
    public static final int BAG_N = 61;
    public static final int POUCH = 66;
-   public static final int SIZE = 70;
+   public static final int RIG = 70;
+   public static final int SIZE = 71;
    private static final String KEY = "stalinv_extra";
    private static final Map<UUID, SimpleContainer> CACHE = new HashMap<>();
    private static final Map<UUID, Boolean> dirty = new HashMap<>();
@@ -43,7 +44,7 @@ public final class Extra {
       if (var1 != null) {
          return var1;
       } else {
-         SimpleContainer var2 = new SimpleContainer(70);
+         SimpleContainer var2 = new SimpleContainer(SIZE);
          ListTag var3 = root(var0).getList("stalinv_extra", 10);
          ArrayList<ItemStack> var4 = new ArrayList<>();
 
@@ -52,7 +53,7 @@ public final class Extra {
             int var7 = var6.getInt("Slot");
             ItemStack var8 = ItemStack.of(var6);
             if (!var8.isEmpty()) {
-               if (var7 >= 0 && var7 < 70) {
+               if (var7 >= 0 && var7 < SIZE) {
                   var2.setItem(var7, var8);
                } else {
                   var4.add(var8);
@@ -159,7 +160,7 @@ public final class Extra {
    public static void settle(Player p) {
       Grids g = grids(p); List<ItemStack> out = new ArrayList<>(g.pouch.settle()); out.addAll(g.bag.settle());
       for (int k = 0; k < 10; k++) { int i = k == 9 ? 40 : k; ItemStack t = p.getInventory().getItem(i); boolean bulk = Sizes.bulky(t); if (bulk || k > 3 && k < 9 && i != p.getInventory().selected && Sizes.area(t) > 4) { ItemStack r = g.bag.insert(t); if (r.getCount() != t.getCount()) p.getInventory().setItem(i, r); if (bulk && !r.isEmpty()) { p.getInventory().setItem(i, ItemStack.EMPTY); p.drop(r, false); full(p); } } }   // крупное не висит в быстрых слотах
-      SimpleContainer ex = get(p); for (int k = 0; k < 2; k++) { ItemStack t = ex.getItem(HELMET + k); if (!t.isEmpty() && Sizes.BUILT_IN.test(p, k == 0 ? "helmet" : "mask")) { ex.setItem(HELMET + k, ItemStack.EMPTY); out.add(t); } }   // у герметичного костюма шлем свой
+      SimpleContainer ex = get(p); for (String k : new String[]{"mask", "helmet", "vest", "rig"}) { int i = Wear.extra(k); ItemStack t = ex.getItem(i); if (!t.isEmpty() && Wear.why(p, ex, k, t) != null) { ex.setItem(i, ItemStack.EMPTY); out.add(t); } }   // надели костюм со своим шлемом или бронёй в обход окна — лишнее в рюкзак
       g.bag.promote(); for (ItemStack t : out) { ItemStack r = g.bag.insert(t); if (!r.isEmpty()) { p.drop(r, false); full(p); } }
       if (g.bag.moved || g.pouch.moved) { g.bag.moved = g.pouch.moved = false; root(p).putIntArray("stalinv_grid", g.bag.save()); root(p).putIntArray("stalinv_pouch", g.pouch.save()); dirty.put(p.getUUID(), true); }
    }
@@ -176,9 +177,9 @@ public final class Extra {
    /** смерть: всё, кроме сумки, падает вместе с остальными вещами (их забирает тело) */
    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent e) {
       if (!(e.getEntity() instanceof Player p) || p.level().isClientSide) return; SimpleContainer c = get(p);
-      if (!p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) for (int i = 0; i < POUCH; i++) { ItemStack t = c.removeItemNoUpdate(i); if (!t.isEmpty()) { var d = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getEyeY() - .3, p.getZ(), t); d.setDefaultPickUpDelay(); e.getDrops().add(d); } }
+      if (!p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) for (int i = 0; i < SIZE; i++) { if (i >= POUCH && i < RIG) continue; ItemStack t = c.removeItemNoUpdate(i); if (!t.isEmpty()) { var d = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getEyeY() - .3, p.getZ(), t); d.setDefaultPickUpDelay(); e.getDrops().add(d); } }
       save(p);
    }
    /** «пропал без вести» в рейде: теряет всё, кроме сумки */
-   public static void loseAll(Player p) { p.getInventory().clearContent(); SimpleContainer c = get(p); for (int i = 0; i < POUCH; i++) c.setItem(i, ItemStack.EMPTY); ArtBelt.clear(p); settle(p); save(p); }
+   public static void loseAll(Player p) { p.getInventory().clearContent(); SimpleContainer c = get(p); for (int i = 0; i < SIZE; i++) if (i < POUCH || i >= RIG) c.setItem(i, ItemStack.EMPTY); ArtBelt.clear(p); settle(p); save(p); }
 }
