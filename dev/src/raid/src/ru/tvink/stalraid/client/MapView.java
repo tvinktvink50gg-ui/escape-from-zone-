@@ -13,7 +13,7 @@ final class MapView {
     /** лист: где лежит в мире (x — свой промежуток у каждого, z от z0), какого размера и где нарисован на общей плоскости */
     record Sheet(ResourceLocation hi, ResourceLocation lo, int x0, int z0, int size, int vx) { boolean has(double x) { return x >= x0 - 512 && x < x0 + size + 512; } }
     private static ResourceLocation tex(String n) { return new ResourceLocation(StalRaid.ID, "textures/gui/" + n + ".png"); }
-    static final Sheet[] SHEETS = {new Sheet(tex("map"), tex("map_s"), -1024, -1024, 2048, -1024), new Sheet(tex("map_quarry"), null, 6144, 0, 1024, 1084), new Sheet(tex("map_zona"), null, 9216, 0, 1024, 2168), new Sheet(tex("map_lager"), null, 11264, 0, 512, 3252)};
+    static final Sheet[] SHEETS = {new Sheet(tex("map"), tex("map_s"), -1024, -1024, 2048, -1024), new Sheet(tex("map_quarry"), null, 6144, 0, 1024, 1084), new Sheet(tex("map_zona"), null, 9216, 0, 1024, 2168), new Sheet(tex("map_lager"), null, 11136, 0, 768, 3252)};
     static double vx(double v) { for (int i = 1; i < SHEETS.length; i++) if (SHEETS[i].has(v)) return v - SHEETS[i].x0 + SHEETS[i].vx; return v; }
     double cx, cz, zoom = 0; int x, y, w, h; boolean drag; private final boolean[] on = new boolean[SHEETS.length]; private boolean any; private double ax, az, bx, bz;
     boolean free;                                                          // редактор: все листы и можно уходить за край картинки

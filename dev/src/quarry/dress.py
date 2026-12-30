@@ -6,9 +6,9 @@ S16 = dict(north=0, east=4, south=8, west=12); OPP = dict(north='south', south='
 FLAT = {f'stalprops:{i}' for i in ('papers', 'cans', 'bottles', 'leaves_pile', 'shells', 'candles', 'glass_floor', 'cardboard', 'boards_torn', 'boards_window', 'cable_floor', 'bricks_scatter', 'rubble_small', 'remains', 'remains_sitting', 'body_tarp', 'free', 'shelf_tools', 'shelf_folders', 'shelf_service', 'shelf_meds', 'shelf_empty', 'key_board', 'notice_board', 'jars', 'pots', 'books', 'lamp_kerosene', 'mattress', 'clothes', 'boots_pair', 'rug_runner', 'toys', 'chair_over', 'scarecrow', 'mailbox', 'curtain', 'clock_wall', 'photos_wall', 'calendar_wall', 'mirror_wall', 'poster_1', 'poster_2', 'poster_3', 'broom', 'tools_lean', 'ladder_lean', 'shelf_jars', 'shelf_books', 'shelf_dishes', 'radiator', 'sign_village', 'clothesline')}
 PB = {l.split('|')[0]: ([tuple(map(float, b.split(','))) for b in l.split('|')[6].split(';')], int(l.split('|')[8])) for l in open(os.path.dirname(os.path.abspath(__file__)) + '/../props/res/props.txt', encoding='utf8') if l.count('|') >= 8}
 WORK = dict(office=('phone', 'journal', 'desk_lamp', 'folders_stack', 'abacus', 'typewriter', 'glass_holder', 'ashtray', 'folders_stack', 'lunch'), bench=('vise', 'tools_set', 'tools_set', 'helmet_work', 'lunch', 'soldering', 'ashtray', 'drawings'), tea=('tea_set', 'dinner_set', 'samovar', 'glass_holder', 'tea_set', 'ashtray'), cook=('pots', 'dinner_set', 'tea_set', 'jars'), lab=('microscope', 'flasks', 'journal', 'oscilloscope', 'folders_stack', 'desk_lamp', 'flasks'), command=('phone', 'radio_set', 'journal', 'drawings', 'glass_holder', 'ashtray', 'desk_lamp', 'phone'), map=('drawings', 'journal', 'ashtray', 'glass_holder', 'phone'), shop=('abacus', 'journal', 'jars', 'glass_holder'))      # что лежит на рабочем месте
-TWORK = dict(workbench='bench', desk_crt='office', table_metal='office', table_kitchen='tea', kitchen='cook', map_table='map', stove='cook')
+TWORK = dict(workbench='bench', desk_crt='office', desk_lcd='office', table_metal='office', table_kitchen='tea', kitchen='cook', map_table='map', stove='cook')
 class Dress:
-    work = None
+    work = None; modern = False
     # ---- столы: рабочие вещи точно на столешнице (stalprops:free)
     _sf = {}
     def surface(s, i):
@@ -90,12 +90,13 @@ class Dress:
         def f(): s.box(b, x, y, z, OPP[side]); return True
         if s.trial(rm, y, f, (x + dx, z + dz)): s.needs.append((x + dx, y, z + dz)); return True
         return False
-    TOPS = {'lab_island': 1.01, 'lab_bench': 1.01, 'school_desk': .84, 'desk_crt': .87, 'table_kitchen': .86, 'table_metal': .87, 'workbench': .97, 'kitchen': .96, 'map_table': .97, 'bench': .52, 'crate': .63, 'stove': .96, 'rack_boxes': .68, 'rack_parts': .68, 'food_shelf': .63, 'cot': .62, 'cot_bare': .5, 'bed': .62, 'barrel_blue': .96, 'pallet_crates': 1.0, 'op_table': .97, 'sofa': .57, 'ammo_boxes': .46, 'bunk': .62, 'mask_shelf': .58, 'pallet': .17}
+    TOPS = {'lab_island': 1.01, 'lab_bench': 1.01, 'school_desk': .84, 'desk_crt': .87, 'table_kitchen': .86, 'table_metal': .87, 'desk_lcd': .845, 'glass_case': 1.13, 'freezer': .92, 'fridge_drinks': .76, 'atm': 1.0, 'terminal': .1, 'workbench': .97, 'kitchen': .96, 'map_table': .97, 'bench': .52, 'crate': .63, 'stove': .96, 'rack_boxes': .68, 'rack_parts': .68, 'food_shelf': .63, 'cot': .62, 'cot_bare': .5, 'bed': .62, 'barrel_blue': .96, 'pallet_crates': 1.0, 'op_table': .97, 'sofa': .57, 'ammo_boxes': .46, 'bunk': .62, 'mask_shelf': .58, 'pallet': .17}
     def ontop(s, i, cat, ch, X_, y, Z_, yaw, side=None):
         w = ext_(i); k = s.r.choice((-1, 1)) if side is None else side; dx, dz = (w[1] - w[0]) * .3 * k, (w[2] + w[3]) / 2 + (.55 if i == 'lab_island' else -.12 if i == 'lab_bench' else .08); a = math.radians(yaw); s.lootp(X_ + dx * math.cos(a) + dz * math.sin(a), y + s.TOPS.get(i, w[4]), Z_ - dx * math.sin(a) + dz * math.cos(a), cat, ch, True)
     def seq(s, rm, y, side, items, a=None, b=None, rev=False, gap=.055, mid=False, left=None):
         """ряд вещей вдоль стены side от начала (rev — с конца); что не влезло — пропущено. Возвращает, сколько встало"""
         x0, z0, x1, z1 = rm; lo, hi = (x0, x1 + 1) if side in ('north', 'south') else (z0, z1 + 1); a, b = lo if a is None else a, hi if b is None else b; t = .03; n = 0; L_ = b - a; items = list(items)
+        if s.modern: items = [i if not isinstance(i, str) else i.replace('desk_crt', 'desk_lcd') if s.r.random() < .75 else i for i in items]; items = [('desk_lcd*tech+chair' if s.r.random() < .45 else 'tv') if i == 'tv' else i for i in items]      # городок 2010 года: плоские мониторы
         if mid: tw = sum((i if isinstance(i, (int, float)) else 1 if ':' in i else (lambda w: w[1] - w[0])(ext_(i.split('|')[0].split('*')[0].split('+')[0]))) + .05 for i in items); t = max(.03, (L_ - tw) / 2)
         for it in items:
             if isinstance(it, (int, float)): t += it; continue

@@ -205,6 +205,7 @@ def village_kit():
             if cand and r.random() < .6: a, b, f = r.choice(cand); q.set(a, y + up, b, 0); s.stick(i, a, y + up, b, f)
         cr = lambda b, a: (fx + .5 - bx * 3 + bx * b + sx * a, fz + .5 - bz * 3 + bz * b + sz * a); h_, D3 = pw / 2, YARD_D.get((fx, fz), pd + 3)      # забор вокруг двора: калитка у крыльца, лаз на задах
         if kind != 'shop': [fence(l, miss=.08 + ruin * .3, bad=.18 + ruin * .4, i='picket', out=(fx + bx * 8, fz + bz * 8)) for l in ([cr(0, -2), cr(0, -h_), cr(D3, -h_), cr(D3, -1.6)], [cr(0, 2), cr(0, h_), cr(D3, h_), cr(D3, 1.6)])]
+        return x0, z0, w, d, y
     m_gv['PLOT'] = plot; return looks, house, plot
 def village():
     looks, house, plot = village_kit(); m = m_gv
@@ -405,7 +406,7 @@ def run(parts, raid_, wet=None):
     """parts — (функция, сдвиг участка); raid_ — точки рейда; wet — где болотный биом"""
     import time, pickle; t = time.time()
     for f, k in parts: s.shift(*(SH[k] if k else (0, 0))); f(); print(f.__name__, round(time.time() - t), 'с', flush=True)
-    s.shift(0, 0); print('не нашлось места:', s.fail and {k: sum(e[0] == k for e in s.fail) for k in ('belaz', 'zil131', 'dozer', 't72')})
+    s.shift(0, 0); os.environ.get('FAIL') and print('нет места:', s.fail); print('не нашлось места:', s.fail and {k: sum(e[0] == k for e in s.fail) for k in ('belaz', 'zil131', 'dozer', 't72')})
     print('не встало:', len(q.log), q.log[:12]); print('вещей', sum(s.stat.values()), 'нет места', [k for k, v in s.stat.items() if not v]); print('клеток вещей', sum(len(v) for v in q.be.values()))
     for x, y, z in (json.load(open(WD + '/bad.json')) if os.path.exists(WD + '/bad.json') else []):      # ящик, к которому не подойти (нашёл walk.py), — убрать
         if R.states[q.get(x, y, z)][0].startswith('stalloot:'): q.set(x, y, z, 0); q.be.get((x >> 4, z >> 4), {}).pop((x, y, z), None)

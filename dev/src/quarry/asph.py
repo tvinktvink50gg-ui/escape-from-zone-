@@ -1,7 +1,8 @@
 """Какой асфальт где лежит. Дороги и дворы сначала кладутся обычным асфальтом, а в самом конце здесь переписываются по месту: город — ровный с заплатами, за городом — трещины, ямы, грязь по краям, под берёзами — листва, цеха — масло, военные — плиты, лагерь — мох. И стёртая разметка на прямых."""
 from ground import *
-ZONES_ = dict(quarry=[('city', (200, 828, 430, 1002)), ('ind', (170, 196, 340, 434)), ('mil', (650, 428, 694, 474))], zona=[('old', (190, 150, 412, 320)), ('ind', (340, 517, 392, 548)), ('mil', (700, 326, 890, 400)), ('mil', (736, 396, 752, 476)), ('ind', (655, 588, 895, 870))], lager=[('camp', (96, 232, 306, 264))])
-CROSS = dict(quarry=[(301, 905, 'NSWE'), (264, 905, 'W')], zona=[(300, 253, 'S'), (776, 705, 'NS'), (776, 844, 'N')], lager=[])
+ZONES_ = dict(quarry=[('city', (200, 828, 430, 1002)), ('ind', (170, 196, 340, 434)), ('mil', (650, 428, 694, 474))], zona=[('old', (190, 150, 412, 320)), ('ind', (340, 517, 392, 548)), ('mil', (700, 326, 890, 400)), ('mil', (736, 396, 752, 476)), ('ind', (655, 588, 895, 870))], lager=[('camp', (96, 232, 306, 264)), ('old', (208, 330, 220, 398)), ('city', (100, 456, 410, 646)), ('ind', (110, 470, 168, 502))])
+CROSS = dict(quarry=[(301, 905, 'NSWE'), (264, 905, 'W')], zona=[(300, 253, 'S'), (776, 705, 'NS'), (776, 844, 'N')], lager=[(215, 510, 'EW'), (336, 510, 'W')])
+LINES = dict(lager=[(x, z, z + 5) for z in (460, 479, 486) for x in range(178, 256, 4) if not (z == 460 and 206 < x < 222)])      # разметка мест на стоянке: столбец, от, до
 KIND = ['asphalt', 'asphalt_city', 'asphalt_broken', 'asphalt_holes', 'asphalt_moss', 'asphalt_leaves', 'asphalt_dirt', 'asphalt_oil', 'asphalt_plates']; AS_, CI, BR, HO, MO, LE, DI, OI, PL = range(9)
 def lay(q, hi):
     A = q.A; zz, xx = np.indices(hi.shape); nm = [n.split(':')[1] if n.startswith('staldecor:asphalt') else '' for n, _ in R.states]; isa = np.array([bool(n) for n in nm]); lev = np.array([int(dict(p).get('layers', 0)) if n else 0 for n, (_, p) in zip(nm, R.states)]); ty = np.full(hi.shape, -1)
@@ -47,6 +48,7 @@ def lay(q, hi):
                         if not flat[zz_, xx_]: break
                         cr[zz_, xx_] = True; mk[zz_, xx_] = (3 if vx == 0 else 4) if a < t + 5 else 0 if a == t + 5 else (5 if vx == 0 else 6) if sg == (1 if vx + vz > 0 else -1) * (1 if vx == 0 else -1) else 0
     mk[(k == DI) | (k == LE) | (k == HO) | (k == PL)] = 0; mk[~flat] = 0; mk[(sml > .8) & ~cr] = 0
+    for x, a, b in LINES.get(NAME, ()): m = flat[a:b + 1, x]; mk[a:b + 1, x][m] = 1; k[a:b + 1, x][m] = np.where((k[a:b + 1, x][m] == DI) | (k[a:b + 1, x][m] == LE) | (k[a:b + 1, x][m] == HO), AS_, k[a:b + 1, x][m])
     for i, n in enumerate(KIND):
         for j in np.unique(lv[ok & (k == i)]): m = ok & (k == i) & (lv == j); A[ty[m], zz[m], xx[m]] = T(n + '_layer', layers=int(j)) if j else T(n)
     for v in range(1, 7):

@@ -10,7 +10,7 @@ def ext(i):
     return _ext[i]
 def rotbox(i, yaw):
     x0, x1, z0, z1, h = ext(i); a = math.radians(yaw); c, s = math.cos(a), math.sin(a); P = [(x * c + z * s, -x * s + z * c) for x in (x0, x1) for z in (z0, z1)]; return min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P)
-BURIED = ('exit_', 'grave_road', 'log_fallen', 'stump_old', 'boulder', 'branches', 'trash_', 'antenna_tv', 'roof_vent', 'manhole', 'wire_torn', 'suitcases', 'bike_rusty')      # низ нарочно уходит в землю
+BURIED = ('exit_', 'sign_ozerne', 'grave_road', 'log_fallen', 'stump_old', 'boulder', 'branches', 'trash_', 'antenna_tv', 'roof_vent', 'manhole', 'wire_torn', 'suitcases', 'bike_rusty')      # низ нарочно уходит в землю
 THIN = ('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')                  # стены хат: 3/16 у края клетки
 from dress import Dress, TWORK
 class Site(Dress):

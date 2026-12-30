@@ -20,6 +20,12 @@ public final class Grade {
     public static byte[] cap(InputStream in, int max) throws IOException {
         BufferedImage im = ImageIO.read(in); if (im == null) return null; int w = im.getWidth(), h = im.getHeight(); int[] p = px(im); while (w > max && w % 2 == 0 && h % 2 == 0) { p = half(p, w, h); w /= 2; h /= 2; } return png(p, w, h);
     }
+    /** квадратную картинку любого размера — ровно в n точек */
+    public static byte[] fit(InputStream in, int n) throws IOException {
+        BufferedImage im = ImageIO.read(in); if (im == null) return null;
+        for (int w = im.getWidth(); w > n; ) { w = Math.max(n, (w + 1) / 2); BufferedImage o = new BufferedImage(w, w, BufferedImage.TYPE_INT_ARGB); var g = o.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR); g.drawImage(im, 0, 0, w, w, null); g.dispose(); im = o; }
+        return png(px(im), n, n);
+    }
     public static byte[] prop(InputStream in, String name) throws IOException { return prop(in, name, false); }
     public static byte[] prop(InputStream in, String name, boolean item) throws IOException {
         BufferedImage im = ImageIO.read(in); if (im == null) return null;
