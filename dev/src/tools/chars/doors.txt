@@ -1,0 +1,31 @@
+open chars
+ready
+wait 100
+cmd gamemode creative
+cmd gamerule doMobSpawning false
+cmd gamerule sendCommandFeedback false
+cmd time set 5000
+cmd weather clear
+cmd kill @e[type=!player]
+cmd fill 48 179 50 76 179 80 minecraft:smooth_stone
+cmd fill 48 180 72 76 190 72 minecraft:air
+cmd fill 48 180 66 76 183 66 minecraft:light_gray_concrete
+cmd setblock 54 180 66 minecraft:iron_door[facing=south,half=lower,hinge=left]
+cmd setblock 54 181 66 minecraft:iron_door[facing=south,half=upper,hinge=left]
+cmd setblock 60 180 66 minecraft:dark_oak_door[facing=south,half=lower,hinge=right]
+cmd setblock 60 181 66 minecraft:dark_oak_door[facing=south,half=upper,hinge=right]
+cmd setblock 61 180 66 minecraft:dark_oak_door[facing=south,half=lower,hinge=left]
+cmd setblock 61 181 66 minecraft:dark_oak_door[facing=south,half=upper,hinge=left]
+cmd setblock 66 180 66 minecraft:iron_door[facing=north,half=lower,hinge=left]
+cmd setblock 66 181 66 minecraft:iron_door[facing=north,half=upper,hinge=left]
+cmd setblock 70 180 66 minecraft:spruce_door[facing=north,half=lower,hinge=right]
+cmd setblock 70 181 66 minecraft:spruce_door[facing=north,half=upper,hinge=right]
+cmd clear @s
+cmd give @s stalloot:key_brass{key:"k1",n:"Ключ 1",u:50,m:50}
+cmd give @s stalloot:key_steel{key:"k2",n:"Ключ 2",u:50,m:50}
+cmd give @s stalloot:key_card{key:"k3",n:"Карта 3",u:50,m:50}
+fov 70
+cmd tp @s 54.5 180 64.2 0 20
+wait 60
+hud 0
+shot k0

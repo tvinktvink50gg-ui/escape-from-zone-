@@ -1,4 +1,4 @@
 Manifest-Version: 1.0
 Implementation-Title: stalloot
-Implementation-Version: 1.0.0
-
+Implementation-Version: 1.3.0
+MixinConfigs: stalloot.mixins.json

@@ -54,18 +54,19 @@ public class StalStyle {
         }
         static final Set<String> WALLNS = Set.of("minecraft", "stalhouse", "sbm", "doomsday_decoration", "zcraft_decorations", "stalinterior", "stalunder", "stalbuild", "staldecor");
         @SubscribeEvent(priority = EventPriority.LOW) public static void bake(ModelEvent.ModifyBakingResult e) {
-            if (!Cfg.spans) return; Map<ResourceLocation, Boolean> plan = new HashMap<>();
+            WRAP.invalidateAll(); PLAN = Map.of(); if (!Cfg.spans) return; Map<Block, Boolean> plan = new IdentityHashMap<>();
             for (Map.Entry<net.minecraft.resources.ResourceKey<Block>, Block> en : ForgeRegistries.BLOCKS.getEntries()) {
                 String ns = en.getKey().location().getNamespace(), id = en.getKey().location().getPath(); if (!WALLNS.contains(ns)) continue; Block b = en.getValue();
                 if (b instanceof AirBlock || b instanceof BushBlock || b instanceof LeavesBlock || b instanceof LiquidBlock || b instanceof GrassBlock || id.equals("dirt") || id.equals("coarse_dirt") || id.equals("podzol") || id.equals("dirt_path") || id.endsWith("glass") || id.contains("ore") || ns.equals("staldecor") && (id.startsWith("asphalt") || id.startsWith("dirt_road") || id.startsWith("crushed"))) continue;
                 boolean full = b.defaultBlockState().canOcclude(); boolean span = full || ns.equals("stalhouse") || b instanceof StairBlock || b instanceof SlabBlock || b instanceof WallBlock || b instanceof FenceBlock || b instanceof FenceGateBlock; if (!span) continue;
                 boolean planar = ns.equals("minecraft") && (id.endsWith("concrete_powder") || id.endsWith("sand") || id.equals("stone") || id.equals("deepslate") || id.equals("gravel"));
-                plan.put(en.getKey().location(), planar);
+                plan.put(b, planar);
             }
-            // именно replaceAll: ModernFix тогда оборачивает модель, когда она понадобилась. Перебор с get() держал в памяти все 58 тысяч моделей — четверть гигабайта
-            e.getModels().replaceAll((k, o) -> { if (o == null || o instanceof SpanModel || !(k instanceof net.minecraft.client.resources.model.ModelResourceLocation r) || r.getVariant().equals("inventory")) return o; Boolean pl = plan.get(new ResourceLocation(r.getNamespace(), r.getPath())); return pl == null ? o : new SpanModel(o, pl); });
-            LOG.info("Стиль Зоны: блоков с полотнами {}", plan.size());
+            PLAN = plan; LOG.info("Стиль Зоны: блоков с полотнами {}", plan.size());
         }
+        // модель оборачивается, когда её спрашивают (ShaperMixin). Через ModifyBakingResult нельзя: с ModernFix get() держит в памяти все 58 тысяч моделей, а replaceAll сначала зовёт функцию с пустой моделью и, получив пустую, молча ничего не меняет — так полотна пропадали в версии 1.2.0
+        static volatile Map<Block, Boolean> PLAN = Map.of(); static final com.google.common.cache.Cache<net.minecraft.client.resources.model.BakedModel, SpanModel> WRAP = com.google.common.cache.CacheBuilder.newBuilder().weakKeys().softValues().build();
+        public static net.minecraft.client.resources.model.BakedModel wrap(net.minecraft.world.level.block.state.BlockState s, net.minecraft.client.resources.model.BakedModel m) { Boolean pl = PLAN.get(s.getBlock()); if (pl == null || m == null || m instanceof SpanModel) return m; SpanModel w = WRAP.getIfPresent(m); if (w == null) WRAP.put(m, w = new SpanModel(m, pl)); return w; }
     }
     public static class Sky {
         @SubscribeEvent public static void cmd(RegisterClientCommandsEvent e) {

@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalstyle"
-version="1.2.0"
+version="1.2.1"
 displayName="Стиль Зоны"
 description="Один вид для стен, крыш, дерева, стёкол, травы и декора всех модов. Только клиент."
 [[dependencies.stalstyle]]

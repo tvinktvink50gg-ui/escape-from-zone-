@@ -1,0 +1,1 @@
+{"required": false, "minVersion": "0.8", "package": "ru.tvink.stalloot.mixin", "compatibilityLevel": "JAVA_17", "client": ["DoorMixin", "ShaperMixin"], "injectors": {"defaultRequire": 0}}

@@ -59,6 +59,7 @@ public class Rooms extends SavedData {
     }
 
     // ------------------------------------------------------------------ открывание
+    static class Push { ServerLevel w; BlockPos p; UUID who; int t; boolean metal; } static final List<Push> PUSH = new ArrayList<>(); static final int PUSH_T = 46;
     static class Job { Room m; int t, max; String kind; Vec3 at; BlockHitResult hit; } static final Map<UUID, Job> JOBS = new HashMap<>(); static int sent = 0; static final Map<Integer, String> STATE = new HashMap<>();
     static void say(ServerPlayer p, String s) { p.displayClientMessage(Component.literal(s), true); }
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void click(PlayerInteractEvent.RightClickBlock e) {
@@ -74,9 +75,13 @@ public class Rooms extends SavedData {
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return; MinecraftServer s = e.getServer(); RoomMaker.tick(s);
         for (var it = JOBS.entrySet().iterator(); it.hasNext(); ) { var x = it.next(); Job j = x.getValue(); ServerPlayer p = s.getPlayerList().getPlayer(x.getKey()); if (p == null || !p.isAlive() || p.position().distanceToSqr(j.at) > (j.t < 9 ? 5 : .5)) { if (p != null) reach(p, "", "", BlockPos.ZERO, 0); it.remove(); continue; } j.t++; if (j.t == 9) j.at = p.position(); sounds(p.level(), j.m.p, j.kind, j.t, j.max); if (j.t >= j.max) { it.remove(); unlock(p, j); } }
+        for (var it = PUSH.iterator(); it.hasNext(); ) { Push h = it.next(); h.t++; if (h.t == 10) snd(h, "door_handle"); if (h.t == 13) { swing(h); snd(h, h.metal ? "door_metal" : "door_wood"); } if (h.t >= PUSH_T) it.remove(); }
         if (s.getTickCount() % 20 != 0) return; Rooms r = get(s);
         for (ServerLevel w : s.getAllLevels()) { int d = dim(w); if (d < 0) continue; if (!r.all.isEmpty() && s.getTickCount() % 40 == 0) for (Room m : r.all.values()) if (w.isLoaded(m.p) && locked(w, m)) shut(w, m.p); push(s, w, false); }
     }
+    static void snd(Push h, String s) { h.w.playSound(null, h.p, ru.tvink.stalloot.gate.Gates.snd(s), SoundSource.BLOCKS, 1, .95f + h.w.random.nextFloat() * .1f); }
+    /** полотно пошло: блоки двери (обе створки) открыты — дальше ход рисует клиент (Swing); звук свой, поэтому не setOpen */
+    static void swing(Push h) { BlockPos t = twin(h.w, h.p); for (BlockPos p : t == null ? List.of(h.p) : List.of(h.p, t)) { BlockState s = h.w.getBlockState(p); if (s.getBlock() instanceof DoorBlock && !isOpen(s)) h.w.setBlock(p, s.setValue(DoorBlock.OPEN, true), 10); } h.w.gameEvent(h.w.getPlayerByUUID(h.who), net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN, h.p); }
     /** рука тянется к замку или кнопке — видят все вокруг */
     public static void reach(ServerPlayer p, String kind, String item, BlockPos at, int max) { CompoundTag n = new CompoundTag(); n.putInt("e", p.getId()); n.putString("k", kind); n.putString("i", item); n.putLong("p", at.asLong()); n.putInt("t", max); Net.CH.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new Net.Msg("reach", n)); }
     public static void sounds(Level w, BlockPos p, String kind, int t, int max) { String s = kind.equals("card") ? t == (int) (max * .32) ? "card_swipe" : t == (int) (max * .62) ? "card_ok" : null : t == (int) (max * .26) ? "key_in" : t == (int) (max * .46) || t == (int) (max * .62) ? "key_turn" : t == (int) (max * .78) ? "lock_open" : null; if (s != null) w.playSound(null, p, ru.tvink.stalloot.gate.Gates.snd(s), SoundSource.BLOCKS, 1, .95f + w.random.nextFloat() * .1f); }
@@ -90,8 +95,8 @@ public class Rooms extends SavedData {
     public static void send(ServerPlayer p, String a, CompoundTag t) { Net.to(p, a, t); }
     static void unlock(ServerPlayer p, Job j) {
         ServerLevel w = p.serverLevel(); Keys.Slot k = Keys.find(p, j.m.key); if (k == null) return; String name = k.get().getHoverName().getString(); boolean dead = Keys.use(p, k); j.m.open[dim(w)] = Epoch.of(w, j.m.p); get(w.getServer()).setDirty(); stock(w, j.m);
-        w.playSound(null, j.m.p, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, .8f, 1.3f); if (dead) { w.playSound(null, p.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, .8f, 1); say(p, "§e«" + name + "» сломался в замке"); } else say(p, "§aОткрыто");
-        for (ServerLevel x : w.getServer().getAllLevels()) push(w.getServer(), x, false); BlockState s = w.getBlockState(j.m.p); if (s.getBlock() instanceof DoorBlock b) { BlockPos t = twin(w, j.m.p); b.setOpen(p, w, s, j.m.p, true); if (t != null) b.setOpen(p, w, w.getBlockState(t), t, true); } else s.use(w, p, InteractionHand.MAIN_HAND, j.hit);
+        if (dead) { w.playSound(null, p.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, .8f, 1); say(p, "§e«" + name + "» сломался в замке"); } else say(p, "§aОткрыто");
+        for (ServerLevel x : w.getServer().getAllLevels()) push(w.getServer(), x, false); BlockState s = w.getBlockState(j.m.p); if (s.getBlock() instanceof DoorBlock) { if (isOpen(s)) return; Push h = new Push(); h.w = w; h.p = j.m.p; h.who = p.getUUID(); var st = s.getSoundType(); h.metal = st == net.minecraft.world.level.block.SoundType.METAL || st == net.minecraft.world.level.block.SoundType.NETHERITE_BLOCK; PUSH.add(h); reach(p, "push", "", j.m.p, PUSH_T); } else s.use(w, p, InteractionHand.MAIN_HAND, j.hit);
         LootMod.LOG.info("[ключи] {} открыл «{}» {}", p.getGameProfile().getName(), j.m.name, j.m.p.toShortString());
     }
     static void shut(ServerLevel w, BlockPos p) { BlockState s = w.getBlockState(p); if (!isOpen(s)) return; if (s.getBlock() instanceof DoorBlock b) { b.setOpen(null, w, s, p, false); BlockPos t = twin(w, p); if (t != null && isOpen(w.getBlockState(t))) b.setOpen(null, w, w.getBlockState(t), t, false); } else if (!big(s)) w.setBlock(p, s.setValue(BlockStateProperties.OPEN, false), 3); }
@@ -103,5 +108,5 @@ public class Rooms extends SavedData {
     @SubscribeEvent public static void in(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) send(p); }
     @SubscribeEvent public static void moved(PlayerEvent.PlayerChangedDimensionEvent e) { if (e.getEntity() instanceof ServerPlayer p) send(p); }
     @SubscribeEvent public static void back(PlayerEvent.PlayerRespawnEvent e) { if (e.getEntity() instanceof ServerPlayer p) send(p); }
-    @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e) { JOBS.clear(); STATE.clear(); RoomMaker.stop(); }
+    @SubscribeEvent public static void stop(net.minecraftforge.event.server.ServerStoppedEvent e) { JOBS.clear(); PUSH.clear(); STATE.clear(); RoomMaker.stop(); }
 }

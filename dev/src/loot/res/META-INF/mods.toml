@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="stalloot"
-version="1.2.0"
+version="1.3.0"
 displayName="Добыча Зоны"
 authors="tvink"
 description='''Добыча, ящики для обыска, бартер.'''

@@ -1,4 +1,44 @@
 {
+ "door_handle": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:door_handle",
+    "attenuation_distance": 14,
+    "volume": 1
+   }
+  ]
+ },
+ "door_metal": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:door_metal",
+    "attenuation_distance": 32,
+    "volume": 1
+   }
+  ]
+ },
+ "door_wood": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:door_wood",
+    "attenuation_distance": 24,
+    "volume": 1
+   }
+  ]
+ },
+ "lock_drop": {
+  "category": "blocks",
+  "sounds": [
+   {
+    "name": "stalloot:lock_drop",
+    "attenuation_distance": 16,
+    "volume": 0.9
+   }
+  ]
+ },
  "key_in": {
   "category": "blocks",
   "sounds": [
