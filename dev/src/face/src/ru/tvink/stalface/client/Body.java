@@ -70,7 +70,7 @@ public final class Body {
         boolean x = be != null && be.length > 38 && be[6] > 0; Gpu.man = true;
         for (int i = 0; i < 6; i++) {
             Gpu.bones[i].set(local(b[i])); boolean arm = i == 2 || i == 3; float q = be == null || i < 2 ? 0 : be[i]; int o = i * 4, s = i & 1; for (int c = 0; c < 3; c++) Gpu.joint[o + c] = REST[i][c] / 16; Gpu.joint[o + 3] = (i == 1 ? gear ? 6.6f : 5.2f : arm ? ELBOW : KNEE) / 16; Gpu.bend[o] = arm ? -q : q; Gpu.bend[o + 1] = i == 1 ? (gear ? 10.6f : 9.8f) / 16 : band / 16;
-            Gpu.bend[o + 2] = !x || i < 2 ? 0 : arm ? be[35 + s] : be[13 + s]; Gpu.bend[o + 3] = !x || i < 2 ? 0 : arm ? be[37 + s] : be[15 + s];
+            Gpu.bend[o + 2] = !x || i < 2 || arm ? 0 : be[13 + s]; Gpu.bend[o + 3] = !x || i < 2 ? 0 : arm ? be[37 + s] : be[15 + s];
         }
         if (x) pelvis(Gpu.bones[6], be); else Gpu.bones[6].set(Gpu.bones[1]);
     }
@@ -94,7 +94,7 @@ public final class Body {
             bones(bones, bend, false, BAND); if (own) FirstPerson.shoulders(ps.last().pose()); tuck(ps);
             Gpu.d0 = fistR; Gpu.d1 = fistL; Gpu.d2 = 0; Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 7);
             Gpu.draw(d.gpu[0], tex, false, 1, 1, 1, l == 0 ? .8f : 0, 26, 0, true); if (hide != 3) Gpu.draw(d.gpu[own ? 4 : fine ? 3 : 1], shared("skin.jpg"), false, t[0] * k, t[1] * k, t[2] * k, l == 0 ? 1 : 0, 34, .035f, false);
-            if (fine) { Arm.third(ps, light, ov, bend, t, f, hide); } else if (d.gpu[2] != null) Gpu.draw(d.gpu[2], f.tex(), false, f.r(), f.g(), f.b(), l == 0 ? .8f : 0, 9, f.rubber() ? .05f : .012f, true); return;
+            if (fine) { Matrix4f[] el = {new Matrix4f(Gpu.bones[2]), new Matrix4f(Gpu.bones[3])}; Arm.third(ps, light, ov, bend, el, t, f, hide); } else if (d.gpu[2] != null) Gpu.draw(d.gpu[2], f.tex(), false, f.r(), f.g(), f.b(), l == 0 ? .8f : 0, 9, f.rubber() ? .05f : .012f, true); return;
         }
         Matrix4f[] M = new Matrix4f[6]; Matrix3f[] N = new Matrix3f[6];
         for (int i = 0; i < 6; i++) { ModelPart p = bones[i]; float sx = p.xScale, sy = p.yScale, sz = p.zScale; p.xScale = p.yScale = p.zScale = 1; ps.pushPose(); p.translateAndRotate(ps); p.xScale = sx; p.yScale = sy; p.zScale = sz; M[i] = new Matrix4f(ps.last().pose()); N[i] = new Matrix3f(ps.last().normal()); ps.popPose(); if (tucked(i)) { M[i].set(M[1]).translate((i == 2 ? -3.2f : 3.2f) / 16, 2.9f / 16, .4f / 16).scale(0); N[i].set(N[1]); } }
@@ -130,7 +130,7 @@ public final class Body {
     public static void bent(int k, float[] X, float[] p, float band) {
         boolean arm = k < 4; int i = k & 1; float y = p[1];
         if (X.length > 38 && X[6] > 0) {
-            if (arm) { float a = X[35 + i] * ss(5.2f, 9.6f, y) - X[37 + i] * (1 - ss(-.5f, 4.6f, y)); if (Math.abs(a) > 1e-3f) turnY(p, a); }
+            if (arm) { float a = -X[37 + i] * (1 - ss(-.5f, 4.6f, y)); if (Math.abs(a) > 1e-3f) turnY(p, a); }
             else { float t = X[15 + i] * ss(-1.5f, -2.6f, p[2]) * ss(12.6f, 13.4f, y); if (t > 1e-3f) turnX(p, -t, 14.3f, -1.9f); float a = X[13 + i] * ss(12.2f, 13.5f, y); if (Math.abs(a) > 1e-3f) turnX(p, a, 13.15f, .25f); }
         }
         float j = arm ? ELBOW : KNEE, w = Math.max(0, Math.min(1, (y - j + band) / (2 * band))), q = (arm ? -X[k] : X[k]) * w; if (Math.abs(q) > 1e-3f) turnX(p, q, j, 0);
