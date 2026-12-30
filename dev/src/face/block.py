@@ -118,12 +118,12 @@ def gear(f,F,T,HF):
             if c: V=A[:,:3]*16+REST[bn]; v,nn=apply(V,A[:,5:8],None,F,T,only=bn) if bn else (lambda q:(V+q[0],q[1]))(move(V,A[:,5:8],HF,np.ones(len(V)))); A[:,:3]=(v-REST[bn])/16; A[:,5:8]=nn
             w+=struct.pack('>2i',bn,c)+A.astype('>f4').tobytes()
     open(OUT+os.path.relpath(f,S0),'wb').write(w)
-def heads():
+def heads(save=True):
     import paint as pt; X=[]; E=[]
     for i in range(15):
         m,e,L=pt.read(S0+FH+f'{i}.bin'); X+=[p[1][:,:3]*16 for p in L[0] if p[0]==0]; E.append(np.array(e).reshape(2,3)*16)
     g=HeadF().fit(np.vstack(X),np.mean(E,0))
-    for i in range(15):
+    for i in range(15 if save else 0):
         m,e,L=pt.read(S0+FH+f'{i}.bin'); h=HeadF(); h.G=g.G; h.E=np.array(e).reshape(2,3)*16; h.De=h.raw(h.E)-h.E
         for P in L:
             for p in P:
@@ -139,7 +139,9 @@ def tiles():
     a=196+nn(f(6))*9+nn(f(1.2))*7; c=np.dstack([a,a,a]).copy(); cv2.rectangle(c,(16,44),(112,94),(168,168,168),2,cv2.LINE_AA); [cv2.line(c,(k,47),(k,91),(176,176,176),2) for k in (40,64,88)]; [cv2.line(c,(k,12),(k+4,12),(235,235,235),1) for k in range(4,124,8)]; c[:7]*=.75; cv2.imwrite(OUT+'face/pkg/assets/stalface/human/paw_glove.jpg',np.clip(c,0,255).astype(np.uint8),[1,90])
 if __name__=='__main__':
     F,T=fit(parse(S0+FB+'camo.bin')[1][0][0])
-    for f in sorted(glob.glob(S0+FB+'*.bin')): body(f,F)
-    H=heads(); print('плечи',T.t.round(2))
-    for f in sorted(glob.glob(S0+AV+'vest/*.bin')+glob.glob(S0+AV+'gear/*.bin')): gear(f,F,T,H)
-    tiles()
+    only=sys.argv[2:] if len(sys.argv)>1 and sys.argv[1]=='gear' else None                      # block.py gear <форма…> — только новое снаряжение
+    if not only: [body(f,F) for f in sorted(glob.glob(S0+FB+'*.bin'))]
+    H=heads(only is None); print('плечи',T.t.round(2))
+    for f in sorted(glob.glob(S0+AV+'vest/*.bin')+glob.glob(S0+AV+'gear/*.bin')):
+        if not only or os.path.basename(f)[:-4] in only: gear(f,F,T,H)
+    if not only: tiles()

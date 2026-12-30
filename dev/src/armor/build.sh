@@ -14,6 +14,6 @@ CP=$(printf '%s:' $M/forge*client.jar $M/forge*universal.jar $M/client*.jar $M/t
 mkdir -p $W/dep; javac --release 17 -proc:none -nowarn -encoding UTF-8 -d $W/dep -cp "/home/claude/cli/lw/lwjgl-opengl.jar:/tmp/stalloot_build/open:$CP" $(find "$D/../inv/src" "$D/../loot/src" -name '*.java')
 javac --release 17 -proc:none -nowarn -encoding UTF-8 -d $W/obj -cp "$W/dep:/tmp/stalface-1.0.0.jar:$CP" $(find "$D/src" -name '*.java')
 java -cp $W/rm:$A Remap obf "$S" $W/srg.jar $W/obj $SRG $TZ $EX
-cd $W/apk && cp -r "$D/pkg/." . && rm -f assets/stalarmor/textures/vest/*.png && unzip -qo $W/srg.jar
+cd $W/apk && cp -r "$D/pkg/." . && python3 "$D/squeeze.py" assets/stalarmor && rm -f assets/stalarmor/textures/vest/*.png && unzip -qo $W/srg.jar
 O=/tmp/stalarmor-1.0.0.jar; rm -f $O && zip -qX $O META-INF/MANIFEST.MF && zip -qrX9 $O . -x META-INF/MANIFEST.MF
 ls -l $O

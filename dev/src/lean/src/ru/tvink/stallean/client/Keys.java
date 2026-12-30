@@ -42,6 +42,15 @@ public final class Keys {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, Keys::tick);
         MinecraftForge.EVENT_BUS.addListener(Keys::angles);
         MinecraftForge.EVENT_BUS.addListener(Keys::frame);
+        MinecraftForge.EVENT_BUS.addListener(Keys::rise);
+    }
+
+    /** встаёт с земли (секунду): шаг еле-еле, ни бега, ни прыжка */
+    static int up;
+    static void rise(net.minecraftforge.client.event.MovementInputUpdateEvent e) {
+        var p = e.getEntity(); if (p.getPose() == net.minecraft.world.entity.Pose.SWIMMING && !p.isInWater() && p.isAlive()) { up = 19; return; } if (up <= 0) return;
+        if (--up < 0 || p.isInWater() || p.isPassenger() || p.isSpectator() || p.getAbilities().flying) { up = 0; return; }
+        float k = up > 11 ? .12f : .12f + .55f * (11 - up) / 11f; var i = e.getInput(); i.forwardImpulse *= k; i.leftImpulse *= k; i.jumping = false; p.setSprinting(false);
     }
 
     static void tick(TickEvent.ClientTickEvent e) {

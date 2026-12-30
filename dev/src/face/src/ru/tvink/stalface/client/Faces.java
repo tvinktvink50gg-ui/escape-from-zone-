@@ -43,6 +43,15 @@ public final class Faces {
     private static String suitWear(net.minecraft.world.item.ItemStack s) { if (wearOf == null) return null; try { return (String) wearOf.invoke(s); } catch (Throwable t) { wearOf = null; return null; } }
     private static int headFlags(LivingEntity e) { if (headOf == null) return 0; try { return (int) headOf.invoke(e); } catch (Throwable t) { headOf = null; return 0; } }
 
+    /** формы надетого на голову через «+» и их сетки (stalarmor): под них поджимается кожа */
+    private static java.lang.invoke.MethodHandle onOf, geoOf;
+    static { if (headOf != null) try { var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalarmor.client.Vests"); onOf = l.unreflect(c.getMethod("worn", LivingEntity.class)); geoOf = l.unreflect(c.getMethod("wornGeo", String.class, int.class)); } catch (Throwable t) { onOf = geoOf = null; } }
+    private static String worn(LivingEntity e) { if (onOf == null) return null; try { return (String) onOf.invoke(e); } catch (Throwable t) { onOf = null; return null; } }
+    @SuppressWarnings("unchecked") static List<float[]> gearGeo(String on, int l) { try { return (List<float[]>) geoOf.invoke(on, l); } catch (Throwable t) { return List.of(); } }
+    /** низ шеи: насколько точка снаряжения держится за грудь и где эта кость (в осях головы); false — человека тут нет */
+    public static float neck(float y, float z) { return Head.neck(y, z); }
+    public static boolean neckBone(LivingEntity e, org.joml.Matrix4f out) { if (breastOf != e || !human(e)) return false; out.set(neckBase).scale(.90f, 1, .84f); return true; }
+
     // ------------------------------------------------------------ закрыта ли кожа: перчатки и горловина
     private static final java.util.Set<String> PLAIN = java.util.Set.of("olive", "denim", "brown", "sweater", "plaid", "worker", "telnik", "bandit"); private static java.lang.invoke.MethodHandle lookOf, lookVest, lookOwn, lookBack;
     static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalarmor.Looks"), r = Class.forName("ru.tvink.stalarmor.Looks$Look"); lookOf = l.unreflect(c.getMethod("of", net.minecraft.world.item.ItemStack.class)); lookVest = l.unreflect(r.getMethod("vest")); lookOwn = l.unreflect(r.getMethod("own")); lookBack = l.unreflect(r.getMethod("back")); } catch (Throwable t) { lookOf = null; } }
@@ -137,7 +146,7 @@ public final class Faces {
         float sx = head.xScale, sy = head.yScale, sz = head.zScale; head.xScale = head.yScale = head.zScale = 1;
         head.translateAndRotate(ps); head.xScale = sx; head.yScale = sy; head.zScale = sz;
         if (human(e)) { ps.translate(0, UP, 0); ps.scale(HEAD, HEAD, HEAD); }                                 // у человека голова не кукольная
-        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl); if (covered(e) && human(e)) { Arm.Fit f = Arm.fit(wear(e), true); if (breastOf == e) Head.chest.set(neckBase).scale(.90f, 1, .84f); Head.snood(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, f.r() * 1.1f, f.g() * 1.1f, f.b() * 1.1f); }
+        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl, human(e) ? worn(e) : null); if (covered(e) && human(e)) { Arm.Fit f = Arm.fit(wear(e), true); if (breastOf == e) Head.chest.set(neckBase).scale(.90f, 1, .84f); Head.snood(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, f.r() * 1.1f, f.g() * 1.1f, f.b() * 1.1f); }
         ps.popPose();
     }
     private static float lid(float a) { return a < 0 || a > 4.5f ? 0 : a < 1.4f ? a / 1.4f : a < 2.2f ? 1 : 1 - (a - 2.2f) / 2.3f; }

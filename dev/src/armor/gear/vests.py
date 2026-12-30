@@ -194,6 +194,7 @@ VV=[ # ид, основа, название, класс (0 — разгрузк�
  ('sapper_lite','sapper_l','',-1,0,0,dict(ply='#5b5e47',cord='#4a4c38'),None),
  ('sapper_grey','sapper','',-1,0,0,dict(ply='#6b7072',cord='#4a4e51',web='#3a3d40',pad='#33363a'),None)]
 GEO=dict(kora=kora,slim=slim,plate=plate,storm=storm,rig_belt=rig_belt,rig_chest=rig_chest,rig_mod=rig_mod,scrap=scrap,carrier=carrier,assault=lambda:assault(True),assault_l=lambda:assault(False),sapper=lambda:sapper(True),sapper_l=lambda:sapper(False))
+import ideav; GEO.update(ideav.forms(sys.modules[__name__])); VV+=ideav.VESTS
 REST={1:(0,0,0),2:(-4.2,1.7,0),3:(4.2,1.7,0)}
 def fit(X,Wd): return X
 def make(geo,vars_,S=1024,n=(7000,700)):
@@ -201,7 +202,7 @@ def make(geo,vars_,S=1024,n=(7000,700)):
     for b,it in B.items():
         assert len(it.seam)==len(it.c),(geo,b,len(it.seam),len(it.c)); F=it.field(); V,T=mesh(F,n[b>1]); Vs.append(V);Ts.append(T+o);bn+=[b]*len(T);o+=len(V); al.c+=it.c; sm+=it.seam
     V=np.vstack(Vs);T=np.vstack(Ts).astype(np.uint32);bn=np.array(bn);F=al.field(); out={}
-    for id,col,cm in vars_: vm,ix,uv,im=_bake(al,F,V,T,S,col,cm,extra=cloth_extra(al,sm,col)); out[id]=im
+    for id,col,cm in vars_: vm,ix,uv,im=_bake(al,F,V,T,S,col,cm,extra=ideav.chain_(cloth_extra(al,sm,col),*([ideav.PAINTV[id]()] if id in ideav.PAINTV else []))); out[id]=im
     X=soup_(F,V,ix,uv,vm); X[:,:3]*=np.array([1,-1,-1])/K; X[:,5:]*=[1,-1,-1]; parts=[]; f=np.repeat(bn,3)
     for b in B:
         x=X[f==b]; q=[(b,x)]
@@ -220,7 +221,7 @@ def whole(P): return np.vstack([np.hstack([x[:,:3]+np.array(REST[b])/16,x[:,3:]]
 if __name__=='__main__':
     O=GR.OUT; ids=sys.argv[1:]; rows=[]; bodies=['green','duty','camo','guard','navy','snow']
     def bod(id):
-        b=open(R0+'face/pkg/assets/stalface/body/camo.bin','rb').read(); n=sum(struct.unpack('>iiiii',b[:20])[2:]); return np.frombuffer(b,'>f4',n*14,20).reshape(-1,14)[:,:8].astype(np.float32),cv2.imread(R0+f'face/pkg/assets/stalface/textures/body/{id}.jpg')
+        b=open(lib.S0R+'face/pkg/assets/stalface/body/camo.bin','rb').read(); n=sum(struct.unpack('>iiiii',b[:20])[2:]); return np.frombuffer(b,'>f4',n*14,20).reshape(-1,14)[:,:8].astype(np.float32),cv2.imread(R0+f'face/skins/assets/stalface/textures/body/{id}.jpg' if os.path.exists(R0+f'face/skins/assets/stalface/textures/body/{id}.jpg') else R0+f'face/pkg/assets/stalface/textures/body/{id}.jpg')
     OW,GR.OUT=GR.OUT,GR.OUT
     for geo in GEO:
         v=[(a,c,cm) for a,g,_,_,_,_,c,cm in VV if g==geo and (not ids or a in ids or geo in ids)]
@@ -232,4 +233,4 @@ if __name__=='__main__':
             h,bt=bod(bodies[len(rows)%6]); h[:,3]=h[:,3]*.5+.5; a=A.copy(); a[:,3]*=.5; at=np.hstack([cv2.resize(im,(1024,1536)),cv2.resize(bt,(1024,1536))]); Z=np.vstack([a,h]).astype(np.float32); Z[:,[1,2,6,7]]*=-1; Z[:,5:]=[0,1,0]; c=np.array([0,-.42,0]); q=np.hstack([pv.render(Z,at,c+nrm(e)*5,c,13.5,330,330) for e in ((0,.05,1),(.8,.12,.75),(-.5,.1,-1))]); cv2.putText(q,id,(5,18),0,.6,(0,0,200),2); rows.append(q)
     while len(rows)%2: rows.append(rows[0]*0+255)
     cv2.imwrite('/tmp/vests.jpg',np.vstack([np.hstack(rows[i:i+2]) for i in range(0,len(rows),2)]))
-    if not ids: json.dump([dict(id=a,geo=g,name=n,cls=c,kg=kg,hp=hp) for a,g,n,c,kg,hp,_,_ in VV],open(R0+'armor/pkg/stalarmor_vests.json','w'),ensure_ascii=False,indent=0)
+    if 1: json.dump([dict(id=a,geo=g,name=n,cls=c,kg=kg,hp=hp) for a,g,n,c,kg,hp,_,_ in VV],open(R0+'armor/pkg/stalarmor_vests.json','w'),ensure_ascii=False,indent=0)

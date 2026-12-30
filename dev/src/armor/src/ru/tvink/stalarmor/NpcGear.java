@@ -37,14 +37,15 @@ public final class NpcGear {
     }
     /** кому что на голову: костюм → {маски, шанс, шлемы, шанс}, % */
     private static final Object[][] HEAD = {
-        {"bandit.*|hvybandit|leather|hoodcoat|hoodie", "baff baff gp5 resp", 60, "steel_black", 8},
+        {"bandit.*|hvybandit|leather|hoodcoat|hoodie", "baff hustka_red hustka_black gp5 resp", 60, "ushanka_black ushanka weld_jaws weld_skull moto_red tanker steel_black", 32},
         {"duty.*|psz.*|dolg.*|hvyduty", "pmk gp5 baff", 65, "ratnik_black steel_black heavy_black", 75},
+        {"loner.*|stalker.*|hood.*|veter.*", "gp5 resp hustka_red baff_olive pano pmk", 50, "miner_orange miner_white ushanka tanker_brown tanker weld_petryk weld_danger moto_blue steel", 42},
         {"merc.*", "pano pano baff", 60, "fast_black fast ratnik_black", 75},
         {"monolith.*|hvymono", "pano baff pmk", 70, "ratnik_snow heavy_black ratnik_snow", 85},
         {"sci.*|guard_blue|heavy_blue", "pmk pano resp", 65, "ratnik_black ratnik_black heavy_black", 80},
         {"army.*|mil.*|heavy.*|taran|taktik.*|spetsnaz|berill|hvymil", "pmk baff_olive baff", 60, "ratnik fast_multi steel ratnik heavy", 85},
         {"freedom.*|veter.*|hvyfreedom", "pano pmk baff_olive", 55, "fast_multi steel", 40},
-        {".*", "gp5 resp pmk resp baff_olive pano", 55, "steel ratnik fast", 22}};
+        {".*", "gp5 resp pmk hustka_black baff_olive pano", 55, "steel ratnik fast ushanka miner_white tanker", 28}};
     private static void head(LivingEntity l) {
         RandomSource r = l.getRandom(); var suit = ForgeRegistries.ITEMS.getKey(l.getItemBySlot(EquipmentSlot.CHEST).getItem()); String id = l.getItemBySlot(EquipmentSlot.CHEST).isEmpty() || suit == null ? "" : suit.getPath(); boolean boss = l.getPersistentData().getString("raid_kind").equals("boss"); ItemStack m = ItemStack.EMPTY, h = ItemStack.EMPTY;
         if (!Looks.sealed(l)) for (Object[] q : HEAD) if (id.matches((String) q[0])) { m = pick(r, (String) q[1], (int) q[2]); h = pick(r, boss ? "heavy heavy_black" : (String) q[3], boss ? 90 : (int) q[4]); break; } if (Rules.clash(h, m)) m = ItemStack.EMPTY;

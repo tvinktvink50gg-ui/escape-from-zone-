@@ -58,6 +58,8 @@ public final class StalArmor {
         }
         for (String s : "exo_g exo_b exo_s exo_r".split(" ")) SHAPE.put(s, "exoframe"); for (String s : "tanks tanks_g".split(" ")) SHAPE.put(s, "tanks"); for (String s : "pack_olive pack_brown pack_black pack_digital".split(" ")) SHAPE.put(s, "pack"); SHAPE.put("chemtop", "chemtop");
     }
+    /** шлемы, закрывающие всё лицо: маска под ними не видна, влезает только балаклава или платок */
+    public static final java.util.Set<String> CLOSED = java.util.Set.of("heavy", "weld", "moto");
     public static GearItem gear(String id) { var r = id == null ? null : GEAR.get(now(id)); return r == null ? null : r.get(); }
     static final RegistryObject<CreativeModeTab> TAB = TABS.register("armor", () -> CreativeModeTab.builder().title(Component.literal("Броня Зоны")).icon(() -> new ItemStack(VESTS.get("plate_olive").get())).displayItems((p, o) -> {
         VESTS.values().forEach(v -> o.accept(v.get())); GEAR.values().forEach(v -> o.accept(v.get())); o.accept(FILTER.get()); VESTS.forEach((k, v) -> { if (!v.get().rig()) o.accept(SHELL.get().of(k)); }); for (int c = 2; c < 7; c++) o.accept(PLATES.get().of("c" + c)); o.accept(STRAPS.get());

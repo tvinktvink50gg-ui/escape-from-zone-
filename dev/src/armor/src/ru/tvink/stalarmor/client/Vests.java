@@ -107,8 +107,11 @@ public final class Vests {
     /** для stalface: 1 — волосы спрятаны, 2 — низ лица поджат (борода), 4 — стёкла маски вместо глаз и всё лицо поджато, 8 — головы не видно совсем */
     public static int head(LivingEntity e) {
         if (e != who) return 0; if (look != null && look.sealed()) return human(e) ? 8 : 0; int r = 0;
-        if (helmet != null) r |= helmet.g.geo().equals("heavy") ? 1 | 4 : 1; if (mask != null) r |= switch (mask.g.geo()) { case "gp5" -> 1 | 4; case "baff" -> 1 | 2; case "resp" -> 2; default -> 4; }; return r;
+        if (helmet != null) r |= switch (helmet.g.geo()) { case "heavy", "moto" -> 1 | 4; case "weld" -> 4; default -> 1; }; if (mask != null) r |= switch (mask.g.geo()) { case "gp5" -> 1 | 4; case "baff" -> 1 | 2; case "resp", "hustka" -> 2; default -> 4; }; return r;
     }
+    /** для stalface: формы маски и шлема через «+» и их сетки — под них поджимается кожа головы */
+    public static String worn(LivingEntity e) { if (e != who || mask == null && helmet == null) return null; boolean shut = helmet != null && StalArmor.CLOSED.contains(helmet.g.geo()); return mask == null || shut ? helmet == null ? null : helmet.g.geo() : helmet == null ? mask.g.geo() : mask.g.geo() + "+" + helmet.g.geo(); }
+    public static List<float[]> wornGeo(String on, int l) { List<float[]> r = new java.util.ArrayList<>(); for (String g : on.split("\\+")) { Mesh[] ms = geo("gear/" + g); if (ms.length == 0) continue; Mesh m = ms[Math.min(ms.length - 1, l)]; for (int i = 0; i < m.bone.length; i++) if (m.bone[i] == 0) r.add(m.v[i]); } return r; }
     /** торс костюма под броником: карманы на груди поджаты, чтобы не торчали сквозь плиты */
     public static ModelPart body(LivingEntity e, ModelPart b) { if (e != who || squeeze >= 1 || vest == null) return b; ModelPart r = new ModelPart(List.of(), Map.of()); r.copyFrom(b); r.zScale = b.zScale * squeeze; return r; }
     public static ModelPart[] suit(ModelPart[] b) { if (cur == null || b.length < 2) return b; ModelPart p = body(cur, b[1]); if (p == b[1]) return b; ModelPart[] r = b.clone(); r[1] = p; return r; }
@@ -122,14 +125,14 @@ public final class Vests {
     public static void all(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) {
         if (e != who || e.isInvisible()) return; boolean man = human(e), self = man && ON_GPU && OnGpu.self(); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
         VestItem.Vest vi = vest != null ? vest.v : man && look != null && look.vest() != null ? StalArmor.LOOK.get(look.vest()) : null; if (vi != null) draw(ps, buf, light, ov, bones, bend, geo(vi.geo()), l, tex(vi.id()), -1, man, 1.7f);
-        if (rig != null) draw(ps, buf, light, ov, bones, bend, geo(rig.v.geo() + (vi == null ? "" : vi.geo().startsWith("sapper") ? "_x" : "_o")), l, tex(rig.v.id()), -1, man, 1.7f);
+        if (rig != null) draw(ps, buf, light, ov, bones, bend, geo(rig.v.geo() + (vi == null ? "" : vi.geo().matches("sapper.*|zvar|tyrev") ? "_x" : "_o")), l, tex(rig.v.id()), -1, man, 1.7f);
         if (!man) return;
         if (look != null) {
             if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
             if (!self) { push = vi != null && look.back() != null && look.back().startsWith("pack") ? .034f : 0; gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); push = 0; gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
         }
         if (self) return;                                                                                       // от первого лица — ни шлема, ни маски, ни рюкзака
-        boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
+        boolean shut = helmet != null && StalArmor.CLOSED.contains(helmet.g.geo()); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
     }
     /** прежняя коробочная голова: больше ничего не рисует, метод ждёт stalnpc */
     public static void top(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones) {}
@@ -162,17 +165,18 @@ public final class Vests {
     /** через stalface: сетка лежит в видеопамяти, каждый кадр уходят только кости */
     private static final class OnGpu {
         private static final Map<Mesh, ru.tvink.stalface.client.Gpu.Mesh> ALL = new java.util.IdentityHashMap<>();
+        private static final Matrix4f NB = new Matrix4f();
         static boolean tucked(int k) { return ru.tvink.stalface.client.Body.tucked(k); }
         static boolean self() { return ru.tvink.stalface.client.FirstPerson.drawing(); }
         static boolean draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh g, ResourceLocation t, float r, float gr, float b, boolean man, float band, int l) {
             if (!ru.tvink.stalface.client.Gpu.ready(buf)) return false; var m = ALL.get(g); if (m == null) ALL.put(g, m = upload(g, man));
-            ru.tvink.stalface.client.Body.bones(bones, bend, true, band); if (man) ru.tvink.stalface.client.Gpu.bones[0].translate(0, UP, 0).scale(hs); else ru.tvink.stalface.client.Gpu.arms(5, 2); ru.tvink.stalface.client.Body.tuck(ps); if (push != 0) for (int i = 1; i < 7; i += 5) ru.tvink.stalface.client.Gpu.bones[i].translate(0, 0, push);
-            ru.tvink.stalface.client.Gpu.d0 = ru.tvink.stalface.client.Gpu.d1 = ru.tvink.stalface.client.Gpu.d2 = 0; ru.tvink.stalface.client.Gpu.pose(ps.last(), light, ov, false, 7);
+            ru.tvink.stalface.client.Body.bones(bones, bend, true, band); if (man) { ru.tvink.stalface.client.Gpu.bones[0].translate(0, UP, 0).scale(hs); var nb = ru.tvink.stalface.client.Gpu.bones[7]; if (ru.tvink.stalface.client.Faces.neckBone(who, NB)) nb.set(ru.tvink.stalface.client.Gpu.bones[0]).mul(NB); else nb.set(ru.tvink.stalface.client.Gpu.bones[0]); } else ru.tvink.stalface.client.Gpu.arms(5, 2); ru.tvink.stalface.client.Body.tuck(ps); if (push != 0) for (int i = 1; i < 7; i += 5) ru.tvink.stalface.client.Gpu.bones[i].translate(0, 0, push);
+            ru.tvink.stalface.client.Gpu.d0 = ru.tvink.stalface.client.Gpu.d1 = ru.tvink.stalface.client.Gpu.d2 = 0; ru.tvink.stalface.client.Gpu.pose(ps.last(), light, ov, false, 8);
             ru.tvink.stalface.client.Gpu.draw(m, t, false, r, gr, b, l == 0 ? .5f : 0, 16, .012f, true); return true;
         }
         private static ru.tvink.stalface.client.Gpu.Mesh upload(Mesh g, boolean man) {
             int n = 0; for (float[] a : g.v) n += a.length / 8; float[] v = new float[n * 8]; byte[] b = new byte[n * 4], w = new byte[n * 4]; int[] ix = new int[n / 4 * 6]; int o = 0, k = 0;
-            for (int p = 0; p < g.bone.length; p++) for (int i = 0; i < g.v[p].length; i += 8, o++) { float[] a = g.v[p]; int q = o * 8; int bn = g.bone[p]; float[] rs = !man && (bn == 2 || bn == 3) ? BOX[bn - 2] : REST[bn]; v[q] = a[i] + rs[0]; v[q + 1] = a[i + 1] + rs[1]; v[q + 2] = a[i + 2]; v[q + 3] = a[i + 6]; v[q + 4] = a[i + 7]; v[q + 5] = a[i + 3]; v[q + 6] = a[i + 4]; v[q + 7] = a[i + 5]; b[o * 4] = (byte) bn; int c = man && (bn == 2 || bn == 3) ? Math.round(255 * hang(a[i + 1] * 16)) : 0; w[o * 4] = (byte) (255 - c); b[o * 4 + 1] = 1; w[o * 4 + 1] = (byte) c; }
+            for (int p = 0; p < g.bone.length; p++) for (int i = 0; i < g.v[p].length; i += 8, o++) { float[] a = g.v[p]; int q = o * 8; int bn = g.bone[p]; float[] rs = !man && (bn == 2 || bn == 3) ? BOX[bn - 2] : REST[bn]; v[q] = a[i] + rs[0]; v[q + 1] = a[i + 1] + rs[1]; v[q + 2] = a[i + 2]; v[q + 3] = a[i + 6]; v[q + 4] = a[i + 7]; v[q + 5] = a[i + 3]; v[q + 6] = a[i + 4]; v[q + 7] = a[i + 5]; b[o * 4] = (byte) bn; int c = man && (bn == 2 || bn == 3) ? Math.round(255 * hang(a[i + 1] * 16)) : 0; if (man && bn == 0) c = Math.round(255 * ru.tvink.stalface.client.Faces.neck(a[i + 1], a[i + 2])); w[o * 4] = (byte) (255 - c); b[o * 4 + 1] = (byte) (bn == 0 ? 7 : 1); w[o * 4 + 1] = (byte) c; }
             for (int i = 0; i < n / 4; i++) { int a = i * 4; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + 2; ix[k++] = a; ix[k++] = a + 2; ix[k++] = a + 3; }
             return new ru.tvink.stalface.client.Gpu.Mesh(v, b, w, null, ix);
         }

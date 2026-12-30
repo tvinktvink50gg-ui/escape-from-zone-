@@ -40,8 +40,10 @@ public final class FirstPerson {
     static void init() { MinecraftForge.EVENT_BUS.addListener(FirstPerson::render); }
     /** есть ли у игрока такое тело */
     public static boolean on(LocalPlayer p) { return Conf.on && Conf.self && p != null && !p.isSpectator() && !p.isSleeping() && !p.isInvisible() && !p.isFallFlying() && Faces.wearOf(p) != null; }
+    /** лежит или ещё поднимается: камера у земли, и стоящее тело заняло бы пол-экрана */
+    private static long lyingAt; private static boolean rising(LocalPlayer p) { long t = System.nanoTime(); if (p.getPose() == Pose.SWIMMING) lyingAt = t; return lyingAt != 0 && t - lyingAt < 950_000_000L; }
     private static void render(RenderLevelStageEvent ev) {
-        if (ev.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; var mc = Minecraft.getInstance(); LocalPlayer p = mc.player; if (p == null || mc.getCameraEntity() != p || !mc.options.getCameraType().isFirstPerson() || !on(p) || p.isPassenger() || p.getPose() != Pose.STANDING && p.getPose() != Pose.CROUCHING) return;
+        if (ev.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; var mc = Minecraft.getInstance(); LocalPlayer p = mc.player; if (p == null || rising(p) || mc.getCameraEntity() != p || !mc.options.getCameraType().isFirstPerson() || !on(p) || p.isPassenger() || p.getPose() != Pose.STANDING && p.getPose() != Pose.CROUCHING) return;
         float pt = ev.getPartialTick(); Vec3 cam = ev.getCamera().getPosition(); double x = Mth.lerp(pt, p.xo, p.getX()) - cam.x, y = Mth.lerp(pt, p.yo, p.getY()) - cam.y, z = Mth.lerp(pt, p.zo, p.getZ()) - cam.z;
         // грудь смотрит туда же, куда глаза (игра поворачивает тело с опозданием до 50°), ноги переступают сами
         float look = p.getViewYRot(pt), yaw = look * Mth.DEG_TO_RAD, down = Mth.clamp(p.getViewXRot(pt) / 90f, 0, 1), back = K[0] + K[1] * down + (p.isCrouching() ? K[3] : 0) + (p.isSprinting() ? .05f : 0); x += Mth.sin(yaw) * back; z -= Mth.cos(yaw) * back;

@@ -241,5 +241,131 @@
 "v": 0,
 "kg": 0,
 "hp": 0
+},
+{
+"id": "weld_skull",
+"geo": "weld",
+"kind": "helmet",
+"name": "Маска сварщика «Череп»",
+"v": 3,
+"kg": 1.6,
+"hp": 140
+},
+{
+"id": "weld_petryk",
+"geo": "weld",
+"kind": "helmet",
+"name": "Маска сварщика «Петриковка»",
+"v": 3,
+"kg": 1.6,
+"hp": 140
+},
+{
+"id": "weld_jaws",
+"geo": "weld",
+"kind": "helmet",
+"name": "Маска сварщика «Пасть»",
+"v": 3,
+"kg": 1.6,
+"hp": 140
+},
+{
+"id": "weld_danger",
+"geo": "weld",
+"kind": "helmet",
+"name": "Маска сварщика «Не лезь»",
+"v": 3,
+"kg": 1.6,
+"hp": 140
+},
+{
+"id": "miner_orange",
+"geo": "miner",
+"kind": "helmet",
+"name": "Шахтёрская каска с фонарём",
+"v": 2,
+"kg": 0.8,
+"hp": 80
+},
+{
+"id": "miner_white",
+"geo": "miner",
+"kind": "helmet",
+"name": "Шахтёрская каска белая",
+"v": 2,
+"kg": 0.8,
+"hp": 80
+},
+{
+"id": "tanker",
+"geo": "tanker",
+"kind": "helmet",
+"name": "Танковый шлемофон",
+"v": 2,
+"kg": 0.9,
+"hp": 90
+},
+{
+"id": "tanker_brown",
+"geo": "tanker",
+"kind": "helmet",
+"name": "Танковый шлемофон рыжий",
+"v": 2,
+"kg": 0.9,
+"hp": 90
+},
+{
+"id": "moto_blue",
+"geo": "moto",
+"kind": "helmet",
+"name": "Мотошлем «Днепр»",
+"v": 2,
+"kg": 1.4,
+"hp": 100
+},
+{
+"id": "moto_red",
+"geo": "moto",
+"kind": "helmet",
+"name": "Мотошлем «Чезет»",
+"v": 2,
+"kg": 1.4,
+"hp": 100
+},
+{
+"id": "ushanka",
+"geo": "ushanka",
+"kind": "helmet",
+"name": "Ушанка",
+"v": 1,
+"kg": 0.3,
+"hp": 30
+},
+{
+"id": "ushanka_black",
+"geo": "ushanka",
+"kind": "helmet",
+"name": "Ушанка чёрная",
+"v": 1,
+"kg": 0.3,
+"hp": 30
+},
+{
+"id": "hustka_red",
+"geo": "hustka",
+"kind": "mask",
+"name": "Платок-вышиванка",
+"v": 5,
+"kg": 0.1,
+"hp": 0
+},
+{
+"id": "hustka_black",
+"geo": "hustka",
+"kind": "mask",
+"name": "Платок-вышиванка чёрный",
+"v": 5,
+"kg": 0.1,
+"hp": 0
 }
 ]

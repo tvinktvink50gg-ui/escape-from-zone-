@@ -89,12 +89,12 @@ def tomc(P):
     Q=P*.1*SC*np.array([WX,1,1])*np.array([1,-1,-1])+np.array([0,-S0/16,-.2/16]); y=Q[:,1]; r=np.hypot(P[:,0],P[:,2]); k=1-.42*ss(-.045,.05,y)*ss(11.5,7.5,r); Q[:,0]*=k; Q[:,2]=(Q[:,2]-.012)*k+.012; return Q
 def soup_(F,V,T,uv,vm): p=V[vm][T]; N=grad(F,p.reshape(-1,3)); return np.hstack([p.reshape(-1,3),uv[T].reshape(-1,2),N]).astype(np.float32)
 def head_soup(i=0):
-    b=open(R0+f'face/pkg/assets/stalface/heads/{i}.bin','rb').read(); o=28; n=struct.unpack('>i',b[o:o+4])[0]; o+=4; np_=struct.unpack('>i',b[o:o+4])[0]; o+=4; L_=[]
+    b=open((S0R if os.path.exists(S0R) else R0)+f'face/pkg/assets/stalface/heads/{i}.bin','rb').read(); o=28; n=struct.unpack('>i',b[o:o+4])[0]; o+=4; np_=struct.unpack('>i',b[o:o+4])[0]; o+=4; L_=[]
     for _ in range(np_):
         k,c=struct.unpack('>ii',b[o:o+8]); o+=8; D=np.frombuffer(b,'>f4',c*8,o).reshape(-1,8).astype(np.float32).copy(); o+=c*32; q=struct.unpack('>i',b[o:o+4])[0]; o+=4+q*16
         if k<3: D[:,4]*=1.5; L_.append(D.reshape(-1,4,8)[:,[0,1,2,0,2,3]].reshape(-1,8))
-    return np.vstack(L_),cv2.imread(R0+f'face/pkg/assets/stalface/textures/{i}.jpg')
-R0='/home/claude/escape-from-zone-/dev/src/'
+    return np.vstack(L_),cv2.imread(R0+f'face/skins/assets/stalface/textures/{i}.jpg')
+R0='/home/claude/escape-from-zone-/dev/src/'; S0R='/home/claude/w/round/dev/src/'        # S0R — головы до скругления: формы лепятся по ним
 def show(X,im,i=0,hd=True,W_=250,H_=300):
     """вид на голове: анфас, 3/4, бок, сзади"""
     h,ht=head_soup(i); S=1024; at=np.hstack([cv2.resize(im,(S,S)),cv2.resize(ht,(S,S))]); X=X.copy(); X[:,3]*=.5; h=h.copy(); h[:,3]=h[:,3]*.5+.5; h[:,5:]=[0,-1,0]; A=np.vstack([X,h]) if hd else X; A=A.copy(); A[:,[1,2,6,7]]*=-1; c=np.array([0,.27,.02]); return np.hstack([pv.render(A.astype(np.float32),at,c+nrm(e)*3,c,17.5,W_,H_) for e in ((0,.05,1),(.8,.1,.75),(1,.05,-.05),(-.6,.2,-1))])

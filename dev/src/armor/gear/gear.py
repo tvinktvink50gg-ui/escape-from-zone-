@@ -1,5 +1,6 @@
 """python3 gear.py [ид …] — маски, шлемы и встроенные шлемы: pkg/assets/stalarmor/{gear/<форма>.bin, textures/gear/<ид>.jpg, textures/item/<ид>.png}, stalarmor_gear.json"""
 from items import *
+import idea; from idea import *
 OUT=R0+'armor/pkg/assets/stalarmor/'
 # ид, форма, вид (mask/helmet/own), название, класс (шлем) / защита от заражения % (маска), вес, ресурс, цвета, камуфляж
 L_=[
@@ -22,6 +23,7 @@ L_=[
  ('sphere_orange','sphere','own','',0,0,0,{},None),('sphere_green','sphere','own','',0,0,0,dict(orange='#5f6d35'),None),('sphere_blue','sphere','own','',0,0,0,dict(orange='#46728c'),None),('sphere_grey','sphere','own','',0,0,0,dict(orange='#64685b'),None),
  ('seva_tan','seva','own','',0,0,0,dict(rubber='#8b7c58',can='#5a5c57'),None),('seva_green','seva','own','',0,0,0,dict(rubber='#3a4430'),None),('seva_grey','seva','own','',0,0,0,dict(rubber='#55595a',can='#3b3d3c'),None),
  ('exo_green','exo','own','',0,0,0,{},None),('exo_black','exo','own','',0,0,0,dict(paint='#26282b',can='#33363a'),None),('exo_grey','exo','own','',0,0,0,dict(paint='#4d5862',can='#4a4f55'),None),('exo_rust','exo','own','',0,0,0,dict(paint='#6b4a34',can='#4b4a40'),None)]
+L_+=idea.HEADS
 def lodq(X,n,err):
     from meshoptimizer.simplifier import lib; z,v_=ctypes.c_size_t,ctypes.c_void_p; f=lib.meshopt_simplifyWithAttributes; f.restype=z; f.argtypes=[v_,v_,z,v_,z,z,v_,z,v_,z,v_,z,ctypes.c_float,ctypes.c_uint,v_]
     u,ix=np.unique(np.round(X,4),axis=0,return_inverse=True); ix=ix.ravel().astype(np.uint32); u=np.ascontiguousarray(u,np.float32); P=np.ascontiguousarray(u[:,:3]*16); A=np.ascontiguousarray(u[:,3:]); w=np.array([1.2,1.2,.08,.08,.08],np.float32); d=np.zeros_like(ix); k=f(d.ctypes.data,ix.ctypes.data,len(ix),P.ctypes.data,len(P),12,A.ctypes.data,20,w.ctypes.data,5,None,min(n*3,len(ix)),err,0,None); return u[d[:k]]
@@ -51,11 +53,11 @@ if __name__=='__main__':
     for id,geo,kind,name,v,kg,hp,col,cm in L_:
         if ids and id not in ids and geo not in ids: continue
         if geo not in C: it=globals()[geo](); F=it.field(); C={geo:(it,F)+mesh(F,6000)}; first=True
-        it,F,V,T=C[geo]; n=dict(sphere=768,seva=768).get(geo,768); vm,ix,uv,im=bake(it,F,V,T,n,col,cm,seed=len(id)); X=soup_(F,V,ix,uv,vm); X[:,:3]=tomc(X[:,:3]); X[:,5:]*=[1,-1,-1]
+        it,F,V,T=C[geo]; n=dict(weld=1024).get(geo,768); vm,ix,uv,im=bake(it,F,V,T,n,col,cm,seed=len(id),extra=idea.PAINT[id]() if id in idea.PAINT else None); X=soup_(F,V,ix,uv,vm); X[:,:3]=tomc(X[:,:3]); X[:,5:]*=[1,-1,-1]
         if first: print(geo,write(geo,[(0,X)])); first=False
         cv2.imwrite(OUT+f'textures/gear/{id}.jpg',im,[cv2.IMWRITE_JPEG_QUALITY,87]); 
         if kind!='own': cv2.imwrite(OUT+f'textures/item/{id}.png',icon(X,im)); item_json(id)
-        X[:,5:]=[0,-1,0]; q=show(X,im,len(rows)%15,W_=190,H_=230)[:,:570]; cv2.putText(q,id,(4,16),0,.5,(0,0,200),1); rows.append(q)
-    while len(rows)%4: rows.append(rows[0]*0+255)
-    cv2.imwrite('/tmp/gears.jpg',np.vstack([np.hstack(rows[i:i+4]) for i in range(0,len(rows),4)]))
+        X[:,5:]=[0,-1,0]; q=show(X,im,len(rows)%15,W_=190,H_=230)[:,:760]; cv2.putText(q,id,(4,16),0,.5,(0,0,200),1); rows.append(q)
+    while len(rows)%3: rows.append(rows[0]*0+255)
+    cv2.imwrite('/tmp/gears.jpg',np.vstack([np.hstack(rows[i:i+3]) for i in range(0,len(rows),3)]))
     json.dump([dict(id=a,geo=b,kind=k,name=n,v=v,kg=kg,hp=hp) for a,b,k,n,v,kg,hp,_,_ in L_],open(R0+'armor/pkg/stalarmor_gear.json','w'),ensure_ascii=False,indent=0)
