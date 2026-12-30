@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="staledit"
+version="1.0.0"
+displayName="Редактор карты"
+authors="tvink"
+description='''F6 или кнопка в меню паузы: полёт сквозь стены, перенос домов целиком, земля, стройка, ключи и отмена любого действия.'''
+[[dependencies.staledit]]
+modId="staldecor"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.staledit]]
+modId="stalloot"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

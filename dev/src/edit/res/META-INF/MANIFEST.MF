@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Implementation-Title: staledit
+Implementation-Version: 1.0.0
+MixinConfigs: staledit.mixins.json
+

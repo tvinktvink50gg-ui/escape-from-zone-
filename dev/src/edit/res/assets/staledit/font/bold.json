@@ -1,0 +1,14 @@
+{
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "staledit:bold.ttf",
+   "size": 9,
+   "oversample": 6,
+   "shift": [
+    0,
+    1.5
+   ]
+  }
+ ]
+}
