@@ -39,7 +39,7 @@ public final class FirstPerson {
     }
     static void init() { MinecraftForge.EVENT_BUS.addListener(FirstPerson::render); }
     /** есть ли у игрока такое тело */
-    public static boolean on(LocalPlayer p) { return Conf.on && Conf.body && Conf.self && p != null && !p.isSpectator() && !p.isSleeping() && !p.isInvisible() && !p.isFallFlying() && Faces.wearOf(p) != null; }
+    public static boolean on(LocalPlayer p) { return Conf.on && Conf.self && p != null && !p.isSpectator() && !p.isSleeping() && !p.isInvisible() && !p.isFallFlying() && Faces.wearOf(p) != null; }
     private static void render(RenderLevelStageEvent ev) {
         if (ev.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; var mc = Minecraft.getInstance(); LocalPlayer p = mc.player; if (p == null || mc.getCameraEntity() != p || !mc.options.getCameraType().isFirstPerson() || !on(p) || p.isPassenger() || p.getPose() != Pose.STANDING && p.getPose() != Pose.CROUCHING) return;
         float pt = ev.getPartialTick(); Vec3 cam = ev.getCamera().getPosition(); double x = Mth.lerp(pt, p.xo, p.getX()) - cam.x, y = Mth.lerp(pt, p.yo, p.getY()) - cam.y, z = Mth.lerp(pt, p.zo, p.getZ()) - cam.z;

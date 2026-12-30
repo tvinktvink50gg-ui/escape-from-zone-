@@ -72,8 +72,8 @@ public final class Vests {
         });
     }
     // ------------------------------------------------------------ посадка на человека (stalface)
-    private static java.lang.invoke.MethodHandle human, bends, modeOf; /** голова рисованная (кубом) и её размер на подробном теле */ private static boolean toon; private static float TOON = .68f, hs = .68f;
-    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalface")) try { human = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("human", LivingEntity.class)); modeOf = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("modeOf", LivingEntity.class)); bends = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("bends", LivingEntity.class)); toon = (boolean) Class.forName("ru.tvink.stalface.client.Faces").getMethod("drawn").invoke(null); TOON = (float) Class.forName("ru.tvink.stalface.client.Faces").getMethod("headScale").invoke(null); } catch (Throwable t) { StalArmor.LOG.warn("stalface: посадка брони по-старому", t); } }
+    private static java.lang.invoke.MethodHandle human, bends; /** во сколько раз голова меньше кукольной */ private static float hs = .60f;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalface")) try { human = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("human", LivingEntity.class)); bends = java.lang.invoke.MethodHandles.publicLookup().unreflect(Class.forName("ru.tvink.stalface.client.Faces").getMethod("bends", LivingEntity.class)); hs = (float) Class.forName("ru.tvink.stalface.client.Faces").getMethod("headScale").invoke(null); } catch (Throwable t) { StalArmor.LOG.warn("stalface: посадка брони по-старому", t); } }
     private static float[] bends(LivingEntity e) { if (bends == null) return null; try { return (float[]) bends.invoke(e); } catch (Throwable t) { bends = null; return null; } }
     private static boolean human(LivingEntity e) { if (human == null) return false; try { return (boolean) human.invoke(e); } catch (Throwable t) { human = null; return false; } }
     private static ResourceLocation tex(String id) {
@@ -117,30 +117,22 @@ public final class Vests {
     public static void end(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, PlayerModel<?> m) { cur = null; all(ps, buf, light, e, new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}, human(e) ? bends(e) : null); }
 
     // ------------------------------------------------------------ всё снаряжение на теле
-    private static final float HEAD = .68f, UP = -.008f, KNEE = 7.4f, ELBOW = 4.9f;
+    private static final float UP = -.046f, KNEE = 7.4f, ELBOW = 4.9f;
     /** bones — голова, торс, правая и левая руки, ноги; bend — сгиб локтей и коленей (рад) или null */
     public static void all(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) {
         if (e != who || e.isInvisible()) return; boolean man = human(e), self = man && ON_GPU && OnGpu.self(); double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
         VestItem.Vest vi = vest != null ? vest.v : man && look != null && look.vest() != null ? StalArmor.LOOK.get(look.vest()) : null; if (vi != null) draw(ps, buf, light, ov, bones, bend, geo(vi.geo()), l, tex(vi.id()), -1, man, 1.7f);
         if (rig != null) draw(ps, buf, light, ov, bones, bend, geo(rig.v.geo() + (vi == null ? "" : vi.geo().startsWith("sapper") ? "_x" : "_o")), l, tex(rig.v.id()), -1, man, 1.7f);
-        if (!man) { top(ps, buf, light, e, bones); return; }
+        if (!man) return;
         if (look != null) {
             if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
             if (!self) { push = vi != null && look.back() != null && look.back().startsWith("pack") ? .034f : 0; gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); push = 0; gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
         }
         if (self) return;                                                                                       // от первого лица — ни шлема, ни маски, ни рюкзака
-        if (toon) { hs = TOON; hat(ps, buf, light, ov, bones, bend, l, true); hs = HEAD; return; }
         boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
     }
-    /** кубическая голова: те же шлемы и маски, посаженные на куб (face/cube.py gear) */
-    public static void top(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones) {
-        if (e != who || e.isInvisible() || mask == null && helmet == null || !bare(e)) return; double d = far(e); int l = d < 34 ? 0 : d < 300 ? 1 : 2, ov = LivingEntityRenderer.getOverlayCoords(e, 0);
-        hat(ps, buf, light, ov, bones, null, l, false);
-    }
-    private static void hat(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, int l, boolean man) { boolean shut = helmet != null && helmet.g.geo().equals("heavy"); if (mask != null && !shut) box(ps, buf, light, ov, bones, bend, mask.g.id(), l, man); if (helmet != null) box(ps, buf, light, ov, bones, bend, helmet.g.id(), l, man); }
-    private static void box(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, String id, int l, boolean man) { String g = StalArmor.SHAPE.get(id); if (g != null) draw(ps, buf, light, ov, bones, bend, geo("gear/cube/" + g), l, tex("gear/" + id), -1, man, .4f); }
-    /** лицо открыто (не под шлемом самого костюма) */
-    private static boolean bare(LivingEntity e) { if (modeOf == null) return false; try { int m = (int) modeOf.invoke(e); return m == 2 || m == 1 && look == null; } catch (Throwable t) { modeOf = null; return false; } }
+    /** прежняя коробочная голова: больше ничего не рисует, метод ждёт stalnpc */
+    public static void top(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones) {}
     private static void gear(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, String id, int l, int tint) { String g = id == null ? null : StalArmor.SHAPE.get(id); if (g != null) draw(ps, buf, light, ov, bones, bend, geo("gear/" + g), l, tex("gear/" + id), tint, true, .4f); }
     private static void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, ModelPart[] bones, float[] bend, Mesh[] ms, int l, ResourceLocation t, int tint, boolean man, float band) {
         if (ms.length == 0) return; Mesh g = ms[Math.min(ms.length - 1, l)]; int r = 255, gr = 255, bl = 255; if (tint >= 0) { r = Math.min(255, (tint >> 16 & 255) * 5 / 4); gr = Math.min(255, (tint >> 8 & 255) * 5 / 4); bl = Math.min(255, (tint & 255) * 5 / 4); }

@@ -20,7 +20,7 @@ import java.util.WeakHashMap;
 /** Движения игрока от третьего лица: та же математика, что у НПС (Skel = NpcPose), плюс прыжок, ползком и позы других модов. */
 public final class PlayerAnim {
     private static final Map<LivingEntity, PlayerAnim> ALL = new WeakHashMap<>();
-    private final Skel pose = new Skel(); private float last = Float.NaN, crawl, phase; private int hurt; private boolean active, legacy; private final float[] bend = new float[Skel.EXT];
+    private final Skel pose = new Skel(); private float last = Float.NaN, crawl, phase, still, lookY, lookP; private int hurt; private boolean active, legacy; private final float[] bend = new float[Skel.EXT];
 
     static void init() { TaczLink.fire(e -> { PlayerAnim a = ALL.get(e); if (a != null) a.pose.shot(); }); }
     private static PlayerAnim of(LivingEntity e) { return ALL.computeIfAbsent(e, k -> new PlayerAnim()); }
@@ -42,10 +42,12 @@ public final class PlayerAnim {
         if (p.speed > .01f) p.moveYaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - by) * Mth.DEG_TO_RAD;
         boolean sprint = e.isSprinting() && p.speed > .12f;
         p.state = e.isPassenger() ? Skel.SIT : !gun ? Skel.RELAX : TaczLink.reloads(e) ? Skel.RELOAD : TaczLink.aims(e) ? Skel.AIM : sprint ? Skel.RELAX : Skel.READY;
-        p.crouch = e.isCrouching(); p.headYaw = Mth.clamp(Mth.wrapDegrees(headYaw), -80, 80) * Mth.DEG_TO_RAD; p.headPitch = Mth.clamp(headPitch, -80, 80) * Mth.DEG_TO_RAD; p.air = p.prone < .001f && !e.onGround() && !e.isInWater() && !e.isPassenger() && !(e instanceof Player q && q.getAbilities().flying); p.vy = (float) (e.getY() - e.yo); p.attack = gun ? 0 : e.getAttackAnim(partial);
+        // давно стоит и ничего не делает: опускает оружие, оглядывается, скрещивает руки
+        float mv = Math.abs(Mth.wrapDegrees(e.getYHeadRot() - lookY)) + Math.abs(e.getXRot() - lookP); lookY = e.getYHeadRot(); lookP = e.getXRot(); boolean busy = p.speed > .01f || mv > .3f || !e.onGround() || e.isUsingItem() || e.swinging || e.hurtTime > 0 || p.state == Skel.AIM || p.state == Skel.RELOAD || p.own || p.shT < 6; still = busy ? 0 : still + dt; p.idle = still > 3; if (gun && still > 9 && p.state == Skel.READY) p.state = Skel.RELAX;
+        p.crouch = e.isCrouching(); p.headYaw = Mth.clamp(Mth.wrapDegrees(headYaw), -80, 80) * Mth.DEG_TO_RAD; p.headPitch = Mth.clamp(headPitch, -80, 80) * Mth.DEG_TO_RAD; p.climb = p.prone < .001f && !p.own && e.onClimbable() && !e.onGround(); p.eat = !gun && !p.own && e.isUsingItem() && (e.getUseItem().getUseAnimation() == net.minecraft.world.item.UseAnim.EAT || e.getUseItem().getUseAnimation() == net.minecraft.world.item.UseAnim.DRINK); p.air = p.prone < .001f && !p.climb && !e.onGround() && !e.isInWater() && !e.isPassenger() && !(e instanceof Player q && q.getAbilities().flying); p.vy = (float) (e.getY() - e.yo); p.attack = gun ? 0 : e.getAttackAnim(partial);
         if (e.hurtTime > hurt) p.hit(); hurt = e.hurtTime;
         // позы других модов (КПК, ключи, лук, щит) — руки как у них, остальное наше
-        boolean own = !gun && !p.own && (other(m.rightArmPose) || other(m.leftArmPose) || e.isUsingItem()); float[][] arms = own || prone ? new float[][]{rot(m.rightArm), rot(m.leftArm)} : null;
+        boolean own = !gun && !p.own && (other(m.rightArmPose) || other(m.leftArmPose) || e.isUsingItem()) && !p.eat; float[][] arms = own || prone ? new float[][]{rot(m.rightArm), rot(m.leftArm)} : null;
         p.update(dt);
         if (Faces.corpse(e) || e.deathTime > 0) { dead(m, e); return; }
         legacy = prone; if (prone) {

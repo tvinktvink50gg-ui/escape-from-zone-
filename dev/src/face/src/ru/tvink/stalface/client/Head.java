@@ -32,7 +32,7 @@ public final class Head {
     private Head(int id) throws java.io.IOException { tex = image(id, ".jpg"); hair = image(id, "_h.png"); }
     private static ResourceLocation image(int id, String end) throws java.io.IOException {
         var f = DEV.resolve(id + end);
-        try (var in = dev && java.nio.file.Files.exists(f) ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "textures/" + (Conf.cube ? "toon/" : "") + id + end))) {
+        try (var in = dev && java.nio.file.Files.exists(f) ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "textures/" + id + end))) {
             var r = new ResourceLocation("stalface", "face/" + id + (end.startsWith("_") ? "h" : "")); Minecraft.getInstance().getTextureManager().register(r, new Soft(com.mojang.blaze3d.platform.NativeImage.read(com.mojang.blaze3d.platform.NativeImage.Format.RGBA, in))); return r;
         }
     }
@@ -42,7 +42,7 @@ public final class Head {
         if (own && System.currentTimeMillis() > next) { next = System.currentTimeMillis() + 1500; Head o = ALL.get(id); try { if (o != null && java.nio.file.Files.getLastModifiedTime(f).toMillis() != o.stamp) ALL.remove(id); } catch (Exception ignored) {} }
         if (ALL.containsKey(id)) return ALL.get(id);
         Head h = null;
-        try (var in = new DataInputStream(new BufferedInputStream(own ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", (Conf.cube ? "toon/" : "heads/") + id + ".bin")), 1 << 16))) {
+        try (var in = new DataInputStream(new BufferedInputStream(own ? java.nio.file.Files.newInputStream(f) : Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "heads/" + id + ".bin")), 1 << 16))) {
             if (in.readInt() != 0x53544631) throw new IllegalStateException("не лицо");
             h = new Head(id);
             if (own) h.stamp = java.nio.file.Files.getLastModifiedTime(f).toMillis();
@@ -66,8 +66,7 @@ public final class Head {
     /** грудь относительно головы (то же пространство, что у вершин головы): низ шеи остаётся у ворота, когда голова поворачивается */
     static final Matrix4f chest = new Matrix4f();
     /** насколько точка шеи держится за грудь; сзади раньше, под подбородком позже */
-    private static float neck(float y, float z) { if (Conf.cube) return 0;   // у куба шеи нет
-        y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
+    private static float neck(float y, float z) { y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
     private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
     static void clear() { for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
 
@@ -83,7 +82,7 @@ public final class Head {
             for (int pass = 0; pass < 2; pass++) for (Part p : lod[l]) {
                 boolean soft = p.kind >= 3; if (soft != (pass == 1) || (gear & 1) != 0 && p.kind == 4 || (gear & 4) != 0 && p.kind > 0 && p.kind < 4) continue; if (p.gpu[0] == null) p.gpu[0] = upload(p);
                 if (p.kind == 4 && m > 0) { Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 4); }
-                Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 ? Conf.cube ? .45f : 1 : 0, 42, p.kind == 0 ? (Conf.cube ? .015f : .04f) : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
+                Gpu.draw(p.gpu[0], soft ? hair : tex, soft, 1, 1, 1, p.kind == 0 && l == 0 ? .35f : 0, 42, p.kind == 0 ? .015f : p.kind < 3 ? .10f : p.kind == 4 ? .03f : 0, p.kind == 4);
             }
             Gpu.mask = 0; return;
         }

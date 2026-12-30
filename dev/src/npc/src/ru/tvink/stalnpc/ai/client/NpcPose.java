@@ -45,7 +45,8 @@ public final class NpcPose {
     public float wall; public boolean wallDown;          // ствол упёрся бы в блок (0…1): поднять к плечу или, если низкий потолок, опустить
     public float squeeze;                       // стреляет, а ствол задевает угол (0…1): прижать оружие к себе
     public final Matrix4f freeM = new Matrix4f();        // где было бы оружие без стен (NpcAnim проверяет лучами)
-    public boolean idle;                        // жесты на посту — только НПС (игроку их не навязывать)
+    public boolean idle;                        // жесты: НПС на посту, игрок — если давно стоит и ничего не делает
+    public boolean climb, eat;                  // лезет по лестнице; ест или пьёт (предмет у рта)
     public int force;                           // превью: показать жест № force
 
     // ---- выход: 0 голова, 1 тело, 2 правая рука, 3 левая, 4 правая нога, 5 левая ----
@@ -65,7 +66,7 @@ public final class NpcPose {
     int gest; float gT, gLen, gWait = -1, gW;                           // жесты на посту: 1 осмотр оружия, 2 маска, 3 лямка, 4 шея, 5 часы; у костра 6 греет руки, 7 дремлет, 8 ест
     private java.util.Random rnd;
     private boolean stepping;
-    float wWall; private float wDown, wSq;
+    float wWall, wClimb, wEat, climbPh; private float wDown, wSq;
     float wAir, land, vyS; boolean wasAir;
     float spd, kick, hurt, age, stT, hy, hp;
     float vX, vZ, dX, dZ, accS, tRate, lagY, hurtT = 9, landA, landT = 9, reT = 9, reL = 2.5f, thT = 9; private boolean inRe, inTh;   // ход: вправо и вперёд; рывок вбок; отставание оружия; часы движений
@@ -118,6 +119,7 @@ public final class NpcPose {
         hunch = sp(15, hunch, (flags & F_HUNCH) != 0 ? 1 : 0, 6, dt);
         lean = sp(16, lean, (flags & F_LEAN_L) != 0 ? 1 : (flags & F_LEAN_R) != 0 ? -1 : 0, 7, dt);
         wWall = sp(38, wWall, wall, wall > wWall ? 13 : 5, dt); wDown = sp(39, wDown, wallDown ? 1 : 0, 6, dt); wSq = sp(40, wSq, squeeze, 9, dt);
+        wClimb = sp(41, wClimb, climb ? 1 : 0, 9, dt); wEat = sp(42, wEat, eat ? 1 : 0, 8, dt); if (climb) { climbPh += vy * 20 * dt / 1.25f; climbPh -= (float) Math.floor(climbPh); }
         limp = sp(17, limp, (flags & F_LIMP) != 0 ? 1 : 0, 4, dt);
         wAir = sp(18, wAir, air ? 1 : 0, air ? 11 : 16, dt); if (wasAir && !air) { landA = clamp(-vyS * 2.4f, 0.12f, 1); landT = 0; } wasAir = air; if (air) vyS = sp(19, vyS, vy, 14, dt); landT += dt; land = landA * bump(landT, 13);
         // скорость сглаживается вектором: при смене направления ноги проходят через «почти стоит», а не перескакивают
@@ -159,15 +161,16 @@ public final class NpcPose {
     }
 
     /** спокоен — время от времени делает что-то человеческое */
+    private static final int[] BARE = {2, 4, 5, 9, 9, 10, 10, 11};   // пустые руки: утереть лицо, размять шею, часы, скрестить руки, руки на поясе, почесать затылок
     private void gestures(boolean moving, float dt) {
-        boolean calm = idle && !moving && gun && ((state == RELAX && !crouch && stepW < 0.1f) || state == SIT);
+        boolean bare = !gun && !box, calm = idle && !moving && !air && !climb && !eat && prone < .01f && attack <= 0 && (gun || bare && !item && state != SIT) && ((state == RELAX && !crouch && stepW < 0.1f) || state == SIT);
         if (rnd == null) { rnd = new java.util.Random(seed * 31L + 7); gWait = 1.5f + rnd.nextFloat() * 6; }
         if (force > 0) { gest = force; gLen = 99; gT += dt; gW = sp(31, gW, 1, 5, dt); return; }
-        if (!calm || (gest > 5) != (state == SIT)) { gW = sp(31, gW, 0, 7, dt); gT += dt; if (gW < 0.02f) { gest = 0; gW = 0; } if (calm) return; gWait = Math.max(gWait, 1.5f); return; }
+        if (!calm || (gest > 5 && gest < 9) != (state == SIT)) { gW = sp(31, gW, 0, 7, dt); gT += dt; if (gW < 0.02f) { gest = 0; gW = 0; } if (calm) return; gWait = Math.max(gWait, 1.5f); return; }
         if (gest == 0) {
             if ((gWait -= dt) > 0) return;
-            gest = state == SIT ? 6 + rnd.nextInt(3) : pistol ? 2 + rnd.nextInt(4) : 1 + rnd.nextInt(5);
-            gT = 0; gLen = gest == 6 ? 4 + rnd.nextFloat() * 4 : gest == 7 ? 6 + rnd.nextFloat() * 5 : gest == 8 ? 5 : gest == 1 ? 3.6f : gest == 5 ? 3 : 2.3f;
+            gest = state == SIT ? 6 + rnd.nextInt(3) : bare ? BARE[rnd.nextInt(BARE.length)] : pistol ? 2 + rnd.nextInt(4) : 1 + rnd.nextInt(5);
+            gT = 0; gLen = gest == 6 ? 4 + rnd.nextFloat() * 4 : gest == 7 ? 6 + rnd.nextFloat() * 5 : gest == 8 ? 5 : gest == 9 || gest == 10 ? 7 + rnd.nextFloat() * 8 : gest == 11 ? 3.2f : gest == 1 ? 3.6f : gest == 5 ? 3 : 2.3f;
         }
         gT += dt;
         gW = sp(31, gW, gT < gLen - 0.45f ? 1 : 0, gT < gLen - 0.45f ? 5 : 7, dt);

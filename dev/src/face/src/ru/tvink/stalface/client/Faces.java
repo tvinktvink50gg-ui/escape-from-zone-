@@ -38,17 +38,15 @@ public final class Faces {
     static Mode mode(LivingEntity e) { return e == who ? whoMode : look(e); }
 
     // ------------------------------------------------------------ «Броня Зоны» (stalarmor): во что одет костюм и что на голове
-    private static java.lang.invoke.MethodHandle wearOf, headOf, sealedOf;
-    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); sealedOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("sealed", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
+    private static java.lang.invoke.MethodHandle wearOf, headOf;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
     private static String suitWear(net.minecraft.world.item.ItemStack s) { if (wearOf == null) return null; try { return (String) wearOf.invoke(s); } catch (Throwable t) { wearOf = null; return null; } }
-    private static boolean sealed(net.minecraft.world.item.ItemStack s) { if (sealedOf == null) return false; try { return (boolean) sealedOf.invoke(s); } catch (Throwable t) { sealedOf = null; return false; } }
     private static int headFlags(LivingEntity e) { if (headOf == null) return 0; try { return (int) headOf.invoke(e); } catch (Throwable t) { headOf = null; return 0; } }
 
     private static Mode look(LivingEntity e) {
         if (!Conf.on || e.isInvisible() || !(e instanceof Player) && !isNpc(e)) return Mode.NONE;
-        var st = e.getItemBySlot(EquipmentSlot.CHEST); if (Conf.body && suitWear(st) != null) return Mode.OPEN; var k = ForgeRegistries.ITEMS.getKey(st.getItem());
+        var st = e.getItemBySlot(EquipmentSlot.CHEST); if (suitWear(st) != null) return Mode.OPEN; var k = ForgeRegistries.ITEMS.getKey(st.getItem());
         if (st.isEmpty() || k == null || !k.getNamespace().equals("stalmil")) return Mode.SKIN;
-        if (!Conf.body && sealedOf != null) return sealed(st) || e instanceof Player && !corpse(e) && !Conf.playerOpen ? Mode.NONE : Mode.OPEN;      // маски и шлемы — отдельные вещи («Броня Зоны»): встроенные остаются только у герметичных костюмов
         if (!Conf.open(k.getPath())) return Mode.NONE;
         return e instanceof Player && (e.getUUID().getMostSignificantBits() >>> 32) != 0x534E5043L ? (Conf.playerOpen ? Mode.OPEN : Mode.NONE) : (seed(e) >> 8) % 100 < Conf.npcOpen ? Mode.OPEN : Mode.NONE;
     }
@@ -60,7 +58,7 @@ public final class Faces {
     /** что надето на человека вместо коробочного тела: по костюму (если маска снята) или по номеру игрока; null — тело прежнее */
     static String wear(LivingEntity e) { return e == who ? whoWear : wear(e, look(e)); }
     private static String wear(LivingEntity e, Mode m) {
-        if (!Conf.body || m == Mode.NONE) return null; var st = e.getItemBySlot(EquipmentSlot.CHEST); int h = (seed(e) >>> 5) % 997;
+        if (m == Mode.NONE) return null; var st = e.getItemBySlot(EquipmentSlot.CHEST); int h = (seed(e) >>> 5) % 997;
         if (st.isEmpty()) return WEAR[h % WEAR.length]; String sw = suitWear(st); if (sw != null) return sw; if (m != Mode.OPEN) return null; String k = ForgeRegistries.ITEMS.getKey(st.getItem()).getPath(); int n = Character.isDigit(k.charAt(k.length() - 1)) ? k.charAt(k.length() - 1) - '1' : 0;
         String[] w = k.startsWith("bandit") ? new String[]{"bandit", "brown", "plaid", "bandit", "telnik", "worker"} : k.startsWith("merc") ? new String[]{"navy", "sweater", "navy", "camo"} : k.startsWith("loner") ? new String[]{"olive", "camo", "denim", "sweater", "brown", "olive", "plaid"} : new String[]{"camo"}; return w[n % w.length];
     }
@@ -98,10 +96,9 @@ public final class Faces {
     /** ванильный слой брони на человеке не нужен: костюм уже нарисован одеждой */
     public static boolean noArmor(LivingEntity e, EquipmentSlot s) { return s == EquipmentSlot.CHEST && e == who && whoWear != null; }
 
-    static final float HEAD = Conf.cube ? .58f : .68f, UP = Conf.cube ? -.004f : -.008f;
+    static final float HEAD = .60f, UP = -.046f;
     /** во сколько раз голова меньше кукольной: шлемы и маски stalarmor садятся по ней */
     public static float headScale() { return HEAD; }
-    public static boolean drawn() { return Conf.cube; }
     /** рост: множитель из настроек */
     public static float size(LivingEntity e) { return human(e) ? Conf.size : 1; }
     /** кто рисуется прямо сейчас */
