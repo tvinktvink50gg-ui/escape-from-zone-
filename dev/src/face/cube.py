@@ -118,7 +118,7 @@ def vests():
 def atlas(i): a=cv2.imread(TX+f'{i}.jpg'); h=cv2.imread(TX+f'{i}_h.png',-1); a=cv2.resize(a,(1024,1024)); h=cv2.resize(h,(1024,512)); return np.vstack([np.dstack([a,np.full((1024,1024),255,np.uint8)]),h])
 def shot(l,at,e,w=330,h=360,fov=26):
     X=np.vstack([np.c_[v[:,:3]*[1,-1,-1]*16,v[:,3:5],v[:,5:8]*[1,-1,-1]].reshape(-1,4,8)[:,[0,1,2,0,2,3]].reshape(-1,8) for k,v,_,_ in sorted(l,key=lambda p:p[0]) if k!=3]).astype(np.float32); c=np.array([0,4.1,0]); return pv.render(X,at,c+nrm(np.array(e,float))*24,c,fov,w,h)
-if __name__=='__main__' and sys.argv[1:]==['gear']: gear(); vests()
+if __name__=='__main__' and sys.argv[1:]==['gear']: gear(); vests(); import toon; toon.gear()          # и сразу на рисованную голову
 elif __name__=='__main__':
     ids=[int(a) for a in sys.argv[1:]] or range(15); R_=[]
     for i in ids: o=make(i); at=atlas(i); R_.append(np.hstack([shot(o[0],at,e) for e in ((0,0,1),(.7,.12,.8),(1,.05,.05))]))
