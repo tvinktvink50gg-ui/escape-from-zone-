@@ -28,7 +28,7 @@ public final class HeldItem {
 
     /** true — нарисовано (или рисовать нечего) */
     public static boolean draw(AbstractClientPlayer pl, float pt, InteractionHand hand, float swing, ItemStack st, float equip, PoseStack ps, MultiBufferSource buf, int light) {
-        boolean man = Human.ready(buf, pl); if (!man && !(ArmsRender.enabled && ArmsRender.body && BodyArm.ready(pl)) || ArmsRender.isGun(st) || pl.isScoping()) return false;
+        boolean man = Human.ready(buf, pl), blk = !man && Block.ready(buf, pl); if (!man && !blk && !(ArmsRender.enabled && ArmsRender.body && BodyArm.ready(pl)) || ArmsRender.isGun(st) || pl.isScoping()) return false;
         if (st.isEmpty()) return true;                                            // пустая рука висит на своём теле
         Item it = st.getItem(); if (it instanceof MapItem || it instanceof BowItem || it instanceof CrossbowItem || it instanceof ShieldItem || it instanceof SpyglassItem || it instanceof TridentItem) return false;
         var mc = Minecraft.getInstance(); var model = mc.getItemRenderer().getModel(st, pl.level(), pl, pl.getId()); boolean tacz = it.getClass().getName().startsWith("com.tacz"); if (model.isCustomRenderer() && !tacz) return false;
@@ -44,7 +44,7 @@ public final class HeldItem {
         if (man) Human.free(ps, buf, light, pl, P, right); else { B.copy(P); B.h.normalize().add(-.12f, .85f, .30f); B.w.add(.05f, -.075f, -.01f); BodyArm.free(ps, buf, light, pl, B, right); }        // рука без пальцев: кулак продолжает предплечье, вещь торчит из него
         // оси руки, как у модели: Y вдоль кисти, −Z к большому пальцу
         Vector3f h = new Vector3f(P.h).normalize(), pn = new Vector3f(P.pn); pn.sub(new Vector3f(h).mul(pn.dot(h))).normalize(); Vector3f th = new Vector3f(h).cross(pn), c = new Vector3f(P.w).add(new Vector3f(h).mul(.092f)).add(new Vector3f(pn).mul(.034f));
-        if (!man) c.set(B.h).normalize().mul((BodyArm.END - BodyArm.Y_WRIST) * EmptyHands.S * .80f).add(B.w);
+        if (blk) c.set(B.h).normalize().mul(Block.FIST).add(B.w); else if (!man) c.set(B.h).normalize().mul((BodyArm.END - BodyArm.Y_WRIST) * EmptyHands.S * .80f).add(B.w);
         if (!right) { h.x = -h.x; th.x = -th.x; c.x = -c.x; } Vector3f z = new Vector3f(th).negate(), x = new Vector3f(h).cross(z);
         ps.pushPose(); ps.mulPoseMatrix(new Matrix4f(x.x, x.y, x.z, 0, h.x, h.y, h.z, 0, z.x, z.y, z.z, 0, c.x, c.y, c.z, 1)); ps.last().normal().mul(new org.joml.Matrix3f(x, h, z));
         ps.scale(size, size, size); ps.mulPose(Axis.XP.rotationDegrees(-90)); ps.mulPose(Axis.YP.rotationDegrees(180)); ps.translate(0, -down, 0);

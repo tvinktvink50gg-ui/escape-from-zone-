@@ -58,7 +58,7 @@ public final class Motion {
     /** наклон (мод stallean) — −1 влево … 1 вправо; ставит сам stallean */
     public static float leanIn;
 
-    static final float DOWN = 0.80f, UP = 0.75f;                                 // сколько секунд ложится и встаёт
+    static final float DOWN = 0.95f, UP = 0.90f;                                 // сколько секунд ложится и встаёт
 
     static boolean tacz() { return ModList.get().isLoaded("tacz"); }
     static float smooth(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }

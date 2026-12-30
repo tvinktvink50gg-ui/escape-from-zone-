@@ -53,6 +53,7 @@ public final class NpcPose {
     public final float[][] bone = new float[6][6];      // x y z xRot yRot zRot
     public final float[] bend = new float[Man.EXT];     // сгиб локтя (вперёд) / колена (назад), рад; дальше — таз, стопы и кисти человека (Man)
     public boolean own;                                 // своё тело от первого лица: спокойная стойка, грудь прямо под глазами
+    public float leanIn;                                // игрок выглядывает: −1 вправо … 1 влево (ход считает мод stallean)
     public float prone;                                 // лёжа 0…1 (человек)
     public Matrix4f lay;                                // если рисовальщик сам кладёт модель набок — чем это отменить (точки модели)
     public String gunId;                                // ид пушки пака — по нему хват (Holds)
@@ -65,7 +66,7 @@ public final class NpcPose {
     float feetYaw, stepW, stepPh, stillT, accF, bank, shT = 9;                    // ступни отстают от корпуса; разгон и крен; время с выстрела
     int gest; float gT, gLen, gWait = -1, gW;                           // жесты на посту: 1 осмотр оружия, 2 маска, 3 лямка, 4 шея, 5 часы; у костра 6 греет руки, 7 дремлет, 8 ест
     private java.util.Random rnd;
-    private boolean stepping;
+    private boolean stepping, leanWas;
     float wWall, wClimb, wEat, climbPh; private float wDown, wSq;
     float wAir, land, vyS; boolean wasAir;
     float spd, kick, hurt, age, stT, hy, hp;
@@ -117,11 +118,11 @@ public final class NpcPose {
         wLoot = sp(13, wLoot, state == LOOT ? 1 : 0, 6, dt);
         wListen = sp(14, wListen, (flags & F_LISTEN) != 0 ? 1 : 0, 5, dt);
         hunch = sp(15, hunch, (flags & F_HUNCH) != 0 ? 1 : 0, 6, dt);
-        lean = sp(16, lean, (flags & F_LEAN_L) != 0 ? 1 : (flags & F_LEAN_R) != 0 ? -1 : 0, 7, dt);
+        lean = sp(16, lean, (flags & F_LEAN_L) != 0 ? 1 : (flags & F_LEAN_R) != 0 ? -1 : 0, 7, dt); if (leanIn != 0 || leanWas) { lean = leanIn; leanWas = leanIn != 0; vel[16] = 0; }
         wWall = sp(38, wWall, wall, wall > wWall ? 13 : 5, dt); wDown = sp(39, wDown, wallDown ? 1 : 0, 6, dt); wSq = sp(40, wSq, squeeze, 9, dt);
         wClimb = sp(41, wClimb, climb ? 1 : 0, 9, dt); wEat = sp(42, wEat, eat ? 1 : 0, 8, dt); if (climb) { climbPh += vy * 20 * dt / 1.25f; climbPh -= (float) Math.floor(climbPh); }
         limp = sp(17, limp, (flags & F_LIMP) != 0 ? 1 : 0, 4, dt);
-        wAir = sp(18, wAir, air ? 1 : 0, air ? 11 : 16, dt); if (wasAir && !air) { landA = clamp(-vyS * 2.4f, 0.12f, 1); landT = 0; } wasAir = air; if (air) vyS = sp(19, vyS, vy, 14, dt); landT += dt; land = landA * bump(landT, 13);
+        wAir = sp(18, wAir, air ? 1 : 0, box ? air ? 11 : 16 : air ? 9 : 10, dt); if (wasAir && !air) { landA = clamp(-vyS * 2.4f, 0.12f, 1); landT = 0; } wasAir = air; if (air) vyS = sp(19, vyS, vy, 14, dt); landT += dt; land = landA * bump(landT, box ? 13 : 9);
         // скорость сглаживается вектором: при смене направления ноги проходят через «почти стоит», а не перескакивают
         float V = moving ? speed : 0; vX = sp(20, vX, V * sin(moveYaw), 9, dt); vZ = sp(21, vZ, V * cos(moveYaw), 9, dt); if (own) { vX = V * sin(moveYaw); vZ = V * cos(moveYaw); }
         float was = spd; spd = (float) Math.sqrt(vX * vX + vZ * vZ); float dm = Math.max(spd, 0.035f); dX = vX / dm; dZ = vZ / dm;

@@ -47,6 +47,9 @@ final class Man {
             float x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * a + (x3 - 2 * x2 + x) * h * m0 + (-2 * x3 + 3 * x2) * b + (x3 - x2) * h * m1; }
         return k[n * 2 - 1];
     }
+    /** предел с мягким упором: вверх −a, вниз b */
+    private static float soft(float v, float a, float b) { float l = v < 0 ? a : b, k = Math.abs(v) / l; return Math.signum(v) * l * (k < .7f ? k : .7f + .3f * (float) Math.tanh((k - .7f) / .3f)); }
+    private static final float NK = 2.1f;
     private static float herm(float x, float a, float ma, float b, float mb) { float x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * a + (x3 - 2 * x2 + x) * ma + (-2 * x3 + 3 * x2) * b + (x3 - x2) * mb; }
 
     // ------------------------------------------------------------ кадр
@@ -56,7 +59,7 @@ final class Man {
         if (walkW < .04f && w > 0) { phase = .30f + .5f * (side ^= 1); }                                                        // трогается с места: одна нога уже в опоре под телом, другая начинает шаг
         walkW = p.sp(32, walkW, w, 9, dt); walk = cl(walkW, 0, 1) * (1 - ss(0, .5f, p.prone)); cw += (w * p.prone - cw) * (1 - (float) Math.exp(-7 * dt)); cph = frac(cph + (p.dZ < -.3f ? -1 : 1) * vSm * dt / 1.35f);
         runW = cl(p.sp(33, runW, ss(2.5f, 3.7f, vSm) * (1 - .85f * cr) * (1 - .4f * p.limp), 7, dt), 0, 1); sprint = cl(p.sp(34, sprint, ss(4.6f, 5.5f, vSm) * (1 - cr), 6, dt), 0, 1);
-        float stride = mix(.72f + .36f * vSm, 1.45f + .38f * vSm, runW) * mix(1, .80f, cr) * (box ? .92f : 1) * (1 - .30f * Math.abs(p.dX) * (1 - .5f * runW)); phase = frac(phase + vSm * dt / Math.max(.6f, stride) * (1 - .8f * p.wAir));
+        float stride = mix(.72f + .36f * vSm, box ? 1.45f + .38f * vSm : 1.32f + .355f * vSm, runW) * mix(1, .80f, cr) * (box ? .92f * (1 - .30f * Math.abs(p.dX) * (1 - .5f * runW)) : (1 - .30f * Math.abs(p.dX)) * (1 - .18f * Math.max(0, -p.dZ))); phase = frac(phase + vSm * dt / Math.max(.6f, stride) * (1 - .8f * p.wAir));
         solve(stride);
     }
 
@@ -68,7 +71,7 @@ final class Man {
         if (u < be) { float t = u / be; P = curve(t, 0, strike, .14f, 0, mix(.52f, .42f, runW), 0, .8f, off * .42f, 1, off); s = a - L * t; contact(s, P); F[3] = Math.max(0, -P); return; }
         float t = (u - be) / (1 - be); contact(a - L, off); float s0 = F[0], y0 = F[1]; contact(a, strike); float s1 = F[0], y1 = F[1], m = L / be * (1 - be);
         s = herm(t, s0, -m * mix(.30f, .34f, runW), s1, -m * mix(.12f, .22f, runW));
-        y = mix(y0, y1, ss(0, 1, t)) + mix(mix(1.5f, 1.2f, cr), mix(4.6f, 7.2f, sprint), runW) * (1 - .4f * limp) * (float) Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, .72))), 1.25);
+        y = mix(y0, y1, ss(0, 1, t)) + mix(mix(1.5f, 1.2f, cr), mix(4.6f, 7.2f, sprint), runW) * (1 - .4f * limp) * (box ? 1 : 1 - .45f * Math.max(Math.abs(p.dX), Math.max(0, -p.dZ)) * runW) * (float) Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, .72))), 1.25);
         P = runW > .5f ? curve(t, 0, off, .22f, off - 12, .55f, -22, .85f, 4, 1, strike) : curve(t, 0, off, .2f, off - 9, .55f, -6, .82f, 12, 1, strike);
         F[0] = s; F[1] = y; F[2] = P; F[3] = Math.max(0, -off) * (1 - ss(0, .3f, t));
     }
@@ -79,7 +82,7 @@ final class Man {
     }
 
     private void solve(float stride) {
-        float cr = p.wCr, still = 1 - walk, sit = p.wSit, aim = p.wAim, idle = p.age * 1.25f + p.seed % 7, rifle = p.wGun * (p.pistol ? 0 : 1), kneel = cr * still, hide = p.wHide * kneel, air = p.wAir;
+        float cr = p.wCr, still = 1 - walk, u = p.prone, pw = box ? u : ss(0, .24f, u), ln = box ? 0 : p.lean * (1 - pw), sit = p.wSit, aim = p.wAim, idle = p.age * 1.25f + p.seed % 7, rifle = p.wGun * (p.pistol ? 0 : 1), kneel = cr * still, hide = p.wHide * kneel, air = p.wAir;
         if (!box) { g = p.gun ? Holds.of(p.gunId) : null; if (p.gun && g == null) g = Holds.of(p.pistol ? "usp" : "akm"); }
         // куда идёт: cd — вперёд, sd — вправо (вблизи остановки оба малы, поэтому смена направления непрерывна); dirY — насколько таз и стопы довёрнуты в сторону хода
         float cd = p.dZ, sd = p.dX, ac = Math.abs(cd), dirY = (float) Math.atan2(sd, ac + 1e-4f) * Math.min(1, (float) Math.hypot(sd, cd)) * mix(1, -1, ss(-.05f, -.55f, cd));
@@ -111,37 +114,45 @@ final class Man {
             // в воздухе: одна подобрана, другая тянется вниз
             float up = cl(.5f + p.vyS * 1.6f, 0, 1); x = mix(x, sg * 2.0f, air); z = mix(z, i == 0 ? mix(-1.2f, -3.4f, up) : mix(-.4f, 3.2f, up), air); y = mix(y, i == 0 ? mix(2.6f, 5.6f, up) : mix(1.9f, 3.4f, up), air); P = mix(P, i == 0 ? mix(4, -14, up) : mix(-8, -46, up), air); yaw = mix(yaw, 0, air);
             if (box && p.dead >= 0) { boolean bent = (p.seed + i & 1) == 0; float dw = ss(0, .25f, p.dead), lie = ss(.35f, .8f, p.dead); x = mix(x, sg * mix(2.2f, 2.9f, lie), dw); z = mix(z, mix(-1.5f, bent ? -3.4f : 0, lie), dw); y = mix(y, mix(AN, bent ? 3.6f : 1.6f, lie), dw); P = mix(P, 0, dw); yaw = mix(yaw, -sg * .2f, dw); }
+            if (ln != 0) { float k = Math.max(0, sg * ln) * still; x += sg * 1.9f * k * (1 - kneel * .7f); yaw -= sg * .22f * k; }   // выглядывает: опорная нога шагнула в сторону
             // лестница: ступни по очереди на перекладинах
             float lc = p.wClimb, st = rung(i); x = mix(x, sg * 1.75f, lc); z = mix(z, -2.5f, lc); y = mix(y, .6f + 4.4f * st, lc); P = mix(P, 4, lc); T = mix(T, 0, lc); yaw = mix(yaw, -sg * .10f, lc);
             // лёжа: ноги вытянуты назад, ползком — колено подтягивается сбоку
-            float pr = p.prone, dr = draw(i); x = mix(x, sg * (2.3f + 1.1f * aim + 1.5f * dr), pr); z = mix(z, 17.9f - 4.6f * dr, pr); y = mix(y, 1.5f, pr);
+            if (pw > 0) {
+                float dr = draw(i), t = i == 0 ? u : u - .02f, rise = Math.max(0, sin(PI * cl(i == 0 ? (u - .03f) / .17f : (u - .24f) / .20f, 0, 1))) * (i == 0 ? 1.1f : 1.9f) + .7f * sin(PI * cl((u - .5f) / .4f, 0, 1));
+                float px = sg * mix(2.3f, 2.3f + 1.1f * aim + 1.5f * dr, ss(.6f, 1, u)), pz = i == 0 ? curve(t, 0, 3.4f, .20f, 5.6f, .46f, 6.0f, .74f, 12.6f, 1, 17.9f) : curve(t, 0, -3.6f, .22f, -4.9f, .46f, 5.4f, .74f, 12.2f, 1, 17.9f), py = i == 0 ? mix(2.35f, 1.5f, ss(.4f, .9f, u)) : curve(t, 0, AN, .22f, AN, .44f, 2.3f, 1, 1.5f), back = i == 0 ? 1 : ss(.28f, .42f, u);
+                x = mix(x, px, pw); z = mix(z, pz - 4.6f * dr, pw); y = mix(y, py + rise, pw); P = mix(P, -72 * back, pw); T = mix(T, 62 * back * (1 - ss(.62f, .9f, u)), pw); yaw = mix(yaw, 0, pw);
+            }
             ank[i].set(x, y, z); fp[i] = rad(P); toe[i] = rad(T); fy[i] = yaw;
         }
         // ================================================================== высота таза: сколько достают ноги
-        float up2 = box ? .42f : 0, h = mix(mix(14.28f, 13.95f, p.wReady * p.wGun), 13.45f, aim) + up2 * .6f; h = mix(h, mix(8.35f, 5.4f, hide), kneel); h = mix(h, mix(13.95f + up2 * 1.4f, 13.5f + up2, runW) - 3.1f * cr + mix(.36f, -mix(.62f, .85f, sprint), runW) * mid2, walk); h = mix(h, 2.7f, sit); h = mix(h, 14.2f, air); h -= 4.2f * p.land * (1 - cr); h -= .9f * p.accF * p.accF * walk * runW; h += .10f * sin(idle) * stance;
-        h = mix(h, 2.45f, p.prone); if (box && p.dead >= 0) h = mix(h, mix(10.2f, 14.4f, ss(.35f, .8f, p.dead)), ss(0, .25f, p.dead));
-        float hz = .55f * kneel + 1.7f * hide + 2.4f * sit - .25f * walk, hx = -mix(.55f, .22f, runW) * mid * walk + .55f * shift * stance * (1 - aim) + p.lean * 1.3f * still - p.limp * .5f * walk * g1;
+        float up2 = box ? .42f : 0, h = mix(mix(14.28f, 13.95f, p.wReady * p.wGun), 13.45f, aim) + up2 * .6f; h = mix(h, mix(8.35f, 5.4f, hide), kneel); h = mix(h, mix(13.95f + up2 * 1.4f, (box ? 13.5f : 13.35f) + up2, runW) - 3.1f * cr + mix(.36f, -(box ? mix(.62f, .85f, sprint) : mix(.46f, .58f, sprint)), runW) * mid2, walk); h = mix(h, 2.7f, sit); h = mix(h, 14.2f, air); h -= 4.2f * p.land * (1 - cr); h -= .9f * p.accF * p.accF * walk * runW; h += .10f * sin(idle) * stance;
+        h = mix(h, box ? 2.45f : curve(u, 0, 9.0f, .22f, 8.4f, .46f, 7.1f, .74f, 4.5f, .93f, 2.35f, 1, 2.45f), pw); if (box && p.dead >= 0) h = mix(h, mix(10.2f, 14.4f, ss(.35f, .8f, p.dead)), ss(0, .25f, p.dead));
+        float hz = .55f * kneel + 1.7f * hide + 2.4f * sit - .25f * walk, hx = -mix(.55f, .22f, runW) * mid * walk + .55f * shift * stance * (1 - aim) + (box ? p.lean * 1.3f * still : ln * mix(1.0f, mix(3.3f, 1.7f, kneel), still)) - p.limp * .5f * walk * g1;
         h = mix(h, 14.0f, p.wClimb); hz = mix(hz, -.1f, p.wClimb); hx = mix(hx, .5f * sin(TAU * p.climbPh), p.wClimb);
-        hz = mix(hz, 5.2f, p.prone); hx = mix(hx, .35f * sin(TAU * cph) * cw, p.prone);
+        hz = mix(hz, box ? 5.2f : curve(u, 0, .5f, .22f, .7f, .46f, .3f, .74f, 2.9f, 1, 5.2f), pw); hx = mix(hx, .35f * sin(TAU * cph) * cw, pw);
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 2; i++) { float sg = i == 0 ? -1 : 1; Vector3f s = v(sg * hxU, 0, 0).rotateZ(hipRoll).rotateY(hipYaw); float dx = ank[i].x - hx - s.x, dz = ank[i].z - hz - s.z, r2 = (TH + SH - .07f) * (TH + SH - .07f) - dx * dx - dz * dz, mx = (float) Math.sqrt(Math.max(4, r2)) + ank[i].y + s.y, e = h - mx; if (e > -.25f) h -= e < .25f ? (e + .25f) * (e + .25f) : e; }
-        hipPitch = mix(hipPitch, rad(90), p.prone); hipRoll = mix(hipRoll, 0, p.prone); hipYaw = mix(hipYaw, rad(5) * sin(TAU * cph) * cw, p.prone);
+        hipPitch = mix(hipPitch, rad(box ? 90 : curve(u, 0, 10, .22f, 20, .46f, 66, .74f, 85, 1, 90)), pw); hipRoll = mix(hipRoll, rad(4) * sin(TAU * cph) * cw, pw); hipYaw = mix(hipYaw, rad(5) * sin(TAU * cph) * cw, pw);
         pelvis.identity().translate(hx * K, 24 - h * K, hz * K).rotateY(hipYaw).rotateZ(hipRoll).rotateX(hipPitch).translate(0, box ? -12 : -HY, 0);
         // ================================================================== грудь
         float throwY = p.wThrow * (p.thT < .36f ? -26 * ss(0, .36f, p.thT) : mix(-26, 30, ss(.36f, .58f, p.thT)) * (1 - ss(.6f, 1.0f, p.thT)));
         float pitch = 1.5f + 1.5f * walk + 5.5f * runW + 8 * sprint + 10 * p.hunch * (.4f + .6f * walk) + 6 * p.wReady * p.wGun + 8 * aim * (p.pistol ? .5f : 1) + 8 * p.wPanic + cr * mix(mix(6, 20, p.wHide), 17, walk) + 15 * sit + 9 * p.wHeal + .8f * sin(idle) + 5 * p.wListen + 9 * p.accF * (1 - sit) + 17 * p.wLoot + 6 * ge(7) + 3 * ge(6) - 5 * p.wSur - 8 * p.hurt + 13 * p.land + 5 * air * (1 - p.wClimb) + 1.5f * runW * mid2 + 3 * p.wClimb - 3 * ge(9) - 4 * ge(10) + 4 * ge(11);
         float yaw = rad(mix(5.5f, mix(11, 14, sprint), runW) * g1 * walk * cd * (1 - .62f * p.wGun) + (stY + (box ? Skel.STANCE[1] : 8) * p.wReady + (box ? Skel.STANCE[0] : 10) * aim) * p.wGun * (p.pistol ? .25f : 1) * mix(1, .8f, walk) + throwY + 9 * p.hurt * ((p.seed & 1) == 0 ? 1 : -1) + 4 * p.wReload) + p.hy * mix(.34f, 1, aim) * (1 - .3f * walk) + dirY * .10f * walk * (1 - aim);
-        float roll = rad(p.lean * -17 - mix(1.4f, 2.2f, runW) * mid * walk - 1.3f * shift * stance * (1 - aim) + 9 * p.bank * walk * (.35f + .65f * runW) + p.limp * walk * 4 * g1 + 4 * ge(3) * sin(p.gT * 7) * .5f + 5 * p.accS + 4 * p.wClimb * sin(TAU * p.climbPh) + 2.5f * ge(9) * sin(p.gT * .9f));
-        pitch = mix(pitch, (p.gun ? 62 : 66) + 1.2f * sin(idle) + 6 * cw + 10 * p.wReload, p.prone); yaw = mix(yaw, p.hy * .45f * aim - rad(7) * sin(TAU * cph) * cw, p.prone); roll = mix(roll, rad(4) * cos(TAU * cph) * cw, p.prone);
-        if (p.own) { pitch = 1.5f + cl((pitch - 1.5f) * .22f, -2, 4); yaw = hipYaw * .25f; roll *= .25f; }
+        float roll = rad(p.lean * (box ? 17 : mix(13, 25, still)) * (1 - pw) - mix(1.4f, 2.2f, runW) * mid * walk - 1.3f * shift * stance * (1 - aim) + 9 * p.bank * walk * (.35f + .65f * runW) + p.limp * walk * 4 * g1 + 4 * ge(3) * sin(p.gT * 7) * .5f + 5 * p.accS + 4 * p.wClimb * sin(TAU * p.climbPh) + 2.5f * ge(9) * sin(p.gT * .9f));
+        float flat = (p.gun ? 62 : 64) + 1.2f * sin(idle) + 9 * cw + 10 * p.wReload; pitch = mix(pitch, box ? flat : curve(u, 0, 24, .22f, 38, .46f, 82, .74f, 77, 1, flat), pw); yaw = mix(yaw, p.hy * .45f * aim - rad(8) * sin(TAU * cph) * cw, pw); roll = mix(roll, rad(6) * cos(TAU * cph) * cw, pw);
+        // шея гнётся не дальше, чем у человека: остальное — поясница
+        float over = 0; if (!box && !p.own) { float d = p.hp - rad(pitch), dn = rad(22), up = rad(mix(42, 60, pw)); over = d > dn ? .80f * (d - dn) : d < -up ? .42f * (d + up) : 0; over *= 1 - pw; pitch += (float) Math.toDegrees(over); }
+        if (p.own) { pitch = 1.5f + cl((pitch - 1.5f) * .22f, -2, 4); yaw = hipYaw * .25f; float k = rad(p.lean * mix(13, 25, still)); roll = (roll - k) * .25f + k; }
         if (box) { pitch = mix(pitch, Math.min(pitch, 3), .85f * p.wWall); hipPitch *= 1 - .7f * p.wWall; pitch += hipPitch * 12; if (p.dead >= 0) { float dw = ss(0, .3f, p.dead); pitch = mix(pitch, mix(14, -3, ss(.35f, .8f, p.dead)), dw); yaw = mix(yaw, 0, dw); roll = mix(roll, 0, dw); } }
-        float LU = box ? 12 : LUM; Vector3f lum = pelvis.transformPosition(v(0, LU, 0)); chest.identity().translate(lum).rotateY(yaw).rotateZ(roll).rotateX(rad(pitch) + cl(p.hp, -.6f, .6f) * .30f * aim * (1 - p.prone)).translate(0, -LU, 0); chest.getUnnormalizedRotation(cq);
+        float LU = box ? 12 : LUM; Vector3f lum = pelvis.transformPosition(v(0, LU, 0)); if (ln != 0) roll += rad(pitch) * sin(yaw) * Math.abs(ln); chest.identity().translate(lum).rotateY(yaw).rotateZ(roll).rotateX(rad(pitch) + cl(p.hp, -.6f, .6f) * (box ? .30f * (1 - p.prone) : 0) * aim).translate(0, -LU, 0); chest.getUnnormalizedRotation(cq);
         // ================================================================== голова
         Vector3f neck = chest.transformPosition(v(0, 0, 0)); float weld = aim * rifle * (1 - p.wBlind);
         sw = g1 * walk * cd; sw1 = cos(TAU * phase) * cd;
         if (box) { boxHead(neck, roll, aim * rifle); return; }
-        neck.add(v(-.95f, .55f, -.75f).rotateY(p.hy).mul(weld)).add(v(0, .10f, -.25f - .25f * p.wPanic).rotateY(yaw));
         float hxr = 20 * ge(1) + 17 * ge(5) + 14 * p.wLoot + ge(7) * (20 + 5 * sin(p.gT * 1.1f)) + 6 * ge(2) + 5 * ge(8) + 8 * p.wReload, hyw = -11 * ge(1) - 6 * ge(5) + ge(4) * 22 * sin(p.gT * 3.2f) + (ge(9) + ge(10)) * look(p.gT), hr = ge(4) * 16 * cos(p.gT * 3.2f) + 9 * ge(11); hxr += 13 * ge(11) + 8 * p.wEat * -1;
-        head.identity().translate(neck).rotateY(p.hy + rad(hyw - 2 * weld)).rotateX(p.hp + rad(hxr + 5 * weld + 6 * p.wPanic + 13 * p.wHeal + 9 * p.hurt)).rotateZ(roll * .35f + rad(-13 * weld + hr)); Skel.put(p.bone[0], head);
+        // шея: половина поворота внизу, у ворота, половина у затылка; голова не съезжает с плеч
+        float want = p.hp + rad(hxr + 3 * weld + 6 * p.wPanic + 13 * p.wHeal + 9 * p.hurt), cp = rad(pitch), rel = soft(want - cp, rad(mix(46, 62, pw)), rad(30)); Quaternionf qh = new Quaternionf().rotateY(p.hy + rad(hyw - 2 * weld)).rotateX(cp + rel).rotateZ(roll * .42f + rad(-7 * weld + hr)), qn = new Quaternionf(cq).slerp(qh, .5f);
+        neck.add(v(-.35f, .15f, -.30f).rotateY(p.hy).mul(weld)).add(v(0, .05f, -.12f - .25f * p.wPanic).rotateY(yaw)).add(v(0, -NK, 0).rotate(qn)).add(v(0, NK, 0).rotate(qh)); head.identity().translate(neck).rotate(qh); Skel.put(p.bone[0], head);
         Skel.put(p.bone[1], chest); float[] X = p.bend; X[6] = 1; float[] b = new float[6]; Skel.put(b, pelvis); System.arraycopy(b, 0, X, 7, 6);
         legs(); arms(neck, yaw, pitch, idle, stance, g1); if (p.lay != null) relay(new Matrix4f(p.lay).translate(0, -.45f * p.prone, 0));
     }
@@ -152,6 +163,8 @@ final class Man {
         if (p.dead >= 0) { float dw = ss(0, .3f, p.dead), lie = ss(.4f, .8f, p.dead); head.rotateZ(rad(((p.seed & 2) == 0 ? 22 : -22) * dw)).rotateX(rad(mix(16, -8, lie) * dw)).rotateY(rad(((p.seed & 4) == 0 ? 25 : -20) * lie)); }
         Skel.put(p.bone[0], head); Skel.put(p.bone[1], chest); p.body.set(chest); legs();
     }
+    /** вес пути «лечь/встать» */
+    private float pw() { return box ? p.prone : ss(0, .24f, p.prone); }
     /** подтянутое колено при ползании */
     private float draw(int i) { return Math.max(0, sin(TAU * (cph + i * .5f))) * cw; }
     /** перенести готовую позу: модель уже положена рисовальщиком */
@@ -166,7 +179,7 @@ final class Man {
         for (int i = 0; i < 2; i++) {
             float sg = i == 0 ? -1 : 1; Vector3f S = pelvis.transformPosition(v(sg * (box ? 1.9f : HX), box ? 12 : HY, 0)), A = v(ank[i].x * K, 24 - ank[i].y * K, ank[i].z * K), pole = v(0, 0, -1).rotateY(fy[i] + (i == 0 ? .06f : -.06f)); pole.add(0, -.15f, 0);
             if (p.wSit > .01f) pole.lerp(v(sg * .35f, -1, -.5f), p.wSit); if (p.wCr > .01f) pole.lerp(v(sg * .12f, i == 0 ? .2f : -.35f, -1), p.wCr * (1 - walk));
-            if (p.prone > .01f) pole.lerp(v(sg * (.25f + 1.6f * draw(i)), 1, -.4f * draw(i)), p.prone);
+            if (pw() > .01f) { pole.lerp(v(sg * .12f, i == 0 || p.prone > .26f ? .35f : -.35f, -1), pw()); pole.lerp(v(sg * (.25f + 1.6f * draw(i)), 1, -.4f * draw(i)), ss(.45f, .85f, p.prone)); }
             if (box) { // подошва жёстко с голенью: поднять ногу, чтобы нижний край сапога не ушёл в пол
                 limb(4 + i, S, A, pole, 6, 4.8f, false); Vector3f d = matrix(4 + i).translate(0, 6, 0).rotateX(p.bend[4 + i]).transformDirection(v(0, 1, 0)); float low = A.y + 1.2f * d.y + 2 * (float) Math.sqrt(Math.max(0, 1 - d.y * d.y)) - 24.35f;
                 if (low > 0 && p.dead < 0) { A.y -= .6f * low; limb(4 + i, S, A, pole, 6, 4.8f, false); }
@@ -175,7 +188,7 @@ final class Man {
             limb(4 + i, S, A, pole, TH, SH, false);
             // стопа: наклон голени в плоскости ноги + нужный наклон стопы
             Matrix4f L = matrix(4 + i).rotateX(0); Vector3f knee = L.transformPosition(v(0, TH, 0)), f = v(0, 0, -1).rotateY(fy[i]), d = new Vector3f(A).sub(knee).normalize(); float sig = (float) Math.atan2(-d.dot(f), Math.max(.05f, d.y));
-            p.bend[13 + i] = -cl(fp[i] + sig, rad(-52), rad(36)); p.bend[13 + i] = mix(p.bend[13 + i], .95f, p.prone); p.bend[15 + i] = toe[i] * (1 - p.prone);
+            p.bend[13 + i] = -cl(fp[i] + sig, rad(-52), rad(36)); p.bend[13 + i] = mix(p.bend[13 + i], .95f, ss(.62f, .95f, p.prone)); p.bend[15 + i] = toe[i];
         }
     }
     private Matrix4f matrix(int b) { return p.matrix(b); }
@@ -225,7 +238,8 @@ final class Man {
             Vector3f hd = new Vector3f(dir).fma(mix(-.10f, .10f, runW), bk).normalize(); free[i] = at(i == 1, new Vector3f(w).fma(.080f * M, hd).fma(.018f * M, side), hd, side, p.item && i == 0 ? .9f : mix(.32f, .68f, runW)); pole[i] = chest.transformDirection(v(sg * .35f, .25f, 1)).lerp(m.transformDirection(v(0, 0, 1)), .8f);
         }
         if (p.prone > .01f) for (int i = 0; i < 2; i++) { // лёжа: предплечья на земле, ползком — руки по очереди вперёд
-            float sg = i == 0 ? -1 : 1, c = -cos(TAU * (cph + (i == 0 ? 0 : .5f))), up = Math.max(0, sin(TAU * (cph + (i == 0 ? .0f : .5f)))) * cw; free[i].to(at(i == 1, v(sg * (2.9f + .5f * cw), 23.4f - 1.1f * up, neck.z - 4.6f - 2.3f * c * cw), v(-sg * .38f, .12f - .3f * up, -1), v(-sg * .1f, 1, 0), .12f), p.prone); pole[i].normalize().lerp(v(sg, .55f, .5f).normalize(), p.prone); }
+            float u = p.prone, sg = i == 0 ? -1 : 1, c = -cos(TAU * (cph + (i == 0 ? 0 : .5f))), up = Math.max(0, sin(TAU * (cph + (i == 0 ? .0f : .5f)))) * cw, d = i == 0 ? .04f : 0, w = ss(.02f + d, .42f + d, u), e = ss(.62f, 1, u);
+            free[i].to(at(i == 1, v(sg * mix(3.7f, 2.9f + .5f * cw, e), 23.4f - 1.1f * up, mix(-9.7f, neck.z - 4.6f, e) - 2.3f * c * cw), v(-sg * mix(.08f, .38f, e), .12f - .3f * up, -1), v(-sg * .1f, 1, 0), mix(.05f, .12f, e)), w); pole[i].normalize().lerp(v(sg, mix(.1f, .55f, e), .6f).normalize(), w); }
         if (p.wClimb > .01f) for (int i = 0; i < 2; i++) { float sg = i == 0 ? -1 : 1; free[i].to(at(i == 1, chest.transformPosition(v(sg * 2.9f, -.6f - 6.0f * rung(1 - i), -4.6f)), v(-sg * .1f, -.9f, -.45f), v(0, .1f, -1), .9f), p.wClimb); pole[i].normalize().lerp(v(sg * .9f, .8f, .5f).normalize(), p.wClimb); }
         if (!gun && p.gW > .01f) bareWork(free, pole);
         if (p.wEat > .01f) free[0].to(at(false, head.transformPosition(v(-1.1f, -.7f + .25f * sin(p.age * 11), -3.9f)), head.transformDirection(v(.75f, -.45f, -.25f)), head.transformDirection(v(.2f, .1f, 1)), .8f), p.wEat);
@@ -242,7 +256,7 @@ final class Man {
                 put(p.wHide * p.wCr, C, -2.0f, 5.2f, -4.9f, -10, -56, 4); put(p.wSit, new Matrix4f(), -4.3f, 15.5f, -5.6f, -88, 2, 76);
                 put(ge(1), C, -2.4f, 4.6f, -6.0f, -62, -6 + 4 * sin(p.gT * 2), 26 + 22 * sin(p.gT * 1.7f)); put(p.wLoot, C, -4.4f, 8.6f, -2.8f, -14, 34, 10);
             }
-            if (p.prone > .001f) { Matrix4f N = new Matrix4f().translate(neck).rotateY(p.hy * .6f); float c = sin(TAU * cph) * cw; put(p.prone, N, p.pistol ? -.4f : -1.7f, (p.pistol ? 3.0f : 2.5f) + .2f * c, (p.pistol ? -7.6f : -5.6f) + .9f * c, -9 + 5 * c, 5, 3 + 4 * c); }
+            if (p.prone > .001f) { Matrix4f N = new Matrix4f().translate(neck).rotateY(p.hy * .6f); float c = sin(TAU * cph) * cw; float u = p.prone, e = ss(.55f, .95f, u); put(ss(.05f, .40f, u) * (1 - e), new Matrix4f(), -3.3f, 21.9f, -8.6f, -10, 2, 10); put(e, N, p.pistol ? -.4f : -1.7f, (p.pistol ? 3.0f : 2.5f) + .2f * c, (p.pistol ? -7.6f : -5.6f) + .9f * c, -9 + 5 * c, 5, 3 + 4 * c); }
             // целится: линия прицела проходит через правый глаз, приклад упёрт в плечо
             if (aim > .001f) {
                 Vector3f D = v(0, 0, -1).rotateX(p.hp).rotateY(p.hy), eye = head.transformPosition(v(-.86f, -3.19f, -1.9f)); q2.identity().rotateY(p.hy).rotateX(p.hp); if (!p.pistol) q2.rotateZ(rad(-2));
@@ -260,7 +274,7 @@ final class Man {
             if (!p.pistol && far > max) { Vector3f bk = gunDir(0, 0, 1); wl.fma(Skel.slide(wl, bk, sl, max, 2.6f), bk); } // не достаёт — берётся ближе
             gl.w.set(-wl.x, wl.y, wl.z); gl.q.set(-gq.x, gq.y, gq.z, -gq.w).mul(g.ql()); gl.on = 1; gl.curl = .8f;
             R.to(gr, p.wGun); L.to(gl, p.wGun); pr = mixDir(pr, C, -.62f, 1, .30f, p.wGun); pl = mixDir(pl, C, .42f, 1, .12f, p.wGun); pr = mixDir(pr, C, -.72f, 1, .12f, aim); pl = mixDir(pl, C, .30f, 1, -.05f, aim); if (port > .01f) { pr = mixDir(pr, C, -.8f, .8f, .75f, port); pl = mixDir(pl, C, .85f, 1, .25f, port); }
-            if (p.prone > .01f) { pr.normalize().lerp(v(-.75f, 1, .15f).normalize(), p.prone); pl.normalize().lerp(v(.55f, 1, .05f).normalize(), p.prone); }
+            if (p.prone > .01f) { float u = p.prone, w = ss(.1f, .4f, u), k = ss(.10f, .36f, u) * (1 - ss(.60f, .88f, u)); pr.normalize().lerp(v(-.75f, 1, .15f).normalize(), w); pl.normalize().lerp(v(.55f, 1, .05f).normalize(), w); L.to(at(true, v(3.9f, 23.4f, -9.0f), v(-.05f, .1f, -1), v(-.1f, 1, 0), .05f), k * p.wGun); pl.lerp(v(1, .2f, .5f).normalize(), k); }
             leftWork(gl, idle);
             if (p.bolt && p.shT < 1.3f) { float w = ss(.16f, .4f, p.shT) * (1 - ss(.95f, 1.22f, p.shT)), d = ss(.42f, .58f, p.shT) * (1 - ss(.68f, .86f, p.shT)); R.to(at(false, onGun(-1.7f, -1.0f, .2f + 2.6f * d), gunDir(.5f, -.35f, -.8f), gunDir(1, .25f, 0), .75f), w * p.wGun); }
         }

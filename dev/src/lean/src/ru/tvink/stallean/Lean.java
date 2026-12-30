@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Lean {
     private Lean() {}
     public static final float SIDE = 0.46f, DOWN = 0.07f, ROLL = 11f;
+    /** кто сам наклоняет тело (stalface) — целиком набок его не класть */
+    public static java.util.function.Predicate<Player> BODY;
     static final float SPEED = 0.17f;                                            // доля наклона за тик: полный — за 6 тиков
 
     /** может ли сейчас выглядывать */

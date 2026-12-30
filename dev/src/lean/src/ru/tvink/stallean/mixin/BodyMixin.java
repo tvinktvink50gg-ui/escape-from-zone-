@@ -18,7 +18,7 @@ public abstract class BodyMixin {
     @Inject(method = "m_7523_(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V", at = @At("TAIL"), remap = false)
     private void stallean$tilt(AbstractClientPlayer p, PoseStack ps, float age, float bodyYaw, float pt, CallbackInfo ci) {
         float v = Lean.value(p, pt);
-        if (v == 0 || p.getPose() == Pose.SWIMMING) return;
+        if (v == 0 || p.getPose() == Pose.SWIMMING || Lean.BODY != null && Lean.BODY.test(p)) return;
         float a = (float) Math.toDegrees(Math.asin(Lean.SIDE / Math.max(1f, p.getEyeHeight()))) * v;
         float d = Mth.wrapDegrees(p.getViewYRot(pt) - bodyYaw);                 // корпус повёрнут не туда, куда взгляд, — наклон всё равно вбок от взгляда
         ps.mulPose(Axis.YP.rotationDegrees(-d)); ps.mulPose(Axis.ZP.rotationDegrees(-a)); ps.mulPose(Axis.YP.rotationDegrees(d));

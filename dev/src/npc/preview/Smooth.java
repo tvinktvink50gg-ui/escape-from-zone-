@@ -39,9 +39,14 @@ public class Smooth {
         add("прыжок", 3, (p, t) -> { p.speed = .15f; float s = tk(t); p.air = s >= .8f && s < 1.35f; p.vy = p.air ? .42f - (s - .8f) * 1.55f : 0; });
         add("очередь", 2, (p, t) -> { p.state = 2; if (t > .5f && t < 1.2f && Math.floor(t * 10) != Math.floor((t - 1 / 60f) * 10)) p.shot(); });
         add("попадание", 2, (p, t) -> { p.state = 2; if (Math.abs(t - .5f) < .009f) p.hit(); });
+        add("лечь и встать", 5, (p, t) -> { p.prone = p.box ? 0 : lie(t); });
+        add("лечь с оружием", 5, (p, t) -> { p.state = 1; p.prone = p.box ? 0 : lie(t); });
+        add("ползком", 5, (p, t) -> { p.prone = p.box ? 0 : lie(Math.min(t, 2)); p.speed = t > 2 && t < 4 ? .055f : 0; });
+        add("выглянул влево и вправо", 4, (p, t) -> { p.state = 2; float a = t < 1.6f ? Math.max(0, Math.min(1, Math.min((t - .5f) / .3f, (1.5f - t) / .3f))) : -Math.max(0, Math.min(1, Math.min((t - 1.9f) / .3f, (3f - t) / .3f))), b = Math.abs(a); p.leanIn = Math.signum(a) * b * b * (3 - 2 * b); });
         add("хромает", 4, (p, t) -> { p.speed = .08f; p.flags = 1; });
         add("гибель", 2, (p, t) -> { p.state = 2; if (t > .5f) { p.state = 0; if (p.box) p.dead = t - .5f; } });
     }
+    static float lie(float t) { float u = Math.max(0, Math.min(1, t < 2.5f ? (t - .5f) / .95f : 1 - (t - 3) / .90f)); return .35f * u + .65f * u * u * (3 - 2 * u); }
     static final String[] P = {"голова", "грудь", "таз", "лок. пр", "лок. лев", "кисть пр", "кисть лев", "стопа пр", "стопа лев", "ствол"};
 
     /** точки тела в осях корпуса */

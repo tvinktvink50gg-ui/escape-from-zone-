@@ -142,8 +142,8 @@ final class BodyArm {
 
     /** рука на оружии или одна ванильная рука (миксин PlayerRenderer) */
     static boolean render(PlayerRenderer pr, PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, boolean right) {
-        Look lk = look(pl);
-        if (lk == null) return false;                                              // нет stalzone — пусть рисует ваниль
+        boolean blk = Block.ready(buf, pl); Look lk = blk ? null : look(pl);
+        if (lk == null && !blk) return false;                                      // нет stalzone — пусть рисует ваниль
         PlayerModel<AbstractClientPlayer> model = pr.getModel();
         model.attackTime = 0; model.crouching = false; model.swimAmount = 0;
         model.setupAnim(pl, 0, 0, 0, 0, 0);
@@ -154,18 +154,20 @@ final class BodyArm {
         ps.pushPose();
         part.translateAndRotate(ps);
         part.xScale = sx; part.yScale = sy; part.zScale = sz;
-        Arm a = Arm.of(ps.last().pose(), right ? -ArmsRender.ARM_X : ArmsRender.ARM_X, right);
+        Arm a = Arm.of(ps.last().pose(), right ? -ArmsRender.ARM_X : ArmsRender.ARM_X, right); Vector3f end = ps.last().pose().transformPosition(new Vector3f(right ? -ArmsRender.ARM_X : ArmsRender.ARM_X, END, 0));
         ps.popPose();
         if (Motion.gunInv != null) {
             Motion.gunInv.transformPosition(a.sh);                                 // пушка сдвинулась — плечо осталось, локоть согнулся
             if (!right && GunMotion.leftW > 0.001f) a.lerp(Arm.of(GunMotion.LEFT, false, a.sc), GunMotion.leftW);
         }
+        if (blk) { Block.gun(a, end, buf, light, pl, right); return true; }
         draw(lk, a, buf, light, pl, right, null);
         return true;
     }
 
     /** пустая рука по позе; ps — система камеры */
     static void free(PoseStack ps, MultiBufferSource buf, int light, AbstractClientPlayer pl, ArmsAnim.Pose p, boolean right) {
+        if (Block.ready(buf, pl)) { Block.free(ps, buf, light, pl, p, right); return; }
         Look lk = look(pl); if (lk == null) return;
         Arm a = Arm.of(p, right, EmptyHands.S);
         Matrix4f m = ps.last().pose();

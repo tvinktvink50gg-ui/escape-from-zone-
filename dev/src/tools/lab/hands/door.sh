@@ -1,0 +1,7 @@
+# рука у двери: железная ключом, распашная, карта
+cd /tmp; export DISPLAY=:9; O=$1; i=0; L=
+bash s.sh "gamemode survival tvink" "clear tvink" "item replace entity tvink armor.chest with stalmil:$2" "gamerule sendCommandFeedback false" "execute in minecraft:overworld run fill 48 180 64 76 184 72 minecraft:air" "execute in minecraft:overworld run fill 48 179 60 76 179 72 minecraft:smooth_stone" "execute in minecraft:overworld run fill 48 180 66 76 183 66 minecraft:light_gray_concrete"
+for q in "54 iron_door south left" "60 dark_oak_door south right" "61 dark_oak_door south left" "66 iron_door north left"; do set -- $q; bash s.sh "execute in minecraft:overworld run setblock $1 180 66 minecraft:$2[facing=$3,half=lower,hinge=$4]" "execute in minecraft:overworld run setblock $1 181 66 minecraft:$2[facing=$3,half=upper,hinge=$4]"; done
+bash s.sh 'item replace entity tvink hotbar.0 with stalloot:key_brass{key:"k1",n:"К1",u:50,m:50}' 'item replace entity tvink inventory.1 with stalloot:key_steel{key:"k2",n:"К2",u:50,m:50}' 'item replace entity tvink inventory.2 with stalloot:key_card{key:"k3",n:"К3",u:50,m:50}'
+for x in 54.5 66.5; do bash s.sh "execute in minecraft:overworld run tp tvink $x 180 64.2 0 20"; sleep 3; xdotool key 9; sleep .3; xdotool click 3; for k in 1 2 3 4 5 6 7 8; do sleep .28; import -window root -crop 1000x640+140+80 +repage -resize 480x y$i.png; L="$L y$i.png"; i=$((i+1)); done; sleep 3; done
+montage $L -tile 4x -geometry +2+2 -quality 88 $O

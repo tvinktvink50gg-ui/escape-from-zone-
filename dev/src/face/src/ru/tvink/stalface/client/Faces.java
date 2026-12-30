@@ -32,9 +32,9 @@ public final class Faces {
     static int id(LivingEntity e) { return seed(e) % Conf.count; }
     static boolean corpse(LivingEntity e) { return e.getClass().getName().contains("orpse"); }
 
-    private static LivingEntity who; private static Mode whoMode = Mode.NONE;
+    private static LivingEntity who; private static Mode whoMode = Mode.NONE; private static boolean whoCover;
     /** до stalzone: на время отрисовки он убирает костюм с персонажа, позже его уже не узнать */
-    static void pre(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> ev) { who = ev.getEntity(); whoMode = look(who); whoWear = wear(who, whoMode); }
+    static void pre(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> ev) { who = ev.getEntity(); whoMode = look(who); whoWear = wear(who, whoMode); whoCover = cover(who, whoWear); }
     static Mode mode(LivingEntity e) { return e == who ? whoMode : look(e); }
 
     // ------------------------------------------------------------ «Броня Зоны» (stalarmor): во что одет костюм и что на голове
@@ -42,6 +42,17 @@ public final class Faces {
     static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); wearOf = l.unreflect(Class.forName("ru.tvink.stalarmor.Looks").getMethod("wear", net.minecraft.world.item.ItemStack.class)); headOf = l.unreflect(Class.forName("ru.tvink.stalarmor.client.Vests").getMethod("head", LivingEntity.class)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stalarmor: костюмы по-старому", t); wearOf = headOf = null; } }
     private static String suitWear(net.minecraft.world.item.ItemStack s) { if (wearOf == null) return null; try { return (String) wearOf.invoke(s); } catch (Throwable t) { wearOf = null; return null; } }
     private static int headFlags(LivingEntity e) { if (headOf == null) return 0; try { return (int) headOf.invoke(e); } catch (Throwable t) { headOf = null; return 0; } }
+
+    // ------------------------------------------------------------ закрыта ли кожа: перчатки и горловина
+    private static final java.util.Set<String> PLAIN = java.util.Set.of("olive", "denim", "brown", "sweater", "plaid", "worker", "telnik", "bandit"); private static java.lang.invoke.MethodHandle lookOf, lookVest, lookOwn, lookBack;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stalarmor")) try { var l = java.lang.invoke.MethodHandles.publicLookup(); Class<?> c = Class.forName("ru.tvink.stalarmor.Looks"), r = Class.forName("ru.tvink.stalarmor.Looks$Look"); lookOf = l.unreflect(c.getMethod("of", net.minecraft.world.item.ItemStack.class)); lookVest = l.unreflect(r.getMethod("vest")); lookOwn = l.unreflect(r.getMethod("own")); lookBack = l.unreflect(r.getMethod("back")); } catch (Throwable t) { lookOf = null; } }
+    /** военная форма, броня в составе костюма, экзоскелет, герметичный костюм — кожа закрыта вся, кроме лица; простая куртка — нет */
+    private static boolean cover(LivingEntity e, String wear) {
+        if (wear == null) return false; var st = e.getItemBySlot(EquipmentSlot.CHEST); if (st.isEmpty()) return false; if (!PLAIN.contains(wear)) return true;
+        if (lookOf != null) try { Object o = lookOf.invoke(st); return o != null && (lookVest.invoke(o) != null || lookOwn.invoke(o) != null || lookBack.invoke(o) instanceof String b && b.startsWith("exo")); } catch (Throwable t) { lookOf = null; } return false;
+    }
+    static boolean covered() { return who != null && whoCover; }
+    static boolean covered(LivingEntity e) { return e == who ? whoCover : cover(e, wear(e)); }
 
     private static Mode look(LivingEntity e) {
         if (!Conf.on || e.isInvisible() || !(e instanceof Player) && !isNpc(e)) return Mode.NONE;
@@ -104,8 +115,9 @@ public final class Faces {
     /** кто рисуется прямо сейчас */
     static LivingEntity current() { return who; }
     static boolean drawing(LivingEntity e) { return e == who; }
-    static void done() { who = null; whoWear = null; whoMode = Mode.NONE; }
+    static void done() { who = null; whoWear = null; whoCover = false; whoMode = Mode.NONE; }
 
+    private static final org.joml.Matrix4f neckBase = new org.joml.Matrix4f();
     public static void draw(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart head) {
         int fl = headFlags(e); if ((fl & 8) != 0) return; Head h = Head.of(id(e)); if (h == null) return;
         var mc = Minecraft.getInstance(); Vec3 c = mc.gameRenderer.getMainCamera().getPosition(); double d = c.distanceToSqr(e.getX(), e.getEyeY(), e.getZ());
@@ -120,12 +132,12 @@ public final class Faces {
             yaw = Mth.lerp(f, look(s, k - 1), look(s, k)); pitch = Mth.lerp(f, look(s + 11, k - 1), look(s + 11, k)) * .45f;
         }
         // низ шеи остаётся у ворота
-        if (human(e) && breastOf == e) { var r = new org.joml.Matrix4f().translation(0, UP, 0).scale(HEAD); Head.chest.set(Body.local(head)).mul(r).invert().mul(breast).mul(r).scale(.90f, 1, .84f); } else Head.chest.identity();
+        if (human(e) && breastOf == e) { var r = new org.joml.Matrix4f().translation(0, UP, 0).scale(HEAD); Head.chest.set(Body.local(head)).mul(r).invert().mul(breast).mul(r); neckBase.set(Head.chest); if (covered(e)) Head.chest.scale(.74f, 1, .70f); else Head.chest.scale(.90f, 1, .84f); } else Head.chest.identity();
         ps.pushPose();
         float sx = head.xScale, sy = head.yScale, sz = head.zScale; head.xScale = head.yScale = head.zScale = 1;
         head.translateAndRotate(ps); head.xScale = sx; head.yScale = sy; head.zScale = sz;
         if (human(e)) { ps.translate(0, UP, 0); ps.scale(HEAD, HEAD, HEAD); }                                 // у человека голова не кукольная
-        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl);
+        h.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, blink, yaw, pitch, fl); if (covered(e) && human(e)) { Arm.Fit f = Arm.fit(wear(e), true); if (breastOf == e) Head.chest.set(neckBase).scale(.90f, 1, .84f); Head.snood(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), l, f.r() * 1.1f, f.g() * 1.1f, f.b() * 1.1f); }
         ps.popPose();
     }
     private static float lid(float a) { return a < 0 || a > 4.5f ? 0 : a < 1.4f ? a / 1.4f : a < 2.2f ? 1 : 1 - (a - 2.2f) / 2.3f; }

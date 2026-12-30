@@ -173,7 +173,7 @@ public final class ArmsRender {
         config();
         if (!enabled) return false;
         if (isGun(pl.getMainHandItem()) && Human.gun(ps, buf, light, pl, right)) return true;
-        if (body) return BodyArm.render(pr, ps, buf, light, pl, right);
+        if (body) return BodyArm.render(pr, ps, buf, light, pl, right);   // со stalface — Block
         load();
         if (MESH == null) return false;
 

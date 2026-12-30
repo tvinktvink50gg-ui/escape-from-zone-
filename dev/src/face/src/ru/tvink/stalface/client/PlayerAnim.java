@@ -22,6 +22,13 @@ public final class PlayerAnim {
     private static final Map<LivingEntity, PlayerAnim> ALL = new WeakHashMap<>();
     private final Skel pose = new Skel(); private float last = Float.NaN, crawl, phase, still, lookY, lookP; private int hurt; private boolean active, legacy; private final float[] bend = new float[Skel.EXT];
 
+    // выглядывание (stallean): наклоняется спина и таз, а не весь человек доской
+    private static java.lang.invoke.MethodHandle leanOf;
+    static { if (net.minecraftforge.fml.ModList.get().isLoaded("stallean")) try { Class<?> c = Class.forName("ru.tvink.stallean.Lean"); leanOf = java.lang.invoke.MethodHandles.publicLookup().unreflect(c.getMethod("value", net.minecraft.world.entity.Entity.class, float.class)); c.getField("BODY").set(null, (java.util.function.Predicate<Player>) p -> Conf.on && Faces.human(p)); } catch (Throwable t) { ru.tvink.stalface.StalFace.LOG.warn("stallean", t); leanOf = null; } }
+    private static float lean(LivingEntity e, float pt) { if (leanOf == null) return 0; try { return (float) leanOf.invoke((net.minecraft.world.entity.Entity) e, pt); } catch (Throwable t) { leanOf = null; return 0; } }
+    /** ход «лечь/встать» 0…1 по времени: секунд вниз и вверх (те же, что у камеры в stalarms) */
+    private static final float DOWN = .95f, UP = .90f; private float lie;
+
     static void init() { TaczLink.fire(e -> { PlayerAnim a = ALL.get(e); if (a != null) a.pose.shot(); }); }
     private static PlayerAnim of(LivingEntity e) { return ALL.computeIfAbsent(e, k -> new PlayerAnim()); }
     static float[] bend(LivingEntity e) { PlayerAnim a = ALL.get(e); return a == null || !a.active ? null : a.bend; }
@@ -32,13 +39,13 @@ public final class PlayerAnim {
         m.hat.copyFrom(m.head); m.jacket.copyFrom(m.body); m.rightSleeve.copyFrom(m.rightArm); m.leftSleeve.copyFrom(m.leftArm); m.rightPants.copyFrom(m.rightLeg); m.leftPants.copyFrom(m.leftLeg);
     }
     private void run(PlayerModel<?> m, LivingEntity e, float age, float headYaw, float headPitch) {
-        float dt = Float.isNaN(last) ? 5 : (age - last) / 20f; if (dt < 0) dt = 0; last = age; Skel p = pose; p.human(true); p.seed = e.getId();
+        boolean first = Float.isNaN(last); float dt = first ? 5 : (age - last) / 20f; if (dt < 0) dt = 0; last = age; Skel p = pose; p.human(true); p.seed = e.getId();
         var it = e.getMainHandItem(); boolean gun = TaczLink.gun(it), land = !e.isInWater() && e.getPose() != Pose.FALL_FLYING && e.getPose() != Pose.SLEEPING, prone = !land && (e.getPose() != Pose.STANDING && e.getPose() != Pose.CROUCHING || m.swimAmount > .01f);
         // лёжа на земле: игра сама укладывает модель, поза считается в обычном мире и переносится обратно
-        p.prone = land ? Mth.clamp(m.swimAmount, 0, 1) : 0; p.lay = p.prone > .001f ? lay(m.swimAmount, e.isVisuallySwimming(), .9375f * Faces.size(e)) : null; if (p.prone > .001f) p.air = false;
+        boolean down = land && e.getPose() == Pose.SWIMMING; lie = !land ? 0 : first ? down ? 1 : 0 : Mth.clamp(lie + (down ? dt / DOWN : -dt / UP), 0, 1); p.prone = .35f * lie + .65f * lie * lie * (3 - 2 * lie); p.lay = p.prone > .001f ? lay(m.swimAmount, m.swimAmount > 0 && e.isVisuallySwimming(), .9375f * Faces.size(e)) : null; if (p.prone > .001f) p.air = false;
         p.own = FirstPerson.now; if (p.own) gun = false;   // руки с оружием рисует stalarms, телу стойка стрелка не нужна
         p.gun = gun; p.item = !gun && !it.isEmpty() && !p.own; if (gun) { var k = TaczLink.kind(it); p.pistol = k.pistol(); p.longGun = k.heavy(); p.support = k.support(); p.gunId = TaczLink.id(it); }
-        double dx = e.getX() - e.xo, dz = e.getZ() - e.zo; p.speed = e.isPassenger() ? 0 : (float) Math.min(.5, Math.sqrt(dx * dx + dz * dz)); float partial = age - e.tickCount, by = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
+        double dx = e.getX() - e.xo, dz = e.getZ() - e.zo; p.speed = e.isPassenger() ? 0 : (float) Math.min(.5, Math.sqrt(dx * dx + dz * dz)); float partial = age - e.tickCount; p.leanIn = -lean(e, partial); float by = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
         if (p.speed > .01f) p.moveYaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - by) * Mth.DEG_TO_RAD;
         boolean sprint = e.isSprinting() && p.speed > .12f;
         p.state = e.isPassenger() ? Skel.SIT : !gun ? Skel.RELAX : TaczLink.reloads(e) ? Skel.RELOAD : TaczLink.aims(e) ? Skel.AIM : sprint ? Skel.RELAX : Skel.READY;

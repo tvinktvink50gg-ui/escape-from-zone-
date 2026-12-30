@@ -68,11 +68,22 @@ public final class Head {
     /** насколько точка шеи держится за грудь; сзади раньше, под подбородком позже */
     private static float neck(float y, float z) { y = y * 10.88f + .096f; z *= 10.88f; float f = ss(-1f, -2.4f, z); return ss(-1.6f + 1.0f * f, -.1f + .9f * f, y); }
     private static float ss(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-    static void clear() { for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
+    static void clear() { if (snood != null) snood.free(); snood = null; for (Head h : ALL.values()) if (h != null) for (Part[] l : h.lod) for (Part p : l) if (p.gpu[0] != null) p.gpu[0].free(); ALL.clear(); }
 
     private static Gpu.Mesh upload(Part p) {
         int n = p.v.length / 8; float[] d = new float[n * 3]; for (int i = 0; i < p.bi.length; i++) System.arraycopy(p.bd, i * 3, d, p.bi[i] * 3, 3); byte[] b = new byte[n * 4], w = new byte[n * 4]; for (int i = 0; i < n; i++) { b[i * 4] = (byte) (p.kind == 1 || p.kind == 2 ? p.kind : 0); w[i * 4] = (byte) 255; if (p.kind == 0) { int c = Math.round(255 * neck(p.v[i * 8 + 1], p.v[i * 8 + 2])); w[i * 4] = (byte) (255 - c); b[i * 4 + 1] = 3; w[i * 4 + 1] = (byte) c; } }
         return new Gpu.Mesh(p.v, b, w, d, Gpu.quads(n));
+    }
+    private static Gpu.Mesh snood;
+    /** горловина: низ держится за грудь, верх — за голову */
+    static void snood(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float r, float g, float b) {
+        float[] v = Snood.mesh(); ResourceLocation t = Body.shared("snood.jpg");
+        if (Gpu.ready(buf)) {
+            if (snood == null) { int n = v.length / 8; byte[] bi = new byte[n * 4], w = new byte[n * 4]; for (int i = 0; i < n; i++) { int c = Math.round(255 * Snood.chest(v[i * 8 + 1], v[i * 8 + 2])); bi[i * 4 + 1] = 1; w[i * 4] = (byte) (255 - c); w[i * 4 + 1] = (byte) c; } snood = new Gpu.Mesh(v, bi, w, null, Gpu.quads(n)); }
+            Gpu.bones[0].identity(); Gpu.bones[1].set(chest); Gpu.man = false; Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 2); Gpu.draw(snood, t, false, r, g, b, l == 0 ? .8f : 0, 30, 0, true); return;
+        }
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(t)); Matrix4f M = ps.last().pose(); Matrix3f N = ps.last().normal(); Vector3f q = new Vector3f(); int R = (int) Math.min(255, r * 255), G = (int) Math.min(255, g * 255), B = (int) Math.min(255, b * 255);
+        for (int i = 0; i < v.length; i += 8) { q.set(v[i], v[i + 1], v[i + 2]); float c = Snood.chest(v[i + 1], v[i + 2]); if (c > 0) q.lerp(chest.transformPosition(new Vector3f(q)), c); vc.vertex(M, q.x, q.y, q.z).color(R, G, B, 255).uv(v[i + 3], v[i + 4]).overlayCoords(ov).uv2(light).normal(N, v[i + 5], v[i + 6], v[i + 7]).endVertex(); }
     }
     /** blink 0…1; yaw/pitch — куда смотрят глаза, рад */
     void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, float blink, float yaw, float pitch, int gear) {

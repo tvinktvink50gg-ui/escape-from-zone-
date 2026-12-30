@@ -52,11 +52,11 @@ public final class EmptyHands {
     public static void render(RenderHandEvent e) {
         ArmsRender.config();
         LocalPlayer pl = Minecraft.getInstance().player;
-        boolean man = Human.ready(e.getMultiBufferSource(), pl);
-        if (man && pl != null && !(pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty())) Human.up(ArmsRender.isGun(pl.getMainHandItem()) ? 3 : (pl.getMainHandItem().isEmpty() ? 0 : 1) | (pl.getOffhandItem().isEmpty() ? 0 : 2));
+        boolean man = Human.ready(e.getMultiBufferSource(), pl), blk = !man && Block.ready(e.getMultiBufferSource(), pl);
+        if ((man || blk) && pl != null && !(pl.getMainHandItem().isEmpty() && pl.getOffhandItem().isEmpty())) Human.up(ArmsRender.isGun(pl.getMainHandItem()) ? 3 : (pl.getMainHandItem().isEmpty() ? 0 : 1) | (pl.getOffhandItem().isEmpty() ? 0 : 2));
         if (!active(pl)) return;
         ArmsAnim.hang = man;
-        if (man) ; else if (ArmsRender.body ? !BodyArm.ready(pl) : !glove()) return;
+        if (man || blk) ; else if (ArmsRender.body ? !BodyArm.ready(pl) : !glove()) return;
         e.setCanceled(true);
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
 
@@ -74,6 +74,7 @@ public final class EmptyHands {
             Human.up(up); ps.popPose(); return;
         }
         if (ArmsRender.body) {
+            if (blk) Block.up(3);                                                // руки одни: на теле они в это время спрятаны
             BodyArm.free(ps, e.getMultiBufferSource(), light, pl, R, true);
             BodyArm.free(ps, e.getMultiBufferSource(), light, pl, L, false);
             ps.popPose();

@@ -1,0 +1,5 @@
+# w2.sh <лист> <костюм> <пушка|none> — со стороны (F5 дважды — спереди): ложится, встаёт, выглядывает
+cd /tmp; export DISPLAY=:9; O=$1; i=0; L=; P(){ import -window root -crop 560x560+360+130 +repage w$i.png; L="$L w$i.png"; i=$((i+1)); }
+bash s.sh "gamemode survival tvink" "clear tvink" "item replace entity tvink armor.chest with stalmil:$2" "execute in minecraft:overworld run tp tvink 60.5 180 40.4 30 8"; [ "$3" != none ] && bash s.sh "item replace entity tvink hotbar.0 with tacz:modern_kinetic_gun{GunId:\"zone:$3\",GunCurrentAmmoCount:9}"; sleep 1.5
+xdotool key F5; sleep .3; [ "$4" = front ] && xdotool key F5; sleep .6; xdotool keydown w; sleep .7; xdotool keyup w; sleep .8; P; xdotool keydown c; for k in 1 2 3 4 5 6 7 8 9; do P; done; sleep .3; P; xdotool keyup c; for k in 1 2 3 4 5 6 7 8 9; do P; done; sleep 1; xdotool keydown q; sleep .7; P; xdotool keyup q; sleep .6; xdotool keydown e; sleep .7; P; xdotool keyup e; sleep .5
+[ "$4" = front ] || xdotool key F5; xdotool key F5; montage $L -tile 8x -geometry 300x300+1+1 -quality 88 $O
