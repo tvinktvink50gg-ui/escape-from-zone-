@@ -1,0 +1,6 @@
+newmtl wood
+map_Kd #wood
+newmtl pa
+map_Kd #pa
+newmtl pb
+map_Kd #pb

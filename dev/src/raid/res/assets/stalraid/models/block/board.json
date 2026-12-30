@@ -1,86 +1,23 @@
 {
- "parent": "block/block",
- "gui_light": "front",
+ "loader": "forge:obj",
+ "model": "stalraid:models/block/board.obj",
+ "automatic_culling": false,
+ "shade_quads": true,
+ "flip_v": false,
+ "emissive_ambient": false,
+ "render_type": "minecraft:cutout_mipped",
+ "ambientocclusion": false,
  "textures": {
-  "f": "stalraid:block/board",
-  "s": "stalraid:block/board_side",
+  "wood": "stalraid:block/board_wood",
+  "pa": "stalraid:block/board_pa",
+  "pb": "stalraid:block/board_pb",
   "particle": "stalraid:block/board_side"
  },
- "elements": [
-  {
-   "from": [
-    0,
-    1,
-    14.5
-   ],
-   "to": [
-    16,
-    15,
-    16
-   ],
-   "faces": {
-    "south": {
-     "texture": "#s",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "east": {
-     "texture": "#s",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "west": {
-     "texture": "#s",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "up": {
-     "texture": "#s",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "down": {
-     "texture": "#s",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    },
-    "north": {
-     "texture": "#f",
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ]
-    }
-   }
-  }
- ],
  "display": {
   "gui": {
    "rotation": [
-    0,
-    180,
+    8,
+    200,
     0
    ],
    "translation": [
@@ -89,9 +26,67 @@
     0
    ],
    "scale": [
-    0.95,
-    0.95,
-    0.95
+    0.38,
+    0.38,
+    0.38
+   ]
+  },
+  "ground": {
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.25,
+    0.25,
+    0.25
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    10,
+    180,
+    0
+   ],
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.22,
+    0.22,
+    0.22
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    200,
+    0
+   ],
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.13,
+    0.13,
+    0.13
    ]
   }
  }

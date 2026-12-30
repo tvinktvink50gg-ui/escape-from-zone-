@@ -26,7 +26,7 @@ final class Hud {
     }
 
     static void render(ForgeGui gui, GuiGraphics g, float pt, int W, int H) {
-        Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return; long now = System.currentTimeMillis(); CompoundTag r = ClientData.raid; Tool.hud(g, W, H);
+        Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return; long now = System.currentTimeMillis(); CompoundTag r = ClientData.raid; Tool.hud(g, W, H); Boards.hud(g, W, H);
         if (r != null) {
             long e = now - ClientData.enterAt; if (e < 6500) { double b = 1 - Math.max(0, Math.min(1, (e - 700) / 1600.0)); if (b > .01) g.fill(0, 0, W, H, alpha(b, 0)); double a = e < 5200 ? Math.min(1, e / 500.0) : 1 - (e - 5200) / 1300.0; if (a > .03) { g.fill(0, (int) (H * .36) - 10, W, (int) (H * .36) + 44, alpha(a * .55, 0x0B0D0E)); g.pose().pushPose(); g.pose().translate(W / 2f, H * .36f, 0); g.pose().scale(2, 2, 1); Gui.mid(g, r.getString("loc"), 0, 0, alpha(a, Gui.TEXT), Gui.BIG); g.pose().popPose(); Gui.mid(g, (r.getBoolean("pvp") ? "ПвП" : "ПвЕ") + " · " + Gui.time(ClientData.leftTicks()) + " до конца", W / 2, (int) (H * .36) + 28, alpha(a, r.getBoolean("pvp") ? Gui.RED : Gui.GREEN), Gui.BOLD); } }
             if (now < ClientData.listUntil && mc.screen == null) list(g, r, W, H, Math.min(1, (ClientData.listUntil - now) / 400.0));

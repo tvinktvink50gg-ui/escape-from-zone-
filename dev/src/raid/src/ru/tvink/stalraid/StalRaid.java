@@ -98,9 +98,10 @@ public class StalRaid {
         @Override public void appendHoverText(ItemStack s, Level l, java.util.List<Component> t, TooltipFlag f) { for (String q : new String[]{"ПКМ по блоку — поставить точку", "ПКМ в воздух — открыть редактор", "Shift + колесо — сменить инструмент", "ЛКМ — убрать точку, на которую смотришь"}) t.add(Component.literal(q).withStyle(ChatFormatting.GRAY)); }
     }
     /** Карта на стене: открывает выбор рейда */
-    static class Board extends HorizontalDirectionalBlock {
+    /** доска шире и выше блока (модель board/board.py); нажатие по всей доске ловит client/Boards */
+    public static class Board extends HorizontalDirectionalBlock {
         static final VoxelShape N = Block.box(0, 1, 14, 16, 15, 16), S = Block.box(0, 1, 0, 16, 15, 2), W = Block.box(14, 1, 0, 16, 15, 16), E = Block.box(0, 1, 0, 2, 15, 16);
-        Board() { super(Properties.copy(Blocks.OAK_PLANKS).noOcclusion().strength(2)); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
+        Board() { super(Properties.copy(Blocks.OAK_PLANKS).noOcclusion().strength(2).lightLevel(q -> 11)); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { Direction d = c.getClickedFace(); return defaultBlockState().setValue(FACING, d.getAxis().isHorizontal() ? d : c.getHorizontalDirection().getOpposite()); }
         @Override public VoxelShape getShape(BlockState s, BlockGetter g, BlockPos p, CollisionContext c) { return switch (s.getValue(FACING)) { case SOUTH -> S; case WEST -> W; case EAST -> E; default -> N; }; }

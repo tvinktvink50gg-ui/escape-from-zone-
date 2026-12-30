@@ -20,12 +20,11 @@ for x, y, k in ((11, 13, (125, 200, 100)), (21, 19, (225, 95, 70)), (19, 12, (22
 d.rectangle((26.6 * S, 14 * S, 27.4 * S, 18 * S), (25, 28, 27)); t.resize((32, 32), Image.LANCZOS).save(A + 'textures/item/tablet.png')
 b = Image.new('RGB', (128, 128), (52, 40, 28)); d = ImageDraw.Draw(b); d.rectangle((3, 3, 124, 124), (78, 60, 41)); d.rectangle((7, 7, 120, 120), (30, 26, 20)); b.paste(ImageEnhance.Brightness(m.crop((64, 64, 1984, 1984)).resize((110, 110), Image.LANCZOS)).enhance(1.75), (9, 9)); d = ImageDraw.Draw(b)
 for x, y in ((28, 74), (62, 40), (92, 88), (88, 52)): d.ellipse((x - 3, y - 3, x + 3, y + 3), (200, 60, 45), (60, 15, 12))
-d.line((28, 74, 62, 40, 88, 52), (170, 50, 40), 1); b.save(A + 'textures/block/board.png'); Image.new('RGB', (16, 16), (70, 54, 37)).save(A + 'textures/block/board_side.png')
-fc = {k: {'texture': '#s', 'uv': [0, 0, 16, 16]} for k in ('south', 'east', 'west', 'up', 'down')}; fc['north'] = {'texture': '#f', 'uv': [0, 0, 16, 16]}
-js('assets/stalraid/models/block/board.json', {'parent': 'block/block', 'gui_light': 'front', 'textures': {'f': 'stalraid:block/board', 's': 'stalraid:block/board_side', 'particle': 'stalraid:block/board_side'}, 'elements': [{'from': [0, 1, 14.5], 'to': [16, 15, 16], 'faces': fc}], 'display': {'gui': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [.95, .95, .95]}}})
+d.line((28, 74, 62, 40, 88, 52), (170, 50, 40), 1); Image.new('RGB', (16, 16), (70, 54, 37)).save(A + 'textures/block/board_side.png')
+# модель доски (board.obj, board.json и картинки) делает board/board.py
 js('assets/stalraid/models/item/board.json', {'parent': 'stalraid:block/board'}); js('assets/stalraid/models/item/tablet.json', {'parent': 'item/generated', 'textures': {'layer0': 'stalraid:item/tablet'}})
 js('assets/stalraid/blockstates/board.json', {'variants': {f'facing={k}': {'model': 'stalraid:block/board', 'y': y} for k, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
-L = {'item.stalraid.tablet': 'Планшет рейдов', 'block.stalraid.board': 'Карта рейдов', 'key.categories.stalraid': 'Рейды Зоны', 'key.stalraid.map': 'Карта рейдов', 'key.stalraid.exits': 'Список выходов'}
+L = {'item.stalraid.tablet': 'Планшет рейдов', 'block.stalraid.board': 'Доска заданий и объявлений', 'key.categories.stalraid': 'Рейды Зоны', 'key.stalraid.map': 'Карта рейдов', 'key.stalraid.exits': 'Список выходов'}
 js('assets/stalraid/lang/ru_ru.json', L); js('assets/stalraid/lang/en_us.json', L)
 js('data/stalraid/loot_tables/blocks/board.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'stalraid:board'}]}]})
 for k in ('pve', 'pvp'): js(f'data/stalraid/dimension/{k}.json', {'type': 'minecraft:overworld', 'generator': {'type': 'minecraft:flat', 'settings': {'biome': 'minecraft:plains', 'lakes': False, 'features': False, 'layers': [], 'structure_overrides': []}}})
