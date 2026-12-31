@@ -88,8 +88,10 @@ public final class Faces {
     /** нарисовать тело: кости по порядку — голова, торс, правая и левая руки, ноги */
     public static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend) { boolean g = TaczLink.gun(e.getMainHandItem()) && !corpse(e) && e.deathTime <= 0; return body(ps, buf, light, e, bones, bend, g ? 1 : e.getMainHandItem().isEmpty() || corpse(e) ? .25f : .85f, g ? 1 : .25f); }
     private static final org.joml.Matrix4f breast = new org.joml.Matrix4f(); private static LivingEntity breastOf;
+    /** квадрат расстояния до глаз; у лежащего тела (мод corpse) своего места в мире нет — тогда по тому, где его рисуют */
+    private static double near(PoseStack ps, double d) { org.joml.Matrix4f m = ps.last().pose(); return Math.min(d, m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()); }
     static boolean body(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart[] bones, float[] bend, float fr, float fl) {
-        String w = wear(e); Body b = w == null ? null : Body.of(w); if (b == null) return false; double d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.getX(), e.getY() + 1, e.getZ());
+        String w = wear(e); Body b = w == null ? null : Body.of(w); if (b == null) return false; double d = near(ps, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(e.getX(), e.getY() + 1, e.getZ()));
         b.draw(ps, buf, light, LivingEntityRenderer.getOverlayCoords(e, 0), d < 64 ? 0 : d < 300 ? 1 : 2, bones, bend, fr, fl, id(e), w, TaczLink.id(e.getMainHandItem())); breast.set(Body.local(bones[1])); breastOf = e; return true;
     }
 
@@ -129,7 +131,7 @@ public final class Faces {
     private static final org.joml.Matrix4f neckBase = new org.joml.Matrix4f();
     public static void draw(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e, ModelPart head) {
         int fl = headFlags(e); if ((fl & 8) != 0) return; Head h = Head.of(id(e)); if (h == null) return;
-        var mc = Minecraft.getInstance(); Vec3 c = mc.gameRenderer.getMainCamera().getPosition(); double d = c.distanceToSqr(e.getX(), e.getEyeY(), e.getZ());
+        var mc = Minecraft.getInstance(); Vec3 c = mc.gameRenderer.getMainCamera().getPosition(); double d = near(ps, c.distanceToSqr(e.getX(), e.getEyeY(), e.getZ()));
         int l = d < 64 ? 0 : d < 300 ? 1 : 2;
         float t = e.tickCount + mc.getPartialTick(), blink = 0, yaw = 0, pitch = 0; int s = e.getId() * 7919;
         if (e.isDeadOrDying() || corpse(e)) blink = 1;

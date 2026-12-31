@@ -125,7 +125,7 @@ public final class Arm {
     }
     /** рука в перчатке или без: fore и hand — предплечье и кисть у запястья (y вдоль, точки модели); arm — предплечье голое, рисуется вместе с кистью */
     private static void mitt(PoseStack ps, int light, int ov, Matrix4f fore, Matrix4f hand, float thick, Fit f, boolean arm, boolean cuff, float[] t, float c) {
-        if (bareHand == null) { bareHand = loft(-1.6f, LEN, 0, false, false, .12f, .62f); bareArm = loft(-6.2f, LEN, 0, false, false, .12f, .62f); halfGlove = loft(-1.0f, 1.45f, .085f, true, true, .76f, .96f); fullGlove = loft(-1.2f, LEN + .07f, .07f, true, false, .76f, .97f); knitCuff = loft(-1.75f, -.35f, .40f, true, true, .1f, .8f); }
+        if (bareHand == null) { bareHand = loft(-1.6f, LEN, 0, false, false, .12f, .62f); bareArm = loft(-5.2f, LEN, 0, false, false, .12f, .62f); halfGlove = loft(-.25f, 2.66f, .10f, true, true, .76f, .96f); fullGlove = loft(-1.2f, LEN + .07f, .07f, true, false, .76f, .97f); knitCuff = loft(-1.75f, -.35f, .40f, true, true, .1f, .8f); }
         Gpu.bones[0].set(fore).scale(thick, 1, thick); Gpu.bones[1].set(hand).scale(thick, 1, thick); Gpu.man = false; Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 2);
         boolean full = f.kind != null && (f.rubber() || "full".equals(f.kind)); float g = f.rubber() ? .74f : .56f, gl = f.rubber() ? .05f : .012f;
         if (!full || arm) Gpu.draw(arm ? bareArm : bareHand, Body.shared("paw_smooth.jpg"), false, .85f * t[0] * c, .64f * t[1] * c, .515f * t[2] * c, .20f, 5, .02f, false);
@@ -133,13 +133,13 @@ public final class Arm {
         if (cuff) { float k = f.kind == null ? .33f : .93f; Gpu.draw(knitCuff, Body.shared("snood.jpg"), false, f.kind == null ? k : f.r * k, f.kind == null ? k : f.g * k, f.kind == null ? k : f.b * k, 0, 1, 0, false); }
     }
     /** кисть той же ширины, что рукав, и продолжает предплечье (лишь немного доворачивается за хватом); arm — плечевые кости тела, be — дополнение позы */
-    static void third(PoseStack ps, int light, int ov, float[] be, Matrix4f[] arm, float[] tint, Fit fit, int hide) {
+    static void third(PoseStack ps, int light, int ov, float[] be, Matrix4f[] arm, float[] tint, Fit fit, boolean fore, int hide) {
         final float k = .93f;
         for (int s = 0; s < 2; s++) {
             if ((hide >> s & 1) != 0) continue; int o = 17 + s * 7; float grip = Math.max(be[31 + s], Mth.clamp((be[33 + s] - .3f) / .5f, 0, 1)); 
             Matrix4f f = arm[s].translate(0, Body.ELBOW / 16, 0, new Matrix4f()).rotateX(-be[2 + s]).translate(0, 4.6f / 16, 0); Vector3f d0 = f.transformDirection(new Vector3f(0, 1, 0)).normalize(), d1 = new Vector3f(H0).rotate(new Quaternionf(be[o + 3], be[o + 4], be[o + 5], be[o + 6]).normalize()).normalize(), w = f.getTranslation(new Vector3f()); if (s == 1) d1.x = -d1.x;
             Matrix4f h = new Matrix4f().translation(w).rotate(new Quaternionf().slerp(new Quaternionf().rotationTo(d0, d1), .45f)).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f);
-            mitt(ps, light, ov, new Matrix4f().translation(w).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f), h, 1, fit, false, false, tint, k);
+            mitt(ps, light, ov, new Matrix4f().translation(w).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f), h, 1, fit, fore, false, tint, k);
         }
     }
     // ------------------------------------------------------------ рука перед камерой — та же, что у персонажа: рукав его одежды и кисть-брусок

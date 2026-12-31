@@ -39,7 +39,8 @@ public final class Body {
         Body b = null; var rm = Minecraft.getInstance().getResourceManager();
         try (var in = new DataInputStream(new BufferedInputStream(rm.open(new ResourceLocation("stalface", "body/" + geo(id) + ".bin")), 1 << 16)); var im = rm.open(new ResourceLocation("stalface", "textures/body/" + id + ".jpg"))) {
             if (in.readInt() != 0x53544234) throw new IllegalStateException("не тело"); b = new Body(); int n = in.readInt();
-            for (int l = 0; l < n; l++) { float[][] p = {new float[in.readInt() * ROW], new float[in.readInt() * ROW], new float[in.readInt() * ROW]}; for (float[] x : p) for (int i = 0; i < x.length; i++) x[i] = in.readFloat(); b.lod[l] = new Lod(p[0], p[1], p[2], l < 2 ? bare(p[1]) : p[1], new Gpu.Mesh[7]); }
+            for (int l = 0; l < n; l++) { float[][] p = {new float[in.readInt() * ROW], new float[in.readInt() * ROW], new float[in.readInt() * ROW]}; for (float[] x : p) for (int i = 0; i < x.length; i++) x[i] = in.readFloat(); b.lod[l] = new Lod(p[0], p[1], p[2], bare(p[1]), new Gpu.Mesh[7]); }
+            for (float[] v = b.lod[0].bare; n > 0; n = 0) for (int i = 0; i < v.length; i += ROW) if (v[i + 8] >= 2 && v[i + 8] <= 3 && Math.abs(v[i + 1] * 16 - 8) < 1) b.bareFore = true;
             b.tex = new ResourceLocation("stalface", "body/" + id); Minecraft.getInstance().getTextureManager().register(b.tex, new Soft(NativeImage.read(NativeImage.Format.RGBA, im)));
         } catch (Exception e) { StalFace.LOG.error("тело {}", id, e); b = null; }
         ALL.put(id, b); return b;
@@ -57,10 +58,10 @@ public final class Body {
     private final Gpu.Mesh[][] limb = new Gpu.Mesh[2][];
     /** предплечье голое: от первого лица его рисует ровный брусок (Arm.block), сетка кончается под рукавом */
     boolean bareFore; private static float[] upper(float[] v) {
-        float[] r = new float[v.length]; int n = 0, q = ROW * 4; for (int i = 0; i + q <= v.length; i += q) { boolean low = true; for (int j = 0; j < 4; j++) if (v[i + j * ROW + 1] * 16 < 6.7f) low = false; if (!low) { System.arraycopy(v, i, r, n, q); n += q; } } return java.util.Arrays.copyOf(r, n);
+        float[] r = new float[v.length]; int n = 0, q = ROW * 4; for (int i = 0; i + q <= v.length; i += q) { boolean low = true; for (int j = 0; j < 4; j++) if (v[i + j * ROW + 1] * 16 < 6.7f || v[i + j * ROW + 8] < 2 || v[i + j * ROW + 8] > 3) low = false; if (!low) { System.arraycopy(v, i, r, n, q); n += q; } } return java.util.Arrays.copyOf(r, n);
     }
     Gpu.Mesh[] limb(int s) {
-        if (limb[s] != null) return limb[s]; for (int i = 0; i < lod[0].bare.length; i += ROW) if (lod[0].bare[i + 8] >= 2 && lod[0].bare[i + 8] <= 3 && Math.abs(lod[0].bare[i + 1] * 16 - 8) < 1) bareFore = true; Gpu.Mesh[] r = new Gpu.Mesh[2]; float[][] src = {lod[0].cloth, bareFore ? upper(lod[0].bare) : lod[0].bare}; int q = ROW * 4;
+        if (limb[s] != null) return limb[s]; Gpu.Mesh[] r = new Gpu.Mesh[2]; float[][] src = {lod[0].cloth, bareFore ? upper(lod[0].bare) : lod[0].bare}; int q = ROW * 4;
         for (int m = 0; m < 2; m++) {
             float[] a = src[m]; int n = 0; float[] v = new float[a.length / ROW * 8]; byte[] b = new byte[v.length / 2], w = new byte[v.length / 2];
             for (int i = 0; i + q <= a.length; i += q) { boolean in = true; for (int j = 0; j < 4; j++) if ((int) a[i + j * ROW + 8] != 2 + s) in = false; if (!in) continue; for (int j = 0; j < 4; j++) { int o = i + j * ROW; System.arraycopy(a, o, v, n * 8, 8); if (m == 0) cuff(v, n * 8, 2 + s, .13f); float y = a[o + 1] * 16 - REST[2][1], e = ss(ELBOW - BAND, ELBOW + BAND, y), t = e * ss(6.2f, 9.2f, y); b[n * 4 + 1] = 1; b[n * 4 + 2] = 2; int c1 = Math.round((e - t) * 255), c2 = Math.round(t * 255); w[n * 4] = (byte) (255 - c1 - c2); w[n * 4 + 1] = (byte) c1; w[n * 4 + 2] = (byte) c2; n++; } }
@@ -115,12 +116,12 @@ public final class Body {
     void draw(PoseStack ps, MultiBufferSource buf, int light, int ov, int l, ModelPart[] bones, float[] bend, float fistR, float fistL, int face, String wear, String gun) {
         float[] t = tint(face); Lod d = lod[Math.min(l, 2)]; boolean cover = Faces.covered(); Arm.Fit f = Arm.fit(wear, cover); float k = .93f;
         if (Gpu.ready(buf)) {
-            boolean fine = l < 2 && bend != null && bend.length > 38 && bend[6] > 0 && Arm.loaded();   // кисти ставит Arm.third
-            float[][] src = {d.cloth, d.skin, d.glove, d.bare}; for (int i = 0; i < 4; i++) if (d.gpu[i] == null && src[i].length > 0) d.gpu[i] = upload(src[i]); boolean own = FirstPerson.now; if (own && !cover && d.gpu[4] == null) d.gpu[4] = upload(limbs(d.bare)); if (cover && d.gpu[5] == null) { d.gpu[5] = upload(trunk(d.bare)); d.gpu[6] = upload(sleeves(d.bare)); }
+            boolean fine = bend != null && bend.length > 38 && bend[6] > 0 && Arm.loaded();   // кисти ставит Arm.third
+            float[][] src = {d.cloth, d.skin, d.glove, bareFore && d.gpu[3] == null ? upper(d.bare) : d.bare}; for (int i = 0; i < 4; i++) if (d.gpu[i] == null && src[i].length > 0) d.gpu[i] = upload(src[i]); boolean own = FirstPerson.now; if (own && !cover && d.gpu[4] == null) d.gpu[4] = upload(limbs(d.bare)); if (cover && d.gpu[5] == null) { d.gpu[5] = upload(trunk(d.bare)); d.gpu[6] = upload(sleeves(d.bare)); }
             bones(bones, bend, false, BAND); if (own) FirstPerson.shoulders(ps.last().pose()); tuck(ps);
             Gpu.d0 = fistR; Gpu.d1 = fistL; Gpu.d2 = 0; Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, false, 7);
             Gpu.draw(d.gpu[0], tex, false, 1, 1, 1, l == 0 ? .8f : 0, 26, 0, true); if (cover && !own) Gpu.draw(d.gpu[5], shared("snood.jpg"), false, f.r() * 1.1f, f.g() * 1.1f, f.b() * 1.1f, l == 0 ? .8f : 0, 30, 0, true); if (hide != 3) Gpu.draw(d.gpu[cover ? 6 : own ? 4 : fine ? 3 : 1], shared("skin.jpg"), false, t[0] * k, t[1] * k, t[2] * k, l == 0 ? 1 : 0, 34, .035f, false);
-            if (fine) { Matrix4f[] el = {new Matrix4f(Gpu.bones[2]), new Matrix4f(Gpu.bones[3])}; Arm.third(ps, light, ov, bend, el, t, f, hide); } else if (d.gpu[2] != null) Gpu.draw(d.gpu[2], f.tex(), false, f.r(), f.g(), f.b(), l == 0 ? .8f : 0, 9, f.rubber() ? .05f : .012f, true); return;
+            if (fine) { Matrix4f[] el = {new Matrix4f(Gpu.bones[2]), new Matrix4f(Gpu.bones[3])}; Arm.third(ps, light, ov, bend, el, t, f, bareFore && !cover, hide); } else if (d.gpu[2] != null) Gpu.draw(d.gpu[2], f.tex(), false, f.r(), f.g(), f.b(), l == 0 ? .8f : 0, 9, f.rubber() ? .05f : .012f, true); return;
         }
         Matrix4f[] M = new Matrix4f[6]; Matrix3f[] N = new Matrix3f[6];
         for (int i = 0; i < 6; i++) { ModelPart p = bones[i]; float sx = p.xScale, sy = p.yScale, sz = p.zScale; p.xScale = p.yScale = p.zScale = 1; ps.pushPose(); p.translateAndRotate(ps); p.xScale = sx; p.yScale = sy; p.zScale = sz; M[i] = new Matrix4f(ps.last().pose()); N[i] = new Matrix3f(ps.last().normal()); ps.popPose(); if (tucked(i)) { M[i].set(M[1]).translate((i == 2 ? -3.2f : 3.2f) / 16, 2.9f / 16, .4f / 16).scale(0); N[i].set(N[1]); } }
