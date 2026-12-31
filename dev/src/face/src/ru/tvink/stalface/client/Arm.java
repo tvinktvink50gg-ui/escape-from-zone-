@@ -45,7 +45,7 @@ public final class Arm {
     public static float[] OPEN, RELAXED, FIST, POINT; private static final Gpu.Mesh[] M = new Gpu.Mesh[7]; private static final Map<String, Gpu.Mesh> SLEEVE = new HashMap<>(); private static boolean loaded, ok;
     static float LU, LF;
     public static Vector3f wrist() { return J[3]; }
-    static void clear() { for (int i = 0; i < 7; i++) { if (M[i] != null) M[i].free(); M[i] = null; } for (var m : SLEEVE.values()) if (m != null) m.free(); SLEEVE.clear(); if (paw != null) paw.free(); paw = null; fits = null; loaded = ok = false; for (var r : Body.SHARED.values()) Minecraft.getInstance().getTextureManager().release(r); Body.SHARED.clear(); }
+    static void clear() { for (int i = 0; i < 7; i++) { if (M[i] != null) M[i].free(); M[i] = null; } for (var m : SLEEVE.values()) if (m != null) m.free(); SLEEVE.clear(); fits = null; loaded = ok = false; for (var r : Body.SHARED.values()) Minecraft.getInstance().getTextureManager().release(r); Body.SHARED.clear(); }
 
     private static DataInputStream open(String n) throws java.io.IOException { return new DataInputStream(new BufferedInputStream(Minecraft.getInstance().getResourceManager().open(new ResourceLocation("stalface", "human/" + n)), 1 << 16)); }
     private static Vector3f v3(DataInputStream in) throws java.io.IOException { return new Vector3f(in.readFloat(), in.readFloat(), in.readFloat()); }
@@ -100,56 +100,47 @@ public final class Arm {
     static final float TAIL = .07f;
     static boolean loaded() { return load(); }
     // ------------------------------------------------------------ кисть от третьего лица — скруглённый брусок без пальцев
-    private static Gpu.Mesh paw;
-    /** брусок со стороной 2 (от −1 до 1) и скруглёнными рёбрами */
-    private static Gpu.Mesh block() {
-        final int n = 6; final float r = .52f; float[] v = new float[6 * n * n * 32]; int o = 0; int[][] C = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-        for (int a = 0; a < 3; a++) for (int s = -1; s < 2; s += 2) for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) for (int c = 0; c < 4; c++) {
-            int[] q = C[s > 0 ? c : 3 - c]; float[] p = new float[3], d = new float[3]; p[a] = s; p[(a + 1) % 3] = edge((i + q[0]) * 2f / n - 1); p[(a + 2) % 3] = edge((j + q[1]) * 2f / n - 1); float len = 0;
-            for (int k = 0; k < 3; k++) { float in = Mth.clamp(p[k], r - 1, 1 - r); d[k] = p[k] - in; p[k] = in; len += d[k] * d[k]; } len = (float) Math.sqrt(len);
-            for (int k = 0; k < 3; k++) { d[k] /= len; v[o + k] = p[k] + d[k] * r; v[o + 5 + k] = d[k]; } v[o + 3] = v[o + 2] * .48f + .5f; v[o + 4] = v[o] * .48f + .5f; o += 8;
-        }
-        int m = v.length / 8; byte[] b = new byte[m * 4], w = new byte[m * 4]; for (int i = 0; i < m; i++) w[i * 4] = (byte) 255; return new Gpu.Mesh(v, b, w, null, Gpu.quads(m));
-    }
-    private static Gpu.Mesh fist;
-    /** тот же брусок с четырьмя сжатыми пальцами: x — вдоль кисти, y — поперёк пальцев, z — к ладони */
-    private static float[] knuckle(int a, int s, float u, float w) {
-        final float r = .50f; float[] p = new float[3], d = new float[3]; p[a] = s; p[(a + 1) % 3] = u; p[(a + 2) % 3] = w; float len = 0; for (int k = 0; k < 3; k++) { float in = Mth.clamp(p[k], r - 1, 1 - r); d[k] = p[k] - in; p[k] = in; len += d[k] * d[k]; } len = (float) Math.sqrt(len); for (int k = 0; k < 3; k++) { d[k] /= len; p[k] += d[k] * r; }
-        float on = Math.max(ss(-.05f, .30f, p[0]), ss(-.55f, -.35f, p[0]) * ss(.2f, .7f, p[2])), y = p[1], g = 0; for (int k = -1; k < 2; k++) { float q = (y - k * .47f) / .075f; g = Math.max(g, (float) Math.exp(-q * q)); }
-        float h = -.125f * g * on * ss(.98f, .80f, Math.abs(y)); float back = ss(-.3f, -.8f, p[2]); h += .035f * (float) Math.exp(-(p[0] - .22f) * (p[0] - .22f) / .035f) * back * (1 - g);          // костяшки
-        h -= .05f * (float) Math.exp(-(p[0] - .28f) * (p[0] - .28f) / .006f) * ss(.55f, .9f, p[2]) * on;                                                               // сгиб пальцев к ладони
-        for (int k = 0; k < 3; k++) p[k] += d[k] * h; return p;
-    }
     private static float ss(float a, float b, float x) { float t = Mth.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-    private static Gpu.Mesh fingers() {
-        final int n = 26; float[] v = new float[6 * n * n * 32]; int o = 0; int[][] C = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
-        for (int a = 0; a < 3; a++) for (int s = -1; s < 2; s += 2) for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) for (int c = 0; c < 4; c++) {
-            int[] q = C[s > 0 ? c : 3 - c]; float u = (i + q[0]) * 2f / n - 1, w = (j + q[1]) * 2f / n - 1; float[] p = knuckle(a, s, u, w), u0 = knuckle(a, s, Math.max(-1, u - .03f), w), u1 = knuckle(a, s, Math.min(1, u + .03f), w), w0 = knuckle(a, s, u, Math.max(-1, w - .03f)), w1 = knuckle(a, s, u, Math.min(1, w + .03f));
-            Vector3f N = new Vector3f(u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]).cross(w1[0] - w0[0], w1[1] - w0[1], w1[2] - w0[2]).normalize().mul(s); for (int k = 0; k < 3; k++) v[o + k] = p[k];
-            v[o + 5] = N.x; v[o + 6] = N.y; v[o + 7] = N.z; v[o + 3] = p[1] * .30f + .5f; v[o + 4] = p[0] * .30f + .32f; o += 8;
+    // ------------------------------------------------------------ кисть без пальцев: одна гладкая форма от предплечья до конца, запястье гнётся плавно
+    /** длина кисти от запястья, точки модели */
+    private static final float LEN = 2.8f, TIP = 1.15f; private static Gpu.Mesh bareHand, bareArm, halfGlove, fullGlove, knitCuff;
+    /** полуширина руки на высоте y (0 — запястье, вниз к пальцам +); ax — 0 поперёк, 1 толщина */
+    private static float wide(float y, int ax) {
+        float w = Mth.lerp(ss(-6, -.6f, y), 1.13f, 1.00f) + .13f * ss(-.5f, 1.3f, y); if (ax == 1) w *= 1.03f;
+        if (y > LEN - TIP) { float t = Math.min(1, (y - LEN + TIP) / TIP); w *= (float) Math.pow(Math.max(0, 1 - Math.pow(t, 2.5)), 1 / 2.5); } return w;
+    }
+    /** труба от a до b на off толще руки; края вещи (roll) плавно уходят к руке. Вес второй кости — от предплечья к кисти */
+    private static Gpu.Mesh loft(float a, float b, float off, boolean rollA, boolean rollB, float v0, float v1) {
+        final int R = 32, H = 40; float[][] P = new float[(R + 1) * (H + 1)][]; float len = b - a, r = Math.min(.16f, len * .2f), top = LEN + off;
+        for (int i = 0; i <= H; i++) {
+            float q = i / (float) H; q = q + .5f * (ss(0, 1, q) - q); float y = a + len * q, o = off; if (rollA) { float t = Math.min(1, (y - a) / r); o = off * (float) Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) - .03f * (1 - t); } if (rollB) { float t = Math.min(1, (b - y) / r); o = Math.min(o, off * (float) Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) - .03f * (1 - t)); }
+            float yy = y > LEN - TIP && !rollB ? LEN - TIP + (y - LEN + TIP) * (LEN - .001f - LEN + TIP) / (top - LEN + TIP) : y; float k = rollB || y < LEN - TIP ? 1 : (float) Math.pow(Math.max(0, 1 - Math.pow((yy - LEN + TIP) / TIP, 2.5)), 1 / 2.5), hx = wide(yy, 0) + o * k, hz = wide(yy, 1) + o * k; if (i == H && !rollB) hx = hz = 0;                  // конец сомкнут
+            for (int j = 0; j <= R; j++) { double t = 2 * Math.PI * j / R, c = Math.cos(t), s = Math.sin(t), e = 2 / 4.2; P[i * (R + 1) + j] = new float[]{hx * (float) (Math.signum(c) * Math.pow(Math.abs(c), e)), y, hz * (float) (Math.signum(s) * Math.pow(Math.abs(s), e)), Math.abs(2f * j / R - 1), Mth.lerp(q, v0, v1)}; }
         }
-        int m = v.length / 8; byte[] b = new byte[m * 4], w = new byte[m * 4]; for (int i = 0; i < m; i++) w[i * 4] = (byte) 255; return new Gpu.Mesh(v, b, w, null, Gpu.quads(m));
+        Vector3f[] N = new Vector3f[P.length];
+        for (int i = 0; i <= H; i++) for (int j = 0; j <= R; j++) { float[] u0 = P[Math.max(0, i - 1) * (R + 1) + j], u1 = P[Math.min(H, i + 1) * (R + 1) + j], w0 = P[i * (R + 1) + (j + R - 1) % R], w1 = P[i * (R + 1) + (j + 1) % R]; Vector3f d = new Vector3f(u1[0] - u0[0], u1[1] - u0[1], u1[2] - u0[2]).cross(w1[0] - w0[0], w1[1] - w0[1], w1[2] - w0[2]).negate(), out = new Vector3f(P[i * (R + 1) + j][0], 0, P[i * (R + 1) + j][2]); if (d.lengthSquared() < 1e-9f || i == H && !rollB) d.set(0, 1, 0); else { d.normalize(); if (d.dot(out) < 0) d.negate(); } N[i * (R + 1) + j] = d; }
+        float[] v = new float[R * H * 32]; byte[] bn = new byte[R * H * 16], wt = new byte[R * H * 16]; int k = 0;
+        for (int i = 0; i < H; i++) for (int j = 0; j < R; j++) for (int c = 0; c < 4; c++, k++) { int q = (i + (c == 1 || c == 2 ? 1 : 0)) * (R + 1) + j + (c > 1 ? 1 : 0); float[] p = P[q]; Vector3f n = N[q]; int o = k * 8; v[o] = p[0]; v[o + 1] = p[1]; v[o + 2] = p[2]; v[o + 3] = p[3]; v[o + 4] = p[4]; v[o + 5] = n.x; v[o + 6] = n.y; v[o + 7] = n.z; int w = Math.round(255 * ss(-1.5f, 1.2f, p[1])); bn[k * 4 + 1] = 1; wt[k * 4] = (byte) (255 - w); wt[k * 4 + 1] = (byte) w; }
+        return new Gpu.Mesh(v, bn, wt, null, Gpu.quads(k));
     }
-    /** кулак и большой палец: h — место кисти (y вдоль, z к ладони, x — к большому пальцу), len — длина */
-    private static void fist(PoseStack ps, int light, int ov, Matrix4f h, float a, float b, float x, float z, String tex, float r, float g, float bl, float gloss) {
-        if (fist == null) fist = fingers(); Gpu.bones[0].set(h).translate(0, (a + b) / 2, 0).rotateZ(Mth.HALF_PI).scale((b - a) / 2, x, z); Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 1); Gpu.draw(fist, Body.shared(tex), false, r, g, bl, .25f, 6, gloss, false);
-        Matrix4f t = new Matrix4f(h).translate(x * .76f, a + (b - a) * .20f, z * .50f).rotateX(.36f).rotateZ(.26f); paw(ps, light, ov, t, 0, (b - a) * .62f, x * .43f, z * .43f, tex, r, g, bl, gloss);
+    /** рука в перчатке или без: fore и hand — предплечье и кисть у запястья (y вдоль, точки модели); arm — предплечье голое, рисуется вместе с кистью */
+    private static void mitt(PoseStack ps, int light, int ov, Matrix4f fore, Matrix4f hand, float thick, Fit f, boolean arm, boolean cuff, float[] t, float c) {
+        if (bareHand == null) { bareHand = loft(-1.6f, LEN, 0, false, false, .12f, .62f); bareArm = loft(-6.2f, LEN, 0, false, false, .12f, .62f); halfGlove = loft(-1.0f, 1.45f, .085f, true, true, .76f, .96f); fullGlove = loft(-1.2f, LEN + .07f, .07f, true, false, .76f, .97f); knitCuff = loft(-1.75f, -.35f, .40f, true, true, .1f, .8f); }
+        Gpu.bones[0].set(fore).scale(thick, 1, thick); Gpu.bones[1].set(hand).scale(thick, 1, thick); Gpu.man = false; Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 2);
+        boolean full = f.kind != null && (f.rubber() || "full".equals(f.kind)); float g = f.rubber() ? .74f : .56f, gl = f.rubber() ? .05f : .012f;
+        if (!full || arm) Gpu.draw(arm ? bareArm : bareHand, Body.shared("paw_smooth.jpg"), false, .85f * t[0] * c, .64f * t[1] * c, .515f * t[2] * c, .20f, 5, .02f, false);
+        if (f.kind != null) Gpu.draw(full ? fullGlove : halfGlove, Body.shared("paw_glove.jpg"), false, f.r * g, f.g * g, f.b * g, .3f, 6, gl, true);
+        if (cuff) { float k = f.kind == null ? .33f : .93f; Gpu.draw(knitCuff, Body.shared("snood.jpg"), false, f.kind == null ? k : f.r * k, f.kind == null ? k : f.g * k, f.kind == null ? k : f.b * k, 0, 1, 0, false); }
     }
-    private static float edge(float t) { return Math.signum(t) * (float) Math.pow(Math.abs(t), .7); }
     /** кисть той же ширины, что рукав, и продолжает предплечье (лишь немного доворачивается за хватом); arm — плечевые кости тела, be — дополнение позы */
     static void third(PoseStack ps, int light, int ov, float[] be, Matrix4f[] arm, float[] tint, Fit fit, int hide) {
-        final float k = .93f; if (paw == null) paw = block(); boolean full = fit.rubber() || "full".equals(fit.kind);
+        final float k = .93f;
         for (int s = 0; s < 2; s++) {
-            if ((hide >> s & 1) != 0) continue; int o = 17 + s * 7; float grip = Math.max(be[31 + s], Mth.clamp((be[33 + s] - .3f) / .5f, 0, 1)), len = Mth.lerp(grip, 3.0f, 2.6f);
+            if ((hide >> s & 1) != 0) continue; int o = 17 + s * 7; float grip = Math.max(be[31 + s], Mth.clamp((be[33 + s] - .3f) / .5f, 0, 1)); 
             Matrix4f f = arm[s].translate(0, Body.ELBOW / 16, 0, new Matrix4f()).rotateX(-be[2 + s]).translate(0, 4.6f / 16, 0); Vector3f d0 = f.transformDirection(new Vector3f(0, 1, 0)).normalize(), d1 = new Vector3f(H0).rotate(new Quaternionf(be[o + 3], be[o + 4], be[o + 5], be[o + 6]).normalize()).normalize(), w = f.getTranslation(new Vector3f()); if (s == 1) d1.x = -d1.x;
             Matrix4f h = new Matrix4f().translation(w).rotate(new Quaternionf().slerp(new Quaternionf().rotationTo(d0, d1), .45f)).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f);
-            if (!full) paw(ps, light, ov, h, -.45f, len, 1.13f, 1.17f, "paw_skin.jpg", .85f * tint[0] * k, .64f * tint[1] * k, .515f * tint[2] * k, .02f);
-            if (fit.kind != null) { float g = fit.rubber() ? .74f : .56f; paw(ps, light, ov, h, -.55f, full ? len + .05f : len * .55f, 1.17f, 1.21f, "paw_glove.jpg", fit.r * g, fit.g * g, fit.b * g, fit.rubber() ? .05f : .012f); }
+            mitt(ps, light, ov, new Matrix4f().translation(w).mul(new Matrix4f().set(f.get3x3(new Matrix3f()))).scale(1 / 16f).translate(s == 0 ? .04f : -.04f, 0, .06f), h, 1, fit, false, false, tint, k);
         }
-    }
-    /** брусок от a до b вдоль руки, полуширины x и z (точки модели) */
-    private static void paw(PoseStack ps, int light, int ov, Matrix4f h, float a, float b, float x, float z, String tex, float r, float g, float bl, float gloss) {
-        Gpu.bones[0].set(h).translate(0, (a + b) / 2, 0).rotateZ(Mth.HALF_PI).scale((b - a) / 2, x, z); Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; Gpu.pose(ps.last(), light, ov, true, 1); Gpu.draw(paw, Body.shared(tex), false, r, g, bl, 0, 1, gloss, false);
     }
     // ------------------------------------------------------------ рука перед камерой — та же, что у персонажа: рукав его одежды и кисть-брусок
     /** можно ли рисовать такую руку: человек в одежде, видеокарта готова */
@@ -178,15 +169,10 @@ public final class Arm {
         for (int i = 0; i < 3; i++) Gpu.bones[i].set(LB[i]); Gpu.man = false; Gpu.d0 = Gpu.d1 = Gpu.d2 = Gpu.mask = 0; int ov = OverlayTexture.NO_OVERLAY; Gpu.pose(ps.last(), light, ov, true, 3);
         Gpu.Mesh[] m = b.limb(left ? 1 : 0); boolean cover = Faces.covered(e); Fit f = fit(wear, cover); float[] t = Body.tint(Faces.id(e)); final float c = .93f; Gpu.draw(m[0], b.tex(), false, 1, 1, 1, .12f, 30, 0, true); Gpu.draw(m[1], Body.shared("skin.jpg"), false, t[0] * c, t[1] * c, t[2] * c, .35f, 30, .03f, false);
         // кисть продолжает предплечье и доворачивается за хватом, но не ломается в запястье
-        if (paw == null) paw = block(); Vector3f h = new Vector3f(hand).normalize(); Quaternionf r = new Quaternionf().rotationTo(y1, h); float an = r.angle(); if (an > .95f) r = new Quaternionf().slerp(r, .95f / an); Vector3f py = new Vector3f(y1).rotate(r), px = new Vector3f(x).rotateAxis(tw, y1.x, y1.y, y1.z).rotate(r), pz = new Vector3f(px).cross(py); float s = scale / 16;
+        Vector3f h = new Vector3f(hand).normalize(); Quaternionf r = new Quaternionf().rotationTo(y1, h); float an = r.angle(); if (an > .75f) r = new Quaternionf().slerp(r, .75f / an); Vector3f py = new Vector3f(y1).rotate(r), px = new Vector3f(x).rotateAxis(tw, y1.x, y1.y, y1.z).rotate(r), pz = new Vector3f(px).cross(py); float s = scale / 16;
         Matrix4f hm = new Matrix4f(px.x * s, px.y * s, px.z * s, 0, py.x * s, py.y * s, py.z * s, 0, pz.x * s, pz.y * s, pz.z * s, 0, w.x, w.y, w.z, 1); boolean full = f.rubber() || "full".equals(f.kind); float len = Mth.lerp(grip, 3.0f, 2.6f), g = f.rubber() ? .74f : .56f;
-        // настоящая ладонь: ближайшая к ней грань бруска; большой палец — сбоку от неё
-        Vector3f pr = new Vector3f(palm).normalize(), fz = Math.abs(pr.dot(px)) > Math.abs(pr.dot(pz)) ? new Vector3f(px).mul(Math.signum(pr.dot(px))) : new Vector3f(pz).mul(pr.dot(pz) < 0 ? -1 : 1), fx = new Vector3f(py).cross(fz); float mx = left ? -s : s; Matrix4f fm = new Matrix4f(fx.x * mx, fx.y * mx, fx.z * mx, 0, py.x * s, py.y * s, py.z * s, 0, fz.x * s, fz.y * s, fz.z * s, 0, w.x, w.y, w.z, 1);
         Vector3f cz = new Vector3f(x).rotateAxis(tw, y1.x, y1.y, y1.z), cw = new Vector3f(cz).cross(y1); Matrix4f cm = new Matrix4f(cz.x * s, cz.y * s, cz.z * s, 0, y1.x * s, y1.y * s, y1.z * s, 0, cw.x * s, cw.y * s, cw.z * s, 0, w.x, w.y, w.z, 1);
-        if (f.full) { float u = f.kind == null ? .22f : f.r * .62f, v = f.kind == null ? .22f : f.g * .62f, q2 = f.kind == null ? .22f : f.b * .62f; paw(ps, light, ov, cm, -1.35f, -.05f, 1.42f * thick, 1.48f * thick, "snood.jpg", u * 1.5f, v * 1.5f, q2 * 1.5f, 0); }   // манжета закрывает стык рукава и кисти
-        else if (b.bareFore) paw(ps, light, ov, cm, -6.2f, .9f, 1.04f * thick, 1.08f * thick, "paw_smooth.jpg", .85f * t[0] * c, .64f * t[1] * c, .515f * t[2] * c, .02f);   // предплечье
-        if (!full) fist(ps, light, ov, fm, f.full ? -.45f : -.7f, len, 1.13f * thick, 1.17f * thick, "paw_smooth.jpg", .85f * t[0] * c, .64f * t[1] * c, .515f * t[2] * c, .02f);
-        if (f.kind != null && full) fist(ps, light, ov, fm, -.55f, len + .05f, 1.17f * thick, 1.23f * thick, "paw_glove.jpg", f.r * g, f.g * g, f.b * g, f.rubber() ? .05f : .012f); else if (f.kind != null) paw(ps, light, ov, hm, -.75f, len * .50f, 1.215f * thick, 1.255f * thick, "paw_glove.jpg", f.r * g, f.g * g, f.b * g, f.rubber() ? .05f : .012f);
+        mitt(ps, light, ov, cm, hm, thick, f, b.bareFore, f.full, t, c);
     }
     /** смесь двух поз пальцев */
     public static float[] mix(float[] out, float[] a, float[] b, float t) { for (int i = 0; i < 20; i++) out[i] = a[i] + (b[i] - a[i]) * t; return out; }
