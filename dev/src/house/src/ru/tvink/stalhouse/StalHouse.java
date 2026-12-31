@@ -49,13 +49,18 @@ public class StalHouse {
         String[] IN = {"paper1", "paper2", "paper3", "white", "paint"};
         for (String o : new String[]{"white", "peel", "brick", "blue", "green", "yellow", "redbrick", "silicate"})
             for (String i : IN) reg("wall_" + o + "_" + i, () -> new Panel(wall()));
-        for (String i : new String[]{"paper1", "paper2", "paper3", "white", "paint", "boards"}) reg("part_" + i, () -> new Panel(wall()));
+        for (String i : new String[]{"paper1", "paper2", "paper3", "white", "paint", "boards"}) reg("part_" + i, () -> new Part(wall()));
         for (String k : new String[]{"glass", "broken", "boarded", "empty"})
             for (String f : new String[]{"", "_blue", "_green"}) reg("window_" + k + f, () -> new Panel(wall()));
         reg("roof_slate", () -> new Roof(wall())); reg("roof_tin", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
         reg("roof_red", () -> new Roof(BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
         reg("ridge_slate", () -> new Ridge(wall())); reg("ridge_tin", () -> new Ridge(wall())); reg("ridge_red", () -> new Ridge(wall()));
         for (String m : new String[]{"slate", "tin", "red"}) reg("roof_" + m + "_low", () -> new Slope(m.equals("slate") ? wall() : BlockBehaviour.Properties.of().strength(2F, 4F).sound(SoundType.METAL).noOcclusion()));
+        reg("roof_bare_low", () -> new Slope(wood()));
+        for (String f : new String[]{"", "_blue", "_green"}) { reg("veranda" + f + "_rail", () -> new Rail(wood())); reg("veranda" + f + "_post", () -> new Post(wood())); reg("veranda" + f + "_beam", () -> new Beam(wood())); }
+        reg("deck", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F, 3F).sound(SoundType.WOOD))); reg("ceiling_boards", () -> new Thin(wood(), Block.box(0, 14, 0, 16, 16, 16)));
+        reg("ceiling_torn", () -> new Thin(wood(), Shapes.or(Block.box(2.2, 12.4, 0, 4.4, 16, 16), Block.box(10.4, 12.4, 0, 12.6, 16, 16))));
+        reg("door_broken", () -> new DoorWreck(wood())); reg("door_fallen", () -> new Flat(wood().noCollission(), 2)); reg("hatch", () -> new Flat(wood().noCollission(), 1)); reg("hatch_torn", () -> new Flat(wood().noCollission(), 1));
         reg("chimney", () -> new Chimney(wall()));
         reg("ceiling", () -> new Thin(wood(), Block.box(0, 14, 0, 16, 16, 16)));
         reg("boards", () -> new Block(BlockBehaviour.Properties.of().strength(1.5F, 3F).sound(SoundType.WOOD)));
@@ -99,6 +104,54 @@ public class StalHouse {
             if (s.getValue(CEIL)) v = Shapes.or(v, Block.box(0, 14, 0, 16, 16, 16));
             return v;
         }
+    }
+
+    /** перегородка; ext — заходит в соседнюю клетку до наружной стены: 1 слева, 2 справа, 3 с обеих сторон */
+    public static class Part extends Panel {
+        static final IntegerProperty EXT = IntegerProperty.create("ext", 0, 3); private final java.util.Map<BlockState, VoxelShape> shapes = new java.util.concurrent.ConcurrentHashMap<>();
+        public Part(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(EXT, 0)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(EXT); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { int e = s.getValue(EXT); if (e == 0) return super.getShape(s, l, p, c); VoxelShape v = shapes.get(s); if (v == null) shapes.put(s, v = Shapes.or(super.getShape(s, l, p, c), rot(s.getValue(FACING), (e & 1) != 0 ? -13 : 0, 0, 0, (e & 2) != 0 ? 29 : 16, 16, 3))); return v; }
+    }
+    static final BooleanProperty POST = BooleanProperty.create("post"), FOOT = BooleanProperty.create("foot");
+    /** части веранды стоят у стороны facing; столб — в её левом углу, там же, где сходятся стороны у corner */
+    static abstract class Porch extends HorizontalDirectionalBlock {
+        Porch(Properties p) { super(p); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection()); }
+        static VoxelShape post(BlockState s) { return rot(s.getValue(FACING), .6, 0, .6, 3.4, 16, 3.4); }
+    }
+    public static class Rail extends Porch {
+        public Rail(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(CORNER, false).setValue(POST, true)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, CORNER, POST); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { Direction d = s.getValue(FACING); VoxelShape v = rot(d, 0, 0, 1, 16, 14.7, 3); if (s.getValue(CORNER)) v = Shapes.or(v, rot(d, 1, 0, 0, 3, 14.7, 16)); return s.getValue(POST) ? Shapes.or(v, post(s)) : v; }
+        @Override public VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { Direction d = s.getValue(FACING); VoxelShape v = rot(d, 0, 0, 1, 16, 20, 3); return s.getValue(CORNER) ? Shapes.or(v, rot(d, 1, 0, 0, 3, 20, 16)) : v; }
+    }
+    public static class Post extends Porch {
+        public Post(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FOOT, true)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FOOT); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return super.getStateForPlacement(c).setValue(FOOT, !(c.getLevel().getBlockState(c.getClickedPos().below()).getBlock() instanceof Porch)); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return post(s); }
+    }
+    public static class Beam extends Porch {
+        public Beam(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(CORNER, false).setValue(POST, true).setValue(CEIL, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, CORNER, POST, CEIL); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { Direction d = s.getValue(FACING); VoxelShape v = rot(d, 0, 8, .4, 16, 14, 3.6); if (s.getValue(CORNER)) v = Shapes.or(v, rot(d, .4, 8, 0, 3.6, 14, 16)); if (s.getValue(POST)) v = Shapes.or(v, post(s)); return s.getValue(CEIL) ? Shapes.or(v, Block.box(0, 14, 0, 16, 16, 16)) : v; }
+    }
+    /** выбитая дверь: коробка с обломками, пройти можно */
+    public static class DoorWreck extends HorizontalDirectionalBlock {
+        static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.world.level.block.state.properties.DoubleBlockHalf> HALF = net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
+        public DoorWreck(Properties p) { super(p); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, HALF); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection()).setValue(HALF, c.getLevel().getBlockState(c.getClickedPos().below()).is(this) ? net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER : net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { Direction d = s.getValue(FACING); return Shapes.or(rot(d, 0, 0, 0, 1.6, 16, 3), rot(d, 14.4, 0, 0, 16, 16, 3)); }
+    }
+    /** лежит на полу, не мешает ходить */
+    public static class Flat extends HorizontalDirectionalBlock {
+        final int h;
+        public Flat(Properties p, int h) { super(p); this.h = h; registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
+        @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection()); }
+        @Override public VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Block.box(1, 0, 1, 15, h, 15); }
     }
 
     /** скат 45°: высокая сторона — facing; end — треугольник фронтона у левого/правого края */

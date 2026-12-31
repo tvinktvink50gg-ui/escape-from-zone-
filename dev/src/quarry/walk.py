@@ -5,7 +5,7 @@ FLAT = 'free shelf_tools shelf_folders shelf_service shelf_meds shelf_empty key_
 WD = '/home/claude/w/' + os.environ.get('KARTA', 'quarry'); A = np.load(WD + '/A.npy'); st, be, loot, hi = pickle.load(open(WD + '/S.pkl', 'rb'))
 NZ_, NX_ = A.shape[1:]
 def kind(n, p):
-    if n in ('minecraft:air', 'minecraft:light', 'minecraft:chain') or n.startswith('stalflora') or n.startswith('stalunder:lamp') or n in ('stalunder:cable',) or 'door' in n or n == 'stalloot:gate' or n == 'staldecor:rails' or n.startswith(('stalprops:decal', 'stalhouse:debris')) or n[10:] in FLAT: return 0
+    if n in ('minecraft:air', 'minecraft:light', 'minecraft:chain') or n.startswith('stalflora') or n.startswith('stalunder:lamp') or n in ('stalunder:cable',) or 'door' in n or n == 'stalloot:gate' or n == 'staldecor:rails' or n.startswith(('stalprops:decal', 'stalhouse:debris', 'stalhouse:hatch', 'stalhouse:veranda')) or n[10:] in FLAT: return 0
     if n in ('minecraft:ladder',): return 2
     if n == 'staldecor:decor' or n in ('staldecor:railing', 'minecraft:iron_bars', 'stalunder:pipe') or 'pane' in n and 'panel' not in n: return 3
     return 1
@@ -21,9 +21,14 @@ for e in be.values():                                                           
             if abs(lx) < 2.1 - .4 * c[1] and (lz > 2.4 and abs(lx) < .8 or -2.7 < lz <= 2.4) and c[1] < 2: K[y, z, x] = 0
 DI = ((1, 0, 1), (-1, 0, 2), (0, 1, 4), (0, -1, 8)); FM = dict(east=1, west=2, south=4, north=8); CW = dict(north='west', west='south', south='east', east='north'); OP = {1: 2, 2: 1, 4: 8, 8: 4}
 def thin(n, p):                                                                       # стены хат — 3/16 у края клетки: рядом с ними в той же клетке можно пройти
-    if not n.startswith(('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')): return 0
+    if not n.startswith(('stalhouse:wall_', 'stalhouse:part_', 'stalhouse:window_')) and not n.startswith('stalhouse:veranda') or n.startswith('stalhouse:veranda') and not n.endswith('_rail'): return 0
     return FM[p['facing']] | (FM[CW[p['facing']]] if p.get('corner') == 'true' else 0)
 M = np.array([thin(n, dict(p)) for n, p in st], np.uint8)[A]; K[M > 0] = 0; F_ = (K == 1) | np.array([thin(n, dict(p)) > 0 and dict(p).get('ceil') == 'true' for n, p in st])[A]
+for k, (n, p) in enumerate(st):                                                       # перегородка с ext продолжается в соседней клетке
+    p = dict(p)
+    if p.get('ext', '0') != '0':
+        for bit, d in ((1, CW[p['facing']]), (2, {v: k_ for k_, v in CW.items()}[p['facing']])):
+            if int(p['ext']) & bit: Y_, Z_, X_ = np.nonzero(A == k); dx, dz = next((a, b) for a, b, m in DI if m == FM[d]); M[Y_, Z_ + dz, X_ + dx] |= FM[p['facing']]
 SL = np.array([n.endswith('_slab') and dict(p).get('type') == 'bottom' or n.endswith('_layer') and dict(p)['layers'] != '8' for n, p in st])[A]; K[SL] = 0                 # ступень в полблока: стоят в той же клетке
 def reach(s, lim=3_000_000):
     seen = {s}; q = deque([s])

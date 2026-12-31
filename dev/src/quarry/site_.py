@@ -27,6 +27,11 @@ class Site(Dress):
         a = s.q.A[y + 1, z0:z1 + 1, x0:x1 + 1]; a[np.isin(a, list(LAY))] = 0; s.dr[z0:z1 + 1, x0:x1 + 1] = 0
     def mark(s, x0, z0, x1, z1, m=1): s.occ[max(0, z0 - m):z1 + 1 + m, max(0, x0 - m):x1 + 1 + m] = True
     # ---- вещи в точных координатах
+    def hang(s, i, X, Y, Z, yaw=0):
+        """повесить на соседнюю вещь (калитка на столб): занятые клетки пропускаем, стоит в ближайшей свободной"""
+        q = s.q; yaw = round(yaw / 5) * 5 % 360; x, y, z = math.floor(X), math.floor(Y + 1e-6), math.floor(Z); o = (round((X - x) * 16) - 8, round((Y - y) * 16), round((Z - z) * 16) - 8); C = [c for c in q.form(i, yaw, o) if c[1] >= 0 and q.get(x + c[0], y + c[1], z + c[2]) in q.soft]
+        if not C: return False
+        m = min(C, key=lambda c: c[0] ** 2 + c[2] ** 2 + c[1] ** 2); return q.put(i, x + m[0], y + m[1], z + m[2], yaw, tuple(a - 16 * b for a, b in zip(o, m)))
     def at(s, i, X_, Y_, Z_, yaw=0, strict=True, mark=False, ground=False, base=None, thin=False):
         """strict — не в стену и не в другую вещь (по габаритам); ground — низ может чуть уйти в неровную землю"""
         x, y, z = math.floor(X_), math.floor(Y_ + 1e-6), math.floor(Z_); x, z = base or (x, z); y += s.q.get(x, y, z) in LAY; o = (round((X_ - x) * 16) - 8, round((Y_ - y) * 16), round((Z_ - z) * 16) - 8); b = rotbox(i, yaw); bb = (X_ + b[0] + s.ox, Y_, Z_ + b[2] + s.oz, X_ + b[1] + s.ox, Y_ + ext(i)[4], Z_ + b[3] + s.oz); ok = True

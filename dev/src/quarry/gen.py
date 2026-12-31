@@ -122,11 +122,11 @@ def village_kit():
         ground = [e for e in rooms if e[2] == y + 1]; walls = [(a, b, st(a, y + 1, b)[1].get('facing')) for a in range(x0, x0 + w) for b in range(z0, z0 + d) if st(a, y + 1, b)[0].startswith(('stalhouse:wall_', 'stalhouse:window_')) and st(a, y + 1, b)[1].get('corner') != 'true']
         wins = [(a, yy, b, st(a, yy, b)[1]['facing']) for a in range(x0, x0 + w) for yy in (y + 2, y + 5) for b in range(z0, z0 + d) if st(a, yy, b)[0].startswith('stalhouse:window_')]; out = lambda a, b, f, k=1: (a + VEC[f][0] * k, b + VEC[f][1] * k); suf = lambda n: '_blue' if n.endswith('_blue') else '_green' if n.endswith('_green') else ''
         last = max(ground, key=lambda e: min(abs((e[1][0] + e[1][2]) / 2 - a) + abs((e[1][1] + e[1][3]) / 2 - b) for a, b, _ in doors)) if ground else None; near = lambda e, a, b: max(e[1][0] - a, a - e[1][2], 0) + max(e[1][1] - b, b - e[1][3], 0)
-        breach = None
-        if story in ('siege', 'nailed') and last:                                  # лаз: стена выломана (у siege — изнутри наружу, доски снаружи)
-            c = [(a, b, f) for a, b, f in walls if near(last, a, b) <= 1 and all(st(a, y + 1 + k, b)[0].startswith('stalhouse:w') for k in (0, 1)) and s.soft(q.get(*(lambda p: (p[0], y + 1, p[1]))(out(a, b, f)))) and not any(abs(a - e) + abs(b - h) < 3 for e, h, _ in doors) and s.soft(q.get(*(lambda p: (p[0], y + 1, p[1]))(out(a, b, f, -1))))]
-            c = sorted(c, key=lambda e: ({0: 'north', 1: 'east', 2: 'south', 3: 'west'}[rot] == e[2], abs(e[0] - (last[1][0] + last[1][2]) / 2) + abs(e[1] - (last[1][1] + last[1][3]) / 2)))
-            if c: breach = c[0]; [q.set(breach[0], y + k, breach[1], 0) for k in (1, 2)]
+        breach = None; hatch = None; pv = [k for k in sorted((e for e in g.b if g.b[e][0].endswith('calcite') or g.b[e][0].endswith(':furnace')), key=lambda e: (e[1], e[0], e[2]))]
+        if len(pv) == 8:                                                          # русская печь вместо куба: топка — туда, где свободнее
+            c_ = [T3(e[0], e[2]) for e in pv[:4]]; X_, Z_ = min(e[0] for e in c_), min(e[1] for e in c_); fr_ = {f: sum(q.get(X_ + a + VEC[f][0] * k + (VEC[f][0] > 0), y + 1, Z_ + b + VEC[f][1] * k + (VEC[f][1] > 0)) == 0 or s.soft(q.get(X_ + a + VEC[f][0] * k + (VEC[f][0] > 0), y + 1, Z_ + b + VEC[f][1] * k + (VEC[f][1] > 0))) for k in (1, 2) for a, b in (((0, 0), (1, 0)) if VEC[f][1] else ((0, 0), (0, 1)))) for f in DIRS}; f = max(DIRS, key=lambda k: fr_[k])
+            [q.set(a, y + k, b, 0) for a, b in c_ for k in (1, 2)]; s.at('stove_rus', X_ + 1, y + 1, Z_ + 1, {'south': 0, 'east': 90, 'north': 180, 'west': 270}[f]) or print('печь не встала', kind, fx, fz, f, fr_, s.fail[-1])
+        if story in ('siege', 'nailed') and last: a, b, f = doors[0]; breach = doors[0]; [q.set(a, y + k, b, 'stalhouse:door_broken', facing=f, half=h_) for k, h_ in ((1, 'lower'), (2, 'upper'))]      # вошли через дверь: выломана
         if 'loft' in P:                                                            # холодный чердак: старьё и тайник
             (a, b), (c, e) = T3(*P['loft'][:2]), T3(*P['loft'][2:4]); lf = (min(a, c), min(b, e), max(a, c), max(b, e)); yy = y + P['loft'][4]; s.litter(lf, yy, [(i, 1) for i in r.sample(('suitcase', 'basket', 'jars', 'books', 'clothes', 'crate_broken', 'potato_sacks', 'chair_over', 'cardboard', 'mattress'), 6)]); q.get(lf[2], yy, lf[3]) == 0 and q.get(lf[2], yy - 1, lf[3]) != 0 and s.box('duffel', lf[2], yy, lf[3], 'north'); s.lootp((lf[0] + lf[2]) // 2, yy, lf[1] + 1, 'home', 60)
         for nm, rm, yy in rooms: s.home(nm, rm, yy, full, not (story == 'siege' and last and rm == last[1]))
@@ -136,10 +136,12 @@ def village_kit():
                 n, p = st(a, yy, b); q.set(a, yy, b, 'stalhouse:window_boarded' + suf(n), **p); o_ = out(a, b, f)
                 if s.soft(q.get(o_[0], yy, o_[1])) and r.random() < .85: q.set(o_[0], yy, o_[1], 0); s.stick('boards_window', o_[0], yy, o_[1], OPP_[f])
             for a, b, f in doors:
+                if (a, b, f) == breach: continue
                 n, p = st(a, y + 1, b)
                 if 'door' not in n: s.q.door(a, y + 1, b, OPP_[f], 'spruce_door')
                 o_ = out(a, b, f); [q.set(o_[0], y + k, o_[1], 0) for k in (1, 2) if R.states[q.get(o_[0], y + k, o_[1])][0].startswith('stalflora')]; s.q.get(o_[0], y + 1, o_[1]) == 0 and s.prop('boards_door', o_[0], y + 1, o_[1], {'north': 8, 'east': 12, 'south': 0, 'west': 4}[f], inset=False)
-            a, b, f = breach; o_, i_ = out(a, b, f), out(a, b, f, -1); s.prop('boards_torn', o_[0], y + 1, o_[1], {'north': 8, 'east': 12, 'south': 0, 'west': 4}[f], inset=False); [s.prop(k, *p) for k, p in (('planks_mess', (out(a, b, f, 2)[0], y + 1, out(a, b, f, 2)[1])),) if q.get(*p) == 0 and r.random() < 1]
+            a, b, f = breach; o_, i_ = out(a, b, f), out(a, b, f, -1); [q.set(o_[0], y + k, o_[1], 0) for k in (1, 2) if R.states[q.get(o_[0], y + k, o_[1])][0].startswith('stalflora')]; q.get(o_[0], y + 1, o_[1]) == 0 and s.prop('boards_torn', o_[0], y + 1, o_[1], {'north': 8, 'east': 12, 'south': 0, 'west': 4}[f], inset=False)
+            p, h_ = (i_, f) if story == 'siege' else (out(a, b, f, 2), f); s.soft(q.get(p[0], y + 1, p[1])) and q.set(p[0], y + 1, p[1], 'stalhouse:door_fallen', facing=h_)                    # у siege вышибли внутрь, у nailed сорвали наружу
             # надпись у двери
             da, db, df = doors[0]; sx, sz = -VEC[df][1], VEC[df][0]; o_ = out(da, db, df)
             for k in (2, -2, 1, -1, 3, -3):
@@ -147,14 +149,14 @@ def village_kit():
                 if s.soft(q.get(*p)) and n.startswith('stalhouse:wall_'): q.set(*p, 0); s.stick('decal_text_help' if story == 'siege' and seed % 2 else 'decal_text_in' if story == 'siege' else r.choice(('decal_text_dead', 'decal_text_out')), *p, OPP_[df]); break
         if story == 'siege' and breach:
             nm, rm, yy = last; x1_, z1_, x2_, z2_ = rm; free = lambda e: [(a, b) for a in range(e[1][0], e[1][2] + 1) for b in range(e[1][1], e[1][3] + 1) if q.get(a, e[2], b) == 0 and R.states[q.get(a, e[2] - 1, b)][0] != 'staldecor:decor']; dead = 0
-            for a, b, f in doors:                                                  # дверь изнутри подпёрта: упоры, рядом сдвинутая мебель
+            for a, b, f in doors[1:]:                                              # остальные двери изнутри подпёрты
                 i_ = out(a, b, f, -1); q.get(i_[0], y + 1, i_[1]) == 0 and s.prop('barricade', i_[0], y + 1, i_[1], S16_[f], inset=True)
             fr = free(last)
-            if fr:                                                                 # подпол: доски взломаны снизу — оно пришло оттуда
-                c = min(fr, key=lambda p: -abs(p[0] - breach[0]) - abs(p[1] - breach[1])); q.set(c[0], y, c[1], 0); q.set(c[0], y - 1, c[1], 'coarse_dirt'); [s.prop('planks_mess' if k else 'boards_torn', p[0], yy, p[1]) for k, p in enumerate(sorted([p for p in fr if p != c], key=lambda p: abs(p[0] - c[0]) + abs(p[1] - c[1]))[:2])]
+            if fr:                                                                 # люк в подпол выломан снизу — оно пришло оттуда
+                c = min(fr, key=lambda p: -abs(p[0] - breach[0]) - abs(p[1] - breach[1])); q.set(c[0], yy, c[1], 'stalhouse:hatch_torn', facing=OPP_[breach[2]]); [s.prop('planks_mess' if k else 'decal_claws' if False else 'decal_blood_floor', p[0], yy, p[1]) for k, p in enumerate(sorted([p for p in fr if p != c], key=lambda p: abs(p[0] - c[0]) + abs(p[1] - c[1]))[:2])]
                 fr = free(last); line_ = sorted(fr, key=lambda p: abs(p[0] - breach[0]) + abs(p[1] - breach[1]))
                 for a, b in line_[:3]: s.prop('decal_blood_drag', a, yy, b, 4 if breach[2] in ('north', 'south') else 0)     # волокли к пролому
-                fr = free(last); [(lambda p: (s.prop('decal_blood_floor', p[0], yy, p[1])))(r.choice(fr)) for _ in range(2) if fr]; s.body(rm, yy); s.body(rm, yy, ('remains',)); s.litter(rm, yy, [('mattress', 1), (r.choice(('toys', 'lamp_kerosene', 'jars')), 1), ('pots' if r.random() < .5 else 'suitcase', 1)]); fr = free(last); fr and s.prop('shells', *(lambda p: (p[0], yy, p[1]))(r.choice(fr))); fr = free(last); fr and s.prop('candles', *(lambda p: (p[0], yy, p[1]))(r.choice(fr))); p = r.choice(line_); s.lootp(p[0], yy, p[1], 'ammo', 70); p = r.choice(line_); s.lootp(p[0], yy, p[1], 'med', 55)
+                fr = free(last); [(lambda p: (s.prop('decal_blood_floor', p[0], yy, p[1])))(r.choice(fr)) for _ in range(2) if fr]; s.body(rm, yy); s.body(rm, yy, ('remains',)); s.litter(rm, yy, [('mattress', 1), (r.choice(('toys', 'lamp_kerosene', 'jars')), 1), ('pots' if r.random() < .5 else 'suitcase', 1)]); fr = free(last); fr and s.prop('shells', *(lambda p: (p[0], yy, p[1]))(r.choice(fr))); fr = free(last); fr and s.prop('candles', *(lambda p: (p[0], yy, p[1]))(r.choice(fr))); line_ and [s.lootp(*(lambda p: (p[0], yy, p[1]))(r.choice(line_)), k, w_) for k, w_ in (('ammo', 70), ('med', 55))]
             for e in ground:                                                       # следы по стенам и на полу в остальных комнатах
                 fr = free(e); wl = [(a, b, f) for a, b in fr for f in DIRS if (lambda v: v[0].startswith(('stalhouse:wall_', 'stalhouse:part_')))(st(a + VEC[f][0], y + 2, b + VEC[f][1])) and q.get(a, y + 2, b) == 0]; r.shuffle(wl)
                 for (a, b, f), k in zip(wl, ['decal_claws', 'decal_blood', 'decal_bullets', 'decal_blood', 'decal_claws', 'decal_blood', 'decal_text_help'][:7 if e is last else 3]): s.stick(k, a, y + 2, b, f)
@@ -171,6 +173,8 @@ def village_kit():
             for nm, rm, yy in rooms: s.litter(rm, yy, [('rubble_small', 2), ('bricks_scatter', 1), ('leaves_pile', 2), ('decal_moss_floor', 1), ('glass_floor', 1)])
         if story == 'camp' and ground:                                             # ночёвка сталкеров: лежаки, свечи, тайник
             nm, rm, yy = max(ground, key=lambda e: (e[1][2] - e[1][0] + 1) * (e[1][3] - e[1][1] + 1)); s.op = s.openings(rm, yy); [s.seq(rm, yy, k, ['cot_bare', 'box:gun_crate' if k == 'north' else 'box:duffel']) for k in ('north', 'south')]; s.litter(rm, yy, [('cans', 2), ('bottles', 2), ('candles', 2), ('cardboard', 2)]); s.lootp((rm[0] + rm[2]) // 2, yy, (rm[1] + rm[3]) // 2, 'ammo', 70)
+        if story in ('left', 'nailed', 'camp') and seed % 2:                       # люк в подпол в кухне
+            fr = [(a, b, e[2]) for e in ground if e[0] in ('кухня', 'сени') for a in range(e[1][0], e[1][2] + 1) for b in range(e[1][1], e[1][3] + 1) if q.get(a, e[2], b) == 0]; fr and (lambda p: q.set(p[0], p[2], p[1], 'stalhouse:hatch', facing=r.choice(DIRS)))(r.choice(fr))
         for a, yy, b, f in wins:                                                   # под битыми окнами — стекло
             i_ = out(a, b, f, -1)
             if 'broken' in st(a, yy, b)[0] and q.get(i_[0], yy - 1, i_[1]) == 0 and r.random() < .7: s.prop('glass_floor', i_[0], yy - 1, i_[1])
@@ -204,7 +208,12 @@ def village_kit():
             cand = [(a, b, f) for a in range(x0 - 1, x0 + w + 1) for b in range(z0 - 1, z0 + d + 1) for f in DIRS if s.soft(q.get(a, y + up, b)) and s.soft(q.get(a, y + 1, b)) and 'stalprops' not in R.states[q.get(a, y + up, b)][0] and R.states[q.get(a + VEC[f][0], y + up, b + VEC[f][1])][0].startswith('stalhouse:wall_') and R.states[q.get(a + VEC[f][0], y + 3, b + VEC[f][1])][0].startswith('stalhouse:wall_') and dict(R.states[q.get(a + VEC[f][0], y + up, b + VEC[f][1])][1]).get('facing') == OPP_[f]]
             if cand and r.random() < .6: a, b, f = r.choice(cand); q.set(a, y + up, b, 0); s.stick(i, a, y + up, b, f)
         cr = lambda b, a: (fx + .5 - bx * 3 + bx * b + sx * a, fz + .5 - bz * 3 + bz * b + sz * a); h_, D3 = pw / 2, YARD_D.get((fx, fz), pd + 3)      # забор вокруг двора: калитка у крыльца, лаз на задах
-        if kind != 'shop': [fence(l, miss=.08 + ruin * .3, bad=.18 + ruin * .4, i='picket', out=(fx + bx * 8, fz + bz * 8)) for l in ([cr(0, -2), cr(0, -h_), cr(D3, -h_), cr(D3, -1.6)], [cr(0, 2), cr(0, h_), cr(D3, h_), cr(D3, 1.6)])]
+        fk = 'picketb' if seed % 5 in (1, 3) else 'picket'
+        if kind != 'shop':
+            [fence(l, miss=.05 + ruin * .3, bad=.12 + ruin * .4, i=fk, out=(fx + bx * 8, fz + bz * 8)) for l in ([cr(0, -1), cr(0, -h_), cr(D3, -h_), cr(D3, -1.1)], [cr(0, 1), cr(0, h_), cr(D3, h_), cr(D3, 1.1)])]
+            if seed % 7 != 2:                                                      # калитка на левом столбе, распахнута во двор
+                (gx_, gz_), aw = cr(0, -1), {(0, 1): 270, (0, -1): 90, (1, 0): 0, (-1, 0): 180}[(bx, bz)]; s.hang(fk + '_gate', gx_ + bx * .08, s.y(int(gx_), int(gz_)) + 1, gz_ + bz * .08, (aw + (15 if seed % 2 else -10)) % 360) or print('калитка не встала', fx, fz)
+
         return x0, z0, w, d, y
     m_gv['PLOT'] = plot; return looks, house, plot
 def village():

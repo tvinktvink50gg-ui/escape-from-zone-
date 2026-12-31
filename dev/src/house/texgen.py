@@ -173,4 +173,5 @@ for nm, c in (('frame_blue', (90, 128, 170)), ('frame_green', (92, 138, 98))):
 tr = col((150, 62, 46), fbm(98), .18) * (1 + wave[..., None] * .16)
 tr = mix(tr, col((120, 66, 36), fbm(99), .5), np.clip((fbm(100, ((2, .4), (5, .3), (14, .3))) - .5) / .3, 0, 1))
 save('tin_red', streaks(tr, 101, 16, .3, (80, 40, 25)))
+save('dark', np.zeros((16, 16, 3), np.float32) + (14, 12, 10))                       # темнота подпола
 print('tex ok')

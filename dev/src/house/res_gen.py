@@ -29,8 +29,8 @@ def box(fr, to, tex_out, tex_in='#in', side='#out', cull_n=False):
                        'up': face(side, [x0, z0, x1, z1]), 'down': face(side, [x0, z0, x1, z1])})
 CEIL = 'ceil_part'
 model(CEIL, {'c': T('ceiling'), 'b': T('boards'), 'particle': T('ceiling')},
-      [el([0, 14, 0], [16, 16, 16], {'down': face('#c', [0, 0, 16, 16]), 'up': face('#b', [0, 0, 16, 16], 'up'),
-                                     **{f: face('#b', [0, 0, 16, 2]) for f in ('north', 'south', 'east', 'west')}})])
+      [el([0, 14, 0], [16, 16, 16], {'down': face('#c', [0, 0, 16, 16]), 'up': face('#b', [0, 0, 16, 16], 'up')}),
+       el([.15, 14, .15], [15.85, 16, 15.85], {f: face('#b', [0, 0, 16, 2]) for f in ('north', 'south', 'east', 'west')})])      # торцы чуть внутри: вровень со стеной они мерцали бы полосой
 def panel_block(id, out, inn, name, kind='wall', frame='frame'):
     tx = {'out': T(out), 'in': T(inn), 'particle': T(out)}
     if kind == 'wall':
@@ -61,6 +61,11 @@ def panel_block(id, out, inn, name, kind='wall', frame='frame'):
         if y: a['y'] = y; c['y'] = y
         mp.append({'when': {'facing': f}, 'apply': a}); mp.append({'when': {'facing': f, 'corner': 'true'}, 'apply': c})
     mp.append({'when': {'ceil': 'true'}, 'apply': {'model': f'{NS}:block/{CEIL}'}})
+    if id.startswith('part_'):                                # перегородка заходит в клетку наружной стены и упирается в неё
+        for s, (x0, x1) in (('l', (-13, 0)), ('r', (16, 29))):
+            u = (3, 16) if s == 'l' else (0, 13)
+            model(f'{id}_ext_{s}', tx, [el([x0, 0, 0], [x1, 16, 3], {'north': face('#out', [16 - u[1], 0, 16 - u[0], 16]), 'south': face('#in', [u[0], 0, u[1], 16]), 'up': face('#out', [u[0], 0, u[1], 3]), 'down': face('#out', [u[0], 0, u[1], 3])})])
+            for f, y in ROT.items(): mp.append({'when': {'facing': f, 'ext': '1|3' if s == 'l' else '2|3'}, 'apply': {'model': f'{NS}:block/{id}_ext_{s}', **({'y': y} if y else {})}})
     W(f'blockstates/{id}.json', {'multipart': mp}); item(id, id); lang[f'block.{NS}.{id}'] = name
 ON = {'white': ('plaster_white', 'побелка'), 'peel': ('plaster_peel', 'осыпь, дранка'), 'brick': ('plaster_brick', 'осыпь, кирпич'),
       'blue': ('boards_blue', 'синие доски'), 'green': ('boards_green', 'зелёные доски'), 'yellow': ('plaster_yellow', 'жёлтая штукатурка'),
@@ -113,5 +118,7 @@ for d, nm in (('debris_plaster', 'Мусор: штукатурка'), ('debris_p
     model(d, {'t': T(d), 'particle': T(d)}, [el([0, 0, 0], [16, 0.25, 16], {'up': face('#t', [0, 0, 16, 16])})], 'minecraft:cutout')
     W(f'blockstates/{d}.json', {'variants': {'': [{'model': f'{NS}:block/{d}', **({'y': y} if y else {})} for y in (0, 90, 180, 270)]}})
     item(d, d); lang[f'block.{NS}.{d}'] = nm
+# ---- веранда, выбитая дверь, люк подпола, дощатый потолок, ободранный потолок
+import porch; porch.write(globals())
 W('lang/ru_ru.json', lang); W('lang/en_us.json', lang)
 print('res ok', len(lang) - 1)

@@ -21,13 +21,29 @@ def plank(m, x0, x1, v0, v1, lo, hi, y0=0., mat='boards'):
     for x, fl in ((x0, 0), (x1, 1)): P = [q(x, v0, hi), q(x, v1, hi), q(x, v1, lo), q(x, v0, lo)]; m.add(P[::-1] if fl else P, uv[::-1] if fl else uv, mat)
     m.add([q(x0, v0, hi), q(x1, v0, hi), q(x1, v1, hi), q(x0, v1, hi)], [(0, 0), (.06, 0), (.06, L), (0, L)], mat); m.add([q(x0, v1, lo), q(x1, v1, lo), q(x1, v0, lo), q(x0, v0, lo)], [(0, 0), (.06, 0), (.06, L), (0, L)], mat)
     m.add([q(x0, v0, lo), q(x1, v0, lo), q(x1, v0, hi), q(x0, v0, hi)], [(.02, 0), (.02, max(.06, (x1 - x0) / 16)), (.10, max(.06, (x1 - x0) / 16)), (.10, 0)], mat); m.add([q(x1, v1, lo), q(x0, v1, lo), q(x0, v1, hi), q(x1, v1, hi)], [(0, .2), (.06, .2), (.06, 0), (0, 0)], mat)
+def felt(m, x0, x1, v0, v1, y0):
+    """рубероид под сдвинутым или сколотым листом: крыша не светится насквозь"""
+    P = [(x0, y0 + y_(v0) - .12, 16 - v0), (x1, y0 + y_(v0) - .12, 16 - v0), (x1, y0 + y_(v1) - .12, 16 - v1), (x0, y0 + y_(v1) - .12, 16 - v1)]; U = [(x0 / 16, 1 - v0 / 16), (x1 / 16, 1 - v0 / 16), (x1 / 16, 1 - v1 / 16), (x0 / 16, 1 - v1 / 16)]; m.add(P, U, 'slate_under'); m.add(P[::-1], U[::-1], 'slate_under')
+def bare():
+    """крыша обвалилась: стропила, остатки обрешётки и конькового бруса"""
+    out = {}
+    for nm, up in (('low', 0), ('high', 1)):
+        y0 = 8. * up
+        for v, lat in enumerate(((3., 11.), (3.,), (11.,))): m = Mesh(); [plank(m, x - .9, x + .9, 0, 16, -2.6, -.5, y0) for x in (4., 12.)]; [plank(m, a, b, w, w + 1.8, -.5, .2, y0) for w in lat for a, b in ((0, 16) if v == 0 else (0, 9.5) if v == 1 else (6., 16),)]; out[f'{nm}_{v}'] = m
+        for s, (w0, w1) in dict(l=(-1.2, 0.), r=(16., 17.2)).items():
+            m = Mesh(); plank(m, w0, w1, 0, 16, -2.2, .7, y0); out[f'verge_{s}_{nm}'] = m; out[f'gable_{s}_{nm}'] = SRC_[f'gable_{s}_{nm}']; m = Mesh(); plank(m, w0, w1, 14.8, 16, -2.6, .4, y0); out[f'verge_{s}_ridge_{nm}'] = m
+        m = Mesh(); plank(m, 0, 16, 14.6, 16, -3.4, -.6, y0); out[f'ridge_{nm}'] = m
+    m = Mesh(); [plank(m, x - .8, x + .8, -6, 0, -2.4, -.5) for x in (4., 12.)]; out['eave'] = m
+    for s, (a, b) in dict(l=(-1.2, 0.), r=(16., 17.2)).items(): m = Mesh(); plank(m, a, b, -7, 0, -2.2, .7); out[f'verge_{s}_eave'] = m; out[f'canopy_{s}'] = m
+    m = Mesh(); m += out['low_0']; out['canopy'] = m.tr(None, (0, CAN, 0)); return out
+SRC_ = {}
 def parts(mat):
     out = {}
     for nm, up in (('low', 0), ('high', 1)):
         y0 = 8. * up; lap = .55 if not up else 0.
         m = Mesh(); slab(m, 0, 16, 0, 16, up, mat, y0=y0, lap=lap); out[nm + '_0'] = m
-        m = Mesh(); slab(m, 0, 11.5, 0, 16, up, mat, y0=y0, lap=lap); slab(m, 11.5, 16, 6.5, 16, up, mat, y0=y0, lap=0.); [plank(m, 11.5, 16, v, v + 2, -.1, .5, y0) for v in (1.5, 5.)]; out[nm + '_1'] = m                                   # отколот угол
-        m = Mesh(); slab(m, 0, 8, 0, 16, up, mat, y0=y0, lap=lap); slab(m, 8, 16, -2.2, 16, up, mat, y0=y0 + .35, lap=lap + .3); out[nm + '_2'] = m                                                        # лист сполз
+        m = Mesh(); slab(m, 0, 11.5, 0, 16, up, mat, y0=y0, lap=lap); slab(m, 11.5, 16, 6.5, 16, up, mat, y0=y0, lap=0.); [plank(m, 11.5, 16, v, v + 2, -.1, .5, y0) for v in (1.5, 5.)]; felt(m, 11.5, 16, 0, 6.6, y0); out[nm + '_1'] = m                                   # отколот угол
+        m = Mesh(); slab(m, 0, 8, 0, 16, up, mat, y0=y0, lap=lap); slab(m, 8, 16, -2.2, 16, up, mat, y0=y0 + .35, lap=lap + .3); felt(m, 8, 16, 0, 16, y0); out[nm + '_2'] = m                                                        # лист сполз
         for s, (a, b, w0, w1) in dict(l=(-5., 0., -5.7, -4.7), r=(16., 21., 20.7, 21.7)).items():
             m = Mesh(); slab(m, a, b, 0, 16, up, mat, y0=y0, lap=lap); plank(m, w0, w1, 0, 16, -2.2, .7, y0); out[f'verge_{s}_{nm}'] = m
             m = Mesh(); x0, x1 = (0, 3) if s == 'l' else (13, 16); g = lambda v: y0 + y_(v) - .1                                # фронтон под скатом
@@ -43,7 +59,7 @@ def parts(mat):
         for s, (a, b) in dict(l=(-5.9, 0.), r=(16., 21.9)).items():
             m = Mesh(); ridge(m, a, b); x = a if s == 'l' else b; P = [(x, top - 1.6, 0), (x, top - 1.6, 3.4), (x, top - .5, 3.4), (x, top + 1.3, 0)]; m.add(P if s == 'l' else P[::-1], [(0, 1), (.2, 1), (.2, .9), (0, .8)], 'boards'); out[f'verge_{s}_ridge_{nm}'] = m
     # свес с концами стропил
-    m = Mesh(); slab(m, 0, 16, -7, 0, 1, mat, lap=.55); [plank(m, x - .8, x + .8, -6, 0, -2.0, -.1) for x in (4., 12.)]; plank(m, 0, 16, -7, -6, -1.4, -.1); out['eave'] = m
+    m = Mesh(); slab(m, 0, 16, -7, 0, 1, mat, lap=.55); [plank(m, x - .8, x + .8, -6, 0, -2.0, -.1) for x in (4., 12.)]; plank(m, 0, 16, -7, -6, -1.4, -.1); wall_ = [(0, -.2, 15.4), (16, -.2, 15.4), (16, 1.6, 15.4), (0, 1.6, 15.4)]; [m.add(wall_[::k], [(0, .12), (1, .12), (1, 0), (0, 0)][::k], 'boards') for k in (1, -1)]; out['eave'] = m      # доска по верху стены: под свесом не светит
     for s, (a, b, w0, w1) in dict(l=(-5., 0., -5.7, -4.7), r=(16., 21., 20.7, 21.7)).items(): m = Mesh(); slab(m, a, b, -7, 0, 1, mat, lap=.55); plank(m, w0, w1, -7.4, 0, -2.2, .7); plank(m, min(a, b), max(a, b), -7, -6, -1.4, -.1); out[f'verge_{s}_eave'] = m
     # козырёк над дверью: тот же скат, приподнят на 28 см — не задевает голову, но ещё под свесом крыши
     m = Mesh(); m += out['low_0']; m += out['eave']; out['canopy'] = m.tr(None, (0, CAN, 0))
@@ -86,8 +102,8 @@ def write(A, W, lang, T):
     ROT = {'north': 0, 'east': 90, 'south': 180, 'west': 270}; LO, HI = 'eave|low|ridge_low', 'high|ridge_high'
     n += mdl('chimney', pipe(), 'brick_red', DSP) + mdl('chimney_top', pipe(True), 'brick_red') + mdl('canopy_struts', struts(), 'boards')
     W('blockstates/chimney.json', {'multipart': [{'when': {'top': 'false'}, 'apply': {'model': f'{NS}:block/chimney'}}, {'when': {'top': 'true'}, 'apply': {'model': f'{NS}:block/chimney_top'}}, {'when': {'ceil': 'true'}, 'apply': {'model': f'{NS}:block/ceil_part'}}]}); W('models/item/chimney.json', {'parent': f'{NS}:block/chimney'}); lang[f'block.{NS}.chimney'] = 'Труба печная, кирпич'
-    for mat, tx, nm in (('slate', 'slate', 'шифер'), ('tin', 'tin', 'жесть'), ('red', 'tin_red', 'красная жесть')):
-        id = f'roof_{mat}_low'; Q = parts(tx); [mdl(f'{id}_{k}', m, tx, DSP if k == 'low_0' else None) for k, m in Q.items()]; mp = []
+    for mat, tx, nm in (('slate', 'slate', 'шифер'), ('tin', 'tin', 'жесть'), ('red', 'tin_red', 'красная жесть'), ('bare', 'boards', 'стропила без кровли')):
+        id = f'roof_{mat}_low'; Q = parts(tx) if mat != 'bare' else bare(); mat == 'slate' and SRC_.update(Q); [mdl(f'{id}_{k}', m, tx, DSP if k == 'low_0' else None) for k, m in Q.items()]; mp = []
         for f, y in ROT.items():
             r = {'y': y} if y else {}; add = lambda k, **c: mp.append({'when': {'facing': f, **c}, 'apply': {'model': f'{NS}:block/{id}_{k}', **r}})
             for h, rows in (('low', LO), ('high', HI)):

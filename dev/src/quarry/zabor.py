@@ -3,7 +3,7 @@
 Чего нет — то нет целиком: пропавшая секция оставляет столбы, ломаная держится на своих. Модели — decor/fences.py."""
 import math, numpy as np
 from qw import R
-S_ = 1.12; W_ = dict(picket=2.23 * S_, fence_po2=2.5 * S_, guard_rail=4. * S_); LEG = .8 * S_; LINES = []; STAT = {}
+S_ = 1.12; W_ = dict(picket=2.23 * S_, picketb=2.23 * S_, fence_po2=2.5 * S_, guard_rail=4. * S_); LEG = .8 * S_; LINES = []; STAT = {}
 def _cut(a, b, gaps):
     """куски отрезка вне проёмов"""
     L = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(2, int(L / .05)); t = np.linspace(0, 1, n + 1); x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; ok = np.ones(n + 1, bool)

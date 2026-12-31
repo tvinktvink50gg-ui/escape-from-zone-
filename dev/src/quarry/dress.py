@@ -154,13 +154,15 @@ class Dress:
         if w and (not c or s.r.random() < .4): x, z, d = s.r.choice(w); return s.stick('remains_sitting', x, y, z, d)
         if c: x, z, a = s.r.choice(c); return s.prop(s.r.choice(kinds), x, y, z, (0 if a == 'x' else 4) + s.r.choice((0, 8)))
     def litter(s, rm, y, what, k=6):
-        """плоская мелочь, ходить не мешает"""
-        x0, z0, x1, z1 = rm
+        """мелочь на полу; то, через что не перешагнёшь (корзина, мешки, вёдра), не встаёт в проёмах и не отгораживает угол"""
+        x0, z0, x1, z1 = rm; op = s.__dict__.get('op'); s.op = s.openings(rm, y)
         for i, n in what:
+            flat = f'stalprops:{i}' in FLAT or i.startswith('decal')
             for _ in range(n):
                 for _ in range(k):
                     x, z = s.r.randint(x0, x1), s.r.randint(z0, z1)
-                    if s.q.get(x, y, z) == 0 and s.q.get(x, y - 1, z) not in (0,) and R.states[s.q.get(x, y - 1, z)][0] != 'staldecor:decor': s.prop(i, x, y, z); break
+                    if s.q.get(x, y, z) == 0 and s.q.get(x, y - 1, z) not in (0,) and R.states[s.q.get(x, y - 1, z)][0] != 'staldecor:decor' and (s.prop(i, x, y, z) if flat else s.trial(rm, y, lambda: s.prop(i, x, y, z))): break
+        s.op = op
     def onwall(s, rm, y, items, up=1, tries=30, solid=False):
         """на стены: полки, часы, фото — на уровне глаз (up = 1), батареи и веники — у пола (up = 0)"""
         x0, z0, x1, z1 = rm; c = [(x, z, k) for k in DIRS for x, z in ([(x, z0 if k == 'north' else z1) for x in range(x0, x1 + 1)] if k in ('north', 'south') else [(x0 if k == 'west' else x1, z) for z in range(z0, z1 + 1)])]; s.r.shuffle(c); n = 0

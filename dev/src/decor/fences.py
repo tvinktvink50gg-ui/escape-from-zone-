@@ -5,7 +5,7 @@ FW = dict(picket=2.23, fence_po2=2.5, guard_rail=4.0); LEG = .8; FD = {}
 def fd(ru, tex, **m):
     def f(fn): D[fn.__name__] = dict(f=fn, ru=ru, cat=YARD, tex=tex, light=0, soft=False, mats=m); FD[fn.__name__] = 1; return fn
     return f
-W1 = dict(m=wood('8a6a45', 2, 0, pnt='7d9488', wear=.6), mx=wood('8a6a45', 0, 0, pnt='7d9488', wear=.6), post=wood('6b5539', 2))
+W1 = dict(m=wood('6f6250', 2, 0, old=.8, pnt='6f8479', wear=.42), mx=wood('6f6250', 0, 0, old=.8, pnt='6f8479', wear=.42), post=wood('6b5539', 2))
 def ppost(o, x=-1.115, h=1.3): o.box('post', (x, .095, (h - LEG) / 2), (.105, .105, h + LEG), bev=.008); o.add('post', [(x - .055, .042, h), (x + .055, .042, h), (x + .055, .148, h), (x - .055, .148, h), (x, .095, h + .05)], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], 20)
 def pk(o, x, h=0., z0=.05, r=None, at=None):
     V_ = [(a * .046, y, z) for y in (-.012, .012) for a, z in ((-1, z0), (1, z0), (1, 1.14 + h), (0, 1.2 + h), (-1, 1.14 + h))]; F = [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5], [1, 0, 5, 6], [2, 1, 6, 7], [3, 2, 7, 8], [4, 3, 8, 9], [0, 4, 9, 5]]
@@ -14,7 +14,7 @@ def rail(o, x0, x1, z, n=8):
     """перекладина из кусков: у длинной сплошной грани все проверочные точки попадают за штакетины, и её бы убрало как невидимую"""
     d = (x1 - x0) / n; [o.box('mx', (x0 + (i + .5) * d, .031, z), (d, .036, .075), open=('x' if i else '') + ('X' if i < n - 1 else '')) for i in range(n)]
 @fd('Забор штакетник', 384, **W1)
-def picket(o): ppost(o); [rail(o, -1.115, 1.115, z) for z in (.3, .9)]; r = rnd(3); [pk(o, -1.045 + i * .1394, r.normal() * .018) for i in range(16) if i != 6]
+def picket(o): ppost(o); [rail(o, -1.115, 1.115, z) for z in (.3, .9)]; r = rnd(3); [pk(o, -1.045 + i * .1394, r.normal() * .018) for i in range(16)]
 @fd('Забор штакетник, ломаный', 384, **W1)
 def picket_bad(o):
     ppost(o); r = rnd(8); rail(o, -1.115, 1.115, .3); rail(o, -1.115, .075, .9, 4); o.box('mx', (.62, .05, .62), (1.12, .036, .075), R(0, 33, 0))
