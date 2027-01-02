@@ -62,12 +62,12 @@ public final class Sizes {
         Path f = FMLPaths.CONFIGDIR.get().resolve("stalinv-sizes.json");
         try {
             if (!Files.exists(f)) { JsonObject o = new JsonObject(); o.addProperty("_info", "Размер в клетках: ширина x высота. guns — по ид пушки, items — точный ид предмета (например \"minecraft:diamond\": \"1x1\"), words — по части имени"); o.add("guns", dump(GUNS)); o.add("items", new JsonObject()); o.add("words", dump(WORDS)); JsonArray b = new JsonArray(); BULK.forEach(b::add); o.addProperty("_bulk", "bulk — что нельзя держать в руках: начало ид предмета"); o.add("bulk", b); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); }
-            json = Files.readString(f); JsonObject all = JsonParser.parseString(json).getAsJsonObject(); if (Carry.fill(all)) edit(o -> Carry.fill(o)); apply(json);
+            json = Files.readString(f); JsonObject all = JsonParser.parseString(json).getAsJsonObject(); if (Carry.fill(all)) edit(o -> Carry.fill(o)); if (!all.has("hand")) edit(o -> { if (o.has("hand")) return; o.addProperty("_hand", "hand — что ещё можно держать в руках в выживании, кроме оружия, медицины и артефактов: начало ид предмета"); o.add("hand", new JsonArray()); }); apply(json);
         } catch (Exception e) { System.err.println("[stalinv] stalinv-sizes.json: " + e); }
     }
     private static JsonObject dump(Map<String, int[]> m) { JsonObject o = new JsonObject(); m.forEach((k, v) -> o.addProperty(k, v[0] + "x" + v[1])); return o; }
     static void apply(String s) {
-        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); version++; if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS); Packs.STORE.clear(); if (o.has("store")) for (var e : o.getAsJsonObject("store").entrySet()) Packs.STORE.put(e.getKey(), e.getValue().getAsString()); Carry.apply(o);
+        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); Hands.reset(); version++; Hands.EXTRA.clear(); if (o.has("hand")) for (JsonElement e : o.getAsJsonArray("hand")) Hands.EXTRA.add(e.getAsString()); if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS); Packs.STORE.clear(); if (o.has("store")) for (var e : o.getAsJsonObject("store").entrySet()) Packs.STORE.put(e.getKey(), e.getValue().getAsString()); Carry.apply(o);
     }
     private static void fill(JsonObject o, String k, Map<String, int[]> m) { if (!o.has(k)) return; for (var e : o.getAsJsonObject(k).entrySet()) try { m.put(e.getKey(), parse(e.getValue().getAsString())); } catch (Exception ignored) { } }
 }

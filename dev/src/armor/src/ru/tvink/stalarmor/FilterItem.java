@@ -23,7 +23,7 @@ public final class FilterItem extends Item implements Sized {
     @Override public int[] cells() { return new int[]{1, 1}; }
     @Override public boolean bulky() { return false; }
     @Override public double kg() { return .3; }
-    @Override public void appendHoverText(ItemStack s, Level l, List<Component> t, TooltipFlag f) { t.add(Component.literal("ПКМ — поставить в надетый противогаз").withStyle(ChatFormatting.GRAY)); }
+    @Override public void appendHoverText(ItemStack s, Level l, List<Component> t, TooltipFlag f) { t.add(Component.literal("Ставится в надетый противогаз").withStyle(ChatFormatting.GRAY)); }
     @Override public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand h) {
         ItemStack s = p.getItemInHand(h); if (l.isClientSide) return InteractionResultHolder.success(s);
         ItemStack m = Extra.get(p).getItem(Extra.MASK);

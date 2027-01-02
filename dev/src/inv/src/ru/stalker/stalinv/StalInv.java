@@ -45,7 +45,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod("stalinv")
 public class StalInv {
    public static final String MODID = "stalinv";
-   public static final String NET_VERSION = "8";
+   public static final String NET_VERSION = "9";
    public static final UUID WEIGHT_MOD = UUID.fromString("6b0e2c1a-6f43-4f2e-9a51-2f1c0d6e7a11");
    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, "stalinv");
    public static final RegistryObject<MenuType<EquipMenu>> EQUIP = MENUS.register("equip", () -> IForgeMenuType.create(EquipMenu::client));
@@ -67,7 +67,7 @@ public class StalInv {
       NET.registerMessage(0, StalInv.OpenMsg.class, (var0, var1x) -> {
       }, var0 -> new StalInv.OpenMsg(), StalInv::handleOpen, Optional.of(NetworkDirection.PLAY_TO_SERVER));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerTickEvent.class, StalInv::onPlayerTick);
-      Net2.init();
+      Net2.init(); Hands.init();
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent.class, Carry::jump);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, net.minecraftforge.event.entity.living.LivingDropsEvent.class, Extra::onDrops);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.player.EntityItemPickupEvent.class, Net2::pickup);
@@ -79,7 +79,7 @@ public class StalInv {
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.RegisterCommandsEvent.class, e -> e.getDispatcher().register(net.minecraft.commands.Commands.literal("invwear").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(e.getBuildContext())).executes(c -> { ItemStack t = net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item").createItemStack(1, false); int i = Wear.extra(Wear.key(t)); if (i < 0) return 0; ServerPlayer p = c.getSource().getPlayerOrException(); if (i == Extra.PACK) Packs.stow(p, Extra.get(p), Packs.PACK); ItemStack o = Extra.get(p).getItem(i); if (Packs.filled(o)) t.getOrCreateTag().put("StalIn", o.getTag().get("StalIn")); Extra.get(p).setItem(i, t); Extra.settle(p); return 1; }))));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerLoggedOutEvent.class, var0 -> {
          if (var0.getEntity() instanceof ServerPlayer var1x) {
-            Extra.unload(var1x); Carry.forget(var1x);
+            Hands.forget(var1x); Extra.unload(var1x); Carry.forget(var1x);
          }
       });
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, SaveToFile.class, var0 -> Extra.save(var0.getEntity()));
@@ -120,6 +120,7 @@ public class StalInv {
             ItemStack k = var1.getInventory().getItem(i);
             if (Sizes.key(k)) for (int j = 9; j < 36; j++) if (var1.getInventory().getItem(j).isEmpty()) { var1.getInventory().setItem(j, k); var1.getInventory().setItem(i, ItemStack.EMPTY); break; }
          }
+         if (var1 instanceof ServerPlayer h) Hands.tick(h);
          if (var1.tickCount % 20 == 0) Extra.saveIfDirty(var1);
          if (var1.tickCount % 10 == 0 && var1 instanceof ServerPlayer p) Carry.tick(p);
       }

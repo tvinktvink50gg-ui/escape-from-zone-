@@ -34,9 +34,11 @@ public final class ClientInit {
                }))
       );
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Opening.class, ClientInit::onOpening);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.TickEvent.ClientTickEvent.class, HandsClient::tick);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.InputEvent.MouseScrollingEvent.class, HandsClient::wheel);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, net.minecraftforge.client.event.RenderGuiEvent.Pre.class, e -> { if (Minecraft.getInstance().screen instanceof EquipScreen) e.setCanceled(true); });
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.RenderTooltipEvent.Color.class, e -> { if (Minecraft.getInstance().screen instanceof EquipScreen) { e.setBackground(0xF2101315); e.setBorderStart(0xFF8A7344); e.setBorderEnd(0xFF3A4346); } });
-      var0.addListener(EventPriority.NORMAL, false, net.minecraftforge.client.event.RegisterGuiOverlaysEvent.class, e -> e.registerAboveAll("carry", CarryHud::draw));
+      var0.addListener(EventPriority.NORMAL, false, net.minecraftforge.client.event.RegisterGuiOverlaysEvent.class, e -> { e.registerAboveAll("carry", CarryHud::draw); e.registerAboveAll("using", HandsClient::draw); });
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.MovementInputUpdateEvent.class, CarryHud::input);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.ComputeFovModifierEvent.class, CarryHud::fov);
       MinecraftForge.EVENT_BUS
@@ -53,6 +55,7 @@ public final class ClientInit {
                      + " кг"
                      + (var1.getCount() > 1 ? "  (×" + var1.getCount() + " = " + Weights.fmt(var2 * (double)var1.getCount()) + " кг)" : "");
                   var0x.getToolTip().add(Component.literal(var4).withStyle(ChatFormatting.DARK_GRAY));
+                  if (Hands.usable(var1)) var0x.getToolTip().add(Component.literal(Hands.hand(var1) ? "F — использовать" : "F или цифра быстрой ячейки — использовать").withStyle(ChatFormatting.GRAY)); else if (Sizes.grenade(var1)) var0x.getToolTip().add(Component.literal("Цифра быстрой ячейки — бросить").withStyle(ChatFormatting.GRAY));
                   double bonus = Carry.bonus(var1);
                   if (bonus > 0) var0x.getToolTip().add(Component.literal("Запас груза: +" + Weights.fmt(bonus) + " кг").withStyle(ChatFormatting.GREEN));
                   long var5 = Money.of(var1);
@@ -64,7 +67,7 @@ public final class ClientInit {
          );
    }
 
-   private static boolean serverHasMod() {
+   static boolean serverHasMod() {
       ClientPacketListener var0 = Minecraft.getInstance().getConnection();
       return var0 != null && StalInv.NET.isRemotePresent(var0.getConnection());
    }

@@ -24,8 +24,8 @@ public class EquipMenu extends AbstractContainerMenu {
         boolean b = box != null; int[][] gear = b ? new int[][]{{329, 44}, {355, 44}, {303, 74}, {329, 74}, {277, 44}, {303, 44}, {381, 44}, {277, 74}} : new int[][]{{14, 142}, {14, 108}, {176, 108}, {176, 142}, {14, 40}, {14, 74}, {176, 74}, {176, 40}};   // порядок — Wear.SLOT
         addSlot(new ArmorSlot(inv, 38, gear[0][0], gear[0][1], EquipmentSlot.CHEST, owner) { @Override public boolean mayPlace(ItemStack t) { return super.mayPlace(t) && Wear.why(owner, extra, "suit", t) == null; } });
         for (int i = 1; i < Wear.SLOT.length; i++) { String k = Wear.SLOT[i]; if (k.equals("grenade")) addSlot(new Slot(extra, Extra.GRENADE + i - 2, gear[i][0], gear[i][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.grenade(t); } }); else addSlot(new OneSlot(extra, Wear.extra(k), gear[i][0], gear[i][1]) { @Override public boolean mayPlace(ItemStack t) { return Sizes.slot(t, k) && Wear.why(owner, extra, k, t) == null; } }); }
-        for (int i = 0; i < 4; i++) addSlot(new Hidden(inv, i) { @Override public boolean mayPlace(ItemStack t) { return !Sizes.bulky(t); } });
-        for (int i = 0; i < 5; i++) addSlot(new BeltSlot(belt, i, b ? 277 + i * 26 : 14 + (int) Math.round(i * 40.5), b ? 258 : 272)); for (int i = 0; i < 5; i++) addSlot(new Slot(inv, 4 + i, b ? 277 + i * 26 : 14 + (int) Math.round(i * 40.5), b ? 304 : 318) { @Override public boolean mayPlace(ItemStack t) { return !Sizes.bulky(t) && Sizes.area(t) <= 4; } });
+        for (int i = 0; i < 4; i++) addSlot(new Hidden(inv, i) { @Override public boolean mayPlace(ItemStack t) { return Hands.hand(t); } });
+        for (int i = 0; i < 5; i++) addSlot(new BeltSlot(belt, i, b ? 277 + i * 26 : 14 + (int) Math.round(i * 40.5), b ? 258 : 272)); for (int i = 0; i < 5; i++) addSlot(new Slot(inv, 4 + i, b ? 277 + i * 26 : 14 + (int) Math.round(i * 40.5), b ? 304 : 318) { @Override public boolean mayPlace(ItemStack t) { return Hands.quick(t) && Sizes.area(t) <= 4; } });
         for (int i = 0; i < 27; i++) addSlot(new Hidden(inv, 9 + i)); for (int i = 0; i < 61; i++) addSlot(new Hidden(extra, 5 + i)); for (int i = 0; i < 4; i++) addSlot(new Hidden(extra, Extra.POUCH + i));
         if (b) { for (int i = 0; i < box.c.getContainerSize(); i++) addSlot(new Hidden(box.c, i)); box.c.startOpen(owner); } track(bag); track(pouch); if (b) { track(box.grid); addDataSlot(new DataSlot() { @Override public int get() { return box.looking + 1; } @Override public void set(int v) { box.looking = v - 1; } }); }
     }
@@ -61,15 +61,16 @@ public class EquipMenu extends AbstractContainerMenu {
     }
 
     // ------------------------------------------------------------------ действия с сеткой (только на сервере)
-    static final int CLICK = 0, QUICK = 1, DROP = 2, HOTBAR = 3, SORT = 4, TURN = 5, SIZE = 6, KG = 7, BONUS = 8;
+    static final int CLICK = 0, QUICK = 1, DROP = 2, HOTBAR = 3, SORT = 4, TURN = 5, SIZE = 6, KG = 7, BONUS = 8, USE = 9;
     void act(ServerPlayer p, int op, int gi, int a, int b, int f) {
         if (op == SIZE || op == KG || op == BONUS) { if (!p.hasPermissions(2)) return; ItemStack t = gi == 3 ? a >= 0 && a < S_GRID ? slots.get(a).getItem() : ItemStack.EMPTY : grid(gi) != null && has(grid(gi), a) ? grid(gi).get(a) : ItemStack.EMPTY; if (!t.isEmpty()) { if (op == SIZE) Sizes.set(t, b & 15, b >> 4 & 15); else Carry.set(t, op == BONUS, b / 100.0); Net2.rules(); broadcastChanges(); } return; }
+        if (op == USE) { if (gi == 3 ? a >= 0 && a < 9 && Hands.usable(p.getInventory().getItem(a)) : gi < 2 && has(grid(gi), a) && Hands.usable(grid(gi).get(a))) Hands.use(p, gi, a); broadcastChanges(); return; }
         Grid g = grid(gi); if (g == null || p.isSpectator()) return; boolean right = (f & 1) != 0, rot = (f & 2) != 0;
         switch (op) {
             case CLICK -> click(g, a, b, right, rot);
             case QUICK -> { if (has(g, a)) quick(p, gi, g, a); }
             case DROP -> { if (has(g, a)) p.drop(g.take(a, right ? 1 : g.get(a).getCount()), true); }
-            case HOTBAR -> { if (b < 0 || b > 8 || has(g, a) && Sizes.bulky(g.get(a))) return; ItemStack h = p.getInventory().getItem(b); if (has(g, a)) { ItemStack t = g.get(a); if (b > 3 && Sizes.area(t) > 4) return; t = g.take(a, t.getCount()); p.getInventory().setItem(b, t); if (!h.isEmpty()) { ItemStack r = g.insert(h); if (!r.isEmpty()) r = Extra.give(p, r); if (!r.isEmpty()) p.drop(r, false); } } }
+            case HOTBAR -> { if (b < 0 || b > 8 || has(g, a) && !(b < 4 ? Hands.hand(g.get(a)) : Hands.quick(g.get(a)))) return; ItemStack h = p.getInventory().getItem(b); if (has(g, a)) { ItemStack t = g.get(a); if (b > 3 && Sizes.area(t) > 4) return; t = g.take(a, t.getCount()); p.getInventory().setItem(b, t); if (!h.isEmpty()) { ItemStack r = g.insert(h); if (!r.isEmpty()) r = Extra.give(p, r); if (!r.isEmpty()) p.drop(r, false); } } }
             case SORT -> { if (g.nextHidden() < 0) g.sort(); }
             case TURN -> { if (has(g, a)) g.turn(a); }
         }
@@ -87,7 +88,7 @@ public class EquipMenu extends AbstractContainerMenu {
     private void quick(Player p, int gi, Grid g, int s) {
         ItemStack t = g.get(s), r = t.copy();
         if (gi == 2) { for (int i : new int[]{S_PACK, S_RIG}) if (!r.isEmpty() && Sizes.slot(r, Wear.SLOT[i])) moveItemStackTo(r, i, i + 1, false); if (!r.isEmpty()) r = bag.insert(r); } else if (box != null) r = box.grid.insert(r); else if (gi == 1) r = bag.insert(r);
-        else { if (LivingEntity.getEquipmentSlotForItem(r) == EquipmentSlot.CHEST) moveItemStackTo(r, 0, 1, false); if (!r.isEmpty() && Sizes.vest(r)) moveItemStackTo(r, 1, 2, false); if (!r.isEmpty() && Sizes.grenade(r)) moveItemStackTo(r, 2, 4, false); if (!r.isEmpty() && Sizes.slot(r, "helmet")) moveItemStackTo(r, 4, 5, false); if (!r.isEmpty() && Sizes.slot(r, "mask")) moveItemStackTo(r, 5, 6, false); if (!r.isEmpty() && Sizes.slot(r, "rig")) moveItemStackTo(r, 6, 7, false); if (!r.isEmpty() && Sizes.slot(r, "pack")) moveItemStackTo(r, 7, 8, false); if (!r.isEmpty() && ArtBelt.isArtifact(r)) moveItemStackTo(r, S_BELT, S_QUICK, false); if (!r.isEmpty() && Sizes.isGun(r)) { if (Sizes.of(r)[0] <= 2) moveItemStackTo(r, S_WEAPON + 2, S_WEAPON + 3, false); else moveItemStackTo(r, S_WEAPON, S_WEAPON + 2, false); } else if (!r.isEmpty() && Sizes.area(r) <= 4 && !Sizes.bulky(r)) moveItemStackTo(r, S_QUICK, S_GRID, false); }
+        else { if (LivingEntity.getEquipmentSlotForItem(r) == EquipmentSlot.CHEST) moveItemStackTo(r, 0, 1, false); if (!r.isEmpty() && Sizes.vest(r)) moveItemStackTo(r, 1, 2, false); if (!r.isEmpty() && Sizes.grenade(r)) moveItemStackTo(r, 2, 4, false); if (!r.isEmpty() && Sizes.slot(r, "helmet")) moveItemStackTo(r, 4, 5, false); if (!r.isEmpty() && Sizes.slot(r, "mask")) moveItemStackTo(r, 5, 6, false); if (!r.isEmpty() && Sizes.slot(r, "rig")) moveItemStackTo(r, 6, 7, false); if (!r.isEmpty() && Sizes.slot(r, "pack")) moveItemStackTo(r, 7, 8, false); if (!r.isEmpty() && ArtBelt.isArtifact(r)) moveItemStackTo(r, S_BELT, S_QUICK, false); if (!r.isEmpty() && Sizes.isGun(r)) { if (Sizes.of(r)[0] <= 2) moveItemStackTo(r, S_WEAPON + 2, S_WEAPON + 3, false); else moveItemStackTo(r, S_WEAPON, S_WEAPON + 2, false); } else if (!r.isEmpty() && Sizes.area(r) <= 4 && Hands.quick(r)) moveItemStackTo(r, S_QUICK, S_GRID, false); }
         int k = t.getCount() - r.getCount(); if (k > 0) { if (g.get(s) == t) g.take(s, k); }
     }
     @Override public ItemStack quickMoveStack(Player p, int i) {                              // Shift по ячейкам снаряжения
