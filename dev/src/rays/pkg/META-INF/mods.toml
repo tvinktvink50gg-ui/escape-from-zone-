@@ -1,0 +1,17 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="stalrays"
+version="1.0.0"
+displayName="Лучи Зоны"
+displayTest="IGNORE_ALL_VERSION"
+description="Солнечные лучи сквозь окна и листву, тени от солнца, мягкое свечение. Без сборки шейдеров. /rays 0…3"
+
+[[dependencies.stalrays]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
