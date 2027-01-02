@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalbase"
+version="1.0.0"
+displayName="База «Депо»"
+authors="tvink"
+description='''Место, откуда уходят в рейд: торговцы, медпункт, камера хранения, личные убежища.'''
+[[dependencies.stalbase]]
+modId="stalraid"
+mandatory=true
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.stalbase]]
+modId="stalinv"
+mandatory=true
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

@@ -123,25 +123,29 @@ public final class Raids {
     }
 
     static void out(ServerPlayer p, Session s, RaidData.Pt e) {
-        int sec = (p.server.getTickCount() - s.start) / 20; Runner me = s.run.get(p.getUUID()); toBase(p); CompoundTag n = new CompoundTag(); if (me != null && me.stat != null) n.put("stat", me.stat.finish(p, s, "out", null)); n.putString("title", "Ты вышел из рейда"); n.putString("text", s.loc.name + " · " + e.name + " · " + sec / 60 + " мин " + sec % 60 + " с"); n.putBoolean("ok", true);
+        int sec = (p.server.getTickCount() - s.start) / 20; Runner me = s.run.get(p.getUUID()); toBase(p, "out"); CompoundTag n = new CompoundTag(); if (me != null && me.stat != null) n.put("stat", me.stat.finish(p, s, "out", null)); n.putString("title", "Ты вышел из рейда"); n.putString("text", s.loc.name + " · " + e.name + " · " + sec / 60 + " мин " + sec % 60 + " с"); n.putBoolean("ok", true);
         Net.to(p, "end", n); StalRaid.LOG.info("[рейды] {} вышел через «{}»", p.getGameProfile().getName(), e.name);
     }
     static void mia(ServerPlayer p, String loc) { Session s0 = of(p.getUUID()); CompoundTag st = s0 != null && s0.run.get(p.getUUID()).stat != null ? s0.run.get(p.getUUID()).stat.finish(p, s0, "mia", null) : null;
-        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); try { Class.forName("ru.stalker.stalinv.Extra").getMethod("loseAll", net.minecraft.world.entity.player.Player.class).invoke(null, p); } catch (Throwable ignored) { } } toBase(p); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); if (st != null) n.put("stat", st); Net.to(p, "end", n);
+        if (!p.isCreative()) { p.getInventory().clearContent(); Cash.clearCurios(p); try { Class.forName("ru.stalker.stalinv.Extra").getMethod("loseAll", net.minecraft.world.entity.player.Player.class).invoke(null, p); } catch (Throwable ignored) { } } toBase(p, "dead"); CompoundTag n = new CompoundTag(); n.putString("title", "Пропал без вести"); n.putString("text", loc + " · не успел выйти, всё с собой потеряно"); if (st != null) n.put("stat", st); Net.to(p, "end", n);
     }
     static final Map<UUID, CompoundTag> LAST = new HashMap<>();
     static void died(ServerPlayer p, net.minecraft.world.damagesource.DamageSource src) {
         Session s = of(p.getUUID()); if (s == null) return; Runner me = s.run.get(p.getUUID()); if (me.stat != null) LAST.put(p.getUUID(), me.stat.finish(p, s, "dead", src)); s.run.remove(p.getUUID()); CompoundTag n = new CompoundTag(); n.putString("title", "Ты погиб"); n.putString("text", s.loc.name + " · вещи остались на теле"); Net.to(p, "end", n); Events.sky(p, 0, 0); p.getPersistentData().putBoolean("stalraid_dead", true);
     }
     /** на базу (нет базы — на точку появления мира) */
-    public static void toBase(ServerPlayer p) {
+    public static void toBase(ServerPlayer p) { toBase(p, "back"); }
+    /** где на базе появиться: мод базы (stalbase) даёт {x, y, z, поворот} по поводу — new, dead, out, back; null — обычная точка */
+    public static java.util.function.BiFunction<ServerPlayer, String, double[]> HOME;
+    public static void toBase(ServerPlayer p, String why) {
+        double[] v = HOME == null ? null : HOME.apply(p, why); if (v != null) { p.stopRiding(); p.closeContainer(); Events.sky(p, 0, 0); p.teleportTo(p.server.overworld(), v[0], v[1], v[2], (float) v[3], 0); p.fallDistance = 0; return; }
         RaidData d = RaidData.get(p.server); ServerLevel w = p.server.overworld(); BlockPos b = d.hasBase ? place(w, d.base, Math.floorMod(p.getUUID().hashCode(), RING.length)) : w.getSharedSpawnPos(); p.stopRiding(); p.closeContainer(); Events.sky(p, 0, 0); p.teleportTo(w, b.getX() + .5, b.getY(), b.getZ() + .5, d.baseYaw, 0); p.fallDistance = 0;
     }
     /** при входе на сервер */
     static void login(ServerPlayer p) {
         String l = LOST.remove(p.getUUID()); Session s = of(p.getUUID()); if (l != null) { mia(p, l); return; }
         if (s != null && Worlds.isRaid(p.level())) { Net.to(p, "raid", hud(p.server, s, s.run.get(p.getUUID()), true)); return; }
-        if (Worlds.isRaid(p.level()) && !p.isCreative() && !p.isSpectator()) { toBase(p); StalRaid.say(p, "§eСервер перезапускался во время рейда. Ты на базе, вещи при тебе"); }
+        if (Worlds.isRaid(p.level()) && !p.isCreative() && !p.isSpectator()) { toBase(p, "out"); StalRaid.say(p, "§eСервер перезапускался во время рейда. Ты на базе, вещи при тебе"); }
     }
     static CompoundTag hud(MinecraftServer srv, Session s, Runner r, boolean fresh) {
         CompoundTag n = new CompoundTag(); n.putString("loc", s.loc.name); n.putBoolean("pvp", s.pvp); n.putInt("left", s.left(srv)); n.putBoolean("fresh", fresh); n.putIntArray("a", new int[]{s.loc.x0, s.loc.z0, s.loc.x1, s.loc.z1}); ListTag l = new ListTag();

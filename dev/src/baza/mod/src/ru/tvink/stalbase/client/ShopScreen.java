@@ -1,0 +1,34 @@
+package ru.tvink.stalbase.client;
+
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.*;
+import net.minecraft.world.item.ItemStack;
+
+/** Торговец: слева он сам и доверие, справа — купить или продать. */
+final class ShopScreen extends Kit {
+    record Row(ItemStack t, int n, long p, int lvl, int g, int s) { }
+    final List<Row> goods = new ArrayList<>(), mine = new ArrayList<>(); final Set<Long> sel = new HashSet<>(); String name, role, barter; long trust, money, heal; long[] lv = {0}; int lvl; boolean heals, sell; float hp, hm;
+    ShopScreen(CompoundTag t) { super(t.getString("name")); id = t.getString("id"); data(t); }
+    static long key(Row r) { return (long) r.g << 32 | r.s; }
+    void data(CompoundTag t) {
+        name = t.getString("name"); role = t.getString("role"); barter = t.getString("barter"); trust = t.getLong("trust"); lvl = t.getInt("lvl"); lv = t.getLongArray("lv"); money = t.getLong("money"); heals = t.getBoolean("heals"); heal = t.getLong("heal"); hp = t.getFloat("hp"); hm = t.getFloat("max"); if (t.contains("say")) say = t.getString("say"); if (t.contains("msg")) note(t.getString("msg"), t.getBoolean("good"));
+        goods.clear(); mine.clear(); for (Tag q : t.getList("goods", 10)) { CompoundTag c = (CompoundTag) q; goods.add(new Row(ItemStack.of(c), c.getInt("n"), c.getLong("p"), c.getInt("l"), 0, goods.size())); } for (Tag q : t.getList("sell", 10)) { CompoundTag c = (CompoundTag) q; mine.add(new Row(ItemStack.of(c), c.getInt("n"), c.getLong("p"), 1, c.getInt("g"), c.getInt("s"))); } Set<Long> have = new HashSet<>(); mine.forEach(r -> have.add(key(r))); sel.retainAll(have);
+    }
+    static String shorten(String s, int w) { if (Kit.w(s, UI) <= w) return s; while (s.length() > 2 && Kit.w(s + "…", UI) > w) s = s.substring(0, s.length() - 1); return s.trim() + "…"; }
+    @Override public void render(GuiGraphics g, int a, int b, float pt) {
+        renderBackground(g); hits.clear(); tip = ItemStack.EMPTY; mx = a; my = b; int W = Math.min(width - 16, 600), H = Math.min(height - 16, 340), x = (width - W) / 2, y = (height - H) / 2, L = 140;
+        box(g, x, y, L, H, PANEL, LINE); int ph = Math.max(70, Math.min(128, H - 176)); face(g, x + 6, y + 6, L - 12, ph); int ty = y + ph + 12; text(g, name, x + 8, ty, TXT, w(name, BIG) > L - 16 ? BOLD : BIG); text(g, role, x + 8, ty + 13, AMBER, UI);
+        ty += 27; long next = lvl < lv.length ? lv[lvl] : 0, from = lv[Math.min(lvl, lv.length) - 1]; text(g, "Доверие: " + "I".repeat(lvl), x + 8, ty, DIM, UI); box(g, x + 8, ty + 11, L - 16, 4, 0xFF0F1213, 0); g.fill(x + 8, ty + 11, x + 8 + (int) ((L - 16) * (next == 0 ? 1 : Math.min(1., (trust - from) / (double) (next - from)))), ty + 15, AMBER); if (over(x + 8, ty, L - 16, 16)) g.renderTooltip(font, t(next == 0 ? "Полное доверие: продаёт всё" : "До следующего уровня наторговать ещё на " + fmt(next - trust), UI), mx, my); ty += 21; wrap(g, "«" + say + "»", x + 8, ty, L - 16, 0xFFB9BBB0);
+        int by = y + H - 24 - (barter.isEmpty() ? 0 : 20) - (heals ? 20 : 0) - 20; btn(g, x + 6, by, L - 12, 17, "Купить", !sell, AMBER, () -> { sell = false; scroll = 0; }); btn(g, x + 6, by += 20, L - 12, 17, "Продать" + (mine.isEmpty() ? "" : " (" + mine.size() + ")"), sell, AMBER, () -> { sell = true; scroll = 0; }); if (!barter.isEmpty()) btn(g, x + 6, by += 20, L - 12, 17, "Обмен вещь на вещь", false, GREEN, () -> send("barter", id, null)); if (heals) btn(g, x + 6, by += 20, L - 12, 17, heal == 0 ? "Здоров" : "Подлатать — " + fmt(heal), false, GREEN, heal == 0 ? null : () -> send("heal", id, null));
+        int X = x + L + 4, R = W - L - 4, Y = y + 24, RH = H - 24 - 26; box(g, X, y, R, 20, PANEL, LINE); text(g, sell ? "Твои вещи, которые он возьмёт" : "Товар", X + 8, y + 6, TXT, BOLD); String m = "У тебя " + fmt(money); text(g, m, X + R - 8 - w(m, BOLD), y + 6, AMBER, BOLD); box(g, X, Y, R, RH, PANEL, LINE); List<Row> l = sell ? mine : goods; int n = Math.max(2, (R - 12) / 108), cw = (R - 12) / n, ch = 62; max = Math.max(0, (l.size() + n - 1) / n * ch + 8 - RH); scroll = Math.min(scroll, max); g.enableScissor(X + 1, Y + 1, X + R - 1, Y + RH - 1); boolean vis = over(X, Y, R, RH); int omx = mx; if (!vis) mx = -999;
+        for (int i = 0; i < l.size(); i++) {
+            Row r = l.get(i); int cx = X + 5 + i % n * cw, cy = Y + 5 + i / n * ch - scroll; if (cy < Y - ch || cy > Y + RH) continue; boolean lock = !sell && r.lvl > lvl, on = sell && sel.contains(key(r)), can = !lock && (sell || money >= r.p), o = over(cx, cy, cw - 3, ch - 3); box(g, cx, cy, cw - 3, ch - 3, on ? 0xFF1E2A1C : o ? 0xFF1E2426 : 0xFF101314, on ? GREEN : o ? AMBER : LINE); item(g, r.t, cx + 2, cy + 2, cw - 7, 34); g.pose().pushPose(); g.pose().translate(0, 0, 220); if (r.n > 1) { String c = "×" + r.n; text(g, c, cx + cw - 7 - w(c, UI), cy + 27, TXT, UI); }
+            text(g, shorten(r.t.getHoverName().getString(), cw - 11), cx + 4, cy + 38, lock ? DIM : 0xFFCFCDC2, UI); if (lock) { g.fill(cx + 1, cy + 1, cx + cw - 4, cy + 37, 0xA0101314); text(g, "доверие " + "I".repeat(r.lvl), cx + 4, cy + 48, RED, UI); } else text(g, fmt(sell ? r.p * r.n : r.p), cx + 4, cy + 48, can ? AMBER : RED, BOLD); g.pose().popPose(); if (o) tip = r.t; if (vis && !lock) hits.add(new Hit(cx, Math.max(cy, Y), cw - 3, ch - 3, sell ? () -> { if (!sel.remove(key(r))) sel.add(key(r)); } : () -> send("buy", id, t -> { t.putInt("i", r.s); t.putInt("n", hasShiftDown() ? 5 : 1); })));
+        }
+        mx = omx; g.disableScissor(); if (l.isEmpty()) mid(g, sell ? "Ничего из твоего ему не нужно" : "Сегодня пусто", X + R / 2, Y + RH / 2, DIM, UI); if (max > 0) { int k = Math.max(16, RH * RH / (max + RH)), sy = Y + 3 + (RH - 6 - k) * scroll / max; g.fill(X + R - 4, sy, X + R - 2, sy + k, AMBER); }
+        int fy = y + H - 22; if (sell) { long sum = 0; for (Row r : mine) if (sel.contains(key(r))) sum += r.p * r.n; btn(g, X, fy, R / 3 - 2, 22, sel.size() == mine.size() && !mine.isEmpty() ? "Снять выбор" : "Выбрать всё", false, AMBER, mine.isEmpty() ? null : () -> { if (sel.size() == mine.size()) sel.clear(); else mine.forEach(r -> sel.add(key(r))); }); btn(g, X + R / 3 + 2, fy, R - R / 3 - 2, 22, sel.isEmpty() ? "Отметь, что продать" : "Продать — " + fmt(sum), !sel.isEmpty(), GREEN, sel.isEmpty() ? null : () -> { int[] v = new int[sel.size() * 2]; int k = 0; for (long q : sel) { v[k++] = (int) (q >> 32); v[k++] = (int) q; } sel.clear(); send("sell", id, t -> t.putIntArray("s", v)); }); }
+        else { box(g, X, fy, R, 22, PANEL, LINE); text(g, "Нажать — купить, с Shift — сразу пять. Не влезло — ляжет в камеру хранения", X + 8, fy + 7, DIM, UI); }
+        toast(g, X + R / 2, Y + RH - 24); if (!tip.isEmpty()) { g.pose().pushPose(); g.pose().translate(0, 0, 250); g.renderTooltip(font, tip, mx, my); g.pose().popPose(); }
+    }
+}
