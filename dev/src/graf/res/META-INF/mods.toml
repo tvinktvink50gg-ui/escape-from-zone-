@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="stalgraf"
+version="1.0.0"
+displayName="Картинка Зоны"
+description='''Земля с плавными переходами, мокрые поверхности и отражения, воздух и небо, пыль и листья. Только клиент. Настройки: config/stalgraf.properties, команда /graf'''
+[[dependencies.stalgraf]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"

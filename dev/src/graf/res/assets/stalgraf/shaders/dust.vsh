@@ -1,0 +1,15 @@
+uniform mat4 Mvp; uniform vec4 Cam; uniform vec4 Wind; uniform vec4 Env; uniform ivec3 Kind; uniform sampler2D Map;
+out vec2 uv; out vec4 tint; flat out int kind; out float lift; out vec3 rel;
+vec4 hh(float n) { vec4 p = fract(vec4(n) * vec4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return fract((p.xxyz + p.yzzw) * p.zywx); }
+float ground(vec2 p) { return texelFetch(Map, ivec2(mod(floor(p), 128.0)), 0).r; }
+void main() {
+    int i = gl_InstanceID; kind = i < Kind.x ? 0 : i < Kind.y ? 1 : 2; vec4 a = hh(float(i) + 1.5), b = hh(float(i) * 1.37 + 71.3); float t = Cam.w; vec2 c = vec2[6](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1))[gl_VertexID]; uv = c;
+    float box = kind == 0 ? 15.0 : kind == 1 ? 44.0 : 72.0; vec3 v = kind == 0 ? vec3(Wind.x * 0.22, -0.035, Wind.y * 0.22) * (0.5 + b.x) : kind == 1 ? vec3(Wind.x * 1.5, -0.62 - 0.35 * b.x, Wind.y * 1.5) * (0.7 + 0.6 * b.y) : vec3(Wind.x * 0.35, 0.0, Wind.y * 0.35);
+    vec3 w = a.xyz * box + v * t; w += kind == 0 ? 0.35 * vec3(sin(t * 0.5 + a.w * 40.0), sin(t * 0.37 + b.y * 40.0), cos(t * 0.43 + b.z * 40.0)) : kind == 1 ? 0.8 * vec3(sin(t * 1.3 + a.w * 40.0), 0.25 * sin(t * 2.6 + a.w * 80.0), cos(t * 1.1 + b.z * 40.0)) : vec3(0.0);
+    vec3 cam = Cam.xyz; rel = mod(w - cam + box * 0.5, box) - box * 0.5; vec3 wp = rel + cam; float g = ground(wp.xz), d = length(rel), far = smoothstep(box * 0.5, box * 0.34, d), al = 0.0, sz = 0.0;
+    vec3 R = normalize(cross(vec3(0, 1, 0), rel + 1e-4)), U = normalize(cross(rel, R)); vec3 day = sg_H0 * 1.1 + sg_SunC * 0.25;
+    if (kind == 0) { bool roof = wp.y < g; sz = 0.006 + 0.010 * b.w * b.w; float glow = pow(max(dot(normalize(rel), sg_Sun.xyz), 0.0), 4.0); al = (roof ? 0.50 : 0.16 + 0.55 * glow * sg_Sun.w) * far * smoothstep(0.35, 1.1, d) * (0.6 + 0.4 * sin(t * 1.7 + a.w * 60.0)); tint = vec4(roof ? vec3(0.80, 0.74, 0.64) * Wind.w : mix(day, vec3(0.9, 0.84, 0.72) * max(Env.x, 0.08), 0.4), al); sz *= 1.0 + d * 0.06; }
+    else if (kind == 1) { float s = t * (1.6 + 2.0 * b.z) + a.w * 30.0; vec3 n = normalize(vec3(sin(s), 0.7 * cos(s * 0.7), cos(s * 1.3))); R = normalize(cross(n, vec3(0.3, 0.8, 0.5))); U = cross(n, R); sz = 0.028 + 0.026 * b.x; al = wp.y > g + 0.05 ? far : 0.0; vec3 col = mix(vec3(0.36, 0.24, 0.10), vec3(0.45, 0.37, 0.15), b.w); col = b.y > 0.8 ? vec3(0.27, 0.28, 0.13) : col; tint = vec4(col * (0.7 + 0.5 * abs(n.y)) * (0.10 + 1.25 * dot(sg_H0, vec3(0.33))), al); }
+    else { wp.y = g + 0.6 + 2.2 * b.x; rel.y = wp.y - cam.y; d = length(rel); far = smoothstep(36.0, 20.0, d) * smoothstep(5.0, 13.0, d); sz = 4.5 + 4.0 * b.y; U = vec3(0, 1, 0); al = 0.20 * Env.y * far * (0.6 + 0.4 * sin(t * 0.11 + a.w * 30.0)) * (abs(wp.y - cam.y) < 20.0 ? 1.0 : 0.0) * Env.w; tint = vec4(sg_sky(normalize(vec3(rel.x, 0.0, rel.z))), al); }
+    vec3 p = rel + R * c.x * sz + U * c.y * sz * (kind == 2 ? 0.34 : kind == 1 ? 0.55 : 1.0); lift = p.y + cam.y - g; gl_Position = al <= 0.003 ? vec4(2.0, 2.0, 2.0, 1.0) : Mvp * vec4(p, 1.0); rel = p;
+}
