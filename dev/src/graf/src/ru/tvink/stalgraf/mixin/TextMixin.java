@@ -1,14 +1,14 @@
 package ru.tvink.stalgraf.mixin;
 
-import me.jellysquid.mods.sodium.client.gl.shader.ShaderParser;
+import me.jellysquid.mods.sodium.client.gl.shader.*;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.tvink.stalgraf.Patch;
 
-@Mixin(targets = "me.jellysquid.mods.sodium.client.gl.shader.ShaderLoader", remap = false)
+/** Перехват там, где текст берут, а не в самом getShaderSource: там stalrefit (фонари) заканчивает метод сам, и вторая правка в RETURN до дела не доходит. */
+@Mixin(value = ShaderLoader.class, remap = false)
 public abstract class TextMixin {
-    @Inject(method = "getShaderSource", at = @At("RETURN"), cancellable = true, remap = false)
-    private static void stalgraf$text(ResourceLocation id, CallbackInfoReturnable<String> ci) { if (id.getPath().contains("block_layer_opaque")) ci.setReturnValue(Patch.apply(id.getPath(), ci.getReturnValue(), s -> String.join("\n", ShaderParser.parseShader(s)))); }
+    @Redirect(method = "loadShader", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/gl/shader/ShaderLoader;getShaderSource(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/String;", remap = false), remap = false)
+    private static String stalgraf$text(ResourceLocation id) { String s = ShaderLoader.getShaderSource(id); return id.getPath().contains("block_layer_opaque") ? Patch.apply(id.getPath(), s, t -> String.join("\n", ShaderParser.parseShader(t))) : s; }
 }

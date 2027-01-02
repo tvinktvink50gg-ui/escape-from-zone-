@@ -7,6 +7,7 @@ in vec3 sg_N;
 in vec4 sg_Fg;          // цвет воздуха за точкой и сколько его: считается в углах граней, так дешевле в разы
 in vec2 sg_Nz;          // крупные и средние пятна земли — тоже в углах
 uniform vec4 sg_On;     // воздух, мокрое 0…1, дождь 0…1, рельеф картинок
+uniform vec2 sg_Grade;  // яркость, чистота цвета
 uniform vec2 sg_On2;    // отражения, земля готова
 uniform sampler2DArray sg_TexC;
 uniform sampler2DArray sg_TexN;
@@ -70,6 +71,10 @@ vec3 sg_mirror(vec3 r) {                                     // что отра�
 float sg_ripple(vec2 p, float t) {                           // круги от капель
     vec2 i = floor(p), f = fract(p) - 0.5; float s = sg_h2(i), a = fract(t * 1.1 + s), r = length(f + (vec2(sg_h2(i + 3.1), sg_h2(i + 9.7)) - 0.5) * 0.5); return sin((r - a * 0.5) * 42.0) * smoothstep(0.06, 0.0, abs(r - a * 0.42)) * (1.0 - a);
 }
+vec3 sg_grade(vec3 c) {                                      // болотная желтизна → зелень: у «оливкового» убираем красное, добавляем зелёного и синего; кирпич, ржавчина и серое не трогаются
+    float y = dot(c, vec3(0.3, 0.59, 0.11)), hi = max(c.r, max(c.g, c.b)) + 1e-4, yb = (c.g - c.b) / hi, ol = smoothstep(0.24, 0.42, yb) * smoothstep(-0.16, 0.0, (c.g - c.r) / hi), gr = smoothstep(0.24, 0.10, yb) * smoothstep(0.0, 0.05, yb), k = sg_Grade.y;
+    c *= mix(vec3(1.0), vec3(0.90, 1.04, 0.98), ol * k) * mix(vec3(1.0), vec3(0.995, 0.985, 1.06), gr * k); float y2 = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(y2), c, 1.0 + 0.16 * k); c = max(c, 0.0) * sg_Grade.x; return c / (1.0 + max(0.0, y * sg_Grade.x - 0.72) * 0.6);
+}
 vec4 sg_final(vec4 c, float dist) {
     vec3 v = normalize(sg_Pos), p = sg_Pos + sg_Cam.xyz, n = sg_bumpN; float sky = clamp(sg_Light.y * 1.0667 - 0.0667, 0.0, 1.0), open = smoothstep(0.55, 0.95, sky); bool water = (sg_Mat & 16u) != 0u, pud = (sg_Mat & 32u) != 0u, land = (sg_Mat & 8u) != 0u;
     vec3 ng = land ? normalize(sg_N) : normalize(cross(dFdx(sg_Pos), dFdy(sg_Pos))); if (dot(ng, v) > 0.0 && !land) ng = -ng;
@@ -79,6 +84,7 @@ vec4 sg_final(vec4 c, float dist) {
         float lit = land ? mix(0.74, 1.0, a) * (1.0 + sun * (s1 - 0.55) * 0.9) : 1.0 + (a - b) * 0.55 + (s1 - s0) * (0.35 + 0.6 * sun); c.rgb *= clamp(lit, 0.35, 1.6);
         if (sun > 0.0) c.rgb *= mix(vec3(1.0), sg_SunTint(), sun * (land ? s1 : s0));
     }
+    if (!water) c.rgb = sg_grade(c.rgb);
     if (sg_On2.x > 0.5) {
         if (water) {
             if (ng.y > 0.5) {
