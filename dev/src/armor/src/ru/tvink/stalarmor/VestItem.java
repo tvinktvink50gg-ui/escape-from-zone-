@@ -21,10 +21,12 @@ public final class VestItem extends Item implements Sized {
     @Override public Component getName(ItemStack s) { return Component.literal(v.name); }
     @Override public int[] cells() { return rig() ? new int[]{3, 2} : v.cls >= 5 ? new int[]{3, 4} : new int[]{3, 3}; }
     @Override public float fit() { return rig() ? 1.95f : 2.85f; }
+    /** подсумки: «Ремень» — 4, «Лифчик» — 5, «Рейд» — 6 */
+    @Override public String store() { return !rig() ? "" : v.hp >= 12 ? "4*1x2 2*2x2" : v.hp >= 8 ? "4*1x2 2x2" : "4*1x2"; }
     @Override public double carry() { return rig() ? v.hp : 0; }
     @Override public double kg() { return v.kg; }
     @Override public String slot() { return rig() ? "rig" : "vest"; }
-    @Override public String[][] info(ItemStack s) { if (rig()) return new String[][]{{"Добавляет груза", "+" + v.hp + " кг"}}; float w = whole(s); String hp = Math.round(w * v.hp) + " / " + v.hp; return new String[][]{{"Класс защиты", "" + v.cls}, {"Держит пулю", Math.round(Armor.reduce(v.cls, w) * 100) + "%"}, w < .4f ? new String[]{"Плиты", hp, "!"} : new String[]{"Плиты", hp}}; }
+    @Override public String[][] info(ItemStack s) { if (rig()) return new String[][]{{"Клеток в подсумках", "" + (v.hp >= 12 ? 16 : v.hp >= 8 ? 12 : 8)}, {"Добавляет груза", "+" + v.hp + " кг"}}; float w = whole(s); String hp = Math.round(w * v.hp) + " / " + v.hp; return new String[][]{{"Класс защиты", "" + v.cls}, {"Держит пулю", Math.round(Armor.reduce(v.cls, w) * 100) + "%"}, w < .4f ? new String[]{"Плиты", hp, "!"} : new String[]{"Плиты", hp}}; }
     @Override public boolean isEnchantable(ItemStack s) { return false; }
     @Override public boolean isValidRepairItem(ItemStack a, ItemStack b) { return false; }
 

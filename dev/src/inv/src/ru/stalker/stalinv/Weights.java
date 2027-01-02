@@ -160,7 +160,10 @@ public final class Weights {
       }
    }
 
-   public static double of(ItemStack var0) {
+   /** вес вещи вместе с тем, что лежит внутри (снятый рюкзак) */
+   public static double of(ItemStack s) { return own(s) + Packs.weight(s); }
+
+   private static double own(ItemStack var0) {
       if (var0.isEmpty()) {
          return 0.0;
       } else {

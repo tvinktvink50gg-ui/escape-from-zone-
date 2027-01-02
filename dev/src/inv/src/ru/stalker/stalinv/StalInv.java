@@ -45,7 +45,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod("stalinv")
 public class StalInv {
    public static final String MODID = "stalinv";
-   public static final String NET_VERSION = "7";
+   public static final String NET_VERSION = "8";
    public static final UUID WEIGHT_MOD = UUID.fromString("6b0e2c1a-6f43-4f2e-9a51-2f1c0d6e7a11");
    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, "stalinv");
    public static final RegistryObject<MenuType<EquipMenu>> EQUIP = MENUS.register("equip", () -> IForgeMenuType.create(EquipMenu::client));
@@ -75,6 +75,8 @@ public class StalInv {
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, Net2::login);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, Net2::block);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.RegisterCommandsEvent.class, e -> e.getDispatcher().register(net.minecraft.commands.Commands.literal("invsize").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.argument("w", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).then(net.minecraft.commands.Commands.argument("h", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 8)).executes(c -> { ItemStack t = c.getSource().getPlayerOrException().getMainHandItem(); if (t.isEmpty()) return 0; int w = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "w"), h = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "h"); Sizes.set(t, w, h); Net2.rules(); c.getSource().sendSuccess(() -> Component.literal(t.getHoverName().getString() + ": " + w + " × " + h + " клеток"), true); return 1; })))));
+      // /invwear <вещь> — сразу надеть (проверка снаряжения, операторам)
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, net.minecraftforge.event.RegisterCommandsEvent.class, e -> e.getDispatcher().register(net.minecraft.commands.Commands.literal("invwear").requires(s -> s.hasPermission(2)).then(net.minecraft.commands.Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(e.getBuildContext())).executes(c -> { ItemStack t = net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item").createItemStack(1, false); int i = Wear.extra(Wear.key(t)); if (i < 0) return 0; ServerPlayer p = c.getSource().getPlayerOrException(); if (i == Extra.PACK) Packs.stow(p, Extra.get(p), Packs.PACK); ItemStack o = Extra.get(p).getItem(i); if (Packs.filled(o)) t.getOrCreateTag().put("StalIn", o.getTag().get("StalIn")); Extra.get(p).setItem(i, t); Extra.settle(p); return 1; }))));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerLoggedOutEvent.class, var0 -> {
          if (var0.getEntity() instanceof ServerPlayer var1x) {
             Extra.unload(var1x); Carry.forget(var1x);

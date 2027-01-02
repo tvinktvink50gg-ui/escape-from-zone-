@@ -55,7 +55,7 @@ public final class Carry {
     /** вес из правил или null */
     static Double kg(ItemStack s) { return KG.get(key(s)); }
     public static double bonus(ItemStack suit) { Double b = suit.isEmpty() ? null : BONUS.get(key(suit)); return b != null ? b : suit.getItem() instanceof Sized z ? z.carry() : 0; }
-    public static double bonus(Player p) { double b = 0; for (ItemStack s : p.getArmorSlots()) b += bonus(s); if (!p.level().isClientSide) b += bonus(Extra.get(p).getItem(Extra.RIG)); return b; }
+    public static double bonus(Player p) { double b = 0; for (ItemStack s : p.getArmorSlots()) b += bonus(s); if (!p.level().isClientSide) b += bonus(Extra.get(p).getItem(Extra.RIG)) + bonus(Extra.get(p).getItem(Extra.PACK)); return b; }
     public static double max(double bonus) { return max + bonus; }
     public static double free(double bonus) { return Math.min(max(bonus) - 1, free + bonus * 0.7); }
     static boolean wearable(ItemStack s) { return LivingEntity.getEquipmentSlotForItem(s).isArmor() || Sizes.slot(s, "rig"); }

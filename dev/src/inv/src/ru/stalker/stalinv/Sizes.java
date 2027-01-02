@@ -67,7 +67,7 @@ public final class Sizes {
     }
     private static JsonObject dump(Map<String, int[]> m) { JsonObject o = new JsonObject(); m.forEach((k, v) -> o.addProperty(k, v[0] + "x" + v[1])); return o; }
     static void apply(String s) {
-        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); version++; if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS); Carry.apply(o);
+        JsonObject o = JsonParser.parseString(s).getAsJsonObject(); CACHE.clear(); version++; if (o.has("bulk")) { BULK.clear(); for (JsonElement e : o.getAsJsonArray("bulk")) BULK.add(e.getAsString()); } fill(o, "guns", GUNS); fill(o, "items", ITEMS); fill(o, "words", WORDS); Packs.STORE.clear(); if (o.has("store")) for (var e : o.getAsJsonObject("store").entrySet()) Packs.STORE.put(e.getKey(), e.getValue().getAsString()); Carry.apply(o);
     }
     private static void fill(JsonObject o, String k, Map<String, int[]> m) { if (!o.has(k)) return; for (var e : o.getAsJsonObject(k).entrySet()) try { m.put(e.getKey(), parse(e.getValue().getAsString())); } catch (Exception ignored) { } }
 }

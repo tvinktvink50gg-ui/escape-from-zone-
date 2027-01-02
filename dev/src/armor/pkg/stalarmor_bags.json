@@ -1,0 +1,102 @@
+[
+{
+"id": "bag_sidor",
+"look": "sidor_khaki",
+"geo": "sidor",
+"name": "Рюкзак «Сидор»",
+"store": "5x4",
+"cells": "3x3",
+"kg": 0.6,
+"carry": 3
+},
+{
+"id": "bag_sidor_grey",
+"look": "sidor_grey",
+"geo": "sidor",
+"name": "Рюкзак «Сидор» серый",
+"store": "5x4",
+"cells": "3x3",
+"kg": 0.6,
+"carry": 3
+},
+{
+"id": "bag_tour",
+"look": "pack_olive",
+"geo": "pack",
+"name": "Рюкзак «Турист»",
+"store": "6x5",
+"cells": "3x4",
+"kg": 1.4,
+"carry": 6
+},
+{
+"id": "bag_tour_brown",
+"look": "pack_brown",
+"geo": "pack",
+"name": "Рюкзак «Турист» рыжий",
+"store": "6x5",
+"cells": "3x4",
+"kg": 1.4,
+"carry": 6
+},
+{
+"id": "bag_tour_black",
+"look": "pack_black",
+"geo": "pack",
+"name": "Рюкзак «Турист» чёрный",
+"store": "6x5",
+"cells": "3x4",
+"kg": 1.4,
+"carry": 6
+},
+{
+"id": "bag_raid",
+"look": "raid_coyote",
+"geo": "raidbag",
+"name": "Рюкзак «Рейд»",
+"store": "7x6",
+"cells": "4x4",
+"kg": 2.1,
+"carry": 10
+},
+{
+"id": "bag_raid_black",
+"look": "raid_black",
+"geo": "raidbag",
+"name": "Рюкзак «Рейд» чёрный",
+"store": "7x6",
+"cells": "4x4",
+"kg": 2.1,
+"carry": 10
+},
+{
+"id": "bag_raid_multi",
+"look": "raid_multi",
+"geo": "raidbag",
+"name": "Рюкзак «Рейд» лес",
+"store": "7x6",
+"cells": "4x4",
+"kg": 2.1,
+"carry": 10
+},
+{
+"id": "bag_trek",
+"look": "trek_olive",
+"geo": "trek",
+"name": "Рюкзак «Экспедиция»",
+"store": "8x7",
+"cells": "4x5",
+"kg": 3.2,
+"carry": 15
+},
+{
+"id": "bag_trek_blue",
+"look": "trek_blue",
+"geo": "trek",
+"name": "Рюкзак «Экспедиция» туристский",
+"store": "8x7",
+"cells": "4x5",
+"kg": 3.2,
+"carry": 15
+}
+]

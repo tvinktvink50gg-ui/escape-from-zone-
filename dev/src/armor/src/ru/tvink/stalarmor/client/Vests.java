@@ -96,11 +96,11 @@ public final class Vests {
     }
 
     // ------------------------------------------------------------ кто сейчас рисуется
-    private static LivingEntity who; private static float squeeze = 1; private static Looks.Look look; private static VestItem vest, rig; private static GearItem mask, helmet;
+    private static LivingEntity who; private static float squeeze = 1; private static Looks.Look look; private static VestItem vest, rig; private static GearItem mask, helmet; private static ru.tvink.stalarmor.BagItem bag;
     /** до stalzone: костюм на время отрисовки с персонажа снимают */
     private static void pre(LivingEntity e) {
-        who = e; squeeze = 1; vest = rig = null; mask = helmet = null; look = null; if (e.isInvisible()) return; look = Looks.of(e); Worn.Set s = Worn.seen(e); boolean own = look != null && look.sealed();
-        if (s != null) { if (look == null || look.vest() == null) { vest = StalArmor.byId(s.vest()); rig = StalArmor.byId(s.rig()); } if (!own) { mask = StalArmor.gear(s.mask()); helmet = StalArmor.gear(s.helmet()); } }
+        who = e; squeeze = 1; vest = rig = null; mask = helmet = null; look = null; bag = null; if (e.isInvisible()) return; look = Looks.of(e); Worn.Set s = Worn.seen(e); boolean own = look != null && look.sealed();
+        if (s != null) { bag = StalArmor.bag(s.bag()); if (look == null || look.vest() == null) { vest = StalArmor.byId(s.vest()); rig = StalArmor.byId(s.rig()); } if (!own) { mask = StalArmor.gear(s.mask()); helmet = StalArmor.gear(s.helmet()); } }
         if (vest == null) return; var k = ForgeRegistries.ITEMS.getKey(e.getItemBySlot(EquipmentSlot.CHEST).getItem()); if (k == null) return;
         String id = (k.getNamespace().equals("stalmil") ? "zm_" : "") + k.getPath(); squeeze = SUITS.has(id) ? SUITS.get(id).getAsFloat() : 1;
     }
@@ -129,8 +129,10 @@ public final class Vests {
         if (!man) return;
         if (look != null) {
             if (look.tint() >= 0) gear(ps, buf, light, ov, bones, bend, "chemtop", l, look.tint());
-            if (!self) { push = vi != null && look.back() != null && look.back().startsWith("pack") ? .034f : 0; gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); push = 0; gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
+            if (!self) { boolean pk = look.back() != null && look.back().startsWith("pack"); if (!pk || bag == null && !(e instanceof net.minecraft.world.entity.player.Player)) { push = vi != null && pk ? .034f : 0; gear(ps, buf, light, ov, bones, bend, look.back(), l, -1); push = 0; } gear(ps, buf, light, ov, bones, bend, look.own(), l, -1); }
         }
+        // надетый рюкзак: поверх брони, а за экзорамой и баллонами — ещё дальше
+        if (!self && bag != null) { push = look != null && look.back() != null && !look.back().startsWith("pack") ? look.back().startsWith("exo") ? .15f : .17f : vi != null ? vi.geo().matches("sapper.*|storm") ? .06f : .034f : 0; gear(ps, buf, light, ov, bones, bend, bag.b.look(), l, -1); push = 0; }
         if (self) return;                                                                                       // от первого лица — ни шлема, ни маски, ни рюкзака
         boolean shut = helmet != null && StalArmor.CLOSED.contains(helmet.g.geo()); if (mask != null && !shut) gear(ps, buf, light, ov, bones, bend, mask.g.id(), l, -1); if (helmet != null) gear(ps, buf, light, ov, bones, bend, helmet.g.id(), l, -1);
     }

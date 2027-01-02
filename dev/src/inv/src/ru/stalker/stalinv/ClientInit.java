@@ -34,6 +34,8 @@ public final class ClientInit {
                }))
       );
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, Opening.class, ClientInit::onOpening);
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, net.minecraftforge.client.event.RenderGuiEvent.Pre.class, e -> { if (Minecraft.getInstance().screen instanceof EquipScreen) e.setCanceled(true); });
+      MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.RenderTooltipEvent.Color.class, e -> { if (Minecraft.getInstance().screen instanceof EquipScreen) { e.setBackground(0xF2101315); e.setBorderStart(0xFF8A7344); e.setBorderEnd(0xFF3A4346); } });
       var0.addListener(EventPriority.NORMAL, false, net.minecraftforge.client.event.RegisterGuiOverlaysEvent.class, e -> e.registerAboveAll("carry", CarryHud::draw));
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.MovementInputUpdateEvent.class, CarryHud::input);
       MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, net.minecraftforge.client.event.ComputeFovModifierEvent.class, CarryHud::fov);

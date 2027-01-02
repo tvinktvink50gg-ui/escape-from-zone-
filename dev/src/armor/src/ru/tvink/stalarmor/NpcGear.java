@@ -28,7 +28,15 @@ public final class NpcGear {
             String wear = k == null ? "" : k.wear(); VestItem v = pick(r, c.vests(), c.chance(), wear), w = pick(r, c.rigs(), c.rig(), wear);
             if (v != null) { s = new ItemStack(v); s.setDamageValue((int) (v.v.hp() * r.nextFloat() * (kind.equals("boss") ? .1f : .45f))); } if (w != null) g = new ItemStack(w);
         }
+        ItemStack b = bag(r, kind, k); l.getPersistentData().put(Worn.BAG, b.isEmpty() ? new net.minecraft.nbt.CompoundTag() : b.save(new net.minecraft.nbt.CompoundTag()));
         l.getPersistentData().put(Worn.RIG, g.isEmpty() ? new net.minecraft.nbt.CompoundTag() : g.save(new net.minecraft.nbt.CompoundTag())); Worn.save(l, s);
+    }
+    /** рюкзак: у кого костюм с рюкзаком — такой же, остальным — иногда; за экзорамой и баллонами не носят */
+    private static ItemStack bag(RandomSource r, String kind, Looks.Look k) {
+        String own = k == null ? null : k.back(); BagItem b = null; if (own != null && !own.startsWith("pack")) return ItemStack.EMPTY;
+        if (own != null) b = StalArmor.bag(own.equals("pack_brown") ? "bag_tour_brown" : own.equals("pack_black") ? "bag_tour_black" : "bag_tour");
+        else if (!kind.equals("sniper") && r.nextInt(100) < (kind.equals("boss") || kind.equals("raider") ? 45 : 28)) { String[] a = (kind.equals("boss") || kind.equals("raider") ? "bag_raid bag_raid_black bag_raid_multi bag_tour_black" : "bag_sidor bag_sidor bag_sidor_grey bag_tour_brown bag_tour").split(" "); b = StalArmor.bag(a[r.nextInt(a.length)]); }
+        return b == null ? ItemStack.EMPTY : new ItemStack(b);
     }
     /** на тёмную одежду — чёрное, на камуфляж — лесное, если у вещи есть такая окраска */
     private static VestItem pick(RandomSource r, List<String> ids, int chance, String wear) {
@@ -56,7 +64,7 @@ public final class NpcGear {
     private static boolean suited(LivingEntity l) { return !l.getMainHandItem().isEmpty(); }
 
     @SubscribeEvent(priority = EventPriority.HIGH) public void drops(LivingDropsEvent e) {
-        LivingEntity l = e.getEntity(); if (l.level().isClientSide || !Worn.npc(l)) return; for (String k : new String[]{Worn.MASK, Worn.HELMET, Worn.RIG}) { ItemStack q = Worn.get(l, k); if (!q.isEmpty() && l.getRandom().nextInt(100) < (l.getPersistentData().getString("raid_kind").equals("boss") ? 60 : k.equals(Worn.MASK) ? 30 : k.equals(Worn.RIG) ? 15 : 22)) e.getDrops().add(new ItemEntity(l.level(), l.getX(), l.getY() + .3, l.getZ(), q.copy())); }
+        LivingEntity l = e.getEntity(); if (l.level().isClientSide || !Worn.npc(l)) return; for (String k : new String[]{Worn.MASK, Worn.HELMET, Worn.RIG, Worn.BAG}) { ItemStack q = Worn.get(l, k); if (!q.isEmpty() && l.getRandom().nextInt(100) < (l.getPersistentData().getString("raid_kind").equals("boss") ? 60 : k.equals(Worn.MASK) ? 30 : k.equals(Worn.RIG) ? 15 : k.equals(Worn.BAG) ? 25 : 22)) e.getDrops().add(new ItemEntity(l.level(), l.getX(), l.getY() + .3, l.getZ(), q.copy())); }
         if (l.getRandom().nextInt(100) < 5) e.getDrops().add(new ItemEntity(l.level(), l.getX(), l.getY() + .3, l.getZ(), new ItemStack(StalArmor.FILTER.get())));
         ItemStack s = Worn.get(l); if (!(s.getItem() instanceof VestItem v)) return;
         RandomSource r = l.getRandom(); boolean boss = l.getPersistentData().getString("raid_kind").equals("boss"); List<ItemStack> out = new ArrayList<>();

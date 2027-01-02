@@ -13,20 +13,24 @@ public final class Art {
     private static final Map<String, Optional<ResourceLocation>> TEX = new HashMap<>();
     static Optional<ResourceLocation> gun(String id) { return TEX.computeIfAbsent(id, k -> { ResourceLocation r = new ResourceLocation("stalinv", "textures/gun/" + k + ".png"); if (Minecraft.getInstance().getResourceManager().getResource(r).isEmpty()) return Optional.empty(); Minecraft.getInstance().getTextureManager().getTexture(r).setFilter(true, false); return Optional.of(r); }); }
 
-    static int tint(ItemStack t) { Item i = t.getItem(); if (Sizes.isGun(t)) return 0xFF22292D; if (Grid.vital(t)) return Money.of(t) > 0 ? 0xFF2A2C1B : 0xFF2E261A; if (t.hasTag() && t.getTag().contains("AttachmentId")) return 0xFF23262E; if (i instanceof ArmorItem) return 0xFF2B2620; if (ArtBelt.isArtifact(t)) return 0xFF2A2030; if (i.isEdible()) return 0xFF20291E; return 0xFF212527; }
+    /** цвет подложки — что это за вещь */
+    static int tint(ItemStack t) {
+        Item i = t.getItem(); if (Sizes.isGun(t)) return 0xFF47545C; if (Grid.vital(t)) return Money.of(t) > 0 ? 0xFF5A5C32 : 0xFF63502E; if (t.hasTag() && t.getTag().contains("AttachmentId")) return 0xFF454C66; if (ArtBelt.isArtifact(t)) return 0xFF5A4570; if (Sizes.key(t)) return 0xFF6A5526; if (i instanceof ArmorItem || !Wear.key(t).isEmpty()) return 0xFF57503F;
+        String n = String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(i)); if (n.matches(".*(medkit|bandage|bint|splint|antirad|medpack|syring|inject|filter).*")) return 0xFF35595A; if (i.isEdible() || i instanceof PotionItem) return 0xFF43593A; return 0xFF454B4D;
+    }
     /** ещё не осмотренный предмет; если его осматривают — крутится кружок */
     static void unknown(GuiGraphics g, int x, int y, int w, int h, boolean now) {
-        g.fill(x + 1, y + 1, x + w, y + h, 0xFF181B1C); g.renderOutline(x, y, w + 1, h + 1, now ? 0xFFD2A94E : 0xFF30363A); for (int i = -h; i < w; i += 7) for (int k = 0; k < h - 2; k++) { int a = x + 1 + i + k; if (a > x && a < x + w) g.fill(a, y + 1 + k, a + 1, y + 2 + k, 0xFF202527); }
+        Ui.tile(g, x, y, w, h, 0xFF2A2F31); Ui.hatch(g, x + 1, y + 1, w - 2, h - 2, 0xB0FFFFFF); if (now) Ui.hover(g, x, y, w, h, Ui.ACCENT);
         int cx = x + w / 2, cy = y + h / 2; double t = System.currentTimeMillis() / 110.0; for (int i = 0; i < (now ? 10 : 0); i++) { double a = t - i * .42; int c = (int) (255 * (1 - i / 10.0)); g.fill(cx + (int) Math.round(Math.cos(a) * 6) - 1, cy + (int) Math.round(Math.sin(a) * 6) - 1, cx + (int) Math.round(Math.cos(a) * 6) + 1, cy + (int) Math.round(Math.sin(a) * 6) + 1, c << 24 | 0xD2A94E); } if (!now) { var f = Minecraft.getInstance().font; Component q = Component.literal("?").withStyle(EquipScreen.TITLE); g.drawString(f, q, cx - f.width(q) / 2, cy - 5, 0xFF4B5357, false); }
     }
     static void tile(GuiGraphics g, ItemStack t, int x, int y, int w, int h, boolean rot, boolean hov) {
-        g.fill(x + 1, y + 1, x + w, y + h, tint(t)); g.renderOutline(x, y, w + 1, h + 1, hov ? 0xFFD2A94E : 0xFF454D50); if (hov) g.fill(x + 1, y + 1, x + w, y + h, 0x18FFFFFF); boolean big = w * h > 24 * 24; item(g, t, x + 2, y + 2, w - 3, h - 3, rot);
-        g.pose().pushPose(); g.pose().translate(0, 0, 200); if (big && w >= 48) { var f = Minecraft.getInstance().font; String n = f.plainSubstrByWidth(ChatFormatting(t), w); while (n.length() > 1 && f.width(st(n)) > w - 6) n = n.substring(0, n.length() - 1); g.drawString(f, st(n), x + 4, y + 3, 0xFFA9ADA3, false); } g.pose().popPose(); count(g, t, x + w, y + h);
+        int c = tint(t); Ui.tile(g, x, y, w, h, c); if (hov) Ui.hover(g, x, y, w, h, 0xFFE8C07A); boolean big = w * h > 24 * 24; item(g, t, x + 2, y + (big && h > 24 ? 4 : 2), w - 4, h - (big && h > 24 ? 6 : 4), rot);
+        g.pose().pushPose(); g.pose().translate(0, 0, 200); if (big && w >= 48) { String n = Ui.fit(name(t), EquipScreen.SMALL, w - 6); int nw = Ui.width(n, EquipScreen.SMALL); g.fill(x + w - nw - 5, y + 2, x + w - 2, y + 10, 0x60080A0B); Ui.text(g, n, EquipScreen.SMALL, x + w - nw - 3, y + 2, hov ? 0xFFF0EEE4 : 0xFFC3C8C2); } if (Packs.filled(t)) Ui.icon(g, "box", x + 3, y + h - 11, 8, Ui.ACCENT); g.pose().popPose(); count(g, t, x + w, y + h);
     }
-    private static String ChatFormatting(ItemStack t) { String s = net.minecraft.ChatFormatting.stripFormatting(t.getHoverName().getString()); return s == null ? "" : s.replaceFirst("^(Бронежилет|Броня|Разгрузка|Шлем|Противогаз|Респиратор|Штурмовой шлем|Чехол:) (?=[«А-Я])", ""); }
-    private static Component st(String s) { return Component.literal(s).withStyle(EquipScreen.SMALL); }
+    /** короткое имя без «Бронежилет», «Рюкзак»… */
+    static String name(ItemStack t) { String s = net.minecraft.ChatFormatting.stripFormatting(t.getHoverName().getString()); return s == null ? "" : s.replaceFirst("^(Бронежилет|Броня|Разгрузка|Рюкзак|Шлем|Противогаз|Респиратор|Штурмовой шлем|Чехол:) (?=[«А-Я])", ""); }
     /** количество и прочность — в правом нижнем углу (x, y) */
-    public static void count(GuiGraphics g, ItemStack t, int x, int y) { g.renderItemDecorations(Minecraft.getInstance().font, t, x - 18, y - 18); }
+    public static void count(GuiGraphics g, ItemStack t, int x, int y) { g.renderItemDecorations(Ui.nice(true), t, x - 18, y - 18); }
     public static void item(GuiGraphics g, ItemStack t, int x, int y, int w, int h, boolean rot) {
         var p = g.pose(); p.pushPose(); p.translate(x + w / 2f, y + h / 2f, 0); if (rot) { p.mulPose(Axis.ZP.rotationDegrees(-90)); int k = w; w = h; h = k; }
         Optional<ResourceLocation> r = Sizes.isGun(t) ? gun(Sizes.gunId(t)) : Optional.empty();
