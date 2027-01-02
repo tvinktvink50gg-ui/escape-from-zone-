@@ -22,7 +22,7 @@ public class EquipScreen extends AbstractContainerScreen<EquipMenu> {
    static final int TXT = Ui.TXT, DIM = Ui.DIM, ACCENT = Ui.ACCENT, GOOD = Ui.GOOD, BAD = Ui.BAD;
    static final Style UI = Ui.BODY, SMALL = Ui.SMALL, BOLD = Ui.BOLD, TITLE = Ui.TITLE;
    private static final int C = EquipMenu.CELL, BOX_ROWS = 12, TOP = EquipMenu.TOP, RX = EquipMenu.RX, MX = 210, MW = 198, STAT_W = 180;
-   static final String[] WEAPON_NAMES = {"Основное", "Второе", "Пистолет", "Нож"};
+   static final String[] WEAPON_NAMES = {"Основное", "Второе", "Пистолет", "Запасное"};
    private int tab, effScroll, effContent; private boolean scaled; private long born = Util.getMillis(); private boolean blurred;
 
    public EquipScreen(EquipMenu m, Inventory i, Component c) { super(m, i, c); imageWidth = EquipMenu.W; imageHeight = EquipMenu.H; }

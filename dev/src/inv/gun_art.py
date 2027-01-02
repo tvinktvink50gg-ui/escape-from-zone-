@@ -9,7 +9,7 @@ def finish(x):
     out = cv2.dilate(al, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))); sh = np.roll(np.roll(cv2.GaussianBlur(al, (0, 0), 2.5), 2, 0), 1, 1) * .5; base = np.maximum(out * .9, sh); A = al + (1 - al) * base; C = (np.clip(o, 0, 255) * m + np.array([13, 15, 15]) * ((1 - al) * base)[..., None]) / np.maximum(A, .01)[..., None]; return np.dstack([np.clip(C, 0, 255), A * 255]).astype(np.uint8)
 
 def icon(g, W, H):
-    b, p, an, t, V, vs = av.load(P, g); X = np.vstack([v for k, v in p.items() if k not in ('bullet',)]).astype(np.float32); lo, hi = X[:, :3].min(0), X[:, :3].max(0); c = (lo + hi) / 2; L = (hi - lo).max()
+    b, p, an, t, V, vs = av.load(P, g); X = np.vstack([v for k, v in p.items() if k not in ('bullet', 'shell_port') and not (k == 'mag_standard' and ('shell_port' in p or g == 'nagant'))]).astype(np.float32); lo, hi = X[:, :3].min(0), X[:, :3].max(0); c = (lo + hi) / 2; L = (hi - lo).max()
     d = np.array([1, .10, .12]); d /= np.linalg.norm(d); im = pv.render(X, t, c + d * L * 3.2, c, 20, 1536, 768, cull=0); a = (~(im >= 250).all(2)).astype(np.uint8) * 255
     ys, xs = np.where(a > 0); im, a = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = min((W - 8) / im.shape[1], (H - 8) / im.shape[0]); s = (int(im.shape[1] * k), int(im.shape[0] * k))
     m = cv2.resize(a.astype(np.float32) / 255, s, interpolation=cv2.INTER_AREA); rgb = cv2.resize(im.astype(np.float32) * (a[..., None] > 0), s, interpolation=cv2.INTER_AREA) / np.maximum(m, 1e-3)[..., None]

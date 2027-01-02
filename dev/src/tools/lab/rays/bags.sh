@@ -1,0 +1,3 @@
+# надетые рюкзаки: bags.sh <кадр> "костюм рюкзак [броник]" …  — вид сзади сбоку
+cd /tmp; export DISPLAY=:9; O=$1; shift; i=0; F=(); xdotool key Escape; sleep .4
+bash s.sh "gamemode survival tvink" "execute in minecraft:overworld run tp tvink 60.5 180 30.4 0 0"; for c in "$@"; do set -- $c; bash s.sh "item replace entity tvink armor.chest with stalmil:$1" "execute as tvink run invwear $2" "execute as tvink run invwear ${3:-minecraft:stone}"; sleep 1.6; [ $i = 0 ] && { xdotool key F1; sleep .2; xdotool key F5; sleep .5; }; import -window root -crop 420x520+430+130 +repage b$i.png; F+=(b$i.png); i=$((i+1)); done; xdotool key F5; xdotool key F5; xdotool key F1; montage "${F[@]}" -tile 5x -geometry +2+2 -quality 90 $O
