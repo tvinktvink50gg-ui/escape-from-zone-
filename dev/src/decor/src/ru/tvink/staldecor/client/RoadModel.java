@@ -31,7 +31,7 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
     private static final Set<String> EARTH = Set.of("grass_block", "dirt", "coarse_dirt", "rooted_dirt", "podzol", "mud", "gravel", "sand", "clay_yellow", "clay_gray", "sand_brown", "limestone");
     /** блок → место в RANK; собирается один раз при загрузке моделей, дальше только читается (спрашивают много потоков сразу) */
     private static volatile Map<Block, Integer> KIND = Map.of(); private static final Map<String, TextureAtlasSprite> PIC = new ConcurrentHashMap<>();
-    private record Look(BlockPos p, byte[] edge) {} private static final ModelProperty<Look> LOOK = new ModelProperty<>(); private static final ChunkRenderTypeSet ONE = ChunkRenderTypeSet.of(RenderType.solid()), TWO = ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped());
+    private record Look(BlockPos p, byte[] edge, float[] h) {} private static final ModelProperty<Look> LOOK = new ModelProperty<>(); private static final ChunkRenderTypeSet ONE = ChunkRenderTypeSet.of(RenderType.solid()), TWO = ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped());
     private static final int[][] D = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
     private final int kind; private RoadModel(BakedModel m, int kind) { super(m); this.kind = kind; }
 
@@ -48,14 +48,14 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
     @Override public ModelData getModelData(BlockAndTintGetter l, BlockPos p, BlockState s, ModelData d) {
         byte[] e = null; int[] near = new int[8]; for (int i = 0; i < 8; i++) { int k = near[i] = kind(l, p.offset(D[i][0], 0, D[i][1])); if (k <= kind) near[i] = -1; }
         for (int i = 0; i < 8; i++) { int k = near[i]; if (k < 0) continue; if (i > 3 && (near[D[i][1] < 0 ? 0 : 1] == k || near[D[i][0] < 0 ? 2 : 3] == k)) continue; if (e == null) { e = new byte[8]; Arrays.fill(e, (byte) -1); } e[i] = (byte) k; }
-        return super.getModelData(l, p, s, d).derive().with(LOOK, new Look(p.immutable(), e)).build();
+        return super.getModelData(l, p, s, d).derive().with(LOOK, new Look(p.immutable(), e, s.getBlock() instanceof Tiles.Layer ? Soft.layer(l, p, s) : null)).build();
     }
     private static int mark(BlockState s) { return s != null && s.getBlock() instanceof Tiles.Road ? s.getValue(Tiles.Road.MARK) : 0; }
     @Override public ChunkRenderTypeSet getRenderTypes(BlockState s, RandomSource r, ModelData d) { Look k = d.get(LOOK); return k != null && k.edge != null || mark(s) > 0 ? TWO : ONE; }
     @Override public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource r) { return getQuads(s, side, r, ModelData.EMPTY, null); }
     @Override public List<BakedQuad> getQuads(BlockState s, Direction side, RandomSource r, ModelData d, RenderType t) {
         List<BakedQuad> in = super.getQuads(s, side, r, ModelData.EMPTY, null); Look k = d.get(LOOK); if (in.isEmpty() || k == null) return in; boolean cut = t != null && t == RenderType.cutoutMipped(); int x = k.p.getX(), z = k.p.getZ(); List<BakedQuad> out = new ArrayList<>(in.size() + 3);
-        for (BakedQuad q : in) {
+        for (BakedQuad q0 : in) { BakedQuad q = k.h == null ? q0 : slope(q0, k.h);
             if (q.getDirection() != Direction.UP) { if (!cut) out.add(side(q, k.p)); continue; }
             if (!cut) { int a = Math.floorDiv(x, N), b = Math.floorDiv(z, N), u = Math.floorMod(x, N), v = Math.floorMod(z, N); out.add(top(q, pic(RANK.get(kind) + "_" + hash(a, b) % PICS[kind]), k.p, (i, j) -> (u + i) / N, (i, j) -> (v + j) / N)); if (t != null) continue; }
             if (k.edge != null) for (int o = 0; o < PICS.length; o++) for (int i = 0; i < 8; i++) if (k.edge[i] == o) edge(out, q, k.p, i, pic(RANK.get(o) + "_f"));
@@ -72,6 +72,8 @@ public final class RoadModel extends BakedModelWrapper<BakedModel> {
         if (i < 4) { int c = Math.floorMod(i < 2 ? p.getX() : p.getZ(), N); UV far = switch (i) { case 0 -> (x, z) -> z; case 1 -> (x, z) -> 1 - z; case 2 -> (x, z) -> x; default -> (x, z) -> 1 - x; }; out.add(top(q, s, p, i < 2 ? (x, z) -> (c + x) / 4 : (x, z) -> (c + z) / 4, (x, z) -> far.at(x, z) / 2)); return; }
         int c = hash(p.getX(), p.getZ()) & 3; boolean e = D[i][0] > 0, h = D[i][1] > 0; out.add(top(q, s, p, (x, z) -> { float a = e ? 1 - x : x; return (c + ((c & 1) == 0 ? a : 1 - a)) / 4; }, (x, z) -> 1 - (h ? 1 - z : z) / 2));
     }
+    /** верх слоя — по углам, общим с соседями */
+    private static BakedQuad slope(BakedQuad q, float[] h) { int[] d = q.getVertices().clone(); for (int i = 0; i < 4; i++) { int o = i * 8; if (f(d[o + 1]) < .01f) continue; float x = f(d[o]), z = f(d[o + 2]); d[o + 1] = Float.floatToRawIntBits((h[0] * (1 - x) + h[1] * x) * (1 - z) + (h[3] * (1 - x) + h[2] * x) * z); } return new BakedQuad(d, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), q.hasAmbientOcclusion()); }
     private interface UV { float at(float x, float z); }
     private static BakedQuad top(BakedQuad q, TextureAtlasSprite s, BlockPos p, UV u, UV v) {
         int[] d = q.getVertices().clone(); float u0 = s.getU0(), v0 = s.getV0(), du = s.getU1() - u0, dv = s.getV1() - v0; for (int i = 0; i < 4; i++) { int o = i * 8; float x = f(d[o]), z = f(d[o + 2]); d[o + 4] = Float.floatToRawIntBits(u0 + du * u.at(x, z)); d[o + 5] = Float.floatToRawIntBits(v0 + dv * v.at(x, z)); } return tint(q, d, s, p);

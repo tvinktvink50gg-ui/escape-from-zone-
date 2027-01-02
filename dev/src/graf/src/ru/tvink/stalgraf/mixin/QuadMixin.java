@@ -14,7 +14,7 @@ import ru.tvink.stalgraf.Ground;
 @Mixin(value = BlockRenderer.class, remap = false)
 public abstract class QuadMixin {
     @Inject(method = "writeGeometry", at = @At("HEAD"), cancellable = true, remap = false)
-    private void stalgraf$ground(BlockRenderContext c, ChunkModelBuilder b, Vec3 o, Material m, BakedQuadView q, int[] col, QuadLightData l, CallbackInfo ci) { if (Ground.write(c, b, m, q, l)) ci.cancel(); }
+    private void stalgraf$ground(BlockRenderContext c, ChunkModelBuilder b, Vec3 o, Material m, BakedQuadView q, int[] col, QuadLightData l, CallbackInfo ci) { if (Ground.write(c, b, m, q, l, col)) ci.cancel(); }
     @ModifyVariable(method = "writeGeometry", at = @At("HEAD"), argsOnly = true, remap = false)
     private Material stalgraf$tag(Material m, BlockRenderContext c, ChunkModelBuilder b, Vec3 o, Material m2, BakedQuadView q, int[] col, QuadLightData l) { return Ground.tag(m, q.getSprite(), false); }
 }

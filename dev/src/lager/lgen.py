@@ -86,6 +86,11 @@ def exits_():
     ex = [('Дорога от ворот лагеря', 98, 251, 'open', 0), ('Берегом на север', 301, 100, 'open', 0), ('Лодка с пирса', 0, 0, 'pay', 3500), ('Западная тропа', 101, 338, 'chance', 45), ('Костровая поляна', 238, 114, 'chance', 40)]
     zc = 252; xb = max(x for x in range(300, 420) if I['riv'][zc, x] > .5); ex[2] = ('Лодка с пирса', xb + 37, zc + 7, 'pay', 3500)
     return ex + O_.EXITS
+def cover_():
+    import takt as K
+    def tales(t): K.grave(t, 302, 424, 90, n=6); K.burn(t, 346, 346, 30); K.evac(t, 112, 268, 90, 1, 4); t.put('zil131', 212, 264, 180)
+    K.run(s, 'lager', (P0, PZ0, P1, PZ1), [((126, 180, 310, 312), 'camp'), ((104, 456, 408, 700), 'town')], tales=tales, swap=dict(rock='beach', wild='nature'))
+def dead_(): import takt as K; K.settle(s)
 def small():
     import melochi as m; m.poles(s); m.exits(s, exits_(), (240, 400)); m.wild(s, (P0 + 6, PZ0 + 6, P1 - 6, PZ1 - 6), dict(boulders=34, boulder_big=14, log_fallen=30, stump_old=30, branches=32, grave_road=2), skip=((126, 180, 310, 312), (100, 396, 410, 712)))
     m.yards(s, ((126, 180, 310, 312), (108, 458, 404, 700)), (dict(trash_heap=5, trash_bags=6, bike_rusty=5, suitcases=10, stroller=1, manhole=3), dict(trash_heap=9, trash_bags=12, bike_rusty=7, suitcases=9, stroller=4, manhole=6, road_closed=2))); m.roofs(s, ((126, 180, 310, 312), (108, 458, 404, 652))); print('мелочи', m.LOG)
@@ -98,4 +103,4 @@ def raid_():
     json.dump(dict(start=[140, 250], pts=[h(n, x, z) for n, x, z, *_ in sp + ex] + [['корпус 1', 155, Y, 198], ['корпус 2', 191, Y, 198], ['корпус 4', 155, Y, 297], ['столовая', 286, Y, 208], ['кухня', 285, Y, 199], ['клуб', 265, Y, 289], ['сцена', 292, Y + 1, 288], ['медпункт', 275, Y, 236], ['администрация', 141, Y, 272], ['убежище', 208, GL - 10, 240], ['убежище, спальня', 233, GL - 10, 235], ['запасной выход', 256, GL - 10, 236], ['прачечная', 183, Y, 268], ['склад', 196, Y, 270], ['парк', 214, Y, 420], ['стоянка', 214, Y, 478], ['супермаркет', 281, Y, 489], ['склад супермаркета', 283, Y, 470], ['кафе', 320, Y, 490], ['автостанция', 357, Y, 479], ['заправка', 124, Y, 471], ['СТО', 149, Y, 466], ['почта', 228, Y, 522], ['банк', 240, Y, 522], ['аптека', 251, Y, 522], ['интернет-клуб', 264, Y, 522], ['парикмахерская', 224, Y, 542], ['мобильные', 224, Y, 553], ['стройматериалы', 247, Y, 550], ['рада', 304, Y, 558], ['рада, 2 этаж', 304, Y + 4, 558], ['школа', 247, Y, 596], ['школа, 2 этаж', 247, Y + 4, 596], ['амбулатория', 305, Y, 600], ['детсад', 200, Y, 580], ['церковь', 378, Y, 671]]), open(WD + '/points.json', 'w'), ensure_ascii=False); print('врагов', len(fo) + len(FOES_U))
 def green_(): import zgreen; O_.trees(); zgreen.green([(LAG_, 3), ((104, 456, 408, 690), 2), ((156, 396, 274, 456), 0)], [(104, 456, 408, 650)], lambda x, z: z > 330)
 if __name__ == '__main__':
-    village_kit(); run(((camp, 0), (bunker, 0), (shore, 0), (woods, 0), (O_.park, 0), (O_.center, 0), (O_.north, 0), (O_.quarter, 0), (O_.south, 0), (O_.houses, 0), (O_.church, 0), (lambda: s.desks([((224 - 2, 243, 234, 252), 'lab'), ((177, 583, 183, 589), 'lab')]), 0), (small, 0), (green_, 0)), raid_, I['riv'] < 14)
+    village_kit(); run(((camp, 0), (bunker, 0), (shore, 0), (woods, 0), (O_.park, 0), (O_.center, 0), (O_.north, 0), (O_.quarter, 0), (O_.south, 0), (O_.houses, 0), (O_.church, 0), (lambda: s.desks([((224 - 2, 243, 234, 252), 'lab'), ((177, 583, 183, 589), 'lab')]), 0), (cover_, 0), (small, 0), (dead_, 0), (green_, 0)), raid_, I['riv'] < 14)

@@ -392,6 +392,11 @@ def green():
     nr = ni.binary_dilation(s.occ, iterations=4) | (abs(X - 306) < 9) & (Z > 470); m = ok & ~f & ~nr & (u >= dn * .78) & (u < dn * .92) & (q.A[np.minimum(hi + 2, H - 1), zz, xx] == 0); q.A[hi[m] + 1, zz[m], xx[m]] = GR('zone_tall_grass', half='lower'); q.A[hi[m] + 2, zz[m], xx[m]] = GR('zone_tall_grass', half='upper'); m = ok & f & (u > .86); q.A[hi[m] + 1, zz[m], xx[m]] = GR('fern'); print('деревьев', nt)
 # ================================================================ рейд и россыпь
 EXITS = [('Блокпост на западе', 169, 456, 'open', 0), ('Пути на восток', 730, 185, 'open', 0), ('Южный выезд из посёлка', 299, 1007, 'open', 0), ('Эвакопункт', 352, 990, 'chance', 45), ('Западная дорога из посёлка', 170, 908, 'chance', 50), ('Дорога на восток', 730, 500, 'chance', 50), ('Кордон карантина', 676, 645, 'chance', 45), ('Проводник за отвалами', 726, 176, 'pay', 6000), ('Вентшахта в лесу', 728, 420, 'chance', 35)]
+def cover_():
+    import takt as K
+    def tales(t): K.grave(t, 226, 524, 0); K.burn(t, 250, 776, 20); K.evac(t, 352, 470, 80, 1, 5); t.put('zil131', 388, 985, 0)
+    K.run(s, 'quarry', (P0, PZ0, P1, PZ1), [((206, 826, 430, 1006), 'town'), ((262, 484, 430, 640), 'rural'), ((190, 740, 260, 800), 'rural'), ((176, 196, 336, 420), 'ind'), ((340, 196, 438, 250), 'ind'), ((620, 390, 735, 450), 'mil'), ((620, 560, 720, 660), 'rural')], tales=tales)
+def dead_(): import takt as K; K.settle(s, mil=((620, 340, 735, 450), (290, 940, 410, 1012)))
 def small():
     import melochi as m; m.poles(s); m.exits(s, EXITS, (430, 560)); m.wild(s, (P0 + 6, PZ0 + 6, P1 - 6, PZ1 - 6), dict(boulders=55, boulder_big=26, log_fallen=40, stump_old=45, branches=45, grave_road=4), skip=((262, 484, 430, 640), (190, 770, 420, 960))); V = (262, 484, 430, 640); G = (190, 770, 420, 960)
     m.yards(s, (V, G, (205, 235, 335, 330)), (dict(trash_heap=5, trash_bags=6, bike_rusty=5, stroller=2, suitcases=6, manhole=2, road_closed=1), dict(trash_heap=7, trash_bags=10, bike_rusty=4, stroller=5, suitcases=8, manhole=5, road_closed=2), dict(trash_heap=5, manhole=3, trash_bags=3))); m.roofs(s, (V, G)); print('мелочи', m.LOG)
@@ -423,5 +428,5 @@ def run(parts, raid_, wet=None):
     import asph; asph.lay(q, I['hi']); os.makedirs(OUT_, exist_ok=True); np.save(WD + '/A.npy', q.A); pickle.dump((R.states, q.be, s.loot, I['hi']), open(WD + '/S.pkl', 'wb')); topview(q, '/tmp/top.png')
     raid_(); entities(); wet = wet if wet is not None else np.zeros((NZ, N), bool); q.write(OUT_ + '/region', lambda cx, cz: 'minecraft:swamp' if wet[cz * 16 + 8, cx * 16 + 8] else 'minecraft:plains'); print('записано', round(time.time() - t), 'с')
 if __name__ == '__main__':
-    run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (machines, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (small, 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
+    run(((industry, 0), (plant, 'plant'), (rails, 0), (pit, 0), (village, 'vil'), (bunker, 'bnk'), (posts, 0), (fields, 0), (hill, 0), (town, 0), (machines, 0), (forest, 0), (lambda: s.desks(ZONES), 0), (cover_, 0), (small, 0), (dead_, 0), (green, 0)), raid, ni.binary_dilation(I['lake'], iterations=10))
     print('вымершие дома (пролом, комната):', [(a + SH['vil'][0], b, c + SH['vil'][1], e[0], [v + SH['vil'][k % 2] for k, v in enumerate(e[1])]) for a, b, c, e in SIEGE])

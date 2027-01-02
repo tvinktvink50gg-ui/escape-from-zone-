@@ -17,7 +17,7 @@ def build():
     # отвалы на северо-востоке
     for x, z, r, t in DUMPS: d = np.hypot(X - x, Z - z) + (n2 - .5) * 16; h = np.maximum(h, G - 2 + np.minimum(t, (r - d) * .62) + (n3 - .5) * 1.6)
     # карьер
-    rr = np.hypot((X - C[0]) / AX[0], (Z - C[1]) / AX[1]); d = (1 - rr) * AX[1] + (n2 - .5) * 13 + (n3 - .5) * 3; rim = h.copy(); lv = np.interp(d, [0, 6, 7, 24, 31, 32, 400], [100, 88.5, 88, 88, 74.5, 74, 74]) + (n3 - .5) * 1.1; pit = d > 0; h = np.where(pit, np.where(lv > 99, rim, np.minimum(rim, lv)), h)
+    rr = np.hypot((X - C[0]) / AX[0], (Z - C[1]) / AX[1]); d = (1 - rr) * AX[1] + (n2 - .5) * 13 + (n3 - .5) * 3; rim = h.copy(); lv = np.interp(d, [0, 11.5, 12.5, 23, 36.5, 37.5, 400], [100, 88.5, 88, 88, 74.5, 74, 74]) + (n3 - .5) * 1.1; pit = d > 0; h = np.where(pit, np.where(lv > 99, rim, np.minimum(rim, lv)), h)
     # нижняя чаша с озером
     d2 = (1 - np.hypot((X - 446) / 32, (Z - 312) / 15)) * 15 + (n2 - .5) * 8; h = np.where((d2 > 0) & (d > 34), np.minimum(h, 74 - np.interp(d2, [0, 3, 7, 15], [0, 2.6, 3.6, 5])), h)
     return h, d, d2

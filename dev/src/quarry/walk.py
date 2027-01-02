@@ -12,7 +12,7 @@ def kind(n, p):
 K = np.array([kind(n, dict(p)) for n, p in st], np.uint8)[A]
 for e in be.values():
     for (x, y, z), v in e.items():
-        if v.get('i') == 'carpet' and 0 <= x < A.shape[2] and 0 <= z < A.shape[1]: K[y, z, x] = 0          # по ковру ходят
+        if (v.get('i') == 'carpet' or str(v.get('i')).startswith('body_') and v.get('i') != 'body_cart') and 0 <= x < A.shape[2] and 0 <= z < A.shape[1]: K[y, z, x] = 0          # по ковру ходят
 import math
 for e in be.values():                                                                 # палатка: внутри можно ходить, вход спереди
     for (x, y, z), v in e.items():

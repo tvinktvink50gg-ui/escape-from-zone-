@@ -26,7 +26,7 @@ void sg_tri(float layer, vec3 p, vec3 dx, vec3 dy, vec3 n, vec3 w, float sc, ino
 }
 vec4 sg_ground() {
     vec3 p = sg_Pos + sg_Cam.xyz, dx = dFdx(sg_Pos), dy = dFdy(sg_Pos), n = normalize(sg_N);
-    vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; w = max(w - 0.12, 0.0); w /= w.x + w.y + w.z;
+    vec3 fl = cross(dx, dy); fl = abs(fl) / max(length(fl), 1e-12); vec3 w = pow(fl.y < 0.15 ? fl : abs(n), vec3(5.0)); w /= w.x + w.y + w.z; w = max(w - 0.12, 0.0); w /= w.x + w.y + w.z;
     float big = sg_Nz.x, mid = sg_Nz.y, dist = length(sg_Pos);
     float W[9]; W[0] = sg_W0.x; W[1] = 0.0; W[2] = sg_W0.y; W[3] = sg_W0.z; W[4] = sg_W0.w; W[5] = sg_W1.x; W[6] = sg_W1.y; W[7] = sg_W1.z; W[8] = sg_W1.w;
     // карта смешения: луг ↔ мох крупными пятнами, проплешины грунта, на крутом склоне трава сползает до земли
@@ -38,6 +38,7 @@ vec4 sg_ground() {
     vec4 sum = vec4(0.0); vec3 nr = vec3(0.0); float tot = 0.0, hs = 0.0;
     for (int i = 0; i < 9; i++) {
         if (W[i] < 0.06) continue; vec4 c = vec4(0.0); vec3 b = vec3(0.0); sg_tri(float(i), p, dx, dy, n, w, i == 8 ? 0.17 : 0.25, c, b, 1.0);
+        if (i == 5) c.rgb *= vec3(0.70, 0.68, 0.64);                             // щебень на снимке почти белый
         float q = W[i] > 0.97 ? 1.0 : pow(max(W[i] * 1.35 + (c.a - 0.5) * 0.75 - (top - 0.25) * 0.55, 0.004), 2.5); sum += c * q; nr += b * q; tot += q;
     }
     sum /= max(tot, 1e-4); nr /= max(tot, 1e-4); float far = clamp(1.25 - dist / 46.0, 0.0, 1.0);
